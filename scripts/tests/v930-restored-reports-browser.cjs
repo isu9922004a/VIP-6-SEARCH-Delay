@@ -33,6 +33,16 @@ const mime={'.html':'text/html','.js':'application/javascript','.css':'text/css'
   const info=await page.evaluate(key=>{const page=ShitouLifeViewer94.getState().pages[0],audit=JSON.parse(page.dataset[key]);return {audit,width:document.getElementById('imagePreviewImg').naturalWidth,height:document.getElementById('imagePreviewImg').naturalHeight,title:document.getElementById('imagePreviewTitle').textContent,footer:!!document.querySelector('#imagePreviewModal .image-modal-footer'),bounds:['imageDownloadLink','imageShareButton'].map(id=>{const r=document.getElementById(id).getBoundingClientRect();return {x:r.x,y:r.y,right:r.right,bottom:r.bottom,width:r.width,height:r.height};}),viewport:{w:innerWidth,h:innerHeight},pages:ShitouLifeViewer94.getState().pages.length};},expectedAudit);
   assert.ok(info.audit,label+' missing report audit');if(expectedAudit==='heikinAshiAudit'){assert.equal(info.audit.version,'HEIKIN_ASHI_LIFE_V921');assert.equal(info.audit.pageType,'HEIKIN_ASHI_APPENDIX');assert.equal(info.audit.realPriceOnly,true);assert.equal(info.audit.affectsEligibility,false);assert.equal(info.audit.affectsRanking,false);assert.equal(info.pages,1);}assert.match(info.title,expectedTitle);assert.equal(info.footer,true);
   assert.ok(info.bounds.every(r=>r.x>=-1&&r.y>=-1&&r.right<=info.viewport.w+1&&r.bottom<=info.viewport.h+1&&r.width>0&&r.height>0),JSON.stringify(info.bounds));
+  // Verify the encoded preview itself, rather than just renderer color constants.
+  // A global Mario/Kachi frame or dark background must fail this check.
+  const pixels=await page.evaluate(()=>{
+   const img=document.getElementById('imagePreviewImg'),canvas=document.createElement('canvas');
+   canvas.width=img.naturalWidth;canvas.height=img.naturalHeight;
+   canvas.dataset.reportTheme='report-white';canvas.dataset.kachiNative='1';
+   const ctx=canvas.getContext('2d');ctx.drawImage(img,0,0);
+   return [[1,1],[8,8],[1,Math.floor(canvas.height/2)]].map(([x,y])=>Array.from(ctx.getImageData(x,y,1,1).data));
+  });
+  assert.ok(pixels.every(p=>p[0]>=248&&p[1]>=248&&p[2]>=248&&p[3]===255),label+' report must keep white outer background: '+JSON.stringify(pixels));
   const download=page.waitForEvent('download');await page.locator('#imageDownloadLink').click();const d=await download;
   const file=path.join(out,label+'.png');await d.saveAs(file);const bytes=fs.readFileSync(file);
   assert.equal(bytes.subarray(1,4).toString(),'PNG');assert.equal(bytes.readUInt32BE(16),info.width);assert.equal(bytes.readUInt32BE(20),info.height);assert.ok(bytes.length>15000);
