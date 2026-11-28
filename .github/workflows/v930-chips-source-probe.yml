@@ -4,6 +4,8 @@ on:
     branches: [main]
     paths:
       - 'scripts/probe-v930-chips-sources.mjs'
+      - 'scripts/normalize-v930-chips.mjs'
+      - 'scripts/validate-v930-chips-receipts.mjs'
       - '.github/workflows/v930-chips-source-probe.yml'
   workflow_dispatch:
     inputs:
@@ -30,6 +32,7 @@ jobs:
           node-version: '22'
       - run: node --check scripts/probe-v930-chips-sources.mjs
       - run: node scripts/probe-v930-chips-sources.mjs /tmp/v930-chips-source "$DAYS"
+      - run: node scripts/validate-v930-chips-receipts.mjs /tmp/v930-chips-source
       - uses: actions/upload-artifact@v4
         if: always()
         with:
