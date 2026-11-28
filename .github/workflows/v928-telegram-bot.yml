@@ -16,5 +16,6 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '24'
-      - run: node --test telegram-bot/core.test.mjs
+      - run: node --test telegram-bot/*.test.mjs
       - run: node --check telegram-bot/worker.mjs
+      - run: node --check telegram-bot/transport-v930.mjs
