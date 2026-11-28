@@ -224,7 +224,9 @@ async function preview(analyses,{stockMode=false,detail=false,chartOnly=false,wa
  return R.pages(a,{displayCode:root.ShitouReleaseV50.displayCode,stockMetrics:metrics,stockMode,detail,watermark});});
  return root.strongStockShowPagesV47(pages,{title:chartOnly?'四策略研究｜結構證據圖':'四策略研究｜白話行動指南',prefix:root.ShitouReleaseV50.displayCode+(stockMode?'_個股研究':'_研究')+(chartOnly?'_結構圖':''),date:analyses[0].date,kind:'v8-research',note:stockMode?'個股研究不列入濾網排名｜非買進訊號':'精簡摘要僅供研究觀察；原榜資格與排序保留。'});}
 function mountStock(input){
- const host=by('result');if(!host)return;
+ // The legacy result can conceal direct children. Use the visible stock
+ // action slot, after the primary image actions, not its hidden legacy area.
+ const host=by('workspaceStockActionsSlot')||by('result');if(!host)return;
  by('researchStock')?.remove();
  const raw=input?.report||input||{},stock=latestStockQuery;
  const code=String(raw.stock||raw.code||''),completedDate=String(raw.closeDate||raw.marketDate||raw.dataDate||'');

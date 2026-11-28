@@ -168,3 +168,5 @@ body.workspace-v831:not([data-workspace-v831="stock"]) #workspaceStockActionsSlo
 /* Secondary research tools must not displace the four image report entrances. */
 #researchPanel,#researchStock{min-width:0;max-width:100%;box-sizing:border-box;overflow-wrap:anywhere}
 #researchPanel>summary{cursor:pointer;padding:10px 0;font-weight:700}
+
+body.workspace-v831[data-workspace-v831="stock"] #workspaceStockActionsSlot > #researchStock{display:block!important;position:static;visibility:visible;max-width:100%}

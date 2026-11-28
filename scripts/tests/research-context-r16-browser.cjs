@@ -119,7 +119,10 @@ const normalize=s=>String(s).replace(/[\s｜]/g,'');
    // without requiring the intentionally retired full-screen overlay.
    assert.equal(await page.locator('#result').isVisible(),true,'verified stock result stays inline');
    for(const id of ['stockLifeReportButton','stockMagicKlineReportButton'])assert.equal(await page.locator('#'+id).isVisible(),true,id+' primary image entry');
-   assert.equal(await page.locator('#researchStock').isVisible(),true,'supplementary study is accessible');
+   const supplementary=page.locator('#researchStock');
+   const visibility=await supplementary.evaluate(node=>{const ancestors=[];for(let el=node;el;el=el.parentElement){const s=getComputedStyle(el);ancestors.push({id:el.id,tag:el.tagName,display:s.display,visibility:s.visibility,hidden:el.hidden,rects:el.getClientRects().length});}return ancestors;});
+   assert.equal(await supplementary.isVisible(),true,'supplementary study is accessible: '+JSON.stringify(visibility));
+   assert.equal(await supplementary.evaluate(node=>{const actions=document.getElementById('stockReportActionsPanel');return node.parentElement?.id==='workspaceStockActionsSlot'&&!!(actions.compareDocumentPosition(node)&Node.DOCUMENT_POSITION_FOLLOWING);}),true,'image action panel must precede supplementary research');
    assert.equal(await page.locator('#researchStock .research-stock-card').evaluate(e=>e.open),false,'study starts collapsed');
    await page.locator('#researchStock .research-stock-card>summary').click();
    assert.equal(await page.locator('#researchStock .research-stock-card').evaluate(e=>e.open),true,'study expands');
