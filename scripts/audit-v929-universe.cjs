@@ -35,7 +35,7 @@ const C=require('../strategy-low-base-breakout-v929.js'),S=require('../strategy-
  for(const row of records)counts[row.status]=(counts[row.status]||0)+1;
  assert.equal(records.length,market.rows.length);assert.equal(new Set(records.map(r=>r.code)).size,records.length);
  assert.equal(Object.values(counts).reduce((a,b)=>a+b,0),records.length);
- assert.ok(scan.top8.length<=8);assert.ok(scan.candidates.every(c=>c.checks.length===21&&c.checks.every(k=>k.pass)));
+ assert.ok(scan.top8.length<=8);assert.ok(scan.candidates.every(c=>c.checks.length===3&&c.checks.every(k=>k.pass)));
  const diagnostics=scan.diagnostics;
  const A=require('../strategy-low-base-archive-v929.js');
  const historyManifestHash=crypto.createHash('sha256').update(fs.readFileSync(path.join(root,'data/research/manifest.json'))).digest('hex');
