@@ -62,22 +62,16 @@ function mount() {
   // V9.30 home still has the older four-child preview markup. Reparent the
   // original nodes without replacing listeners; the fixed footer must exist
   // before LINE controls are prepared for any report.
-  const card = modal.querySelector('.image-modal-card');
+  ensureFooter(modal);
   const wrap = modal.querySelector('.image-preview-wrap');
-  const actions = modal.querySelector('.image-modal-actions');
-  const noteNode = by('imagePreviewNote');
-  if (!modal.querySelector('.image-modal-footer') && card && wrap && actions) {
-    const footer = document.createElement('footer');
-    footer.className = 'image-modal-footer';
-    footer.append(actions);
-    card.append(footer);
-    if (noteNode) wrap.append(noteNode);
-  }
   if (wrap) {
     wrap.tabIndex = 0;
     wrap.setAttribute('aria-label', '圖片報告內容');
   }
-  if (modal.dataset.previewBound) return modal;
+  if (modal.dataset.previewBound) {
+    controls();
+    return modal;
+  }
   modal.dataset.previewBound = 'true';
   modal.addEventListener('click', event => { if (event.target === modal) close(); });
   bindKeyboard();
@@ -110,16 +104,44 @@ function bindKeyboard() {
   });
 }
 
+function ensureFooter(modal) {
+  if (!modal) return null;
+  const existing = modal.querySelector('.image-modal-footer');
+  if (existing) return existing;
+  const card = modal.querySelector('.image-modal-card');
+  const wrap = modal.querySelector('.image-preview-wrap');
+  const actions = modal.querySelector('.image-modal-actions');
+  if (!card || !actions || actions === card) return null;
+  const footer = document.createElement('footer');
+  footer.className = 'image-modal-footer';
+  footer.append(actions);
+  card.append(footer);
+  const noteNode = by('imagePreviewNote');
+  if (noteNode && wrap) wrap.append(noteNode);
+  return footer;
+}
+
 function controls() {
-  if (by('lineSharePanel')) return;
-  const footer = document.querySelector('#imagePreviewModal .image-modal-footer');
-  if (!footer) return;
+  const ready = () => ['lineSharePanel','lineSharePrev','lineShareNext','lineShareSave','lineShareImg','lineShareStatus','imageShareButton'].every(id => !!by(id));
+  if (ready()) return true;
+  // Legacy wave/strategy preview calls prepare() directly without mount().
+  const modal = by('imagePreviewModal');
+  const footer = ensureFooter(modal);
+  const wrap = modal?.querySelector('.image-preview-wrap');
+  const button = by('imageShareButton');
+  if (!footer || !wrap || !button) return false;
+  for (const id of ['lineSharePanel','lineShareStatus','lineSharePreview']) by(id)?.remove();
   footer.insertAdjacentHTML('beforeend', '<div id="lineSharePanel" hidden><button type="button" id="lineSharePrev">上一段</button><button type="button" id="lineShareNext">下一段</button><a id="lineShareSave" download>儲存 JPG</a></div><p id="lineShareStatus" role="status" aria-live="polite"></p>');
-  by('imagePreviewNote').insertAdjacentHTML('afterend', '<details id="lineSharePreview" hidden><summary>預覽分享用 JPG／長按儲存</summary><img id="lineShareImg" alt="目前待分享的圖片"></details>');
-  by('lineSharePrev').onclick = () => select(state.index - 1);
-  by('lineShareNext').onclick = () => select(state.index + 1);
+  const preview = '<details id="lineSharePreview" hidden><summary>預覽分享用 JPG／長按儲存</summary><img id="lineShareImg" alt="目前待分享的圖片"></details>';
+  const noteNode = by('imagePreviewNote');
+  if (noteNode) noteNode.insertAdjacentHTML('afterend', preview);
+  else wrap.insertAdjacentHTML('beforeend', preview);
+  if (!ready()) return false;
+  by('lineSharePrev').onclick = () => { if (state) select(state.index - 1); };
+  by('lineShareNext').onclick = () => { if (state) select(state.index + 1); };
   by('lineShareSave').addEventListener('click', protectDownload);
-  by('imageShareButton').setAttribute('aria-describedby', 'lineShareStatus');
+  button.setAttribute('aria-describedby', 'lineShareStatus');
+  return true;
 }
 
 function updateButton() {
@@ -130,8 +152,9 @@ function updateButton() {
     ? `📤 分享目前圖片到 LINE（${state.index + 1}/${state.files.length} 段）`
     : '📤 分享目前圖片到 LINE';
   if (state) {
-    by('lineSharePrev').disabled = sharing || state.index === 0;
-    by('lineShareNext').disabled = sharing || state.index === state.files.length - 1;
+    const prev = by('lineSharePrev'), next = by('lineShareNext');
+    if (prev) prev.disabled = sharing || state.index === 0;
+    if (next) next.disabled = sharing || state.index === state.files.length - 1;
   }
 }
 
@@ -149,8 +172,8 @@ function clear() {
       details.hidden = true;
       details.open = false;
     }
-    by('lineShareImg').removeAttribute('src');
-    by('lineShareSave').removeAttribute('href');
+    by('lineShareImg')?.removeAttribute('src');
+    by('lineShareSave')?.removeAttribute('href');
   }
   updateButton();
   note('圖片分享準備中…');
@@ -174,6 +197,7 @@ function select(index) {
 }
 
 function renderSelection() {
+  if (!state || !controls()) throw new Error('分享控制列尚未就緒');
   by('lineSharePanel').hidden = false;
   const {files, names, index} = state;
   const file = files[index], segmented = files.length > 1;
@@ -219,9 +243,9 @@ function renderTile(canvas, top, height, scale) {
 
 async function prepare(canvas, {filename = 'report.png'} = {}) {
   clear();
-  controls();
   const token = revision;
   try {
+    if (!controls()) throw new Error('分享控制列尚未就緒');
     if (!(canvas.width > 0 && canvas.height > 0)) throw new Error('圖片尺寸無效');
     const single = canvas.dataset?.shareAsSingleImage === 'true';
     const scale = Math.min(1, MAX_WIDTH / canvas.width);
@@ -259,6 +283,7 @@ async function prepare(canvas, {filename = 'report.png'} = {}) {
   } catch (error) {
     if (token !== revision) return null;
     failure = `分享圖片準備失敗（${error.message}）。可儲存 PNG 後從 LINE 傳送。`;
+    state = null;
     preparing = false;
     if (!pngPending) note(failure);
     updateButton();
