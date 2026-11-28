@@ -30,15 +30,39 @@ const normalize=s=>String(s).replace(/[\s｜]/g,'');
   if(process.env.RESEARCH_FALLBACK==='1')assert.equal(await page.evaluate(()=>ShitouResearchIntegration.getFlags().unifiedResearchEnabled),false);
   const version=await page.evaluate(()=>({display:ShitouReleaseV50.displayCode,badge:document.querySelector('.version-pill').textContent,title:document.title,chart:ShitouResearchChart.VERSION,context:ShitouStructureContext.VERSION}));
   assert.equal(version.display,currentVersion);assert.ok(version.badge.includes(currentVersion));assert.ok(version.title.includes(currentVersion));
-  const controls=await page.evaluate(()=>['momentumScanButton','dayTradeScanButton','strongStockScanButton','towerRun','restaurantRun','structureRun'].map(id=>!!document.getElementById(id)));assert.ok(controls.every(Boolean));
-  assert.equal(await page.locator('#workspaceV831').count(),1);
+  // V9.30 mobile navigation: actual dock and strategy sheet, not retired desktop controls.
+  const strategies=[['momentum','momentumScanButton'],['daytrade','dayTradeScanButton'],['strong','strongStockScanButton'],['mainforce','mainForceLifelineRun'],['lowbase','lowBaseRun'],['macdplus','macdPlusScanButton']];
+  const dock=page.locator('#mobileBottomDockV90');
+  assert.equal(await dock.isVisible(),true);
+  assert.deepEqual(await dock.locator('[data-mdock]').evaluateAll(nodes=>nodes.map(n=>n.dataset.mdock)),['market','stock','chips','strategies']);
+  assert.equal(await page.locator('#workspaceV831').isVisible(),false,'mobile top navigation must not be visible');
+  for(const [key,id] of strategies)assert.equal(await page.locator('#'+id).count(),1,key+' control must exist exactly once');
+  await dock.locator('[data-mdock="market"]').click();
+  assert.equal(await page.locator('#marketAnalyzeButton').isVisible(),true);
+  await dock.locator('[data-mdock="stock"]').click();
   assert.equal(await page.evaluate(()=>document.body.dataset.workspaceV831),'stock');
+  assert.equal(await page.locator('#stockInput').isVisible(),true);
   assert.equal(await page.locator('#result').isVisible(),false,'stock report must start collapsed');
-  await page.locator('#workspaceTabmarket').click();assert.equal(await page.locator('#marketAnalyzeButton').isVisible(),true);
-  await page.locator('#workspaceTabfilters').click();assert.equal(await page.locator('#momentumScanButton').isVisible(),true);
-  await page.locator('[data-filter="restaurant"]').click();assert.equal(await page.locator('#restaurantRun').isVisible(),true);
-  await page.locator('[data-filter="structure"]').click();assert.equal(await page.locator('#structureRun').isVisible(),true);
-  await page.locator('#workspaceTabstock').click();
+  for(const [key,id] of strategies){
+   await dock.locator('[data-mdock="strategies"]').click();
+   const sheet=page.locator('#mobileStrategySheetV90');
+   assert.equal(await sheet.isVisible(),true);
+   await sheet.locator('[data-msheet-filter="'+key+'"]').click();
+   assert.equal(await sheet.isVisible(),false);
+   assert.equal(await page.evaluate(()=>document.body.dataset.workspaceFilterV831),key);
+   assert.equal(await page.locator('#'+id).isVisible(),true,key+' scan button must be visible');
+   assert.equal(await dock.locator('[data-mdock="strategies"]').getAttribute('aria-current'),'page');
+   // Remembered extension selection must never hide the stock or market panel.
+   await dock.locator('[data-mdock="stock"]').click();
+   assert.equal(await page.locator('#stockInput').isVisible(),true,key+' must not hide stock lookup');
+   await dock.locator('[data-mdock="market"]').click();
+   assert.equal(await page.locator('#marketAnalyzeButton').isVisible(),true,key+' must not hide market lookup');
+  }
+  await dock.locator('[data-mdock="chips"]').click();
+  assert.equal(await page.evaluate(()=>document.body.dataset.workspaceFilterV831),'chips');
+  assert.equal(await dock.locator('[data-mdock="chips"]').getAttribute('aria-current'),'page');
+  await dock.locator('[data-mdock="stock"]').click();
+  assert.equal(await page.locator('#stockInput').isVisible(),true);
   await page.evaluate(names=>{globalThis.__names=names;globalThis.resolveStockInput=async()=>{const code=document.getElementById('stockInput').value;return {code,officialName:__names[code],directory:{}};};globalThis.loadShitoAssistantEvidenceV47=async()=>null;},Object.fromEntries(fixture.snapshot.rows.map(x=>[x.code,x.name])));
   const results=[];let openingChecks=0;
   for(const record of fixture.records){
