@@ -85,7 +85,7 @@ for(const date of dates){
   const state=L.track(signal,after,sessions[i]);
   observations.push({date:sessions[i],age:i-t,state:state.state,close:after.at(-1).close,grossCloseChangePct:(after.at(-1).close/signal.features.close-1)*100,volumeHealthy:state.lastVolumeHealthy,breakoutPrice:state.breakoutPrice,breakoutLow:state.breakoutLow,ma20:state.ma20,confirmedAt:state.confirmedAt,failureDate:state.failureDate});
  }
- signals.push({code:signal.code,name:signal.name,market:q.market,date,score:result.quality.score,grade:result.quality.grade,sourceSha256:proof.sha256,amountSource:proof.kind,features:result.features,observations});
+ signals.push({code:signal.code,name:signal.name,market:q.market,date,volumeRatioPrev:result.features.volumeRatioPrev,amount:result.features.amount,sourceSha256:proof.sha256,amountSource:proof.kind,features:result.features,observations});
  }
  assert.equal(Object.values(counts).reduce((a,b)=>a+b,0),universe.length);
  perDay.push({date,universe:universe.length,counts,reasons,amountSources,gates});
