@@ -31,7 +31,7 @@ const mime={'.html':'text/html','.js':'application/javascript','.css':'text/css'
   await page.locator(button).click();
   await page.waitForFunction(()=>{const i=document.getElementById('imagePreviewImg'),a=document.getElementById('imageDownloadLink'),s=document.getElementById('imageShareButton');return i?.complete&&i.naturalWidth===1284&&i.naturalHeight>0&&a?.getAttribute('href')?.startsWith('blob:')&&!s?.disabled&&ShitouImageShareV1.getState()?.files?.length>0;},null,{timeout:45000});
   const info=await page.evaluate(key=>{const page=ShitouLifeViewer94.getState().pages[0],audit=JSON.parse(page.dataset[key]);return {audit,width:document.getElementById('imagePreviewImg').naturalWidth,height:document.getElementById('imagePreviewImg').naturalHeight,title:document.getElementById('imagePreviewTitle').textContent,footer:!!document.querySelector('#imagePreviewModal .image-modal-footer'),bounds:['imageDownloadLink','imageShareButton'].map(id=>{const r=document.getElementById(id).getBoundingClientRect();return {x:r.x,y:r.y,right:r.right,bottom:r.bottom,width:r.width,height:r.height};}),viewport:{w:innerWidth,h:innerHeight},pages:ShitouLifeViewer94.getState().pages.length};},expectedAudit);
-  assert.ok(info.audit,label+' missing report audit');assert.match(info.title,expectedTitle);assert.equal(info.footer,true);
+  assert.ok(info.audit,label+' missing report audit');if(expectedAudit==='heikinAshiAudit'){assert.equal(info.audit.version,'HEIKIN_ASHI_LIFE_V921');assert.equal(info.audit.pageType,'HEIKIN_ASHI_APPENDIX');assert.equal(info.audit.realPriceOnly,true);assert.equal(info.audit.affectsEligibility,false);assert.equal(info.audit.affectsRanking,false);assert.equal(info.pages,1);}assert.match(info.title,expectedTitle);assert.equal(info.footer,true);
   assert.ok(info.bounds.every(r=>r.x>=-1&&r.y>=-1&&r.right<=info.viewport.w+1&&r.bottom<=info.viewport.h+1&&r.width>0&&r.height>0),JSON.stringify(info.bounds));
   const download=page.waitForEvent('download');await page.locator('#imageDownloadLink').click();const d=await download;
   const file=path.join(out,label+'.png');await d.saveAs(file);const bytes=fs.readFileSync(file);
@@ -55,7 +55,7 @@ const mime={'.html':'text/html','.js':'application/javascript','.css':'text/css'
     ShitouResearchIntegration.captureStockQuery(raw);ShitouResearchIntegration.mountStock(raw);document.getElementById('result').style.display='block';ShitouWorkspaceV831.renderSummary();
    });
    await check(page,label+'-stock-life','#stockLifeReportButton','life98Audit',/個股生命線/);
-   await check(page,label+'-magic-kline','#stockMagicKlineReportButton','klineAudit',/神奇K線/);
+   await check(page,label+'-magic-kline','#stockMagicKlineReportButton','heikinAshiAudit',/神奇K線/);
    await page.evaluate(()=>ShitouWorkspaceV831.select('market'));
    await check(page,label+'-market-life','#marketLifeReportButton','marketLifeAudit',/大盤生命線/);
    await page.close();
