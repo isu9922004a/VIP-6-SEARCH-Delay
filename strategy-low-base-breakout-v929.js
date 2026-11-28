@@ -114,7 +114,8 @@ function evaluate(report,options={}){
  }
  if(!v.ok)return fail('INSUFFICIENT_DATA',v.reason);
  if(q.volumeScopeAudit?.formalVolumeEligible===false||q.tradeValueSource==='ESTIMATED_CLOSE_X_VOLUME'&&q.officialTradeValue==null)return fail('INSUFFICIENT_DATA','成交量與成交金額口徑未核實');
- const amount=q.officialTradeValue??(/^(OFFICIAL|TWSE|TPEX)(_|$)/i.test(String(q.tradeValueSource||''))?q.tradeValue:null);
+ const amount=q.tradeValueSource==='OFFICIAL_REPORTED'?q.officialTradeValue:null;
+ if(!finite(amount)||amount<0||q.volume<=0||amount/q.volume<q.low-.02||amount/q.volume>q.high+.02)return fail('INSUFFICIENT_DATA','官方成交金額來源或元／股口徑未核對');
  const result=compute(v.bars,amount,options.fundamentals,v.asOf);
  const last=v.bars.at(-1),levels=result.eligible?{state:'INITIAL',signalDate:v.asOf,breakoutPrice:last.close,breakoutLow:last.low,ma20:result.features.ma20,lifeLine:Math.max(last.low,result.features.ma20),pressure20:Math.max(...v.bars.slice(-21,-1).map(b=>b.high)),followup:'尚待下一完成交易日核對'}:null;
  return {...result,model:MODEL,code,date:v.asOf,historyFingerprint:v.historyFingerprint,levels,riskContext:result.eligible?(()=>{try{return riskContext(v.bars,v.asOf);}catch(e){return {state:'UNAVAILABLE',reason:'研究資料不足或未能完成核對',warnings:[]};}})():null};
