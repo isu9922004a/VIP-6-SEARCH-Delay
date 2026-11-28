@@ -4,6 +4,7 @@ on:
     branches: [main]
     paths:
       - 'scripts/join-v930-chips-history-prices.mjs'
+      - 'scripts/build-v930-chips-candidate.mjs'
       - '.github/workflows/v930-chips-history-price.yml'
   workflow_dispatch:
 permissions:
@@ -24,6 +25,8 @@ jobs:
       - run: node scripts/probe-v930-chips-sources.mjs /tmp/v930-chips-history 20
       - run: node scripts/validate-v930-chips-receipts.mjs /tmp/v930-chips-history
       - run: node scripts/join-v930-chips-history-prices.mjs /tmp/v930-chips-history
+      - run: node --check scripts/build-v930-chips-candidate.mjs
+      - run: node scripts/build-v930-chips-candidate.mjs /tmp/v930-chips-history
       - uses: actions/upload-artifact@v4
         if: always()
         with:
