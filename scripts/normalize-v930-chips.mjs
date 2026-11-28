@@ -10,7 +10,7 @@ export function normalize(doc,market,date){
  assert.ok(market==='TWSE'||market==='TPEX');
  let t=doc;
  if(market==='TWSE'){assert.equal(doc.stat,'OK');assert.equal(doc.date,y+m+d);assert.equal(doc.selectType,'ALL');assert.deepEqual(doc.fields,TWSE_FIELDS);assert.equal(doc.total,doc.data.length);}
- else {assert.equal(doc.template,'/template/insti/dailyTrade');assert.equal(doc.stat,'ok');assert.equal(doc.date,String(Number(y)-1911)+'/'+m+'/'+d);t=doc.tables[0];assert.equal(t.date,doc.date);assert.deepEqual(t.fields,TPEX_FIELDS);assert.equal(t.totalCount,t.data.length);}
+ else {assert.equal(doc.template,'/template/insti/dailyTrade');assert.equal(doc.stat,'ok');assert.equal(doc.date,y+m+d);t=doc.tables[0];assert.equal(t.date,String(Number(y)-1911)+'/'+m+'/'+d);assert.deepEqual(t.fields,TPEX_FIELDS);assert.equal(t.totalCount,t.data.length);}
  assert.ok(t.data.length>0);
  const seen=new Set();
  return t.data.map(row=>{
