@@ -128,7 +128,7 @@ function updateButton() {
   button.disabled = preparing || pngPending || sharing;
   button.textContent = state?.files.length > 1
     ? `📤 分享到 LINE（${state.index + 1}/${state.files.length} 段）`
-    : '📤 分享到 LINE';
+    : '📤 分享目前圖片到 LINE';
   if (state) {
     by('lineSharePrev').disabled = sharing || state.index === 0;
     by('lineShareNext').disabled = sharing || state.index === state.files.length - 1;
