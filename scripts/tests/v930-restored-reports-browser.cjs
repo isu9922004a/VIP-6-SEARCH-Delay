@@ -37,6 +37,30 @@ const mime={'.html':'text/html','.js':'application/javascript','.css':'text/css'
   const destination=new URL(url,base);if(process.env.V930_REPORT_LIVE_URL)destination.searchParams.set('verify',Date.now());await page.goto(destination.href,{waitUntil:'load'});
   return page;
  }
+ async function legacyShareControls(page){
+  // Synthetic canvas only tests the legacy DOM migration, never market data.
+  const result=await page.evaluate(async()=>{
+   const share=ShitouImageShareV1,modal=share.mount(),card=modal.querySelector('.image-modal-card');
+   share.clear();
+   const footer=modal.querySelector('.image-modal-footer'),actions=modal.querySelector('.image-modal-actions');
+   if(!footer||!actions)throw Error('legacy share fixture missing actions');
+   card.append(actions);footer.remove();
+   document.getElementById('lineSharePreview')?.remove();
+   // Legacy layout has a partial controls panel but no segment buttons.
+   const stale=document.createElement('div');stale.id='lineSharePanel';card.append(stale);
+   const c=document.createElement('canvas');c.width=1284;c.height=2778;c.dataset.kachiNative='1';c.dataset.shareAsSingleImage='true';
+   const ctx=c.getContext('2d');ctx.fillStyle='#fff';ctx.fillRect(0,0,c.width,c.height);
+   const first=await share.prepare(c,{filename:'legacy-control-regression.png'});
+   const second=await share.prepare(c,{filename:'legacy-control-regression.png'});
+   const ids=['lineSharePanel','lineSharePrev','lineShareNext','lineShareSave','lineShareImg','lineShareStatus'];
+   const ready=ids.every(id=>document.querySelectorAll('#'+id).length===1);
+   const value={first:first?.files?.length||0,second:second?.files?.length||0,ready,footer:!!modal.querySelector('.image-modal-footer'),enabled:!document.getElementById('imageShareButton').disabled};
+   share.clear();value.cleared=share.getState()===null;c.width=c.height=1;return value;
+  });
+  assert.deepEqual(result,{first:1,second:1,ready:true,footer:true,enabled:true,cleared:true});
+  assert.deepEqual(errors,[],'legacy share control regression');
+  console.log('V930_LEGACY_SHARE_CONTROLS_PASS '+JSON.stringify(result));
+ }
  async function layout(page,buttons){const original=page.viewportSize();for(const width of [375,390,428,768,1440]){await page.setViewportSize({width,height:original.height});assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth+1),false);for(const id of buttons){assert.equal(await page.locator(id).isVisible(),true);assert.match(await page.locator(id).innerText(),/^(生命線圖片報告|神奇K線圖片報告)$/);}}await page.setViewportSize(original);}
  async function check(page,label,button,expectedAudit,expectedTitle){
   await page.locator(button).click();
@@ -88,6 +112,7 @@ const mime={'.html':'text/html','.js':'application/javascript','.css':'text/css'
    await check(page,label+'-market-magic','#marketMagicKlineReportButton','heikinAshiAudit',/神奇K線/);
    await page.close();
   }
+  const legacy=await setup(true,'index.html');await legacyShareControls(legacy);await legacy.close();
   const independent=await setup(true,'market-outlook.html');
   await layout(independent,['#marketLifeReportButton','#marketMagicKlineReportButton']);
   await check(independent,'independent-market-life','#marketLifeReportButton','marketLifeAudit',/大盤生命線/);

@@ -13,7 +13,7 @@
     "main-force-lifeline-scanner-v97.js": "1f3053f0f9bde46e89a60dd94eb4e4cfeb371da5e608f047ae61de28d05efec6",
     "main-force-lifeline-backtest-v97.cjs": "e19a51412f129ca7be6afc6bcaf0e97bb173c8d942cca684ebc60c26ef4b811c",
     "kline-life-03-viewer-v94.js": "79465c37158602a3be469225de46f29b6301d78bc8f65dcdb29f4389811bc2a4",
-    "mobile-image-share-v1.js": "f5ff245668ed8176f3c96d1eae3654525ad65dc11f5a6cb9cafa6e74c2502f25"
+    "mobile-image-share-v1.js": "2ee6802263ee59fa8dd970c73a0626a5737b92b98b05b4dd6bfbeaa8fc298113"
   },
   "note": "Original modules use user baseline hashes; newly added modules use the reviewed integration hashes."
 }
