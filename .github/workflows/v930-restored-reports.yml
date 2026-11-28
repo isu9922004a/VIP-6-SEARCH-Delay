@@ -1,0 +1,56 @@
+name: V9.30 restored image report acceptance
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - 'index.html'
+      - 'market-outlook.html'
+      - 'strategy-extensions-v1.js'
+      - 'mobile-image-share-v1.js'
+      - 'kline-life-03-viewer-v94.js'
+      - 'kline-attack-report-v90.js'
+      - 'market-life-ui-v96.js'
+      - 'research-v83/market-engine.js'
+      - 'scripts/tests/v930-restored-reports-browser.cjs'
+      - '.github/workflows/v930-restored-reports.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: v930-restored-reports-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+jobs:
+  reports:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        browser: [chromium, webkit]
+    env:
+      CHROME_BIN: /usr/bin/google-chrome
+      REPORT_BROWSER: ${{ matrix.browser }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: {node-version: '24'}
+      - run: npm ci
+      - if: matrix.browser == 'webkit'
+        run: npx playwright-core install --with-deps webkit
+      - run: sudo apt-get update -qq && sudo apt-get install -y fonts-noto-cjk
+      - name: Verify four independent report buttons, PNG, mobile layout, share and page switch
+        run: |
+          node --check strategy-extensions-v1.js
+          node --check mobile-image-share-v1.js
+          node --check kline-life-03-viewer-v94.js
+          node scripts/validate-v930.cjs
+          mkdir -p /tmp/reports-site
+          tar --exclude=./.git --exclude=./.github --exclude=./evidence --exclude=./scripts --exclude=./third_party --exclude=./kronos --exclude=./node_modules -cf - . | tar -xf - -C /tmp/reports-site
+          node scripts/build-frontend-v924.cjs /tmp/reports-site --defer-future
+          node scripts/prepare-pages-runtime-data.cjs /tmp/reports-site
+          V930_REPORT_SITE_DIR=/tmp/reports-site node scripts/tests/v930-restored-reports-browser.cjs /tmp/v930-restored-reports
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: v930-restored-reports-evidence-${{ matrix.browser }}
+          path: /tmp/v930-restored-reports

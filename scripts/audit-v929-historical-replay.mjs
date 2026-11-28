@@ -77,7 +77,7 @@ for(const date of dates){
  const result=C.compute(b,quote.officialTradeValue,null,date);assert.ok(Object.hasOwn(counts,result.status));counts[result.status]++;
  for(const check of result.checks||[]){const g=gates[check.key]||(gates[check.key]={pass:0,fail:0});g[check.pass?'pass':'fail']++;}
  if(!result.eligible)continue;
- assert.equal(result.checks.length,21);assert.ok(result.checks.every(x=>x.pass));assert.equal(b.at(-1).date,date);
+ assert.equal(result.checks.length,3);assert.ok(result.checks.every(x=>x.pass));assert.equal(b.at(-1).date,date);
  const signal={...result,code:String(q.code),name:q.name,market:q.market,date};
  const horizon=Math.min(t+5,sessions.length-1),after=b.slice(),observations=[];
  for(let i=t;i<=horizon;i++){
@@ -85,7 +85,7 @@ for(const date of dates){
   const state=L.track(signal,after,sessions[i]);
   observations.push({date:sessions[i],age:i-t,state:state.state,close:after.at(-1).close,grossCloseChangePct:(after.at(-1).close/signal.features.close-1)*100,volumeHealthy:state.lastVolumeHealthy,breakoutPrice:state.breakoutPrice,breakoutLow:state.breakoutLow,ma20:state.ma20,confirmedAt:state.confirmedAt,failureDate:state.failureDate});
  }
- signals.push({code:signal.code,name:signal.name,market:q.market,date,score:result.quality.score,grade:result.quality.grade,sourceSha256:proof.sha256,amountSource:proof.kind,features:result.features,observations});
+ signals.push({code:signal.code,name:signal.name,market:q.market,date,volumeRatioPrev:result.features.volumeRatioPrev,amount:result.features.amount,sourceSha256:proof.sha256,amountSource:proof.kind,features:result.features,observations});
  }
  assert.equal(Object.values(counts).reduce((a,b)=>a+b,0),universe.length);
  perDay.push({date,universe:universe.length,counts,reasons,amountSources,gates});

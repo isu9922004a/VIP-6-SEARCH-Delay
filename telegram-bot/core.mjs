@@ -15,7 +15,7 @@ const rows=[
  [btn('📈 大盤判讀','/market'),btn('📰 盤後日報（部分）','/daily')],
  [btn('🚀 主升段（待接線）','/s1'),btn('⚡ 當沖盤前（待接線）','/s2')],
  [btn('🔥 強勢飆股（待接線）','/s3'),btn('💎 寶塔線（待接線）','/s4')],
- [btn('🎯 主升段低位階帶量突破','/s5'),btn('📊 強化 MACD+','/s6')],
+ [btn('🎯 帶量突破20日均線','/s5'),btn('📊 強化 MACD+','/s6')],
  [btn('🔔 登記推播','/subscribe'),btn('🔕 取消訂閱','/unsubscribe')],
  [btn('🔎 查台積電','/stock 2330'),btn('📅 資料狀態','/status')],
  [{text:'🌐 開啟完整網頁版',url:SITE}]
@@ -54,9 +54,9 @@ export async function getLowBase(date,fetcher=runtimeFetch){
   const result=lowBaseArchive.text(archive,context);
   if(result.ready&&archive.total!==manifest.universe)fail('LOW_BASE_UNIVERSE_MISMATCH');
   return {...result,text:result.text+'\n'+SITE};
- }catch(e){return {ready:false,complete:false,text:'⑤ 主升段低位階帶量突破：'+date+' 盤後榜單尚未核驗；不使用舊資料，也不宣稱全市場零入選。\n'+SITE};}
+ }catch(e){return {ready:false,complete:false,text:'⑤ 帶量突破20日均線：'+date+' 盤後榜單尚未核驗；不使用舊資料，也不宣稱全市場零入選。\n'+SITE};}
 }
 
 export async function getStrategy(n,date,fetcher=runtimeFetch){if(n===5)return getLowBase(date,fetcher);if(n!==6)return {ready:false,text:'策略 '+n+'：尚未取得與網站相同的正式排名封存，請至原網站執行。\n'+SITE};const {data:m}=await read('data/enhanced-macd/latest.json',fetcher);const {data:cal}=await read('data/market/research-calendar.json',fetcher);const r=m.result;if(m.schema!=='ENHANCED_MACD_SCAN_V2'||m.version!=='V9.23'||m.date!==date||r?.date!==date||r.complete!==true||cal.verified!==true||cal.sourceSnapshotDate!==date||m.snapshotHash!==cal.sourceSnapshotHash||!Array.isArray(r.top8)||r.top8.length>8||!Array.isArray(r.qualified)||r.top8.length!==Math.min(8,r.qualified.length)||r.top8.some(x=>x.date!==date||!codeRx.test(x.code)||!positive(x.close)||!r.qualified.some(q=>q.code===x.code&&q.score?.total===x.score?.total)))throw Error('第六套正式排名尚未核驗');return {ready:true,text:'⑥ 強化 MACD+｜'+date+'｜Top '+r.top8.length+'（依原排名）\n'+(r.top8.map((x,i)=>(i+1)+'. '+x.code+' '+x.name+' '+fmt(x.close)).join('\n')||'無符合標的')+'\n'+SITE};}
-export const strategyMenu='六套策略｜點選指令查詢\n/s1 策略①（待接線）\n/s2 策略②（待接線）\n/s3 策略③（待接線）\n/s4 策略④（待接線）\n/s5 主升段低位階帶量突破（同日封存）\n/s6 強化 MACD+（已接線）\n仍可使用 /strategy 加空格及編號。';
+export const strategyMenu='六套策略｜點選指令查詢\n/s1 策略①（待接線）\n/s2 策略②（待接線）\n/s3 策略③（待接線）\n/s4 策略④（待接線）\n/s5 帶量突破20日均線（同日封存）\n/s6 強化 MACD+（已接線）\n仍可使用 /strategy 加空格及編號。';
 export async function response(cmd,fetcher=runtimeFetch,now=new Date()){if(cmd.type==='help'||cmd.type==='start')return help;if(cmd.type==='strategy_menu')return strategyMenu;if(cmd.type==='strategy'&&cmd.number!==6&&cmd.number!==5)return (await getStrategy(cmd.number,'',fetcher)).text;try{const market=await getMarket(fetcher,now);if(cmd.type==='market')return market.text;if(cmd.type==='daily'){const [five,six]=await Promise.all([getStrategy(5,market.date,fetcher),getStrategy(6,market.date,fetcher).catch(()=>null)]);return '盤後日報（部分功能）\n'+market.text+'\n\n'+five.text+'\n\n'+(six?.ready?six.text:'策略⑥尚未核驗。')+'\n策略①～④尚未接通正式榜單。';}if(cmd.type==='status')return '盤後日期：'+market.date+'\nBot 候選功能：大盤、個股、策略⑤⑥；策略①～④尚未接通正式榜單。';if(cmd.type==='stock')return await getStock(cmd.code,market.date,fetcher);if(cmd.type==='stock_name')return await getStockByName(cmd.name,market.date,fetcher);if(cmd.type==='strategy')return (await getStrategy(cmd.number,market.date,fetcher)).text;}catch(e){return '盤後資料尚未核驗或服務暫不可用；不以舊資料代替最新交易日。\n診斷：'+(e instanceof DataError?e.code:'VALIDATION_FAILED')+'\n'+SITE;}return help;}

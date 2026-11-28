@@ -164,7 +164,7 @@
         <button type="button" data-msheet-filter="daytrade"><strong>⚡ 當沖標的</strong><small>明日當沖盤前適配</small></button>
         <button type="button" data-msheet-filter="strong"><strong>🔥 強勢飆股</strong><small>強勢飆股篩選</small></button>
         <button type="button" data-msheet-filter="mainforce"><strong>📐 主力生命線成本</strong><small>盤後新生 K0 與生命線研究</small></button>
-        <button type="button" data-msheet-filter="lowbase"><strong>🌟 低位階帶量突破</strong><small>主升段低位階帶量突破</small></button>
+        <button type="button" data-msheet-filter="lowbase"><strong>🌟 帶量突破20日均線</strong><small>量比＞2・成交額＞5億・收盤突破月線</small></button>
         <button type="button" data-msheet-filter="macdplus"><strong>📊 MACD+</strong><small>強化 MACD+黃金交叉</small></button>
       </div>
     `;
