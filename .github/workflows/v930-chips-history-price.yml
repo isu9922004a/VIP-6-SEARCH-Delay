@@ -5,6 +5,8 @@ on:
     paths:
       - 'scripts/join-v930-chips-history-prices.mjs'
       - 'scripts/build-v930-chips-candidate.mjs'
+      - 'chips-sector-ui-v1.js'
+      - 'scripts/tests/v930-chips-ui-browser.cjs'
       - '.github/workflows/v930-chips-history-price.yml'
   workflow_dispatch:
 permissions:
@@ -27,6 +29,10 @@ jobs:
       - run: node scripts/join-v930-chips-history-prices.mjs /tmp/v930-chips-history
       - run: node --check scripts/build-v930-chips-candidate.mjs
       - run: node scripts/build-v930-chips-candidate.mjs /tmp/v930-chips-history
+      - run: npm ci
+      - run: node scripts/tests/v930-chips-ui-browser.cjs /tmp/v930-chips-history
+        env:
+          CHROME_BIN: /usr/bin/google-chrome
       - uses: actions/upload-artifact@v4
         if: always()
         with:
