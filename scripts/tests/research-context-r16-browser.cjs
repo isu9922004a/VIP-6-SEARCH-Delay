@@ -38,7 +38,7 @@ const normalize=s=>String(s).replace(/[\s｜]/g,'');
   assert.equal(await page.locator('#workspaceV831').isVisible(),false,'mobile top navigation must not be visible');
   for(const [key,id] of strategies)assert.equal(await page.locator('#'+id).count(),1,key+' control must exist exactly once');
   await dock.locator('[data-mdock="market"]').click();
-  assert.equal(await page.locator('#marketAnalyzeButton').isVisible(),true);
+  assert.equal(await page.locator('#marketOutlookNative #market-refresh').isVisible(),true);
   await dock.locator('[data-mdock="stock"]').click();
   assert.equal(await page.evaluate(()=>document.body.dataset.workspaceV831),'stock');
   assert.equal(await page.locator('#stockInput').isVisible(),true);
@@ -56,7 +56,7 @@ const normalize=s=>String(s).replace(/[\s｜]/g,'');
    await dock.locator('[data-mdock="stock"]').click();
    assert.equal(await page.locator('#stockInput').isVisible(),true,key+' must not hide stock lookup');
    await dock.locator('[data-mdock="market"]').click();
-   assert.equal(await page.locator('#marketAnalyzeButton').isVisible(),true,key+' must not hide market lookup');
+   assert.equal(await page.locator('#marketOutlookNative #market-refresh').isVisible(),true,key+' must not hide market lookup');
   }
   await dock.locator('[data-mdock="chips"]').click();
   assert.equal(await page.evaluate(()=>document.body.dataset.workspaceFilterV831),'chips');
