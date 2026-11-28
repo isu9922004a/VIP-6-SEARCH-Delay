@@ -49,22 +49,16 @@ async function openStock(kind,button,status){
   const report=root.ShitouKlineLife03Report,study=report.inspect(s.analysis);
   const display={fields:report.fields(study),teaching:report.teaching()};
   await root.ShitouLifeVisual913.ready(d);
-  if(kind==='life'){
-   pages=root.ShitouLifeVisual913.build(study,{document:d,v916:true,source:s.source,display});
-  }else{
-   // V9.20/V9.21 magic K-line means the existing Heikin-Ashi model,
-   // not the independent raw-candle attack/defense analysis.
-   const model=root.ShitouLifeVisual913.model(study,{source:s.source,display});
-   const page=root.ShitouHeikinAshi920.page(study,model,{document:d,release:root.ShitouReleaseV50?.displayCode,pageNumber:1,totalPages:1});
-   page.title='神奇K線圖片報告';
-   pages=[page];
-  }
+  pages=root.ShitouLifeVisual913.build(study,{document:d,v916:true,source:s.source,display});
+  const magicIndex=pages.findIndex(p=>p.dataset?.heikinAshiAudit);
+  if(magicIndex<0)throw Error('完整報告缺少神奇K線頁');
   if(!sameStock(s))throw Error('查詢已變更，請重新產生圖片');
   if(!pages?.length)throw Error('圖片內容尚未備妥');
   shared.mount();
-  const shown=await root.ShitouLifeViewer94.show(pages);
+  const shown=await root.ShitouLifeViewer94.show(pages,kind==='magic'?magicIndex:0);
   if(!sameStock(s)){shared.close();throw Error('查詢已更新，請重新產生圖片');}
   if(!shown)throw Error('圖片預覽尚未完成');
+  root.ShitouHeikinAshi920.installJump(d,pages);
   status.textContent=s.code+'｜'+s.date+'｜圖片已備妥，可下載或分享。';
  }catch(error){status.textContent=error.message||'圖片未完成';}
  finally{button.disabled=false;button.removeAttribute('aria-busy');}
