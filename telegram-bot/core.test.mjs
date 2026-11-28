@@ -76,6 +76,6 @@ test('V9.30 strategy five validates archive date, hashes, partial coverage and r
  const x=await getLowBase(date,fake());assert.equal(x.ready,true);assert.equal(x.complete,false);assert.match(x.text,/不可宣稱全市場零入選/);
  for(const bad of [{...archive,date:'2026-11-26'},{...archive,zeroConfirmed:true},{...archive,historyManifestHash:'b'.repeat(64)},{...archive,top8:['2330']}])assert.equal((await getStrategy(5,date,fake(bad))).ready,false);
  assert.equal((await getStrategy(5,date,fake(archive,{...m,universe:3}))).ready,false);
- assert.ok(mainKeyboard.inline_keyboard.flat().some(x=>x.callback_data==='/s5'&&x.text.includes('主升段低位階帶量突破')));
+ assert.ok(mainKeyboard.inline_keyboard.flat().some(x=>x.callback_data==='/s5'&&x.text.includes('帶量突破20日均線')));
  assert.ok(!mainKeyboard.inline_keyboard.flat().some(x=>x.text.includes('2560')));
 });
