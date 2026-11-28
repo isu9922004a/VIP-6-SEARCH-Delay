@@ -117,7 +117,7 @@
     if (!dock) return;
     const tab = doc.body?.dataset?.workspaceV831 || 'market';
     const filter = doc.body?.dataset?.workspaceFilterV831 || '';
-    const isStrategyGroup = tab === 'filters' && ['momentum', 'daytrade', 'strong', 'mainforce', 'lowbase'].includes(filter);
+    const isStrategyGroup = tab === 'filters' && ['momentum', 'daytrade', 'strong', 'mainforce', 'lowbase', 'macdplus'].includes(filter);
 
     dock.querySelectorAll('[data-mdock]').forEach((btn) => {
       const k = btn.dataset.mdock;
@@ -182,13 +182,13 @@
       <button type="button" data-mdock="stock"><i>🔎</i><span>個股</span></button>
       <button type="button" data-mdock="chips"><i>💰</i><span>籌碼</span></button>
       <button type="button" data-mdock="strategies"><i>🎯</i><span>策略</span></button>
-      <button type="button" data-mdock="macdplus"><i>📊</i><span>MACD+</span></button>
+
     `;
 
     dock.querySelector('[data-mdock="market"]')?.addEventListener('click', () => selectTab('market'));
     dock.querySelector('[data-mdock="stock"]')?.addEventListener('click', () => selectTab('stock'));
     dock.querySelector('[data-mdock="chips"]')?.addEventListener('click', () => selectTab('filters', 'chips'));
-    dock.querySelector('[data-mdock="macdplus"]')?.addEventListener('click', () => selectTab('filters', 'macdplus'));
+
     dock.querySelector('[data-mdock="strategies"]')?.addEventListener('click', () => {
       if (sheet.hidden) openStrategySheet();
       else closeStrategySheet();

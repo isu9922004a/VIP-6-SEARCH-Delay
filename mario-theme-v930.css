@@ -74,3 +74,9 @@ html[data-site-theme="mario"] body.ui-polish-v1 #marketOutlookNative :is(.card,.
 html[data-site-theme="mario"] body.ui-polish-v1 #marketOutlookNative button{background:#ffe13b!important;color:#25150c!important;border:3px solid #25150c!important;border-radius:0!important;font-weight:900!important}
 
 html[data-site-theme="mario"] body.mario-secondary header.top{background:#e72025;border-bottom:5px solid #20120b;padding-right:80px;color:#fff8dd}html[data-site-theme="mario"] body.mario-secondary header.top :is(.brand,a,.tag){color:#fff6d5}html[data-site-theme="mario"] body.mario-secondary .intro{color:#fff7db}html[data-site-theme="mario"] body.mario-secondary .panel{background:#fff8e8;color:#29190f;border-radius:0;border:4px solid #21130b}html[data-site-theme="mario"] body.mario-secondary .panel :is(h1,h2,h3,p){color:#29190f}html[data-site-theme="mario"] body.mario-secondary .controls button{background:#ffe13b;color:#27170e;border:3px solid #24150d;border-radius:0}
+
+/* Mobile uses the four-item bottom dock in both independent themes. */
+html[data-site-theme] body.ui-polish-v1.viewport-mobile nav.up-nav{display:none!important}
+html body.ui-polish-v1.viewport-mobile #mobileBottomDockV90{grid-template-columns:repeat(4,minmax(0,1fr))!important}
+/* The brand's offset shadow must not be inherited by the compact version badge. */
+html body.ui-polish-v1 .header .ui-release-short{text-shadow:none!important;-webkit-text-stroke:0!important;line-height:1.25!important;display:inline-flex!important;align-items:center;justify-content:center;white-space:nowrap;transform:none!important}
