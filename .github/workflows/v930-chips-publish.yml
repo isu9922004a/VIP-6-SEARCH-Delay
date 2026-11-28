@@ -1,0 +1,103 @@
+name: Verify and publish official chips board
+on:
+  pull_request:
+    branches: [main]
+    paths: ['chips-*.js', 'data/chips/**', 'scripts/*v930-chips*', 'scripts/tests/*chips*v930*', 'scripts/tests/v930-chips-production-browser.cjs', '.github/workflows/v930-chips-publish.yml']
+  push:
+    branches: [main]
+    paths: ['chips-*.js', 'data/chips/**', '.github/workflows/v930-chips-publish.yml']
+  workflow_dispatch:
+  schedule:
+    - cron: '30 10 * * 1-5'
+    - cron: '0 12,14 * * 1-5'
+permissions:
+  contents: read
+concurrency:
+  group: v930-chips-publication-${{ github.ref }}
+  cancel-in-progress: false
+jobs:
+  verify:
+    if: github.event_name == 'pull_request' || github.event_name == 'push'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: {node-version: '24'}
+      - run: npm ci
+      - run: node scripts/validate-v930.cjs
+      - name: Build the same artifact as the production Pages deployment
+        run: |
+          mkdir -p /tmp/chips-site
+          tar --exclude=./.git --exclude=./.github --exclude=./evidence --exclude=./scripts --exclude=./third_party --exclude=./kronos --exclude=./node_modules -cf - . | tar -xf - -C /tmp/chips-site
+          node scripts/build-frontend-v924.cjs /tmp/chips-site --defer-future
+          node scripts/prepare-pages-runtime-data.cjs /tmp/chips-site
+          test -s /tmp/chips-site/data/kronos/manifest.json
+          test -s /tmp/chips-site/data/kronos-future/manifest.json
+          test -s /tmp/chips-site/data/chips/manifest.json
+      - name: Verify responsive board, all sectors, individual institutions, PNG and share controls
+        env: {CHROME_BIN: /usr/bin/google-chrome}
+        run: node scripts/tests/v930-chips-production-browser.cjs /tmp/chips-site /tmp/chips-production-evidence
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: {name: v930-chips-production-evidence, path: /tmp/chips-production-evidence}
+  update:
+    if: github.ref == 'refs/heads/main' && (github.event_name == 'schedule' || github.event_name == 'workflow_dispatch')
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    permissions: {contents: write}
+    outputs:
+      updated: ${{ steps.commit.outputs.updated }}
+    steps:
+      - uses: actions/checkout@v4
+        with: {ref: main, fetch-depth: 0}
+      - uses: actions/setup-node@v4
+        with: {node-version: '24'}
+      - id: session
+        name: Use an independently verified completed trading session
+        env: {MANUAL: '${{ github.event_name == ''workflow_dispatch'' }}'}
+        run: |
+          node - <<'NODE'
+          const fs=require('fs'),assert=require('assert/strict'),index=require('./data/index/TAIEX.json'),cal=require('./data/market/research-calendar.json'),today=new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Taipei',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date());
+          assert.equal(index.tradingCalendar.verified,true);assert.equal(cal.verified,true);
+          const eligible=process.env.MANUAL==='true'||index.tradingCalendar.dates.includes(today);
+          if(eligible&&process.env.MANUAL!=='true')assert.equal(cal.sourceSnapshotDate,today,'Current official market snapshot is not ready; preserve the previous publication');
+          fs.appendFileSync(process.env.GITHUB_OUTPUT,'eligible='+eligible+'\n');
+          NODE
+      - if: steps.session.outputs.eligible == 'true'
+        run: npm ci
+      - if: steps.session.outputs.eligible == 'true'
+        name: Rebuild from official receipts and validate the full twenty-session cohort
+        env: {CHROME_BIN: /usr/bin/google-chrome}
+        run: |
+          node scripts/probe-v930-chips-sources.mjs /tmp/v930-chips-history 20
+          node scripts/validate-v930-chips-receipts.mjs /tmp/v930-chips-history
+          node scripts/join-v930-chips-history-prices.mjs /tmp/v930-chips-history
+          node scripts/build-v930-chips-candidate.mjs /tmp/v930-chips-history
+          node scripts/tests/v930-chips-ui-browser.cjs /tmp/v930-chips-history
+          node scripts/publish-v930-chips.mjs /tmp/v930-chips-history
+          node --test scripts/tests/chips-flow-publication-v930.test.mjs
+          node scripts/tests/v930-chips-production-browser.cjs . /tmp/v930-chips-history/production
+      - id: commit
+        if: steps.session.outputs.eligible == 'true'
+        name: Publish JSON and manifest together after validation
+        run: |
+          set -euo pipefail
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add data/chips
+          if git diff --cached --quiet; then echo 'updated=false' >> "$GITHUB_OUTPUT"; exit 0; fi
+          git commit -m 'data: verified official twenty-session institutional sector flows'
+          git pull --rebase origin main
+          node --test scripts/tests/chips-flow-publication-v930.test.mjs
+          git push origin HEAD:main
+          echo 'updated=true' >> "$GITHUB_OUTPUT"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: {name: v930-chips-refresh-evidence, path: /tmp/v930-chips-history, if-no-files-found: ignore}
+  deploy-update:
+    needs: update
+    if: needs.update.outputs.updated == 'true'
+    permissions: {contents: read, pages: write, id-token: write}
+    uses: ./.github/workflows/deploy-data-pages.yml
+    with: {artifact-name: official-chips-update}

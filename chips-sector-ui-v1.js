@@ -16,9 +16,14 @@
     selectedSector: null,
     stockChartSeries: 'total', // 'total' | 'foreign' | 'trust' | 'dealer'
     lastStockCode: '',
+    lastStockKey: '',
+    stockRequest: 0,
+    sectorLoadedAt: 0,
+    stocksLoadedAt: 0,
   };
 
   const QUADRANT_META = {
+    neutral: {key:'neutral',label:'中性邊界',sub:'軸上中性，不代表買超或賣超',fill:'#68717a',stroke:'#b9c2ca',glow:'rgba(180,190,200,.2)',text:'#f3f5f7'},
     accelerate: { key: 'accelerate', label: '加速', sub: '加速流入', fill: '#B84A39', stroke: '#F09A6A', glow: 'rgba(240, 154, 106, 0.35)', text: '#FDE8D7' },
     weaken: { key: 'weaken', label: '轉弱', sub: '流入放緩', fill: '#9E7B26', stroke: '#E8CC7D', glow: 'rgba(232, 204, 125, 0.34)', text: '#FCF3CF' },
     bottoming: { key: 'bottoming', label: '築底', sub: '流出收斂', fill: '#3B426B', stroke: '#9BA5CF', glow: 'rgba(155, 165, 207, 0.28)', text: '#E7E9F5' },
@@ -30,6 +35,7 @@
     String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
   function fmtYi(v, showPlus = true) {
+    if (v == null || v === '') return '—';
     const n = Number(v);
     if (!Number.isFinite(n)) return '—';
     const sign = n > 0 && showPlus ? '+' : '';
@@ -39,10 +45,11 @@
   }
 
   function fmtLots(v) {
+    if (v == null || v === '') return '—';
     const n = Number(v);
     if (!Number.isFinite(n)) return '—';
     const sign = n > 0 ? '+' : '';
-    return `${sign}${Math.round(n).toLocaleString('en-US')} 張`;
+    return `${sign}${n.toLocaleString('en-US',{maximumFractionDigits:3})} 張`;
   }
 
   function flowClass(v) {
@@ -55,7 +62,7 @@
     const n = Number(val) || 0;
     if (n === 0) return '';
     const cls = n > 0 ? 'chips-streak-buy' : 'chips-streak-sell';
-    return `<span class="chips-streak ${cls}">${esc(label)}連 ${Math.abs(n)} ${n > 0 ? '買' : '賣'}</span>`;
+    return `<span class="chips-streak ${cls}">${esc(label)}連 ${Math.abs(n)}${Math.abs(n)===20?'日以上':'日'} ${n > 0 ? '買' : '賣'}</span>`;
   }
 
   function jumpToStock(code) {
@@ -67,45 +74,77 @@
     }
   }
 
-  async function loadSectorDoc() {
-    if (state.sectorDoc) return state.sectorDoc;
-    if (!state.sectorLoading) {
-      state.sectorLoading = fetch(`./data/chips/sector-flow.json?t=${Math.floor(Date.now() / 60000)}`, { cache: 'no-store' })
-        .then((r) => {
-          if (!r.ok) throw new Error(`HTTP ${r.status}`);
-          return r.json();
-        })
-        .then((d) => {
-          state.sectorDoc = d;
-          return d;
-        })
-        .catch((err) => {
-          state.sectorLoading = null;
-          throw err;
-        });
+  const finite=n=>typeof n==='number'&&Number.isFinite(n);
+  const iso=v=>typeof v==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(v);
+  const valid=(ok,message)=>{if(!ok)throw Error('資料驗證失敗：'+message);};
+  const closeEnough=(a,b)=>Math.abs(a-b)<=1e-8*Math.max(1,Math.abs(a),Math.abs(b));
+  const previewAllowed=()=>['localhost','127.0.0.1','[::1]'].includes(root.location?.hostname)&&new URLSearchParams(root.location.search).get('chips-preview')==='1';
+  function validatePayload(d,kind,calendar,allowCandidate=false){
+    const prefix=kind==='sector'?'V930_CHIPS_SECTOR':'V930_CHIPS_STOCKS';
+    valid(d&&[prefix+'_CANDIDATE_V1',prefix+'_V1'].includes(d.schema),'JSON 版本不符');
+    valid(d.productionReady===true&&d.schema===prefix+'_V1'||allowCandidate&&d.productionReady===false&&d.schema===prefix+'_CANDIDATE_V1','候選籌碼尚未核准發布');
+    valid(calendar?.verified===true&&iso(calendar.sourceSnapshotDate)&&Array.isArray(calendar.dates)&&calendar.dates.at(-1)===calendar.sourceSnapshotDate,'官方交易日曆未確認');
+    valid(iso(d.tradeDate)&&d.tradeDate<=calendar.sourceSnapshotDate&&calendar.dates.includes(d.tradeDate),'籌碼日期未通過官方交易日核對');
+    valid(d.dates?.length===20&&d.dates.every((x,i)=>x===calendar.dates.slice(Math.max(0,calendar.dates.indexOf(d.tradeDate)-19),calendar.dates.indexOf(d.tradeDate)+1)[i]),'20交易日資料不完整');
+    valid(d.scope==='FIXED_COMPLETE_20_SESSION_COMMON_STOCK_COHORT'&&d.estimatedValue===true&&d.industryAsOf===d.tradeDate&&d.industryHistoricalVerified===false,'統計範圍或金額定義不符');
+    valid(Number.isInteger(d.completeCohortCount)&&d.completeCohortCount>0&&Number.isInteger(d.latestMatched)&&d.latestMatched>=d.completeCohortCount&&d.latestExcluded===d.latestMatched-d.completeCohortCount,'股票覆蓋率不一致');
+    valid(d.dailyCoverage?.length===20&&d.dailyCoverage.every((x,i)=>x.date===d.dates[i]&&x.cohortCount===d.completeCohortCount&&Number.isInteger(x.matched)&&x.matched>=x.cohortCount&&Number.isInteger(x.missingOrUnverified)&&x.missingOrUnverified>=0),'每日覆蓋率不完整');
+    const moneyKeys=['foreignYi','trustYi','dealerYi','totalYi'];
+    const money=v=>v&&moneyKeys.every(k=>finite(v[k]))&&closeEnough(v.totalYi,v.foreignYi+v.trustYi+v.dealerYi);
+    const ranked=v=>Array.isArray(v)&&v.every(x=>/^[1-9]\d{3}$/.test(x.code)&&typeof x.name==='string'&&typeof x.industry==='string'&&['close','pct','tot1Yi','tot5Yi','tot1Lots','tot5Lots'].every(k=>finite(x[k])));
+    if(kind==='sector'){
+      valid(Array.isArray(d.sectors)&&d.sectors.length>0&&new Set(d.sectors.map(s=>s.name)).size===d.sectors.length,'板塊資料缺失或重複');
+      const counts={accelerate:0,weaken:0,bottoming:0,receding:0,neutral:0};
+      let members=0;
+      for(const s of d.sectors){
+        valid(typeof s.name==='string'&&s.name&&Number.isInteger(s.stockCount)&&s.stockCount>0&&['net1dYi','net5dYi','net20dYi','accelYiPerDay','abs20dYi'].every(k=>finite(s[k]))&&s.abs20dYi>=0,'板塊欄位不完整');
+        const expected=root.ShitouChipsMath930.quadrant(s.net5dYi,s.accelYiPerDay);
+        valid(s.quadrant===expected&&closeEnough(s.accelYiPerDay,s.net5dYi/5-s.net20dYi/20),'象限計算不一致');
+        counts[expected]++;members+=s.stockCount;
+        valid(['foreignYi','trustYi','dealerYi'].every(k=>finite(s.breakdown5d?.[k]))&&closeEnough(s.net5dYi,s.breakdown5d.foreignYi+s.breakdown5d.trustYi+s.breakdown5d.dealerYi),'板塊法人分項不一致');
+        for(const n of [1,5])valid(['buy','sell'].every(k=>Number.isInteger(s[k+'Count'+n+'d'])&&s[k+'Count'+n+'d']>=0)&&s['buyCount'+n+'d']+s['sellCount'+n+'d']<=s.stockCount&&ranked(s['topBuyers'+n+'d'])&&ranked(s['topSellers'+n+'d']),'板塊排名缺失');
+      }
+      valid(members===d.completeCohortCount&&Object.keys(counts).every(k=>d.quadrantCounts?.[k]===counts[k]),'板塊統計筆數不一致');
+      valid(money(d.marketSummary?.latest)&&d.marketSummary.latest.date===d.tradeDate&&d.marketSummary?.history10d?.length===10&&d.marketSummary.history10d.every((x,i)=>x.date===d.dates[i+10]&&money(x)),'觀察母體資金紀錄不完整');
+      valid(['buy1d','sell1d','buy5d','sell5d'].every(k=>ranked(d.topStocks?.[k])),'個股排名缺失');
+    }else{
+      valid(d.stocks&&Object.keys(d.stocks).length===d.completeCohortCount,'個股資料筆數不一致');
+      for(const [code,s] of Object.entries(d.stocks)){
+        valid(/^[1-9]\d{3}$/.test(code)&&typeof s.n==='string'&&s.n&&s.st?.length===4&&s.st.every(n=>Number.isInteger(n)&&Math.abs(n)<=20),'個股識別或連續買賣紀錄不符');
+        valid(s.s?.length===20&&s.s.every((row,i)=>Array.isArray(row)&&row.length===6&&row[0]===d.dates[i]&&row.slice(1).every(finite)&&closeEnough(row[4],row[1]+row[2]+row[3])),'個股日資料不完整');
+        for(const n of [1,5,20])for(const k of ['f','t','d','tot'])valid(finite(s[k+n])&&finite(s[k+n+'Yi']),'個股法人分項缺漏');
+      }
     }
-    return state.sectorLoading;
+    d.latestConfirmedDate=calendar.sourceSnapshotDate;d.stale=d.tradeDate!==calendar.sourceSnapshotDate||d.sourceSnapshotHash&&d.sourceSnapshotHash!==calendar.sourceSnapshotHash;return d;
   }
-
-  async function loadStocksDoc() {
-    if (state.stocksDoc) return state.stocksDoc;
-    if (!state.stocksLoading) {
-      state.stocksLoading = fetch(`./data/chips/stocks-latest.json?t=${Math.floor(Date.now() / 60000)}`, { cache: 'no-store' })
-        .then((r) => {
-          if (!r.ok) throw new Error(`HTTP ${r.status}`);
-          return r.json();
-        })
-        .then((d) => {
-          state.stocksDoc = d;
-          return d;
-        })
-        .catch((err) => {
-          state.stocksLoading = null;
-          throw err;
-        });
+  const coverageText=d=>(d.stale?'⚠ 資料日期 '+d.tradeDate+'；最新已確認日 '+d.latestConfirmedDate+'，新籌碼或來源版本尚未完成更新。｜':'')+(d.productionReady?'':'候選研究資料（未發布）｜')+'完整20日共同普通股 '+d.completeCohortCount+'/'+d.latestMatched+' 檔（排除缺漏 '+d.latestExcluded+' 檔）；金額為同日收盤價估算，非實際成交金額；產業以 '+d.industryAsOf+' 分類，不代表歷史當日分類。';
+  async function fetchJSON(path){
+    const r=await fetch(path,{cache:'no-store'});
+    if(!r.ok)throw Error(r.status===404?'資料檔尚未發布（HTTP 404）':'資料來源暫時無法讀取（HTTP '+r.status+'）');
+    try{return await r.json();}catch(_){throw Error('資料格式錯誤，請稍後重新載入');}
+  }
+  async function loadDoc(kind){
+    const key=kind==='sector'?'sector':'stocks',docKey=key+'Doc',loadKey=key+'Loading',atKey=key+'LoadedAt';
+    if(state[docKey]&&Date.now()-state[atKey]<60000)return state[docKey];
+    if(!state[loadKey]){
+      state[docKey]=null;
+      state[loadKey]=(async()=>{
+        const cal=await fetchJSON('./data/market/research-calendar.json');let data;
+        if(previewAllowed())data=await fetchJSON('./data/chips/'+(kind==='sector'?'sector-flow':'stocks-latest')+'.json');
+        else{
+          const manifest=await fetchJSON('./data/chips/manifest.json'),entry=manifest.files?.[kind==='sector'?'sector':'stocks'];
+          valid(manifest.schema==='V930_CHIPS_MANIFEST_V1'&&manifest.verified===true&&manifest.productionReady===true&&manifest.releaseApproved===true,'籌碼發布尚未核准');
+          valid(entry&&/^releases\/[a-f0-9]{20}\/(sector-flow|stocks-latest)\.json$/.test(entry.path)&&/^[a-f0-9]{64}$/.test(entry.sha256),'發布資源路徑或指紋無效');
+          const response=await fetch('./data/chips/'+entry.path,{cache:'no-store'});valid(response.ok,'籌碼發布資源尚未完成');const bytes=await response.arrayBuffer(),hash=[...new Uint8Array(await crypto.subtle.digest('SHA-256',bytes))].map(x=>x.toString(16).padStart(2,'0')).join('');valid(hash===entry.sha256,'籌碼JSON與Manifest不同步');data=JSON.parse(new TextDecoder().decode(bytes));valid(data.tradeDate===manifest.tradeDate&&data.releaseId===manifest.releaseId,'籌碼發布版本不一致');
+        }
+        state[docKey]=validatePayload(data,kind,cal,previewAllowed());state[atKey]=Date.now();return state[docKey];
+      })()
+       .finally(()=>{state[loadKey]=null;});
     }
-    return state.stocksLoading;
+    return state[loadKey];
   }
+  const loadSectorDoc=()=>loadDoc('sector');
+  const loadStocksDoc=()=>loadDoc('stocks');
 
   // Symlog transform for smooth separation of mega & mid sectors
   function symlog(v, linthresh) {
@@ -136,7 +175,7 @@
     if (!host) return;
     const sectors = pickVisibleSectors(docData);
     const W = 860;
-    const H = 540;
+    const H = sectors.length>12?640:540;
     const padL = 74;
     const padR = 28;
     const padT = 26;
@@ -161,7 +200,7 @@
     const maxAbs20 = Math.max(10, ...allSecs.map((s) => s.abs20dYi || 0));
     const mapR = (abs20) => {
       const ratio = Math.log10(1 + Math.max(0, abs20)) / Math.log10(1 + maxAbs20);
-      return Math.round(23 + ratio * 23); // 23px .. 46px
+      return Math.round((23 + ratio * 23)*(sectors.length>12?.75:1)); // 23px .. 46px
     };
 
     const nodes = sectors.map((s) => {
@@ -175,7 +214,7 @@
     });
 
     // Gentle collision relaxation while preserving quadrant membership
-    for (let iter = 0; iter < 45; iter++) {
+    for (let iter = 0; iter < 200; iter++) {
       for (let i = 0; i < nodes.length; i++) {
         for (let j = i + 1; j < nodes.length; j++) {
           const a = nodes[i];
@@ -429,7 +468,7 @@
     side.innerHTML = `
       <div class="chips-side-card">
         <div class="chips-side-head">
-          <strong>今日盤後三大法人</strong>
+          <strong>今日盤後三大法人（共同股票母體）</strong>
           <small>${esc(docData.tradeDate)}</small>
         </div>
         <div class="chips-mkt-total ${flowClass(latest.totalYi)}">${fmtYi(latest.totalYi)}</div>
@@ -439,7 +478,7 @@
           <div><span>自營商</span><strong class="${flowClass(latest.dealerYi)}">${fmtYi(latest.dealerYi)}</strong></div>
         </div>
         <div class="chips-mini-hist">
-          <div class="chips-mini-label">近 10 日大盤三大法人合計（億元）</div>
+          <div class="chips-mini-label">近 10 日共同股票母體三大法人估算（億元）</div>
           <svg viewBox="0 0 244 64" width="100%" height="58">
             <line x1="0" y1="32" x2="244" y2="32" stroke="rgba(148,163,184,0.28)" stroke-width="1" />
             ${miniBars}
@@ -550,7 +589,8 @@
           </div>
           ${state.quadrantFilter ? '<button type="button" class="mini-btn chips-reset-btn" id="chipsResetFilter">✕ 清除象限篩選</button>' : ''}
         </div>
-        <div class="chips-tb-legend">橫軸＝近 5 日淨買賣超（億）｜縱軸＝比近 20 日均額加減速（億/天）｜圈越大＝近 20 日進出規模越大｜資料日期 ${esc(docData.tradeDate)}</div>
+        <div class="chips-tb-legend">橫軸＝近 5 日淨買賣超（億）｜縱軸＝比近 20 日均額加減速（億/天）｜圈越大＝近20日每日板塊淨額絕對值總和越大｜資料日期 ${esc(docData.tradeDate)}</div>
+        <p class="chips-tb-legend" role="status">${esc(coverageText(docData))}</p>
       `;
       toolbar.querySelectorAll('[data-bmode]').forEach((btn) => {
         btn.addEventListener('click', () => {
@@ -577,7 +617,7 @@
   async function ensureSectorBoardLoaded() {
     const host = $('chipsBubbleChartHost');
     if (!host) return;
-    if (state.sectorDoc) {
+    if (state.sectorDoc && Date.now()-state.sectorLoadedAt<60000) {
       renderSectorBoard(state.sectorDoc);
       return;
     }
@@ -586,7 +626,9 @@
       const docData = await loadSectorDoc();
       renderSectorBoard(docData);
     } catch (err) {
-      host.innerHTML = `<div class="chips-error">⚠️ 籌碼板塊資料載入失敗：${esc(err?.message || err)}</div>`;
+      for(const id of ['chipsQuadRail','chipsBubbleToolbar','chipsSectorSidebar','chipsSectorDetail']){const node=$(id);if(node)node.replaceChildren();}
+      host.innerHTML = `<div class="chips-error">⚠️ 籌碼板塊資料載入失敗：${esc(err?.message || err)} <button type="button" id="chipsRetryLoad">重新載入</button></div>`;
+      $('chipsRetryLoad')?.addEventListener('click',ensureSectorBoardLoaded);
     }
   }
 
@@ -647,12 +689,16 @@
       cmdCenter.before(card);
     }
 
+    const reportDate=report?.closeDate||report?.marketDate||report?.dataDate;
+    const request=++state.stockRequest;
     state.lastStockCode = code;
+    state.lastStockKey=code+'|'+(reportDate||'');
     card.innerHTML = '<div class="chips-loading">⏳ 正在讀取證交所／櫃買中心三大法人籌碼資料…</div>';
 
     try {
       const stocksDoc = await loadStocksDoc();
-      if (state.lastStockCode !== code) return;
+      if (request!==state.stockRequest) return;
+      if(!iso(reportDate)||reportDate!==stocksDoc.tradeDate)throw Error('個股分析與籌碼日期不一致，請重新查詢目前盤後行情');
       const st = stocksDoc?.stocks?.[code];
       if (!st) {
         card.innerHTML = `
@@ -660,7 +706,7 @@
             <div class="section-title">🏦 三大法人盤後籌碼</div>
             <span class="meta">基準日 ${esc(stocksDoc?.tradeDate || '—')}</span>
           </div>
-          <div class="chips-empty-row">此標的暫無官方三大法人盤後買賣超資料。</div>
+          <div class="chips-empty-row">此標的不在完整20交易日共同母體中，無法確認完整籌碼；不代表法人買賣超為零。</div>
         `;
         return;
       }
@@ -680,7 +726,7 @@
           <div class="stock-chips-head">
             <div>
               <div class="section-title">🏦 三大法人盤後籌碼｜${esc(st.n)}（${esc(code)}）</div>
-              <div class="stock-chips-meta">資料日期：${esc(stocksDoc.tradeDate)}｜來源：證交所 T86／櫃買中心官方盤後資料（1 張 = 1,000 股）</div>
+              <div class="stock-chips-meta">資料日期：${esc(stocksDoc.tradeDate)}｜來源：證交所 T86／櫃買中心官方盤後資料（1 張 = 1,000 股）</div><div class="stock-chips-meta">${esc(coverageText(stocksDoc))}</div>
             </div>
             <div class="stock-chips-streaks">${streaks || '<span class="chips-streak">今日無連續買賣超</span>'}</div>
           </div>
@@ -728,7 +774,9 @@
       };
       drawCard();
     } catch (err) {
-      card.innerHTML = `<div class="chips-error">⚠️ 三大法人籌碼載入失敗：${esc(err?.message || err)}</div>`;
+      if(request!==state.stockRequest)return;
+      card.innerHTML = `<div class="chips-error">⚠️ 三大法人籌碼載入失敗：${esc(err?.message || err)} <button type="button" id="stockChipsRetry">重新載入</button></div>`;
+      $('stockChipsRetry')?.addEventListener('click',()=>renderStockChipsCard(report));
     }
   }
 
@@ -738,7 +786,8 @@
       if (!result || result.style.display !== 'block') return;
       const report = root.shitouGetLastReportV82?.();
       const code = String(report?.code || report?.stock || '').trim();
-      if (code && (code !== state.lastStockCode || !$('stockChipsCardV90'))) {
+      const key=code+'|'+(report?.closeDate||report?.marketDate||report?.dataDate||'');
+      if (code && (key !== state.lastStockKey || !$('stockChipsCardV90'))) {
         renderStockChipsCard(report);
       }
     };
@@ -767,6 +816,7 @@
   root.ShitouChipsUiV1 = Object.freeze({
     ensureSectorBoardLoaded,
     renderStockChipsCard,
+    validatePayload,
     getState: () => ({ ...state }),
   });
 })(globalThis);

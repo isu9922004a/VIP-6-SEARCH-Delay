@@ -7,6 +7,8 @@ on:
       - 'market-outlook.html'
       - 'version-v50.js'
       - 'mario-theme-v930.*'
+      - 'chips-*-v*.js'
+      - 'data/chips/**'
       - 'macd-plus-*.js'
       - 'strategy-extensions-v1.*'
       - 'main-force-lifeline-*.js'
