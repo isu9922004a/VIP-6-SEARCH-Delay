@@ -1,0 +1,38 @@
+name: V9.30 chips official source probe
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - 'scripts/probe-v930-chips-sources.mjs'
+      - '.github/workflows/v930-chips-source-probe.yml'
+  workflow_dispatch:
+    inputs:
+      days:
+        description: 'Verified trading sessions to capture (1–60)'
+        required: true
+        default: '1'
+        type: string
+permissions:
+  contents: read
+concurrency:
+  group: v930-chips-source-probe-${{ github.ref }}
+  cancel-in-progress: false
+jobs:
+  source-probe:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    env:
+      DAYS: ${{ inputs.days || '1' }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: node --check scripts/probe-v930-chips-sources.mjs
+      - run: node scripts/probe-v930-chips-sources.mjs /tmp/v930-chips-source "$DAYS"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: v930-chips-official-source-receipts
+          path: /tmp/v930-chips-source/
+          if-no-files-found: warn
