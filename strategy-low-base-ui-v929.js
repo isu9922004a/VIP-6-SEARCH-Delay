@@ -40,19 +40,19 @@ function loadNames(){
 }
 function render(scan){
  last=scan;const host=by('Result');if(!host)return;host.replaceChildren();by('ReportPanel').hidden=false;
- const title=el('div','⑥ 主升段低位階帶量突破');title.className='section-title';host.appendChild(title);
+ const title=el('div','⑤ 帶量突破20日均線');title.className='section-title';host.appendChild(title);
  const meta=el('div',scan.date+'｜已處理 '+scan.processed+'/'+scan.planned+'｜未處理 '+scan.pending+'｜未深掃 '+scan.deferred+'｜'+(scan.fullMarketCertified?'完整市場已確認':'非完整市場排名'));meta.className='meta';host.appendChild(meta);
  const grid=el('div');grid.className='momentum-summary-grid';
  for(const [label,value] of [['必要條件通過',scan.candidates.length],['TOP 8',scan.top8.length],['未符合',scan.notMatched],['資料待核對',scan.errors],['排除',scan.excluded]]){const card=el('div');card.className='momentum-summary-card';const k=el('div',label),v=el('div',String(value));k.className='k';v.className='v';card.append(k,v);grid.appendChild(card);}host.appendChild(grid);
- const reminder=el('div','只使用完成日K；21項必要條件全通過才列入候選。基本面未核實不加分，初次突破不代表隔日續強。');reminder.className='strong-stock-reminder';host.appendChild(reminder);
- if(scan.fundamentalReview)host.appendChild(el('p',scan.fundamentalReview.state==='READY'?'基本面封存已核對 '+scan.fundamentalReview.companies+' 家；缺少的個別條件不加分。':'V9.29核心版：基本面暫不加分；完整基本面預定V9.30。'));
+ const reminder=el('div','只使用完成日K；三項必要條件全通過即正式入選；基本面及風險指標不影響資格。初次突破不代表隔日續強。');reminder.className='strong-stock-reminder';host.appendChild(reminder);
+ if(scan.fundamentalReview)host.appendChild(el('p',scan.fundamentalReview.state==='READY'?'基本面封存已核對 '+scan.fundamentalReview.companies+' 家；不影響入選。':'基本面僅供研究，不影響入選。'));
  const diag=scan.diagnostics;
  if(diag){const panel=el('details'),summary=el('summary','逐項選股條件與資料不足原因'),body=el('div');panel.append(summary,body);
  for(const [key,g] of Object.entries(diag.gateCounts||{}))body.appendChild(el('p',S.gateLabel(key)+'：通過 '+g.pass+'／未通過 '+g.fail+'／已計算 '+g.evaluated));
  for(const [reason,n] of Object.entries(diag.unavailableReasons||{}))body.appendChild(el('p',reason+'：'+n+' 檔'));
  body.appendChild(el('p','各條件獨立統計，不能相加當成入選數。未核實資料不視為選股淘汰。'));host.appendChild(panel);}
- const append=(rows,title)=>{host.appendChild(el('h3',title));if(!rows.length){host.appendChild(el('p','本輪沒有此類股票，不補名單。'));return;}rows.forEach((c,i)=>{const detail=el('details'),summary=el('summary',(i+1)+'. '+c.name+'（'+c.code+'）｜'+(c.quality?c.quality.score+'分／'+c.quality.grade+'級':c.status)),p=el('p',S.lines(c).join('\n'));detail.className='strong-stock-row';p.style.whiteSpace='pre-wrap';detail.append(summary,p);const b=el('button','查詢此股');b.className='copy-btn';b.type='button';b.onclick=()=>{const input=document.getElementById('stockInput');if(input){input.value=c.code;input.dispatchEvent(new Event('input',{bubbles:true}));if(typeof root.analyzeStock==='function')root.analyzeStock();}};detail.appendChild(b);host.appendChild(detail);});};
- append(scan.top8,'TOP 8｜依突破品質排序');append(scan.candidates,'完整符合條件榜單（含低分候選）');
+ const append=(rows,title)=>{host.appendChild(el('h3',title));if(!rows.length){host.appendChild(el('p','本輪沒有此類股票，不補名單。'));return;}rows.forEach((c,i)=>{const detail=el('details'),summary=el('summary',(i+1)+'. '+c.name+'（'+c.code+'）｜'+(Number.isFinite(c.features?.volumeRatioPrev)?c.features.volumeRatioPrev.toFixed(2)+'倍':c.status)),p=el('p',S.lines(c).join('\n'));detail.className='strong-stock-row';p.style.whiteSpace='pre-wrap';detail.append(summary,p);const b=el('button','查詢此股');b.className='copy-btn';b.type='button';b.onclick=()=>{const input=document.getElementById('stockInput');if(input){input.value=c.code;input.dispatchEvent(new Event('input',{bubbles:true}));if(typeof root.analyzeStock==='function')root.analyzeStock();}};detail.appendChild(b);host.appendChild(detail);});};
+ append(scan.top8,'TOP 8｜依量比、金額、代號排序');append(scan.candidates,'完整正式入選榜單');
  if(scan.followupReview){const section=el('details'),summary=el('summary','前5日突破生命週期追蹤（'+(scan.followups?.length||0)+'筆）');section.appendChild(summary);const f=scan.followupReview;section.appendChild(el('p','歷史封存來源：'+({READY:'已核對',PARTIAL:'部分不足',UNAVAILABLE:'未取得'}[f.state]||f.state)+'｜已核對 '+f.checked+'筆｜資料不足 '+f.unavailable+'筆｜未追蹤股票 '+f.notReviewed+'檔。此區不列入今日新突破排名。'));for(const e of f.sourceErrors||[])section.appendChild(el('p',e.date+'：'+e.reason));for(const x of scan.followups||[]){const p=el('p',S.followupLines(x).join('\n'));p.style.whiteSpace='pre-wrap';section.appendChild(p);}if(!scan.followups?.length)section.appendChild(el('p','目前未確認前5日突破追蹤訊號；資料不足不等同無訊號。'));host.appendChild(section);}
  if(!scan.candidates.length)host.appendChild(el('p',scan.zeroConfirmed?'全市場完整核對，本日無符合必要條件股票。':'資料或掃描未完整，不得宣稱全市場0檔。'));
  const detail=el('details'),summary=el('summary','完整逐檔紀錄、未入選與失敗原因'),pre=el('pre',S.text(scan));detail.append(summary,pre);host.appendChild(detail);
@@ -95,7 +95,7 @@ async function run(){
   render(result);note((result.stopped?'已停止':'本輪完成')+'｜必要條件通過 '+result.candidates.length+'｜資料待核對 '+result.errors+'｜'+(result.fullMarketCertified?'全市場完整':'非完整市場'));
  }catch(e){const message='低位階突破未完成：'+String(e.message||e);by('Error').textContent=message;note(message);}finally{running=false;controllers.forEach(c=>c.abort());controllers.clear();originalButtons.forEach((b,i)=>b.disabled=prior[i]);by('Run').disabled=false;by('Stop').disabled=true;by('Limit').disabled=false;finishUI();}
 }
-function content(){if(!last)throw Error('請先完成低位階突破查詢');const current=D.getSnapshot?.();if(current&&(current.date!==last.date||last.marketSnapshotFingerprint&&current.meta?.snapshotContentSha256!==last.marketSnapshotFingerprint))throw Error('行情已更新，請重新查詢主升段低位階帶量突破，再產生目前這一批報告');return last;}
+function content(){if(!last)throw Error('請先完成低位階突破查詢');const current=D.getSnapshot?.();if(current&&(current.date!==last.date||last.marketSnapshotFingerprint&&current.meta?.snapshotContentSha256!==last.marketSnapshotFingerprint))throw Error('行情已更新，請重新查詢帶量突破20日均線，再產生目前這一批報告');return last;}
 function download(blob,name){const u=URL.createObjectURL(blob),a=el('a');a.href=u;a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),10000);}
 function text(){const s=content();return S.text(s);}
 async function copy(){try{await navigator.clipboard.writeText(text());note('已複製完整低位階突破文字；包含同一批日K的均線與K線說明。');}catch(e){note('複製未完成，請改下載文字檔：'+String(e.message||e));}}
@@ -104,26 +104,26 @@ function install(){
  loadNames();
  const panel=el('section');panel.id='lowBasePanel';panel.dataset.strategy='LOW_BASE_V929';panel.className='panel lowbase-panel';panel.innerHTML=`
  <div class="strong-stock-shortcut lowbase-controls">
-  <div class="section-title">🌟 新增策略｜主升段低位階帶量突破</div>
-  <div class="section-subtitle">低位階整理 × 帶量突破 × 收盤品質 × 防末升段</div>
-  <div class="strong-stock-reminder">21項必要濾網：前20／60日漲幅、5日量縮整理、收盤新突破MA20、有效放量、K線品質、RSI及乖離率。成交值須大於5億元。</div>
+  <div class="section-title">🌟 新增策略｜帶量突破20日均線</div>
+  <div class="section-subtitle">成交量放大 × 成交金額 × 收盤突破20MA</div>
+  <div class="strong-stock-reminder">三項同時成立：#746 今昨量比＞2；#737 官方成交金額＞5億元；#9040 昨收≤昨日20MA且今收＞今日20MA。至少21根連續有效日K。</div>
   <div class="meta">金融、生技、營建及非普通股排除。只用完成日K；未核實基本面不加分。</div>
-  <div class="rule lowbase-settings"><label for="lowBaseLimit">查詢範圍：</label><select id="lowBaseLimit"><option value="all">全部適用普通股（預設）</option><option value="300">依代號先查300檔（部分範圍）</option><option value="100">依代號先查100檔（部分範圍）</option></select><div class="meta">依品質分數排序；不足8檔不補滿。部分範圍不能代表全市場。</div></div>
-  <div class="strong-stock-actions"><button class="btn" type="button" id="lowBaseRun">🌟 查詢主升段低位階帶量突破</button><button class="momentum-stop-btn show" type="button" id="lowBaseStop" disabled>■ 停止</button></div>
+  <div class="rule lowbase-settings"><label for="lowBaseLimit">查詢範圍：</label><select id="lowBaseLimit"><option value="all">全部適用普通股（預設）</option><option value="300">依代號先查300檔（部分範圍）</option><option value="100">依代號先查100檔（部分範圍）</option></select><div class="meta">依今昨量比、官方成交金額、代號排序；不足8檔不補滿。部分範圍不能代表全市場。</div></div>
+  <div class="strong-stock-actions"><button class="btn" type="button" id="lowBaseRun">🌟 查詢帶量突破20日均線</button><button class="momentum-stop-btn show" type="button" id="lowBaseStop" disabled>■ 停止</button></div>
   <div class="strong-stock-progress" role="progressbar" aria-label="低位階突破掃描進度" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><div id="lowBaseProgressBar"></div></div>
   <div id="lowBaseMessage" class="meta" role="status" aria-live="polite">等待盤後查詢…可用資料不足時不補猜，也不保證每天有候選。</div>
   <div id="lowBaseError" class="error" role="alert"></div>
  </div>
  <section id="lowBaseReportPanel" class="lowbase-report" hidden>
   <div id="lowBaseResult"></div>
-  <div class="strong-stock-image-actions"><button class="copy-btn" type="button" id="lowBaseCopy" disabled>📋 一鍵複製全部文字報告</button><button class="copy-btn" type="button" id="lowBaseText" disabled>📄 下載完整 TXT</button><button class="copy-btn" type="button" id="lowBaseJSON" disabled>📄 下載 JSON 紀錄</button><button class="copy-btn image-btn" type="button" id="lowBaseImage" disabled>🖼️ TOP 8 品質明細（分頁）</button><button class="copy-btn image-btn" type="button" id="lowBaseAllImages" disabled>🖼️ 全部候選完整圖片報告（多頁ZIP）</button><button class="copy-btn image-btn" type="button" id="lowBaseMarkedImage" disabled>浮水印版TOP 8</button><button class="copy-btn image-btn" type="button" id="lowBaseAllMarkedImages" disabled>浮水印版完整圖片</button></div>
+  <div class="strong-stock-image-actions"><button class="copy-btn" type="button" id="lowBaseCopy" disabled>📋 一鍵複製全部文字報告</button><button class="copy-btn" type="button" id="lowBaseText" disabled>📄 下載完整 TXT</button><button class="copy-btn" type="button" id="lowBaseJSON" disabled>📄 下載 JSON 紀錄</button><button class="copy-btn image-btn" type="button" id="lowBaseImage" disabled>🖼️ TOP 8 入選明細（分頁）</button><button class="copy-btn image-btn" type="button" id="lowBaseAllImages" disabled>🖼️ 全部候選完整圖片報告（多頁ZIP）</button><button class="copy-btn image-btn" type="button" id="lowBaseMarkedImage" disabled>浮水印版TOP 8</button><button class="copy-btn image-btn" type="button" id="lowBaseAllMarkedImages" disabled>浮水印版完整圖片</button></div>
  </section>`;
  const tower=document.getElementById('mainForceLifelinePanel'),footer=document.querySelector('footer');if(tower)tower.insertAdjacentElement('afterend',panel);else if(footer)footer.before(panel);else document.body.appendChild(panel);
  by('Run').onclick=run;by('Stop').onclick=stop;by('Copy').onclick=copy;
- by('Text').onclick=()=>{try{const s=content();download(new Blob([text()],{type:'text/plain;charset=utf-8'}),'主升段低位階帶量突破_'+s.date+'_'+root.ShitouReleaseV50.code+'.txt');}catch(e){note(e.message);}};
- by('JSON').onclick=()=>{try{const s=content();download(new Blob([JSON.stringify({release:root.ShitouReleaseV50.code,exportedAt:new Date().toISOString(),scan:s,strategy:'LOW_BASE_VOLUME_BREAKOUT_V1'},null,2)],{type:'application/json'}),'主升段低位階帶量突破_'+s.date+'.json');}catch(e){note(e.message);}};
+ by('Text').onclick=()=>{try{const s=content();download(new Blob([text()],{type:'text/plain;charset=utf-8'}),'帶量突破20日均線_'+s.date+'_'+root.ShitouReleaseV50.code+'.txt');}catch(e){note(e.message);}};
+ by('JSON').onclick=()=>{try{const s=content();download(new Blob([JSON.stringify({release:root.ShitouReleaseV50.code,exportedAt:new Date().toISOString(),scan:s,strategy:'LOW_BASE_VOLUME_BREAKOUT_V1'},null,2)],{type:'application/json'}),'帶量突破20日均線_'+s.date+'.json');}catch(e){note(e.message);}};
  for(const [key,all,marked] of [['Image',false,false],['AllImages',true,false],['MarkedImage',false,true],['AllMarkedImages',true,true]])by(key).onclick=()=>{try{root.ShitouLowBaseReportV929.preview(content(),all,marked).catch(e=>note('圖片未完成：'+e.message));}catch(e){note(e.message);}};
- const nav=document.getElementById('towerGoldShortcut')?.parentElement;if(nav){const a=el('a','⑥ 🌟主升段低位階帶量突破');a.href='#lowBasePanel';a.className='lowbase-shortcut';nav.appendChild(a);}
+ const nav=document.getElementById('towerGoldShortcut')?.parentElement;if(nav){const a=el('a','⑤ 🌟帶量突破20日均線');a.href='#lowBasePanel';a.className='lowbase-shortcut';nav.appendChild(a);}
  const style=el('style');style.textContent=`
  .lowbase-panel{scroll-margin-top:20px;box-sizing:border-box}
  .lowbase-controls{margin-top:0}

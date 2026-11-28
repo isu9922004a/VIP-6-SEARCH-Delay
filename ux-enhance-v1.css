@@ -1358,76 +1358,33 @@ html body.ui-polish-v1 .v46-checklist-note { color: var(--washi-muted) !importan
  * 2. Image-Only Preview Modals (Kachi × Gold Backdrop & Close Button)
  * ============================================================================ */
 #imagePreviewModal {
-  padding: 16px !important;
-  background: rgba(8, 10, 24, 0.92) !important;
+  padding: 16px;
+  background: rgba(8, 10, 24, .88);
   backdrop-filter: blur(8px);
+  overflow: hidden;
 }
 #imagePreviewModal .image-modal-card {
-  position: relative !important;
-  width: min(96vw, 720px) !important;
-  max-width: 100% !important;
-  margin: auto !important;
-  padding: 0 !important;
-  border: 0 !important;
-  border-radius: 14px !important;
-  background: transparent !important;
-  box-shadow: none !important;
-}
-#imagePreviewModal .image-modal-head {
-  position: sticky !important;
-  top: 8px !important;
-  z-index: 5 !important;
-  display: flex !important;
-  justify-content: flex-end !important;
-  padding: 0 !important;
-  margin: 0 0 -44px 0 !important;
-  border: 0 !important;
-  background: transparent !important;
-  pointer-events: none;
-}
-#imagePreviewModal #imagePreviewTitle,
-#imagePreviewModal .image-modal-actions,
-#imagePreviewModal .image-preview-note,
-#imagePreviewModal .image-modal-card > :not(.image-modal-head):not(.image-preview-wrap) {
-  display: none !important;
-}
-#imagePreviewModal .image-modal-close {
-  pointer-events: auto !important;
-  width: 38px !important;
-  height: 38px !important;
-  min-width: 38px !important;
-  min-height: 38px !important;
-  padding: 0 !important;
-  margin: 8px 8px 0 0 !important;
-  border-radius: 999px !important;
-  border: 1px solid rgba(232, 204, 125, 0.65) !important;
-  background: rgba(18, 22, 46, 0.90) !important;
-  color: var(--gold-bright) !important;
-  font-size: 16px !important;
-  font-weight: 700 !important;
-  display: inline-flex !important;
-  align-items: center !important;
-  justify-content: center !important;
-  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.5) !important;
-  cursor: pointer !important;
+  position: relative;
+  min-height: 0;
+  min-width: 0;
+  overflow: hidden;
 }
 #imagePreviewModal .image-preview-wrap {
-  padding: 0 !important;
-  margin: 0 !important;
-  border: 0 !important;
-  border-radius: 12px !important;
-  background: transparent !important;
-  max-height: none !important;
-  overflow: visible !important;
+  min-height: 0;
+  min-width: 0;
+  overflow: hidden auto;
+  overscroll-behavior: contain;
+}
+#imagePreviewModal .image-modal-footer {
+  min-width: 0;
 }
 #imagePreviewModal #imagePreviewImg {
-  display: block !important;
-  width: 100% !important;
-  height: auto !important;
-  margin: 0 auto !important;
-  border-radius: 12px !important;
-  box-shadow: 0 20px 60px rgba(0, 0, 0, 0.65) !important;
+  width: 100%;
+  height: auto;
+  object-fit: contain;
 }
+/* The shared report-preview stylesheet owns the grid, footer and page state.
+   Never hide its title, download or LINE actions to create an image-only modal. */
 #simpleMarketReportDialog,
 #simpleStockReportDialog {
   position: relative !important;
