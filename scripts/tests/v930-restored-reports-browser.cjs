@@ -36,6 +36,15 @@ const mime={'.html':'text/html','.js':'application/javascript','.css':'text/css'
   const info=await page.evaluate(key=>{const viewer=ShitouLifeViewer94.getState(),page=viewer.pages[viewer.index],audit=JSON.parse(page.dataset[key]);return {audit,width:document.getElementById('imagePreviewImg').naturalWidth,height:document.getElementById('imagePreviewImg').naturalHeight,title:document.getElementById('imagePreviewTitle').textContent,footer:!!document.querySelector('#imagePreviewModal .image-modal-footer'),bounds:['imageDownloadLink','imageShareButton'].map(id=>{const r=document.getElementById(id).getBoundingClientRect();return {x:r.x,y:r.y,right:r.right,bottom:r.bottom,width:r.width,height:r.height};}),viewport:{w:innerWidth,h:innerHeight},pages:viewer.pages.length,index:viewer.index,allPages:viewer.pages.map(p=>({title:p.title,filename:p.filename,width:p.width,height:p.height,magic:!!p.dataset?.heikinAshiAudit}))};},expectedAudit);
   assert.ok(info.audit,label+' missing report audit');if(expectedAudit==='heikinAshiAudit'){assert.equal(info.audit.version,'HEIKIN_ASHI_LIFE_V921');assert.equal(info.audit.pageType,'HEIKIN_ASHI_APPENDIX');assert.equal(info.audit.realPriceOnly,true);assert.equal(info.audit.affectsEligibility,false);assert.equal(info.audit.affectsRanking,false);assert.equal(info.index,3);assert.equal(info.audit.page,4);assert.equal(info.audit.pages,4);}assert.equal(info.pages,4,label+' must preserve four report pages');assert.equal(info.allPages.filter(p=>p.magic).length,1);assert.equal(info.allPages[3].magic,true);assert.equal(new Set(info.allPages.map(p=>p.filename)).size,4);assert.match(info.title,expectedTitle);assert.equal(info.footer,true);
   assert.ok(info.bounds.every(r=>r.x>=-1&&r.y>=-1&&r.right<=info.viewport.w+1&&r.bottom<=info.viewport.h+1&&r.width>0&&r.height>0),JSON.stringify(info.bounds));
+  // Test actual encoded preview pixels, including the active fourth Heikin-Ashi page.
+  const pixels=await page.evaluate(()=>{
+   const img=document.getElementById('imagePreviewImg'),canvas=document.createElement('canvas');
+   canvas.width=img.naturalWidth;canvas.height=img.naturalHeight;
+   canvas.dataset.reportTheme='report-white';canvas.dataset.kachiNative='1';
+   const ctx=canvas.getContext('2d');ctx.drawImage(img,0,0);
+   return [[1,1],[8,8],[1,Math.floor(canvas.height/2)]].map(([x,y])=>Array.from(ctx.getImageData(x,y,1,1).data));
+  });
+  assert.ok(pixels.every(p=>p[0]>=248&&p[1]>=248&&p[2]>=248&&p[3]===255),label+' report must preserve white outer background: '+JSON.stringify(pixels));
   const download=page.waitForEvent('download');await page.locator('#imageDownloadLink').click();const d=await download;
   const file=path.join(out,label+'.png');await d.saveAs(file);const bytes=fs.readFileSync(file);
   assert.equal(bytes.subarray(1,4).toString(),'PNG');assert.equal(bytes.readUInt32BE(16),info.width);assert.equal(bytes.readUInt32BE(20),info.height);assert.ok(bytes.length>15000);
@@ -47,7 +56,7 @@ const mime={'.html':'text/html','.js':'application/javascript','.css':'text/css'
   await page.waitForFunction(()=>!document.getElementById('imagePreviewModal')?.classList.contains('show'));
   assert.equal(await page.evaluate(()=>ShitouImageShareV1.getState()),null);
   assert.deepEqual(errors,[],label+' unexpected page exception');
-  results.push({label,width:info.width,height:info.height,pages:info.pages,downloadBytes:bytes.length,shareHandoff:true,footerVisible:true});
+  results.push({label,width:info.width,height:info.height,pages:info.pages,downloadBytes:bytes.length,shareHandoff:true,footerVisible:true,whiteOuterPixels:pixels});
  }
  try{
   for(const mobile of [true,false]){

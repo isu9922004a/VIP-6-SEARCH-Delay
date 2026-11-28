@@ -105,7 +105,7 @@
     s('⑥ 大盤與個股聯動',[linkage,marketVerified?'所屬市場風險：'+(marketRisk.risk?.label||'已核對，但未取得級別'):'市場資料缺漏時，不推測強弱。'],'normal')
    ],marketVerified,researchOnly:true,performanceValidated:false});
  }
- const theme={bg:'#071C2D',card:'#0A2D43',border:'#39718B',white:'#F3F7FF',muted:'#BBD5E5',gold:'#FFE365',normal:'#81F1D0',risk:'#FF859F',good:'#60EE92',watch:'#FFBD55'};
+ const theme={bg:'#FFFFFF',card:'#F7F9FB',border:'#B8C8D5',white:'#162B3C',muted:'#596674',gold:'#946200',normal:'#155E75',risk:'#B45309',good:'#137443',watch:'#B45309'};
  function pageSegments(doc,report){
   const c=doc.createElement('canvas'),ctx=c.getContext('2d');ensure(ctx,'無法使用畫布檢查 V9.16 文字排版');
   const font=(n,weight=600)=>{ctx.font=weight+' '+n+'px "Noto Sans TC","Microsoft JhengHei",sans-serif';};
@@ -136,7 +136,7 @@
    const key=report.type==='market'?'marketLifeAudit':'life98Audit';
    const dataset={filename:name,fullBleed:'true',shareAsSingleImage:'true',[key]:JSON.stringify(audit)};
    function render(){
-    const canvas=doc.createElement('canvas');canvas.width=W;canvas.height=H;const ctx=canvas.getContext('2d');
+    const canvas=doc.createElement('canvas');canvas.width=W;canvas.height=H;canvas.dataset.reportTheme='report-white';canvas.dataset.kachiNative='1';const ctx=canvas.getContext('2d');
     ensure(ctx,'V9.16 Canvas不可用');ctx.textBaseline='top';
     ctx.fillStyle=theme.bg;ctx.fillRect(0,0,W,H);
     const rect=(x,y,w,h,color,stroke=theme.border)=>{ctx.fillStyle=color;ctx.beginPath();ctx.roundRect(x,y,w,h,20);ctx.fill();ctx.strokeStyle=stroke;ctx.lineWidth=2;ctx.stroke();};
