@@ -59,6 +59,24 @@ function mount() {
     by('marketLifeClose').addEventListener('click', close);
     by('imageShareButton').addEventListener('click', shareCurrent);
   }
+  // V9.30 home still has the older four-child preview markup. Reparent the
+  // original nodes without replacing listeners; the fixed footer must exist
+  // before LINE controls are prepared for any report.
+  const card = modal.querySelector('.image-modal-card');
+  const wrap = modal.querySelector('.image-preview-wrap');
+  const actions = modal.querySelector('.image-modal-actions');
+  const noteNode = by('imagePreviewNote');
+  if (!modal.querySelector('.image-modal-footer') && card && wrap && actions) {
+    const footer = document.createElement('footer');
+    footer.className = 'image-modal-footer';
+    footer.append(actions);
+    card.append(footer);
+    if (noteNode) wrap.append(noteNode);
+  }
+  if (wrap) {
+    wrap.tabIndex = 0;
+    wrap.setAttribute('aria-label', '圖片報告內容');
+  }
   if (modal.dataset.previewBound) return modal;
   modal.dataset.previewBound = 'true';
   modal.addEventListener('click', event => { if (event.target === modal) close(); });
