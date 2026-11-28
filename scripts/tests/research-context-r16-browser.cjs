@@ -13,6 +13,9 @@ const normalize=s=>String(s).replace(/[\s｜]/g,'');
   browser=await chromium.launch({executablePath:process.env.CHROME_BIN||'/usr/bin/chromium',headless:true,args:['--no-sandbox']});
   const page=await browser.newPage({viewport:{width:428,height:926},isMobile:true,hasTouch:true,deviceScaleFactor:3}),base=process.env.RESEARCH_BROWSER_ORIGIN||'http://127.0.0.1:'+server.address().port,origin=new URL(base).origin,errors=[],missing=[];
   page.on('pageerror',e=>errors.push(e.message));page.on('response',r=>{if(r.status()>=400&&r.url().startsWith(origin))missing.push({url:r.url(),status:r.status()});});
+  // Retain the original assertions; capture actionable replay failure context without credentials or full payloads.
+  const replayRequests=[];const captureReplayRequest=(request,event,status)=>{const u=new URL(request.url());if(u.origin===origin)return;replayRequests.push({event,host:u.hostname,path:u.pathname,stock:u.searchParams.get('stock'),mode:u.searchParams.get('mode'),market:u.searchParams.get('market'),status:status??null});if(replayRequests.length>80)replayRequests.shift();};
+  page.on('request',r=>captureReplayRequest(r,'request'));page.on('requestfailed',r=>captureReplayRequest(r,'failed'));page.on('response',r=>captureReplayRequest(r.request(),'response',r.status()));
   await page.route('**/*',route=>{const url=new URL(route.request().url()),reply=x=>route.fulfill({contentType:'application/json',body:JSON.stringify(x)});if(url.origin===origin)return route.continue();
    if(url.hostname==='shitou-agent-fib-api.d318426.workers.dev'&&byCode.has(url.searchParams.get('stock')))return reply(byCode.get(url.searchParams.get('stock')).full);
    if(url.hostname==='shitou-taiwanmarket-api.d318426.workers.dev'){
@@ -68,7 +71,11 @@ const normalize=s=>String(s).replace(/[\s｜]/g,'');
   for(const record of fixture.records){
    await page.evaluate(()=>{ShitouResearchIntegration.clearStockQuery();ShitouSelectionDataV2.reset();});
    await page.locator('#stockInput').fill(record.code);await page.locator('#searchButton').click();
-   await page.waitForFunction(code=>ShitouResearchIntegration.getCurrentStock()?.analysis.code===code,record.code,{timeout:25000});
+   try{await page.waitForFunction(code=>ShitouResearchIntegration.getCurrentStock()?.analysis.code===code,record.code,{timeout:25000});}catch(error){
+    const ui=await page.evaluate(()=>({stock:document.getElementById('stockInput')?.value,buttonDisabled:document.getElementById('searchButton')?.disabled,resultVisible:!!document.getElementById('result')?.getClientRects().length,queryCode:globalThis.ShitouResearchIntegration?.getCurrentStock?.()?.analysis?.code??null,workspace:document.body.dataset.workspaceV831,filter:document.body.dataset.workspaceFilterV831})).catch(()=>null);
+    const diagnostic={expectedCode:record.code,replayDate,ui,pageErrors:errors.slice(-10),missingLocal:missing.map(x=>({path:new URL(x.url).pathname,status:x.status})).slice(-20),replayRequests:replayRequests.slice(-40)};
+    console.error('RESEARCH_LOOKUP_REPLAY_FAILURE='+JSON.stringify(diagnostic));fs.writeFileSync(path.join(out,'lookup-failure.json'),JSON.stringify(diagnostic,null,2));throw error;
+   }
    // Register scanner sidecars before taking the comparison snapshot: mounting
    // those cards can itself start a model request. Observe the existing render
    // debounce instead of comparing midway through another request.
