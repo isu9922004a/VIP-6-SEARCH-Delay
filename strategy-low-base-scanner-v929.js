@@ -74,7 +74,7 @@ function lines(c){const f=c.features,q=c.quality,l=c.levels,p=x=>Number.isFinite
  return [c.name+'（'+c.code+'）｜'+c.date+'｜'+c.status,...(f?[
  '收盤 '+p(f.close)+'｜漲跌幅 '+p(f.changePct)+'%｜今日20MA '+p(f.ma20)+'｜昨日20MA '+p(f.ma20Prev),
  '今日成交量 '+p(f.volume)+'股｜昨日成交量 '+p(f.volumePrev)+'股｜官方成交金額 '+p(f.amount)+'元',
- '今昨量比 '+p(f.volumeRatioPrev)+'倍,
+ '今昨量比 '+p(f.volumeRatioPrev)+'倍',
  '突破前20／60日漲幅 '+p(f.prior20Return)+'%／'+p(f.prior60Return)+'%｜5日整理振幅 '+p(f.prior5Range)+'%',
  'MA20／MA60乖離 '+p(f.deviation20)+'%／'+p(f.deviation60)+'%｜RSI5／14 '+p(f.rsi5)+'／'+p(f.rsi14),
  '紅K實體 '+p(f.bodyRatio===null?null:f.bodyRatio*100)+'%｜上影 '+p(f.upperShadowRatio===null?null:f.upperShadowRatio*100)+'%｜收盤位置 '+p(f.closeLocation===null?null:f.closeLocation*100)+'%',
