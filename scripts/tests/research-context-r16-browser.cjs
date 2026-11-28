@@ -114,14 +114,15 @@ const normalize=s=>String(s).replace(/[\s｜]/g,'');
    for(const [pages,expected] of [[result.summary,result.summaryExpected],[result.full,result.expected]]){
     assert.ok(pages.every(x=>x.noClipping));for(const field of expected){const s=pages.flatMap(x=>x.fields).filter(x=>x.title.replace('（續）','')===field.title).map(x=>x.value).join('');assert.equal(normalize(s),normalize(field.value),record.code+' lost image field '+field.title);}
    }
-   await page.waitForFunction(()=>!!document.querySelector('#workspaceFourReportButton')&&!document.querySelector('#workspaceFourReportButton').disabled);
-   assert.equal(await page.locator('#result').isVisible(),false,'after lookup report stays collapsed');
-   assert.equal(await page.locator('#workspaceStockSummary').isVisible(),true);
-   await page.locator('#workspaceFourReportButton').click();
-   assert.equal(await page.locator('#researchStock').isVisible(),true,'four-strategy study opens inside overlay');
+   // V9.30 keeps the actual stock result inline and the image actions first.
+   // Preserve the original collapsed study, expansion and visibility checks
+   // without requiring the intentionally retired full-screen overlay.
+   assert.equal(await page.locator('#result').isVisible(),true,'verified stock result stays inline');
+   for(const id of ['stockLifeReportButton','stockMagicKlineReportButton'])assert.equal(await page.locator('#'+id).isVisible(),true,id+' primary image entry');
+   assert.equal(await page.locator('#researchStock').isVisible(),true,'supplementary study is accessible');
    assert.equal(await page.locator('#researchStock .research-stock-card').evaluate(e=>e.open),false,'study starts collapsed');
    await page.locator('#researchStock .research-stock-card>summary').click();
-   assert.equal(await page.locator('#workspaceReportToolbar').isVisible(),true);
+   assert.equal(await page.locator('#researchStock .research-stock-card').evaluate(e=>e.open),true,'study expands');
    if(result.chart){
     assert.equal(result.chart.date,result.date);assert.equal(result.chart.lastDate,result.date);assert.ok(result.chart.barCount>=60&&result.chart.barCount<=120);
     await page.evaluate(()=>{globalThis.__selected=[];globalThis.__originalPreview=strongStockShowPagesV47;globalThis.strongStockShowPagesV47=(pages,opts)=>__selected.push({title:opts.title,prefix:opts.prefix,audits:pages.map(x=>JSON.parse(x.dataset.researchAudit))});});
@@ -135,14 +136,17 @@ const normalize=s=>String(s).replace(/[\s｜]/g,'');
    if(!result.chart&&record.code==='8039'){const url=await page.evaluate(()=>ShitouResearchReport.pages(ShitouResearchIntegration.getCurrentStock().analysis,{stockMode:true})[0].renderExportRegion().toDataURL('image/png'));fs.writeFileSync(path.join(out,'8039-summary.png'),Buffer.from(url.split(',')[1],'base64'));}
    const bounds=await page.evaluate(()=>[...document.querySelectorAll('#researchStock,#researchPanel,.version-pill')].map(x=>({id:x.id,left:x.getBoundingClientRect().left,right:x.getBoundingClientRect().right,scroll:x.scrollWidth,width:x.clientWidth})));assert.ok(bounds.every(x=>x.left>=0&&x.right<=428.5&&x.scroll<=x.width+1),JSON.stringify(bounds));
    const openingInput=page.locator('#researchStock input[aria-label="計畫交易日實際開盤價"]');if(await openingInput.count()){await page.locator('#researchStock .research-opening-calculator').evaluate(e=>e.open=true);await openingInput.fill(String(record.full.close));assert.match(await page.locator('#researchStock .research-opening-calculator [role=status]').textContent(),/開盤/);openingChecks++;}
-   await page.locator('#workspaceReportClose').click();
-   assert.equal(await page.locator('#result').isVisible(),false,'closing report returns to compact summary');
+   await page.locator('#researchStock .research-stock-card>summary').click();
+   assert.equal(await page.locator('#researchStock .research-stock-card').evaluate(e=>e.open),false,'closing secondary study keeps image-first result');
+   assert.equal(await page.locator('#stockLifeReportButton').isVisible(),true);
    console.log(JSON.stringify({code:result.code,state:result.state,summaryPages:result.summaryCount,chart:!!result.chart,entry:result.entry}));results.push(result);
   }
   assert.ok(openingChecks>0,'actual opening-price calculator was exercised');
-  await page.locator('#workspaceTabfilters').click();
-  await page.locator('.workspace-v831-advanced>summary').click();
-  await page.locator('#workspaceAdvancedResearchToggle').click();
+  await dock.locator('[data-mdock="strategies"]').click();
+  await page.locator('#mobileStrategySheetV90 [data-msheet-filter="strong"]').click();
+  assert.equal(await page.locator('#researchPanel').isVisible(),true);
+  await page.locator('#researchPanel>summary').click();
+  assert.equal(await page.locator('#researchPanel').evaluate(e=>e.open),true);
   await page.selectOption('#researchKind','STRONG');
   for(const mode of ['EVALUATE','WAIT','AVOID','DATA','ALL']){
    await page.selectOption('#researchEntryTools select',mode);
