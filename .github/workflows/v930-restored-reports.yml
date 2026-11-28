@@ -1,5 +1,7 @@
 name: V9.30 restored image report acceptance
 on:
+  push:
+    branches: ['audit/v930-white-report-palette']
   pull_request:
     branches: [main]
     paths:
@@ -37,6 +39,9 @@ jobs:
           node --check mobile-image-share-v1.js
           node --check kline-life-03-viewer-v94.js
           node scripts/tests/v930-restored-reports-browser.cjs /tmp/v930-restored-reports
+      - name: Verify existing strategy share compatibility
+        if: always()
+        run: node --test scripts/tests/mobile-share-render-region.test.mjs
       - uses: actions/upload-artifact@v4
         if: always()
         with:
