@@ -784,7 +784,7 @@
   function placeStockCard(report){
     const card=$('stockChipsCardV90'),summary=$('workspaceStockSummary');if(!card||!summary)return;
     let host=$('stockChipsInlineHostV930');if(!host){host=doc.createElement('div');host.id='stockChipsInlineHostV930';summary.after(host);}
-    const code=String(report?.stock||report?.code||''),query=String($('stockInput')?.value||'').trim(),matches=query===code||query===report?.name||query.startsWith(code+' '),result=$('result');
+    const code=String(report?.stock||report?.code||''),query=String($('stockInput')?.value||'').trim(),matches=root.parseStockCodeFromMixedInput?.(query)===code||query===code||query===report?.name||query.startsWith(code+' '),result=$('result');
     const modal=root.ShitouWorkspaceV831?.getState?.().modal;
     const visible=doc.body.dataset.workspaceV831==='stock'&&modal!=='four'&&result?.style.display==='block'&&!$('searchButton')?.disabled&&matches;
     host.hidden=!visible;host.style.display=visible?'':'none';
