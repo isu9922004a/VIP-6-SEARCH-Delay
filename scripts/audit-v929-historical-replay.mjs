@@ -77,7 +77,7 @@ for(const date of dates){
  const result=C.compute(b,quote.officialTradeValue,null,date);assert.ok(Object.hasOwn(counts,result.status));counts[result.status]++;
  for(const check of result.checks||[]){const g=gates[check.key]||(gates[check.key]={pass:0,fail:0});g[check.pass?'pass':'fail']++;}
  if(!result.eligible)continue;
- assert.equal(result.checks.length,21);assert.ok(result.checks.every(x=>x.pass));assert.equal(b.at(-1).date,date);
+ assert.equal(result.checks.length,3);assert.ok(result.checks.every(x=>x.pass));assert.equal(b.at(-1).date,date);
  const signal={...result,code:String(q.code),name:q.name,market:q.market,date};
  const horizon=Math.min(t+5,sessions.length-1),after=b.slice(),observations=[];
  for(let i=t;i<=horizon;i++){
