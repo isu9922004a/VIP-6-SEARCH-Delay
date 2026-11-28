@@ -1,0 +1,32 @@
+name: V9.30 chips 20-session history and price join
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - 'scripts/join-v930-chips-history-prices.mjs'
+      - '.github/workflows/v930-chips-history-price.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: v930-chips-history-price-${{ github.ref }}
+  cancel-in-progress: false
+jobs:
+  history-price:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: node --check scripts/join-v930-chips-history-prices.mjs
+      - run: node scripts/probe-v930-chips-sources.mjs /tmp/v930-chips-history 20
+      - run: node scripts/validate-v930-chips-receipts.mjs /tmp/v930-chips-history
+      - run: node scripts/join-v930-chips-history-prices.mjs /tmp/v930-chips-history
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: v930-chips-history-price-evidence
+          path: /tmp/v930-chips-history/
+          if-no-files-found: warn
