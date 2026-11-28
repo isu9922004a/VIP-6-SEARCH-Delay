@@ -780,26 +780,41 @@
     }
   }
 
+  // Show institutions directly below the individual-stock actions, retaining the original full-report entry.
+  function placeStockCard(report){
+    const card=$('stockChipsCardV90'),summary=$('workspaceStockSummary');if(!card||!summary)return;
+    let host=$('stockChipsInlineHostV930');if(!host){host=doc.createElement('div');host.id='stockChipsInlineHostV930';summary.after(host);}
+    const code=String(report?.stock||report?.code||''),query=String($('stockInput')?.value||'').trim(),matches=query===code||query===report?.name||query.startsWith(code+' '),result=$('result');
+    const modal=root.ShitouWorkspaceV831?.getState?.().modal;
+    const visible=doc.body.dataset.workspaceV831==='stock'&&modal!=='four'&&result?.style.display==='block'&&!$('searchButton')?.disabled&&matches;
+    host.hidden=!visible;host.style.display=visible?'':'none';
+    const full=modal==='full';
+    const target=full?$('beginnerCommandCenterV46')?.parentElement:host;
+    if(target&&card.parentElement!==target){if(full)$('beginnerCommandCenterV46').before(card);else host.append(card);}
+  }
+
   function hookStockAnalysis() {
     const tryRefresh = () => {
       const result = $('result');
-      if (!result || result.style.display !== 'block') return;
+      if (!result || result.style.display !== 'block'){const host=$('stockChipsInlineHostV930');if(host){host.hidden=true;host.style.display='none';}return;}
       const report = root.shitouGetLastReportV82?.();
       const code = String(report?.code || report?.stock || '').trim();
       const key=code+'|'+(report?.closeDate||report?.marketDate||report?.dataDate||'');
       if (code && (key !== state.lastStockKey || !$('stockChipsCardV90'))) {
         renderStockChipsCard(report);
       }
+      placeStockCard(report);
     };
 
     const result = $('result');
     if (result) {
-      new MutationObserver(tryRefresh).observe(result, { attributes: true, attributeFilter: ['style'], childList: true });
+      new MutationObserver(tryRefresh).observe(result, { attributes: true, attributeFilter: ['style','hidden','class'], childList: true });
     }
     const bodyObserver = new MutationObserver(() => {
       if (doc.body.dataset.workspaceV831 === 'filters' && doc.body.dataset.workspaceFilterV831 === 'chips') {
         ensureSectorBoardLoaded();
       }
+      tryRefresh();
     });
     bodyObserver.observe(doc.body, { attributes: true, attributeFilter: ['data-workspace-v831', 'data-workspace-filter-v831'] });
 
@@ -807,6 +822,8 @@
     if (doc.body.dataset.workspaceV831 === 'filters' && doc.body.dataset.workspaceFilterV831 === 'chips') {
       ensureSectorBoardLoaded();
     }
+    $('stockInput')?.addEventListener('input',tryRefresh);
+    const search=$('searchButton');if(search)new MutationObserver(tryRefresh).observe(search,{attributes:true,attributeFilter:['disabled']});
     tryRefresh();
   }
 
