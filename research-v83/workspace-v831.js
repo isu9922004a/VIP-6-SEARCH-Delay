@@ -1,7 +1,7 @@
 /* V8.3.1 compact workspace B: presentation state only. Never mutates stock/market/scanner analyses. */
 (function(root){
 'use strict';
-const doc=root.document;if(!doc)return;
+const doc=root.document;if(!doc||root.ShitouWorkspaceV831)return;
 const $=id=>doc.getElementById(id),el=(tag,cls,txt)=>{const e=doc.createElement(tag);if(cls)e.className=cls;if(txt!==undefined)e.textContent=txt;return e;};
 const filters=[
  {key:'chips',label:'籌碼板塊'},

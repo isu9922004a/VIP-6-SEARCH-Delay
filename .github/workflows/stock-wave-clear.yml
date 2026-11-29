@@ -1,12 +1,12 @@
 name: All-stock beginner wave report clarity
 on:
   pull_request:
-    paths: ['scripts/tests/wave-data-checks.test.cjs', 'scripts/tests/wave-reading-evidence.test.cjs', 'elliott-wave-stock-beginner-v1.js', 'elliott-wave-report-v1.js', 'elliott-wave-visual-v1.js', 'scripts/tests/stock-wave-clear-browser.cjs', 'scripts/tests/stock-wave-beginner.test.cjs', '.github/workflows/stock-wave-clear.yml']
+    paths: ['index.html', 'market-outlook.html', 'mobile-image-share-v1.js', 'scripts/tests/wave-data-checks.test.cjs', 'scripts/tests/wave-reading-evidence.test.cjs', 'elliott-wave-stock-beginner-v1.js', 'elliott-wave-report-v1.js', 'elliott-wave-visual-v1.js', 'scripts/tests/stock-wave-clear-browser.cjs', 'scripts/tests/stock-wave-beginner.test.cjs', '.github/workflows/stock-wave-clear.yml']
 permissions:
   contents: read
 jobs:
   report-clarity:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 25
     steps:
       - uses: actions/checkout@v4

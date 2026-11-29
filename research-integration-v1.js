@@ -1,7 +1,7 @@
 /* Read-only sidecar: old return values, candidate arrays and prices are never rewritten. */
 (function(root){'use strict';
 const C=root.ShitouFourModels,U=root.ShitouResearchCommon,R=root.ShitouResearchReport,Entry=root.ShitouEntryDirection;
-if(!C||!U||!R)return;
+if(!C||!U||!R||root.ShitouResearchIntegration)return;
 let identity=null,date=null,revision=0,scheduled=false,activeKind='STRONG',latestStockQuery=null,stockQuerySerial=0,previewSerial=0;const sourceRecords=new Map(),records=new Map(),baselines=new Map(),cache=new Map(),seen=new Map();
 const entryModes=new Map();
 let flags=U.flags();try{const saved=JSON.parse(localStorage.getItem('shitou-research-flags-v1')||'null');if(saved)flags=U.flags(saved);}catch(_){}
@@ -44,7 +44,7 @@ function captureStockQuery(input,{activate=false}={}){
  const selector=by('researchKind');if(selector)selector.value=activeKind;
  render();return latestStockQuery;
 }
-function clearStockQuery(){root.ShitouDraxPriceReminder?.clear();previewSerial++;latestStockQuery=null;root.closeInfographicPreviewV3328?.();root.ShitouImageShareV1?.clear();by('researchStock')?.remove();if(activeKind==='STOCK_QUERY')render();}
+function clearStockQuery(){root.ShitouDraxPriceReminder?.clear();root.ShitouSimpleStockReport?.close();previewSerial++;latestStockQuery=null;root.closeInfographicPreviewV3328?.();root.ShitouImageShareV1?.clear();by('researchStock')?.remove();if(activeKind==='STOCK_QUERY')render();}
 function researchCard(a,number,prefix='研究',expanded=false){
  const details=el('details');details.className='research-stock-card';details.open=expanded;
  details.dataset.code=String(a.code||'');details.dataset.researchState=String(a.state||'');
@@ -95,12 +95,29 @@ function researchCard(a,number,prefix='研究',expanded=false){
 }
 
 function bind(snapshot){if(snapshot?.identity!==identity){identity=snapshot?.identity||null;date=snapshot?.date||null;records.clear();sourceRecords.clear();baselines.clear();seen.clear();cache.clear();revision++;schedule();}}
+// A financial stock may use a verified official DAILY_ONLY archive for a manual
+// chart when the shared scan research path fails. This does not qualify a scan.
+function isOfficialFinancial(q){return String(q?.industryCode||'').padStart(2,'0')==='17'||/金融|銀行|保險|證券|金控/.test(String(q?.industryName||''));}
+function verifiedFinancialDaily(report,q,code,date){
+ const archive=root.ShitouOfficialResearchHistory,bar=report?.dailySeries?.at(-1);
+ if(!archive?.proof?.(report)||!isOfficialFinancial(q)||!q||!bar)return false;
+ if(String(report.stock)!==code||report.closeDate!==date||report.marketDate!==date||report.market!==q.market||
+    String(q.code)!==code||String(q.quoteDate||'').replaceAll('-','')!==date.replaceAll('-','')||
+    report.completed!==true||report.isComplete!==true||report.volumeUnit!=='shares'||
+    report.priceAdjustment?.verified!==true||report.priceAdjustment?.basis!=='UNADJUSTED_OFFICIAL_OHLC'||
+    report.dataContract?.sourceMode!=='DAILY_ONLY'||bar.date!==date)return false;
+ return ['open','high','low','close'].every(k=>Number.isFinite(q[k])&&Number.isFinite(bar[k])&&Math.abs(q[k]-bar[k])<=.011)&&
+   Number.isFinite(report.close)&&Math.abs(report.close-bar.close)<=.011;
+}
 function source(input){const raw=U.normalizeInput(input),r={...raw};
+ if(r.etfResearchOnly===true&&r.securityType==='ETF')return r;
  const D=root.ShitouSelectionDataV2,code=String(r.stock||r.code||''),sourceDate=r.marketDate||r.closeDate||r.dataDate;
  // Only the verified canonical cache may supply history. A same ticker in an old
  // scan is insufficient evidence: apply also checks date, market, close and completion.
  const trustedObservation=r.officialObservationOnly===true&&safely(()=>root.ShitouOfficialResearchHistory?.availability(r,{quote:D.context(code).q}));
- if(!trustedObservation&&D?.get(code)&&D.getSnapshot()?.date===sourceDate){
+ const trustedFinancialDaily=r.financialOfficialDailyOnly===true&&D?.getSnapshot()?.date===sourceDate&&
+   safely(()=>verifiedFinancialDaily(r,D.context(code).q,code,sourceDate));
+ if(!trustedObservation&&!trustedFinancialDaily&&D?.get(code)&&D.getSnapshot()?.date===sourceDate){
   const canonical=D.get(code);
   // A failed canonical acquisition belongs to the shared snapshot, regardless
   // of whether the caller came through the async stock lookup or a scan adapter.
@@ -148,8 +165,18 @@ async function prepareStockQueryUncached(input){
   const reason=D.getSnapshot()?.date===date&&D.get(code)?.error||String(e.message||e);
   // Retain strictly verified official facts when the trading pipeline rejects
   // a short history or a volume-scope conflict. No scanner cache is upgraded.
-  const official=root.ShitouOfficialResearchHistory?.get(code,date);let q=null;try{q=D.context(code).q;}catch(_){}
-  if(official&&q&&root.ShitouOfficialResearchHistory.availability(official,{quote:q}))return {...official,code,officialObservationOnly:true,quoteEvidence:D.quoteEvidence?.(code,date),officialObservationReason:reason};
+  const archive=root.ShitouOfficialResearchHistory;let q=null;try{q=D.context(code).q;}catch(_){}
+  let official=archive?.get(code,date)||null;
+  // Do not confuse an uncached verified archive with missing market data.
+  // A manual financial lookup may load it; the scanner and its error cache are unchanged.
+  if(!official&&q&&isOfficialFinancial(q)&&D.getSnapshot()?.date===date){
+   try{official=await archive?.load(code,{date,market:q.market});}catch(e){console.warn('金融股官方日線備援無法核驗：'+String(e.message||e));}
+  }
+  if(official&&q&&archive?.availability(official,{quote:q}))return {...official,code,officialObservationOnly:true,quoteEvidence:D.quoteEvidence?.(code,date),officialObservationReason:reason};
+  if(official&&verifiedFinancialDaily(official,q,code,date))return {...official,code,financialOfficialDailyOnly:true,
+   officialMonthlyUnavailable:true,officialMonthlyUnavailableReason:'僅有已驗證官方日K，月K與策略資格不判讀',
+   monthlyStatus:'UNAVAILABLE',monthlyPass:null,entry:null,startMonthConfirmed:false,
+   quoteEvidence:D.quoteEvidence?.(code,date),officialObservationReason:reason};
   return {...raw,quoteEvidence:D.quoteEvidence?.(code,date)||raw.quoteEvidence,researchAcquisitionError:reason,researchInputErrors:[...new Set([...(raw.researchInputErrors||[]),reason])]};
  }
 }
@@ -236,7 +263,7 @@ function mountStock(input){
  const button=card.querySelector('.research-card-actions>button');if(button)button.onclick=()=>preview([stock.analysis],{stockMode:true});
  box.append(el('h3','四策略研究摘要（補充）'),card);host.append(box);
 }
-function setFlags(next){flags=U.flags({...flags,...next});cache.clear();seen.clear();records.clear();revision++;try{localStorage.setItem('shitou-research-flags-v1',JSON.stringify(flags));}catch(_){}const snapshot=root.ShitouSelectionDataV2?.getSnapshot?.();if(snapshot){const results=[...sourceRecords].map(([code,data])=>({ok:true,code,data}));capture({snapshot,items:results.map(x=>({code:x.code})),results});}if(typeof lastReportData!=='undefined'&&lastReportData){captureStockQuery(lastReportData);mountStock(lastReportData);}schedule();return {...flags};}
+function setFlags(next){flags=U.flags({...flags,...next});cache.clear();seen.clear();records.clear();revision++;try{localStorage.setItem('shitou-research-flags-v1',JSON.stringify(flags));}catch(_){}const snapshot=root.ShitouSelectionDataV2?.getSnapshot?.();if(snapshot){const results=[...sourceRecords].map(([code,data])=>({ok:true,code,data}));capture({snapshot,items:results.map(x=>({code:x.code})),results});}if(latestStockQuery){const current=latestStockQuery.source;captureStockQuery(current);mountStock(current);}schedule();return {...flags};}
 function render(){const panel=by('researchPanel');if(!panel)return;
  if(by('researchCsv')){by('researchCsv').disabled=!latestStockQuery;by('researchCsv').title=latestStockQuery?`製作 ${latestStockQuery.analysis.name}（${latestStockQuery.analysis.code}）提醒圖片`:'請先完成個股查詢';}
  if(activeKind==='STOCK_QUERY'){
@@ -263,18 +290,115 @@ function mount(){if(by('researchPanel'))return;const panel=el('details');panel.i
  const target=document.querySelector('main.container')||document.body;target.append(panel);for(const [k,v] of Object.entries(LABEL)){const o=el('option',v);o.value=k;by('researchKind').append(o);}by('researchKind').value=activeKind;by('researchKind').onchange=e=>{activeKind=e.target.value;render();};by('researchToggle').onchange=e=>setFlags({fourModelsEnabled:e.target.checked});by('researchRollback').onclick=()=>setFlags(Object.fromEntries(Object.keys(U.DEFAULTS).filter(k=>k.endsWith('Enabled')).map(k=>[k,false])));by('researchRestore').onclick=()=>setFlags(U.DEFAULTS);by('researchPreview').onclick=()=>activeKind==='STOCK_QUERY'?latestStockQuery&&preview([latestStockQuery.analysis],{stockMode:true}):preview(selectedRows().slice(0,8).map(x=>x.analysis));by('researchTxt').onclick=()=>exportData('txt');by('researchCsvZh').onclick=()=>exportData('csv-zh');by('researchJson').onclick=()=>exportData('json');by('researchCsv').onclick=()=>{if(latestStockQuery)root.ShitouDraxPriceReminder?.open(latestStockQuery.analysis,by('researchCsv'));};
 }
 for(const name of ['buildReportText','buildReportTextV32','buildLegacyReportText']){const old=root[name];if(typeof old==='function')root[name]=function(input,...args){const out=old.call(this,input,...args);if(!flags.fourModelsEnabled&&!flags.threeDayStructureEnabled&&!flags.granvilleContextEnabled&&!flags.candlePatternEnabled&&!flags.dualScanEnabled&&!flags.alertPlanEnabled)return out;return typeof out==='string'&&!out.includes('【V8研究附錄】')?out+'\n\n【V8研究附錄】\n'+R.text(forReport(input)):out;};}
+// V9.12 ETF manual-only adapter: isolated official ETF catalog, never a scanner candidate.
+const ETF912_CODES=Object.freeze({'0050':'元大台灣50','0056':'元大高股息','006208':'富邦台50','00878':'國泰永續高股息','00919':'群益台灣精選高息'});
+const etf912Base=()=>new URL('./data/etf/',globalThis.location.href).href;
+async function etf912JSON(url,signal){
+ const r=await fetch(url,{signal,cache:'no-store',headers:{Accept:'application/json'}});
+ if(!r.ok||!/json/i.test(r.headers.get('content-type')||''))throw Error('ETF 官方研究資料無法讀取（HTTP '+r.status+'）。尚未發布就不使用舊價格。');
+ return r.text();
+}
+function etf912Valid(report,entry,date,code){
+ const bars=report.dailySeries;
+ if(report.schema!=='SHITOU_ETF_DAILY_RESEARCH_V912'||report.etfResearchOnly!==true||report.securityType!=='ETF'||report.stock!==code||
+ report.market!=='TWSE'||report.closeDate!==date||report.marketDate!==date||report.completed!==true||report.isComplete!==true||
+ report.volumeUnit!=='shares'||report.dailySeriesMeta?.volumeUnit!=='shares'||report.dailySeriesMeta?.source!=='TWSE_STOCK_DAY_OFFICIAL_ETF'||
+ report.dailySeriesMeta?.onlyCompletedBars!==true||report.priceAdjustment?.basis!=='UNADJUSTED_OFFICIAL_OHLC'||
+ report.priceAdjustment?.verified!==true||report.monthlyPass!==null||report.entry!==null||!Array.isArray(bars)||bars.length!==entry.bars||
+ report.etfSourceAudit?.type!=='TWSE_OFFICIAL_ETF'||report.etfSourceAudit.asOf!==date||
+ report.etfSourceAudit.noSyntheticPrices!==true||!Array.isArray(report.etfSourceAudit.sourceMonths)||!report.etfSourceAudit.sourceMonths.length||
+ report.etfSourceAudit.sourceMonths.some(x=>!/^https:\/\/www\.twse\.com\.tw\/rwd\/zh\/afterTrading\/STOCK_DAY\?/.test(x.source)||!/^[a-f0-9]{64}$/.test(x.sourceSha256)))
+ throw Error('ETF 的代號、交易日、單位、價格來源或基金身分驗證失敗');
+ if(!bars.every((b,i)=>b&&/^\d{4}-\d{2}-\d{2}$/.test(b.date)&&b.date<=date&&(!i||bars[i-1].date<b.date)&&
+ ['open','high','low','close'].every(k=>Number.isFinite(b[k])&&b[k]>0)&&Number.isInteger(b.volume)&&b.volume>0&&
+ b.low<=Math.min(b.open,b.close)&&b.high>=Math.max(b.open,b.close)))throw Error('ETF 日 K 資料缺漏或成交單位異常');
+ if(bars.at(-1)?.date!==date||bars.at(-1).close!==report.close||report.close!==entry.close)throw Error('ETF 最新收盤日或收盤價與研究清單不一致');
+ return report;
+}
+async function etf912Load(code){
+ const signal=AbortSignal.timeout(25000),base=etf912Base();
+ const manifest=JSON.parse(await etf912JSON(base+'manifest.json',signal));
+ if(manifest.schema!=='SHITOU_ETF_MANIFEST_V912'||manifest.verified!==true||manifest.securityType!=='ETF'||manifest.selectionEligible!==false||
+ manifest.scannerUniverseModified!==false||! /^\d{4}-\d{2}-\d{2}$/.test(manifest.date))throw Error('ETF 官方資料清單未通過核驗');
+ const entry=manifest.instruments?.[code];
+ if(!entry||entry.type!=='ETF'||entry.market!=='TWSE'||entry.path!==manifest.date+'/'+code+'.json'||entry.name!==ETF912_CODES[code]||!/^[a-f0-9]{64}$/.test(entry.sha256))throw Error('ETF '+code+' 尚未加入官方行情研究檔；不使用普通股資料替代');
+ const snapshot=root.ShitouSelectionDataV2?.getSnapshot?.();
+ if(snapshot?.date&&snapshot.date!==manifest.date)throw Error('ETF '+code+' 與一般股票行情日期不同，暫停混用，等待盤後同步');
+ const content=await etf912JSON(base+entry.path+'?revision='+entry.sha256,signal);
+ const bytes=new TextEncoder().encode(content),digest=await crypto.subtle.digest('SHA-256',bytes);
+ const hash=[...new Uint8Array(digest)].map(n=>n.toString(16).padStart(2,'0')).join('');
+ if(hash!==entry.sha256)throw Error('ETF 官方研究檔 SHA256 驗證失敗');
+ return etf912Valid(JSON.parse(content),entry,manifest.date,code);
+}
+function etf912HideOldResult(hide){
+ const result=by('result');if(!result)return;
+ for(const child of [...result.children]){
+  if(child.id==='researchStock'||child.id==='etf912Notice'||child.id==='stockReportActionsPanel')continue;
+  if(hide&&!child.hasAttribute('data-etf912-old-hidden')){child.setAttribute('data-etf912-old-hidden',child.hidden?'true':'false');child.hidden=true;}
+  if(!hide&&child.hasAttribute('data-etf912-old-hidden')){child.hidden=child.getAttribute('data-etf912-old-hidden')==='true';child.removeAttribute('data-etf912-old-hidden');}
+ }
+}
+function etf912Attach(report){
+ const result=by('result');if(!result)throw Error('查詢結果區尚未建立');
+ lastReportData=report;
+ root.ShitouWorkspaceV831?.closeReport();
+ result.style.display='block';
+ etf912HideOldResult(true);
+ by('etf912Notice')?.remove();
+ const n=el('p','ETF 盤後技術研究｜'+report.name+'（'+report.stock+'）｜完成交易日 '+report.closeDate+'｜此處生命線是價格型態參考，不是主力成本；不含淨值、折溢價、收益分配、營收籌碼或策略入選資格。');
+ n.id='etf912Notice';n.setAttribute('role','status');n.style.cssText='padding:12px;border:1px solid #71CFFF;border-radius:10px;line-height:1.7;';
+ result.prepend(n);
+ captureStockQuery(report,{activate:true});mountStock(report);
+ root.ShitouWorkspaceV831?.select('stock');root.ShitouWorkspaceV831?.renderSummary();
+}
+async function analyzeEtf912(code){
+ const button=by('searchButton'),result=by('result'),error=by('error'),loading=by('loading');
+ const serial=++stockQuerySerial;
+ clearStockQuery();
+ root.ShitouWorkspaceV831?.closeReport();
+ by('etf912Notice')?.remove();
+ lastReportData=null;
+ result.style.display='none';
+ error.style.display='none';
+ loading.style.display='block';
+ loading.textContent='正在核對 ETF 官方盤後資料…';
+ button.disabled=true;
+ button.setAttribute('aria-busy','true');
+ try{
+  const report=await root.ShitouQueryRuntime.deadline(()=>etf912Load(code),25000,'ETF 官方研究資料讀取超時');
+  if(serial!==stockQuerySerial)return;
+  by('stockInput').value=report.name+'｜'+code;
+  etf912Attach(report);
+  return report;
+ }catch(e){
+  if(serial!==stockQuerySerial)return;
+  lastReportData=null;
+  clearStockQuery();
+  result.style.display='none';
+  error.style.display='block';
+  error.textContent='ETF '+code+'：'+e.message;
+ }finally{
+  button.disabled=false;
+  button.removeAttribute('aria-busy');
+  loading.style.display='none';
+  root.ShitouWorkspaceV831?.renderSummary();
+ }
+}
 const oldAnalyze=root.analyzeStock;if(typeof oldAnalyze==='function')root.analyzeStock=async function(...args){
  if(by('searchButton')?.disabled)return;
+ const query=String(by('stockInput')?.value||'').trim().normalize('NFKC');
+ const etfCode=query.match(/(?:^|[|｜])(00\d{2,4})$/)?.[1]||Object.keys(ETF912_CODES).find(code=>ETF912_CODES[code]===query);
+ if(etfCode)return analyzeEtf912(etfCode);
+ etf912HideOldResult(false);
+ by('etf912Notice')?.remove();
  const seq=++stockQuerySerial;
  const stockInput=by('stockInput'),hasSearch=!!(stockInput?.value?.trim()||!stockInput);
- const previous=typeof lastReportData!=='undefined'?lastReportData:null;
  clearStockQuery();
+ lastReportData=null;
  try{
   const result=await oldAnalyze.apply(this,args);
   const newest=typeof lastReportData!=='undefined'?lastReportData:null;
-  // The original UI can return before resetting lastReportData on empty input.
-  // Never re-use an older query after a failed or empty search.
-  if(seq===stockQuerySerial&&hasSearch&&newest&&newest!==previous&&by('result')?.style.display==='block'){
+  if(seq===stockQuerySerial&&hasSearch&&newest&&by('result')?.style.display==='block'){
    let prepared;
    try{prepared=await root.ShitouQueryRuntime.deadline(()=>prepareStockQuery(newest),22000,'研究補充資料超時，主結果仍可閱讀；可稍後重新分析。');}
    catch(e){prepared={...newest,researchAcquisitionError:e.message,researchInputErrors:[...(newest.researchInputErrors||[]),e.message]};}

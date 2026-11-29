@@ -1,4 +1,4 @@
-name: Publish V9.29 fifth-strategy archive
+name: Publish V9.30 three-gate fifth-strategy archive
 on:
   workflow_dispatch:
   schedule:
@@ -30,6 +30,7 @@ jobs:
           const fs=require('node:fs'),assert=require('node:assert/strict'),crypto=require('node:crypto'),A=require('./strategy-low-base-archive-v929');
           const market=require('./data/market/latest.json'),cal=require('./data/market/research-calendar.json'),ix=require('./data/index/TAIEX.json'),rank=require('/tmp/v929-rank/rank-archive.json');
           const today=new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Taipei',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date());
+          assert.equal(rank.version,'V9.30-THREE-GATE','Refuse to publish a superseded fifth-strategy model');
           assert.equal(rank.date,today,'Refuse to publish an older session as today');
           assert.equal(ix.closeDate,rank.date);assert.equal(cal.verified,true);assert.equal(cal.sourceSnapshotDate,rank.date);assert.equal(cal.sourceSnapshotHash,market.contentSha256);
           const historyManifestHash=crypto.createHash('sha256').update(fs.readFileSync('data/research/manifest.json')).digest('hex');
@@ -42,7 +43,7 @@ jobs:
           cp /tmp/v929-rank/rank-archive.json data/low-base-breakout/latest.json
           git add data/low-base-breakout
           if ! git diff --cached --quiet; then
-            git -c user.name="github-actions[bot]" -c user.email="41898282+github-actions[bot]@users.noreply.github.com" commit -m "data(v9.29): publish fifth-strategy verified candidate archive"
+            git -c user.name="github-actions[bot]" -c user.email="41898282+github-actions[bot]@users.noreply.github.com" commit -m "data(v9.30): publish three-gate fifth-strategy archive"
             git push origin HEAD:main
           fi
           echo "sha256=$(sha256sum data/low-base-breakout/latest.json | cut -d ' ' -f 1)" >> "$GITHUB_OUTPUT"

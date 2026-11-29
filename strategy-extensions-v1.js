@@ -1,5 +1,5 @@
 /* Mount independent strategy hosts before the new UI modules install. */
-(function(root){'use strict';const d=root.document;if(!d)return;const main=d.querySelector('main.container');if(!main)return;
+(function(root){'use strict';const d=root.document;if(!d||root.ShitouStrategyExtensionsV1)return;const main=d.querySelector('main.container');if(!main)return;
 const panel=d.createElement('section');panel.id='mainForceLifelinePanel';panel.className='panel';main.append(panel);
 async function loadBundle(){
  const json=async path=>{const r=await fetch(new URL(path,d.baseURI),{cache:'no-store'});if(!r.ok)throw Error('資料未取得 '+path);return r.json();};
@@ -18,23 +18,25 @@ if(shared?.show&&shared?.close){
  root.showInfographicPreviewV3328=(canvas,name,title,options)=>shared.show(canvas,name,title,options);
  root.closeInfographicPreviewV3328=()=>{root.ShitouLifeViewer94?.reset();return shared.close();};
 }
-const loading=new Map();
+const loading=new Map(),cacheIdentity=root.ShitouReleaseV50.reportPreviewCacheVersion;
 function dependency(name,file){
  if(root[name])return Promise.resolve(root[name]);
  if(loading.has(name))return loading.get(name);
  const pending=new Promise((resolve,reject)=>{
-  const script=d.createElement('script');script.src=new URL('./'+file+'?v=V9.30-REPORTRESTORE1',d.baseURI).href;
-  script.onload=()=>name==='marketLifeUI'||root[name]?resolve(root[name]):reject(Error(file+' 模組未就緒'));
+  const script=d.createElement('script');script.src=new URL('./'+file+'?v='+cacheIdentity,d.baseURI).href;
+  script.onload=()=>root[name]?resolve(root[name]):reject(Error(file+' 模組未就緒'));
   script.onerror=()=>reject(Error(file+' 載入失敗'));d.head.append(script);
  }).catch(e=>{loading.delete(name);throw e;});
  loading.set(name,pending);return pending;
 }
-function style(file){if(![...d.querySelectorAll('link[rel=stylesheet]')].some(x=>new URL(x.href).pathname.endsWith('/'+file))){const link=d.createElement('link');link.rel='stylesheet';link.href=new URL('./'+file+'?v=V9.30-REPORTRESTORE1',d.baseURI).href;d.head.append(link);}}
+function style(file){if(![...d.querySelectorAll('link[rel=stylesheet]')].some(x=>new URL(x.href).pathname.endsWith('/'+file))){const link=d.createElement('link');link.rel='stylesheet';link.href=new URL('./'+file+'?v='+cacheIdentity,d.baseURI).href;d.head.append(link);}}
 const by=id=>d.getElementById(id);
 function stockSnapshot(){
  const s=root.ShitouResearchIntegration?.getCurrentStock?.(),raw=root.shitouGetLastReportV82?.();
  const code=String(raw?.stock||raw?.code||''),date=raw?.closeDate||raw?.marketDate||raw?.dataDate;
  if(!s?.analysis||!s.source||!code||s.analysis.code!==code||s.analysis.date!==date||s.analysis.validation?.technicalModelAvailable!==true)throw Error('請先完成個股盤後查詢及資料核對，不能使用前一檔或未完成行情。');
+ const input=by('stockInput')?.value;
+ if(!root.ShitouSimpleStockReport?.matchesCurrentStockInput(input,s.analysis))throw Error('輸入已變更，請先完成這檔股票的查詢。');
  return {code,date,analysis:s.analysis,source:s.source};
 }
 function sameStock(s){try{const current=stockSnapshot();return current.analysis===s.analysis&&current.source===s.source;}catch(_){return false;}}
@@ -74,12 +76,7 @@ function installReports(){
   }
   box.append(status);(host.querySelector('.copy-actions')||host).append(box);
  }
- const marketHost=by('marketOutlookNative')?.querySelector('.controls');
- if(marketHost){
-  (async()=>{try{
-   for(const [name,file] of [['ShitouMarketLifeSourceAudit96','market-life-source-audit-v96.js'],['ShitouMarketLife96','market-life-report-v96.js'],['marketLifeUI','market-life-ui-v96.js']])await dependency(name,file);
-  }catch(e){const message=d.createElement('p');message.setAttribute('role','alert');message.textContent='大盤生命線報告載入失敗：'+e.message;marketHost.append(message);}})();
- }
+
 }
 if(d.readyState==='loading')d.addEventListener('DOMContentLoaded',installReports,{once:true});else installReports();
 })(globalThis);
