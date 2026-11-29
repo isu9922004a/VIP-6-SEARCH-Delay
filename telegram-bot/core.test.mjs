@@ -9,7 +9,7 @@ test('completed Taipei sessions weekend and cutoff',()=>{assert.equal(taipei(now
 test('strict date and OHLC guards',()=>{const rows=Array.from({length:27},(_,i)=>({date:'2026-11-'+String(i+1).padStart(2,'0'),open:10,high:11,low:9,close:10}));const obj={completed:true,closeDate:date,close:10,dailySeriesMeta:{onlyCompletedBars:true},dailySeries:rows};assert.equal(summarize(obj,date,'TAIEX').ma20,10);assert.throws(()=>summarize(obj,'2026-11-30','TAIEX'));assert.throws(()=>summarize({...obj,close:11},date,'TAIEX'));assert.throws(()=>summarize({...obj,completed:false},date,'TAIEX'));});
 test('unavailable strategy never fabricates ranking',async()=>{const r=await getStrategy(1,date,()=>{throw Error('unexpected fetch')});assert.equal(r.ready,false);assert.match(r.text,/尚未取得/);});
 test('stale source fail closed and model missing not manufactured',async()=>{assert.match(await response({type:'market'},async()=>new Response('{}'),now),/尚未核驗/);assert.match(forecastText({},null,date),/暫/);});
-test('webhook secret and allowlist gates',async()=>{const env={TELEGRAM_BOT_TOKEN:'test',TELEGRAM_WEBHOOK_SECRET:'secret',TELEGRAM_CHAT_IDS:'123'};const u='https://example.com/telegram/webhook';assert.equal((await worker.fetch(new Request(u,{method:'POST',body:'{}'}),env,{})).status,404);const req=new Request(u,{method:'POST',headers:{'x-telegram-bot-api-secret-token':'secret'},body:JSON.stringify({update_id:1,message:{chat:{id:456,type:'private'},from:{id:456},text:'/market'}})});assert.equal((await worker.fetch(req,env,{})).status,200);});
+test('webhook secret and allowlist gates',async()=>{const env={TELEGRAM_BOT_TOKEN:'test',TELEGRAM_WEBHOOK_SECRET:'secret',TELEGRAM_CHAT_IDS:'123'};const u='https://example.com/telegram/webhook';assert.equal((await worker.fetch(new Request(u,{method:'POST',body:'{}'}),env,{})).status,401);const req=new Request(u,{method:'POST',headers:{'x-telegram-bot-api-secret-token':'secret'},body:JSON.stringify({update_id:1,message:{chat:{id:456,type:'private'},from:{id:456},text:'/market'}})});assert.equal((await worker.fetch(req,env,{})).status,200);});
 
 test('real archived data integration: market, stock and original MACD Top8',async()=>{
  const {readFile}=await import('node:fs/promises');
@@ -23,6 +23,11 @@ test('real archived data integration: market, stock and original MACD Top8',asyn
  assert.match(market.text,/Kronos .*模擬收盤中位/s,'official current Kronos receipt and input must agree');
  const stock=await getStock('2330',current,f);
  assert.match(stock,/2330/);
+ assert.match(stock,/外資 -8710\.559 張｜投信 \+912\.051 張｜自營商 \+592\.423 張/);
+ assert.match(stock,/隔日開盤觀察[\s\S]*生命線研究[\s\S]*神奇K線/);
+ const missingChips=await getStock('2330',current,async url=>url.includes('/data/chips/')?new Response('',{status:404}):f(url));
+ assert.match(missingChips,/三大法人：同日資料尚未核驗/);
+ assert.doesNotMatch(missingChips,/外資 0/);
  const rank=await getStrategy(6,current,f);
  assert.equal(rank.ready,true);
  assert.match(rank.text,/強化 MACD/);
@@ -60,12 +65,12 @@ test('stock name and daily use verified archive only',async()=>{
  assert.match(await getStockByName('台積電',d,f),/2330/);
  assert.match(await response(parse('/daily'),f,new Date(d+'T09:00:00Z')),/部分功能/);
 });
-test('V9.29 strategy five validates archive date, hashes, partial coverage and ranking',async()=>{
+test('V9.30 strategy five validates archive date, hashes, partial coverage and ranking',async()=>{
  const {getLowBase,sha256,mainKeyboard}=await import('./core.mjs');
  const marketHash='a'.repeat(64);
  const m={schema:'OFFICIAL_RESEARCH_MANIFEST_V1',verified:true,date,snapshotContentSha256:marketHash,universe:2};
  const manifestText=JSON.stringify(m),historyManifestHash=await sha256(new TextEncoder().encode(manifestText));
- const archive={schema:'LOW_BASE_BREAKOUT_ARCHIVE_V1',model:'LOW_BASE_VOLUME_BREAKOUT_V1',version:'V9.29',date,snapshotHash:marketHash,historyManifestHash,total:2,counts:{PASS:0,FAIL:1,EXCLUDED:0,DATA_ERROR:0,INSUFFICIENT_DATA:1},unavailable:1,marketCoverageReady:true,complete:false,zeroConfirmed:false,candidates:[],top8:[],fundamentalsConnected:false,performanceBacktest:false};
+ const archive={schema:'LOW_BASE_BREAKOUT_ARCHIVE_V1',model:'LOW_BASE_VOLUME_BREAKOUT_V1',version:'V9.30-THREE-GATE',date,snapshotHash:marketHash,historyManifestHash,total:2,counts:{PASS:0,FAIL:1,EXCLUDED:0,DATA_ERROR:0,INSUFFICIENT_DATA:1},unavailable:1,marketCoverageReady:true,complete:false,zeroConfirmed:false,candidates:[],top8:[],fundamentalsConnected:false,performanceBacktest:false};
  const fake=(rank=archive,manifest=m)=>async url=>{
   const p=new URL(url).pathname;
   if(p.endsWith('/research-calendar.json'))return new Response(JSON.stringify({verified:true,sourceSnapshotDate:date,sourceSnapshotHash:marketHash,dates:[date]}));
@@ -76,6 +81,48 @@ test('V9.29 strategy five validates archive date, hashes, partial coverage and r
  const x=await getLowBase(date,fake());assert.equal(x.ready,true);assert.equal(x.complete,false);assert.match(x.text,/不可宣稱全市場零入選/);
  for(const bad of [{...archive,date:'2026-11-26'},{...archive,zeroConfirmed:true},{...archive,historyManifestHash:'b'.repeat(64)},{...archive,top8:['2330']}])assert.equal((await getStrategy(5,date,fake(bad))).ready,false);
  assert.equal((await getStrategy(5,date,fake(archive,{...m,universe:3}))).ready,false);
- assert.ok(mainKeyboard.inline_keyboard.flat().some(x=>x.callback_data==='/s5'&&x.text.includes('主升段低位階帶量突破')));
+ assert.ok(mainKeyboard.inline_keyboard.flat().some(x=>x.callback_data==='/s5'&&x.text.includes('帶量突破20日均線')));
  assert.ok(!mainKeyboard.inline_keyboard.flat().some(x=>x.text.includes('2560')));
+});
+
+test('duplicate authorized updates and same-session pushes each deliver once',async t=>{
+ const {TelegramState}=await import('./worker.mjs');
+ const {readFile}=await import('node:fs/promises');
+ const sends=[];
+ const ix=JSON.parse(await readFile(new URL('../data/index/TAIEX.json',import.meta.url),'utf8'));
+ t.mock.timers.enable({apis:['Date'],now:new Date(ix.closeDate+'T09:00:00Z')});
+ t.mock.method(globalThis,'fetch',async (input,options)=>{
+  const url=new URL(input);
+  if(url.hostname==='api.telegram.org'){
+   if(url.pathname.endsWith('/sendMessage'))sends.push(JSON.parse(options.body));
+   return new Response('{"ok":true}');
+  }
+  try{
+   const file=url.pathname.replace('/VIP-6-SEARCH-Delay/','');
+   return new Response(await readFile(new URL('../'+file,import.meta.url)));
+  }catch{return new Response('',{status:404});}
+ });
+ const data=new Map([['subscribed',true]]);
+ let queue=Promise.resolve();
+ const storage={
+  get:async key=>data.get(key),
+  put:async (key,value)=>data.set(key,value),
+  setAlarm:async()=>{},
+  transaction(callback){
+   const operation=queue.then(()=>callback(storage));
+   queue=operation.catch(()=>{});
+   return operation;
+  }
+ };
+ const env={TELEGRAM_BOT_TOKEN:'test',TELEGRAM_WEBHOOK_SECRET:'secret',TELEGRAM_CHAT_IDS:'123',ALLOW_PARTIAL_PUSH:'1'};
+ const state=new TelegramState({storage},env);
+ const request=(payload)=>new Request('https://example.test/state',{method:'POST',body:JSON.stringify({id:'123',...payload})});
+ await Promise.all([1,2].map(()=>state.fetch(request({kind:'update',update:123,text:'/myid'}))));
+ assert.equal(sends.length,1);
+ assert.match(sends[0].text,/Chat ID：123/);
+ await Promise.all([1,2].map(()=>state.fetch(request({kind:'push'}))));
+ assert.equal(sends.length,2);
+ assert.match(sends[1].text,/盤後摘要/);
+ await state.fetch(request({kind:'push'}));
+ assert.equal(sends.length,2);
 });

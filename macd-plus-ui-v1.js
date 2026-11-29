@@ -377,28 +377,21 @@
       return;
     }
     if (!state.lastReport.complete) { $('macdPlusMessage').textContent = '掃描尚未完整核對，暫不產生正式 Top 8 圖片。'; return; }
-    const canvas = Engine.renderMacdPlusInfographicCanvas(state.lastReport);
-    if (!canvas) return;
-    const blob = await new Promise((resolve) => canvas.toBlob(resolve, 'image/png'));
-    if (!blob) return;
-    const url = URL.createObjectURL(blob);
-    const modal = $('imagePreviewModal');
-    const img = $('imagePreviewImg');
-    const title = $('imagePreviewTitle');
-    const dl = $('imageDownloadLink');
-    if (title) title.textContent = `📊 強化 MACD+｜Top 8 圖片報告（${state.lastReport.tradeDate}）`;
-    if (dl) {
-      dl.href = url;
-      dl.download = `強化MACD+_${state.lastReport.tradeDate}_Top8.png`;
-    }
-    if (img) {
-      img.onload = () => {};
-      img.src = url;
-    }
-    if (modal) {
-      modal.classList.add('show');
-      modal.setAttribute('aria-hidden', 'false');
-      doc.body.style.overflow = 'hidden';
+    const report = state.lastReport;
+    try {
+      if (doc.fonts?.ready) await doc.fonts.ready;
+      if (report !== state.lastReport) return;
+      const canvas = Engine.renderMacdPlusInfographicCanvas(report);
+      if (!canvas || typeof root.showInfographicPreviewV3328 !== 'function') {
+        throw Error('共用圖片預覽尚未載入');
+      }
+      await root.showInfographicPreviewV3328(
+        canvas,
+        `強化MACD+_${report.tradeDate}_Top8.png`,
+        `強化 MACD+｜Top 8 圖片報告（${report.tradeDate}）`
+      );
+    } catch (error) {
+      $('macdPlusMessage').textContent = '圖片未完成：'+error.message;
     }
   }
 

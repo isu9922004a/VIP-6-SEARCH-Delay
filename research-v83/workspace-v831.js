@@ -1,16 +1,16 @@
 /* V8.3.1 compact workspace B: presentation state only. Never mutates stock/market/scanner analyses. */
 (function(root){
 'use strict';
-const doc=root.document;if(!doc)return;
+const doc=root.document;if(!doc||root.ShitouWorkspaceV831)return;
 const $=id=>doc.getElementById(id),el=(tag,cls,txt)=>{const e=doc.createElement(tag);if(cls)e.className=cls;if(txt!==undefined)e.textContent=txt;return e;};
 const filters=[
  {key:'chips',label:'籌碼板塊'},
  {key:'momentum',label:'① 主升段'},
  {key:'daytrade',label:'② 明日當沖'},
  {key:'strong',label:'③ 強勢飆股'},
- {key:'macdplus',label:'④ 強化 MACD+'},
- {key:'mainforce',label:'⑤ 主力生命線成本'},
- {key:'lowbase',label:'⑥ 主升段低位階帶量突破'}
+ {key:'mainforce',label:'④ 主力生命線成本'},
+ {key:'lowbase',label:'⑤ 帶量突破20日均線'},
+ {key:'macdplus',label:'⑥ 強化 MACD+'}
 ];
 let currentTab='market',currentFilter='momentum',lastFocus=null,openMode=null,observedCode='';
 let tabs=[],filterButtons=[];

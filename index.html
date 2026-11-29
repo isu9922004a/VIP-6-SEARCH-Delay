@@ -13,7 +13,7 @@
 <script src="./stock-query-runtime-v826.js?v=V8.7.2"></script>
 <script src="./report-watermark-v84.js?v=V8.7.2"></script>
 <link rel="stylesheet" href="./frontend-v84.css?v=V8.7.2">
-<script src="./version-v50.js?v=V8.8-POSTCLOSE1"></script>
+<script src="./version-v50.js?v=V9.30-REGRESSION2"></script>
 <script src="./report-beginner-copy-v88.js?v=V8.8-COPY1"></script>
 
 <style>
@@ -1181,7 +1181,7 @@ body.dark-mode .market-shortcut #marketAnalyzeButton.market-quick-analyze:hover{
 .strong-stock-reminder{background:#fff8df;border:1px solid #e9d588;border-radius:10px;padding:12px;line-height:1.7}
 </style>
 <link rel="stylesheet" href="./filter-unified-mobile-v1.css?v=V8.7.2">
-<link rel="stylesheet" href="./research-v83/workspace-v831.css?v=9.1LX">
+<link rel="stylesheet" href="./research-v83/workspace-v831.css?v=V9.30-REGRESSION2">
 <link rel="stylesheet" href="./ui-polish-v1.css?v=V8.8-MARKETTOP1">
 <script src="./mario-theme-v930.js?v=V9.30-1"></script>
 <script src="./kachi-canvas-theme-v1.js?v=V9.30-1"></script>
@@ -1234,6 +1234,7 @@ body.dark-mode .market-shortcut #marketAnalyzeButton.market-quick-analyze:hover{
     <div class="market-shortcut">
       <div id="marketOutlookNative" class="market-outlook-native">
         <div class="mo-intro">
+          <a class="market-outlook-entry" href="./market-outlook.html">獨立大盤分析</a>
           <p class="mo-eyebrow">MARKET OUTLOOK</p>
           <h1>大盤明天，<br>偏多、偏空，還是盤整？</h1>
           <p class="mo-subtitle">單獨分析指數本身的走勢、技術線與重要點位。</p>
@@ -1241,7 +1242,7 @@ body.dark-mode .market-shortcut #marketAnalyzeButton.market-quick-analyze:hover{
         <section class="controls">
           <input type="hidden" id="market-type" value="TAIEX">
           <button id="market-refresh" type="button">🔄 重新載入大盤</button>
-          <button id="marketSimpleAnalysisButton" type="button">🖼️ Ai模擬明日走勢圖片報告</button>
+          <button id="marketSimpleAnalysisButton" type="button">🖼️ Ai模擬明日走勢圖片報告</button><button id="marketSimpleAnalysisWatermarkButton" type="button">浮水印版Ai模擬明日走勢圖片報告</button>
         </section>
         <p id="simpleMarketReportStatus" role="status" aria-live="polite">載入完成後可產生單張圖片，並分享至 LINE。</p>
         <p id="market-error" role="alert"></p>
@@ -1276,7 +1277,10 @@ body.dark-mode .market-shortcut #marketAnalyzeButton.market-quick-analyze:hover{
       <div class="section-title ui-inline-4">🚀 主動式主升掃描</div>
 <p class="ui-strategy-summary">找出正在轉強的股票，再核對量價與風險。</p>
 
-      <input type="hidden" id="momentumDeepLimit" value="all">
+      <label for="momentumDeepLimit">分析範圍</label>
+        <select id="momentumDeepLimit" class="ui-inline-7">
+          <option value="70">主升快篩排序前70檔（較快）</option><option value="140">主升快篩排序前140檔</option><option value="all">全部主升快篩合格股票（較久）</option>
+        </select>
       <div class="momentum-action-row">
         <button id="momentumScanButton" class="btn momentum-btn" type="button" onclick="runMomentumScanV3769()">🚀 主動式主升掃描</button>
         <button id="momentumStopButton" class="momentum-stop-btn" type="button" onclick="stopMomentumScanV3762()">■ 停止掃描</button>
@@ -1295,7 +1299,11 @@ body.dark-mode .market-shortcut #marketAnalyzeButton.market-quick-analyze:hover{
       <div class="section-title ui-inline-4">⚡ 明日當沖盤前適配</div>
 <p class="ui-strategy-summary">挑選下一交易日的觀察股，開盤後仍要確認。</p>
 
-      <input type="hidden" id="dayTradeDeepLimit" value="all">
+      <label for="dayTradeDeepLimit">分析範圍</label>
+        <select id="dayTradeDeepLimit" class="ui-inline-7">
+          <option value="70">快篩排序前 70 檔（較快）</option>
+          <option value="140">前140檔（沿用既有安全上限，避免資料服務超載）</option>
+        </select>
       <div class="daytrade-action-row">
         <button id="dayTradeScanButton" class="btn daytrade-btn" type="button" title="交易日建議 17:35～18:00 查詢；報告的市場日期與個股日期必須一致" onclick="runDayTradeScanV1()">⚡ 明日當沖盤前適配</button>
         <button id="dayTradeStopButton" class="momentum-stop-btn" type="button" onclick="stopDayTradeScanV1()">■ 停止掃描</button>
@@ -1326,7 +1334,10 @@ body.dark-mode .market-shortcut #marketAnalyzeButton.market-quick-analyze:hover{
 
 
 
-      <input type="hidden" id="strongStockDeepLimit" value="all">
+      <label for="strongStockDeepLimit">分析範圍</label>
+        <select id="strongStockDeepLimit" class="ui-inline-9">
+          <option value="70">快篩前70檔</option><option value="140" selected>快篩前140檔</option><option value="all">全部快篩合格股（可能需較久）</option>
+        </select>
       <div class="strong-stock-actions">
         <button id="strongStockScanButton" class="btn" type="button" onclick="runStrongStockScanV47()">🔎 查詢強勢飆股濾網</button>
         <button id="strongStockStopButton" class="momentum-stop-btn show" type="button" onclick="stopStrongStockScanV47()" disabled>■ 停止</button>
@@ -2066,6 +2077,11 @@ body.dark-mode .market-shortcut #marketAnalyzeButton.market-quick-analyze:hover{
 
       </div>
 
+      <details class="workspace-export-notes">
+        <summary>Ai模擬明日走勢圖片報告</summary>
+        <button id="stockSimpleAnalysisButton" class="mini-btn" type="button">無浮水印版</button>
+        <button id="stockSimpleAnalysisWatermarkButton" class="mini-btn" type="button">浮水印版</button>
+      </details>
       <div id="copyMessage" class="copy-message"></div>
 
     </section>
@@ -23152,7 +23168,8 @@ function canvasBlobV3328(canvas){
   });
 }
 
-async function showInfographicPreviewV3328(canvas,filename,title){
+async function showInfographicPreviewV3328(canvas,filename,title,options){
+  if(window.ShitouImageShareV1?.show)return window.ShitouImageShareV1.show(canvas,filename,title,options);
   const request=window.ShitouReportPreviewEpoch=(window.ShitouReportPreviewEpoch||0)+1;
   const shareReady=window.ShitouImageShareV1?.prepare(canvas,{filename});
   const blob=await canvasBlobV3328(canvas);
@@ -23869,6 +23886,8 @@ async function analyzeStock(){
     const apiName=field(data,["name","stockName"]);
 
     const code=String(field(data,["stock","code"])||stock);
+
+    if(code!==stock)throw Error("行情服務回傳的股票代號與本次查詢不一致，請重試。");
 
     const market=field(data,["market"])||"-";
 
@@ -25076,7 +25095,7 @@ function momentumPositiveV377737(v){
   const x=momentumNumberV377737(v);return x!==null&&x>0?x:null;
 }
 function momentumDeepLimitV377737(){
-  const value=document.getElementById("momentumDeepLimit")?.value||"all";
+  const value=document.getElementById("momentumDeepLimit")?.value;
   return value==="all"?Infinity:value==="140"?140:MOMENTUM_DEEP_LIMIT_V3765;
 }
 async function loadMomentumMarketBundleV377737(){
@@ -27541,8 +27560,8 @@ function dayTradePositiveV377736(value){
 }
 
 function dayTradeDeepLimitV377736(){
-  const value=document.getElementById("dayTradeDeepLimit")?.value||"all";
-  return value==="all"?Infinity:value==="140"?140:DAYTRADE_DEEP_LIMIT_V1;
+  const value=document.getElementById("dayTradeDeepLimit")?.value;
+  return value==="all"?DAYTRADE_SAFE_MAX_V41:value==="140"?140:DAYTRADE_DEEP_LIMIT_V1;
 }
 
 function dayTradeGradeV377736(score,fake){
@@ -34868,7 +34887,7 @@ document.querySelectorAll(".version-pill,footer strong").forEach(el=>{if(/石頭
 
 <script src="./technical-evidence-r45.js?v=V8.7.2"></script>
 <script src="./r45-integration.js?v=V8.7.2"></script>
-<script src="./r45-report-suite.js?v=V8.7.2-MARKETPAGE1-MARKETFRESH1-WAVESEPARATE1"></script>
+<script src="./r45-report-suite.js?v=V9.30-REGRESSION2"></script>
 <script src="./teacher-three-pan-core.js?v=V8.7.2"></script>
 <script src="./shitou-wave-core-v48.js?v=V8.7.2"></script>
 <script src="./xiaomingdao-course-v52.js?v=V8.7.2"></script>
@@ -35103,7 +35122,7 @@ document.querySelectorAll(".version-pill,footer strong").forEach(el=>{if(/石頭
 <script src="./rsi-extended-v1.js?v=V8.7.2"></script>
 <script src="./indicator-shadow-v1.js?v=V8.7.2"></script>
 <script src="./indicator-shadow-ui-v1.js?v=V8.7.2-RESTAURANT6"></script>
-<script src="./mobile-image-share-v1.js?v=V8.7.2-MARKETPAGE1"></script>
+<script src="./mobile-image-share-v1.js?v=V9.30-REGRESSION2"></script>
 <script src="./mobile-png-export-r5329.js?v=V8.7.2"></script>
 <script src="./filter-unified-mobile-v1.js?v=V8.8-CLEAN1"></script>
 <script>
@@ -35127,7 +35146,7 @@ document.querySelectorAll(".version-pill,footer strong").forEach(el=>{if(/石頭
 <script src="./wave-postclose-context-v1.js?v=V8.7.2-POSTCLOSE1"></script>
 <script src="./elliott-wave-stock-beginner-v1.js?v=V8.8-HIERARCHY1"></script>
 <script src="./elliott-wave-market-beginner-v1.js?v=V8.8-HIERARCHY1"></script>
-<script src="./elliott-wave-report-v1.js?v=V8.8-NATIVE1"></script>
+<script src="./elliott-wave-report-v1.js?v=V9.30-REPORTS1"></script>
 <script src="./unified-analysis-v1.js?v=V8.7.2-ELLIOTT3"></script>
 <script src="./research-n-continuation-v1.js?v=V8.7.2"></script>
 <script src="./research-entry-direction-v1.js?v=V8.7.2"></script>
@@ -35146,23 +35165,23 @@ document.querySelectorAll(".version-pill,footer strong").forEach(el=>{if(/石頭
 <script src="./research-v83/forecast-engine.js?v=V8.7.2-NETWORKRECOVERY1"></script>
 <script src="./research-v83/kronos-data.js?v=V8.7.2-NETWORKRECOVERY1"></script>
 <script src="./research-action-guide-v1.js?v=V8.7.2-ENGULFRANGE2"></script>
-<script src="./research-report-v1.js?v=V8.8-COPY1"></script>
+<script src="./research-report-v1.js?v=V9.30-REGRESSION2"></script>
 <script src="./engulf-range-report-v1.js?v=V8.8-NATIVE1"></script>
 <script src="./drax-price-reminder-v1.js?v=V8.7.2"></script>
-<script src="./research-integration-v1.js?v=V8.8-CLEAN2"></script>
-<script src="./research-v83/stock-simple-report.js?v=V8.8-CLEAN6"></script>
+<script src="./research-integration-v1.js?v=V9.30-REGRESSION2"></script>
+<script src="./research-v83/stock-simple-report.js?v=V9.30-REGRESSION2"></script>
 <script src="./stock-audit-alert-v82.js?v=V8.7.2"></script>
 <script src="./release-compact-v1.js?v=V9.30-1"></script>
-<link rel="stylesheet" href="./research-v83/market-simple-report.css?v=V8.8-NATIVE1">
+<link rel="stylesheet" href="./research-v83/market-simple-report.css?v=V9.30-REGRESSION2">
 <link rel="stylesheet" href="./ui-polish-v85.css?v=V8.7.2">
-<link rel="stylesheet" href="./ux-enhance-v1.css?v=9.1LX">
-<script src="./viewport-mode-v90.js?v=INTEGRATED1"></script>
-<script src="./ui-polish-v85.js?v=INTEGRATED1" defer></script>
+<link rel="stylesheet" href="./ux-enhance-v1.css?v=V9.30-REGRESSION2">
+<script src="./viewport-mode-v90.js?v=V9.30-REGRESSION2"></script>
+<script src="./ui-polish-v85.js?v=V9.30-REGRESSION2" defer></script>
 <script src="./strategy-enhance-v1.js?v=V8.8-UX1" defer></script>
-<script src="./ux-enhance-v1.js?v=9.1LX" defer></script>
-<script src="./enhanced-macd-v923.js?v=INTEGRATED1"></script>
-<script src="./macd-plus-filter-v1.js?v=INTEGRATED1"></script>
-<script src="./macd-plus-ui-v1.js?v=INTEGRATED1"></script>
+<script src="./ux-enhance-v1.js?v=V9.30-REGRESSION2" defer></script>
+<script src="./enhanced-macd-v923.js?v=V9.30-REGRESSION2"></script>
+<script src="./macd-plus-filter-v1.js?v=V9.30-REGRESSION2"></script>
+<script src="./macd-plus-ui-v1.js?v=V9.30-MACDEXPORT1"></script>
 <script src="./chips-flow-math-v930.js?v=V9.30-CHIPS-FINAL1"></script>
 <script src="./chips-sector-ui-v1.js?v=V9.30-CHIPS-OFFICIAL3"></script>
 <script src="./chips-share-v930.js?v=V9.30-CHIPS-FINAL1"></script>
@@ -35173,16 +35192,16 @@ document.querySelectorAll(".version-pill,footer strong").forEach(el=>{if(/石頭
 
 <script src="./market-research-v1.js?v=V8.7.2-ENGULFRANGE1"></script>
 <script src="./research-market-integration-r13.js?v=V8.7.2"></script>
-<script src="./research-v83/workspace-v831.js?v=INTEGRATED1"></script>
+<script src="./research-v83/workspace-v831.js?v=V9.30-REGRESSION2"></script>
 
 
 <script src="./research-v83/market-freshness.js?v=V8.8-POSTCLOSE1"></script>
 <script src="./research-v86/market-regime.js?v=V8.7.2"></script>
 <script src="./research-v83/market-engine.js?v=V8.7.2-ELLIOTT1"></script>
-<script src="./research-v83/market-simple-report.js?v=V8.8-CLEAN6"></script>
+<script src="./research-v83/market-simple-report.js?v=V9.30-REGRESSION2"></script>
 <script src="./research-v83/market.js?v=V8.8-NATIVE1"></script>
-<script src="./market-report-comfort-v864.js?v=V8.8-WAVE-EVIDENCE1"></script>
-<script src="./market-report-refresh-v864.js?v=V8.8-WAVE-EVIDENCE1"></script>
+<script src="./market-report-comfort-v864.js?v=V9.30-REGRESSION2"></script>
+<script src="./market-report-refresh-v864.js?v=V9.30-REGRESSION2"></script>
 <script src="./stock-professional-v84.js?v=V8.8-COPY1"></script>
 
 
@@ -35192,29 +35211,34 @@ document.querySelectorAll(".version-pill,footer strong").forEach(el=>{if(/石頭
 <script src="./kronos-future-report-v1.js?v=V8.8-NATIVE3"></script>
 
 <!-- User-requested strategy additions; baseline application modules remain mounted. -->
-<link rel="stylesheet" href="./main-force-lifeline-v97.css?v=INTEGRATED1">
-<link rel="stylesheet" href="./strategy-extensions-v1.css?v=INTEGRATED1">
-<script src="./strategy-extensions-v1.js?v=INTEGRATED1"></script>
-<script src="./restaurant-filter-v1.js?v=INTEGRATED1"></script>
-<script src="./research-chart-layout-v921.js?v=INTEGRATED1"></script>
-<script src="./research-life-source-audit-v932.js?v=INTEGRATED1"></script>
-<script src="./kline-life-03-core-v1.js?v=INTEGRATED1"></script>
-<script src="./kline-life-03-report-v1.js?v=INTEGRATED1"></script>
-<script src="./kline-life-03-pages-v94.js?v=INTEGRATED1"></script>
-<script src="./kline-life-03-viewer-v94.js?v=INTEGRATED1"></script>
-<script src="./life-line-visual-v972.js?v=INTEGRATED1"></script>
-<script src="./main-force-lifeline-core-v97.js?v=INTEGRATED1"></script>
-<script src="./main-force-lifeline-scanner-v97.js?v=INTEGRATED1"></script>
-<script src="./main-force-lifeline-ranking-v971.js?v=INTEGRATED1"></script>
-<script src="./main-force-lifeline-report-v97.js?v=INTEGRATED1"></script>
-<script src="./main-force-lifeline-ui-v97.js?v=INTEGRATED1"></script>
-<script src="./kline-attack-v90.js?v=INTEGRATED1"></script>
-<script src="./kline-attack-report-v90.js?v=INTEGRATED1"></script>
-<script src="./strategy-low-base-breakout-v929.js?v=INTEGRATED1"></script>
-<script src="./strategy-low-base-lifecycle-v929.js?v=INTEGRATED1"></script>
-<script src="./strategy-low-base-scanner-v929.js?v=INTEGRATED1"></script>
-<script src="./strategy-low-base-report-v929.js?v=INTEGRATED1"></script>
-<script src="./strategy-low-base-fundamentals-v929.js?v=INTEGRATED1"></script>
-<script src="./strategy-low-base-ui-v929.js?v=INTEGRATED1"></script>
+<link rel="stylesheet" href="./main-force-lifeline-v97.css?v=V9.30-REGRESSION2">
+<link rel="stylesheet" href="./report-preview-v926.css?v=V9.30-REGRESSION2">
+<link rel="stylesheet" href="./strategy-extensions-v1.css?v=V9.30-REGRESSION2">
+<script src="./strategy-extensions-v1.js?v=V9.30-REGRESSION2"></script>
+<script src="./restaurant-filter-v1.js?v=V9.30-REGRESSION2"></script>
+<link rel="stylesheet" href="./research-ui-v921.css?v=V9.4-LIFE94-2">
+<script src="./research-chart-layout-v921.js?v=V9.30-REGRESSION2"></script>
+<script src="./research-life-source-audit-v932.js?v=V9.30-REGRESSION2"></script>
+<script src="./kline-life-03-core-v1.js?v=V9.30-REGRESSION2"></script>
+<script src="./kline-life-03-report-v1.js?v=V9.30-REGRESSION2"></script>
+<script src="./kline-life-03-pages-v94.js?v=V9.30-REGRESSION2"></script>
+<script src="./kline-life-03-viewer-v94.js?v=V9.30-REGRESSION2"></script>
+<script src="./market-life-source-audit-v96.js?v=V9.30-REGRESSION2"></script>
+<script src="./market-life-report-v96.js?v=V9.30-REGRESSION2"></script>
+<script src="./market-life-ui-v96.js?v=V9.30-REGRESSION2"></script>
+<script src="./life-line-visual-v972.js?v=V9.30-REGRESSION2"></script>
+<script src="./main-force-lifeline-core-v97.js?v=V9.30-REGRESSION2"></script>
+<script src="./main-force-lifeline-scanner-v97.js?v=V9.30-REGRESSION2"></script>
+<script src="./main-force-lifeline-ranking-v971.js?v=V9.30-REGRESSION2"></script>
+<script src="./main-force-lifeline-report-v97.js?v=V9.30-REGRESSION2"></script>
+<script src="./main-force-lifeline-ui-v97.js?v=V9.30-REGRESSION2"></script>
+<script src="./kline-attack-v90.js?v=V9.30-REGRESSION2"></script>
+<script src="./kline-attack-report-v90.js?v=V9.30-REGRESSION2"></script>
+<script src="./strategy-low-base-breakout-v929.js?v=V9.30-REGRESSION2"></script>
+<script src="./strategy-low-base-lifecycle-v929.js?v=V9.30-REGRESSION2"></script>
+<script src="./strategy-low-base-scanner-v929.js?v=V9.30-REGRESSION2"></script>
+<script src="./strategy-low-base-report-v929.js?v=V9.30-REGRESSION2"></script>
+<script src="./strategy-low-base-fundamentals-v929.js?v=V9.30-REGRESSION2"></script>
+<script src="./strategy-low-base-ui-v929.js?v=V9.30-REGRESSION2"></script>
 
 <link rel="stylesheet" href="./mario-theme-v930.css?v=V9.30-1">

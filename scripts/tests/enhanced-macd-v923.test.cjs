@@ -129,8 +129,9 @@ test('35/25/25/15 weights, scale invariance, and deterministic Top 8', () => {
 
 test('integration loads the exact new MACD core and retains the original application version', () => {
   const html = fs.readFileSync('index.html', 'utf8');
-  assert.match(html, /enhanced-macd-v923\.js\?v=INTEGRATED1/);
-  assert.match(html, /macd-plus-filter-v1\.js\?v=INTEGRATED1/);
+  for (const asset of ['enhanced-macd-v923.js', 'macd-plus-filter-v1.js']) {
+    assert.ok(html.includes(asset+'?v='+require('../../version-v50.js').cacheVersion),asset);
+  }
   assert.equal(C.VERSION, 'V9.23');
   assert.match(html, /main-force-lifeline-ui-v97\.js/);
   assert.match(html, /strategy-low-base-ui-v929\.js/);

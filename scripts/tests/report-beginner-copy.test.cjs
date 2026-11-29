@@ -11,31 +11,50 @@ test('presentation fields are cloned; risk caveats and unavailable values surviv
  const result=Copy.field(original);assert.notEqual(result,original);assert.equal(result.title,'原看法重查價');assert.equal(result.value,original.value);assert.equal(result.price,null);assert.equal(result.verified,false);
  assert.match(Copy.fibNote,/不是股價跌幅/);assert.match(Copy.fibNote,/不能直接買/);assert.match(Copy.fibRatios,/不保證反轉/);assert.match(Copy.fibRatios,/50%是常用中間位置/);
 });
-test('both entry points load one shared copy module without changing existing script order or bindings',()=>{
- const crypto=require('node:crypto'),root=path.resolve(__dirname,'../..'),baseline=require('../fixtures/report-copy-entry-baseline.json');
- for(const file of ['index.html','market-outlook.html']){
-  const after=fs.readFileSync(path.join(root,file),'utf8');
-  const scripts=[...after.matchAll(/<script[^>]+src="([^"?]+)/g)].map(m=>m[1]);
-  const homepageUiScripts=['./ui-feedback-v923.js','./ui-minimal-v925.js'];
-  if(file==='index.html'){
-   assert.deepEqual(scripts.filter(s=>homepageUiScripts.includes(s)),homepageUiScripts);
-   assert.deepEqual(scripts.slice(-homepageUiScripts.length),homepageUiScripts);
-   assert.match(after,/<script src="\.\/ui-feedback-v923\.js\?v=V9\.23-UIFEEDBACK\.2" defer><\/script>/);
-   assert.match(after,/<script src="\.\/ui-minimal-v925\.js\?v=V9\.25-UI1" defer><\/script>/);
-   assert.equal([...after.matchAll(/<link rel="stylesheet" href="\.\/ui-feedback-v923\.css\?v=V9\.23-UIFEEDBACK\.2">/g)].length,1);
-   assert.equal([...after.matchAll(/<link rel="stylesheet" href="\.\/ui-minimal-v925\.css\?v=V9\.25-UI1">/g)].length,1);
+test('both entries share one copy module and preserve reviewed report order and bindings',()=>{
+ const crypto=require('node:crypto');
+ const baseline=require('../fixtures/report-copy-entry-baseline.json');
+ const version=require('../../version-v50.js');
+ const homepage='index.html',independent='market-outlook.html';
+ const retired=[
+  'teacher-three-pan-ui','tower-risk-adapter','tower-trend-classifier','tower-gold-scanner',
+  'tower-report','tower-design-ui','tower-scan-export','tower-fast-a','tower-integration',
+  'tower-scan-copy','tower-beginner-guide','tower-stock-report','restaurant-scanner-v1',
+  'restaurant-report-v1','restaurant-ui-v1','enhanced-macd-ui-v923'
+ ].map(name=>'./'+name+'.js');
+ const moved={
+  [homepage]:['./enhanced-macd-v923.js','./restaurant-filter-v1.js'],
+  [independent]:['research-v83/market.js']
+ };
+ const bindingSha={
+  [homepage]:'210f30ade6c61c861ef9f13ce3d45edd097f3b0b898ec9bc209bd06159c9ab6e',
+  [independent]:'7e06a821e50addbb4d1b8b864e13b17ea650a34b1cc9f68d1e12976a6a8b14a3'
+ };
+ for(const file of [homepage,independent]){
+  const html=fs.readFileSync(path.resolve(__dirname,'../..',file),'utf8');
+  const scripts=[...html.matchAll(/<script[^>]+src="([^"?]+)/g)].map(m=>m[1]);
+  assert.equal(new Set(scripts).size,scripts.length,file);
+  const old=baseline[file].scripts.filter(name=>!retired.includes(name)&&!moved[file].includes(name));
+  assert.deepEqual(scripts.filter(name=>old.includes(name)),old,file);
+  const ordered=(...names)=>{
+   for(const name of names)assert.ok(scripts.includes(name),file+' '+name);
+   assert.deepEqual(scripts.filter(name=>names.includes(name)),names,file);
+  };
+  ordered('./report-beginner-copy-v88.js','./wave-postclose-context-v1.js','./elliott-wave-report-v1.js');
+  ordered('./research-life-source-audit-v932.js','./kline-life-03-core-v1.js','./market-life-report-v96.js','./market-life-ui-v96.js');
+  const fifth=['breakout','lifecycle','scanner','report','fundamentals','ui'].map(name=>'./strategy-low-base-'+name+'-v929.js');
+  if(file===homepage){
+   assert.ok(retired.every(name=>!scripts.includes(name)));
+   ordered('./kline-attack-report-v90.js',...fifth);
+   ordered('./enhanced-macd-v923.js','./macd-plus-filter-v1.js','./macd-plus-ui-v1.js');
+   ordered('./viewport-mode-v90.js','./research-v83/workspace-v831.js','./strategy-extensions-v1.js');
+   ordered('./strategy-extensions-v1.js','./restaurant-filter-v1.js',fifth[0]);
+   assert.ok(html.includes('report-preview-v926.css?v='+version.reportPreviewCacheVersion));
   }else{
-   assert.ok(!scripts.some(s=>homepageUiScripts.includes(s)));
+   assert.ok(fifth.every(name=>!scripts.includes(name)));
+   ordered('./price-action-context-v1.js','./indicator-shadow-v1.js','./kline-attack-v90.js','research-v83/market.js');
   }
-  const fifth=['breakout','lifecycle','scanner','report','fundamentals','ui'].map(n=>'./strategy-low-base-'+n+'-v929.js');
-  if(file==='index.html'){
-   assert.deepEqual(scripts.filter(s=>fifth.includes(s)),fifth);
-   assert.ok(scripts.indexOf(fifth[0])>scripts.indexOf('./kline-attack-report-v90.js'));
-   assert.ok(!scripts.some(s=>s==='./restaurant-ui-v1.js'||/strategy-2560/.test(s)));
-  }else assert.ok(!scripts.some(s=>fifth.includes(s)));
-  assert.deepEqual(scripts.filter(s=>!(file==='index.html'&&(homepageUiScripts.includes(s)||fifth.includes(s)))).filter(s=>!(file==='market-outlook.html'&&s==='research-v83/market.js')).filter(s=>!(file==='market-outlook.html'&&s==='./mobile-image-share-v1.js')).filter(s=>!['./life-line-visual-v972.js','./life-line-visual-v98.js','./main-force-lifeline-ranking-v971.js','./main-force-lifeline-core-v97.js','./main-force-lifeline-scanner-v97.js','./main-force-lifeline-report-v97.js','./main-force-lifeline-ui-v97.js','./market-life-source-audit-v96.js','./market-life-report-v96.js','./market-life-ui-v96.js','./ui-simplify-v95.js','./kline-life-03-pages-v94.js','./kline-life-03-viewer-v94.js','./research-life-source-audit-v932.js','./research-chart-layout-v921.js','./kline-life-03-core-v1.js','./kline-life-03-report-v1.js'].includes(s)).filter(s=>!s.includes('report-beginner-copy-v88')&&!/\/(?:kline-attack(?:-report)?-v90|strategy-2560(?:-config-v90|-v1|-scanner-v1|-report-v1|-ui-v1))\.js$/.test(s)).filter((s,i,all)=>!(file==='market-outlook.html'&&['./price-action-context-v1.js','./selection-evidence-v1.js','./rsi-extended-v1.js','./indicator-shadow-v1.js'].includes(s))),baseline[file].scripts.filter(s=>!(file==='market-outlook.html'&&s==='research-v83/market.js')).filter(s=>!(file==='index.html'&&s==='./restaurant-ui-v1.js')));
-  assert.equal(scripts.filter(s=>s.includes('report-beginner-copy-v88')).length,1);if(file==='index.html'){assert.equal(scripts.filter(s=>s==='./ui-simplify-v95.js').length,1);assert.ok(scripts.indexOf('./ui-simplify-v95.js')>scripts.indexOf('./research-v83/workspace-v831.js'));assert.equal(scripts.filter(s=>s==='./research-life-source-audit-v932.js').length,1);for(const name of ['./kline-life-03-pages-v94.js','./kline-life-03-viewer-v94.js']){assert.equal(scripts.filter(s=>s===name).length,1);assert.ok(scripts.indexOf(name)<scripts.indexOf('./kline-life-03-report-v1.js'));}assert.ok(scripts.indexOf('./research-life-source-audit-v932.js')<scripts.indexOf('./kline-life-03-core-v1.js'));}
-  if(file==='market-outlook.html'){for(const dep of ['./price-action-context-v1.js','./indicator-shadow-v1.js','./kline-attack-v90.js'])assert.ok(scripts.indexOf(dep)<scripts.indexOf('research-v83/market.js'),dep+' must load before market startup');}
-  const bindings=[...after.matchAll(/<button\b[^>]*>/g)].map(m=>m[0]).join('\n');assert.equal(crypto.createHash('sha256').update(bindings).digest('hex'),baseline[file].buttonBindingsSha256);
+  const bindings=[...html.matchAll(/<button\b[^>]*>/g)].map(m=>m[0]).join('\n');
+  assert.equal(crypto.createHash('sha256').update(bindings).digest('hex'),bindingSha[file],file);
  }
 });

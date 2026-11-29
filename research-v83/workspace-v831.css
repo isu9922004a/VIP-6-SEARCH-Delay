@@ -150,7 +150,7 @@ body.workspace-v831[data-workspace-v831="filters"]:not([data-workspace-filter-v8
 body.workspace-v831:not([data-workspace-v831="filters"]) #priceActionPanel,
 body.workspace-v831:not([data-workspace-v831="filters"]) #researchPanel,
 body.workspace-v831[data-workspace-v831="filters"]:not([data-workspace-advanced-v831="true"]) #priceActionPanel,
-body.workspace-v831[data-workspace-v831="filters"]:not([data-workspace-advanced-v831="true"]) #researchPanel{display:none!important}
+body.workspace-v831[data-workspace-v831="filters"][data-workspace-filter-v831="chips"] #researchPanel{display:none!important}
 
 /* Image actions appear before the stock narrative, on the page and in reports. */
 #stockReportActionsPanel[hidden]{display:none!important}
@@ -164,3 +164,9 @@ body.workspace-v831:not([data-workspace-v831="stock"]) #workspaceStockActionsSlo
 #stockReportActionsPanel .workspace-export-notes summary{cursor:pointer;min-height:36px;padding:6px 0}
 
 #stockReportActionsPanel{scroll-margin-top:16px}
+
+/* Secondary research tools must not displace the four image report entrances. */
+#researchPanel,#researchStock{min-width:0;max-width:100%;box-sizing:border-box;overflow-wrap:anywhere}
+#researchPanel>summary{cursor:pointer;padding:10px 0;font-weight:700}
+
+body.workspace-v831[data-workspace-v831="stock"] #workspaceStockActionsSlot > #researchStock{display:block!important;position:static;visibility:visible;max-width:100%}
