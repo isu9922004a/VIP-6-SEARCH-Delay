@@ -207,7 +207,7 @@
   function validCacheReport(report,{date,Engine,total,published}){
     if(!report||report.schema!==Engine.SCHEMA||report.complete!==true||report.aborted===true||report.tradeDate!==date||report.totalUniverse!==total||Boolean(report.published)!==published||!Array.isArray(report.all)||!Array.isArray(report.top)||report.totalQualified!==report.all.length||report.top.length!==Math.min(8,report.all.length))return false;
     const codes=new Set();
-    return report.all.every(x=>typeof x?.code==='string'&&/^[1-9]\\d{3}$/.test(x.code)&&!codes.has(x.code)&&typeof x.name==='string'&&x.name.trim()&&Number.isFinite(x.close)&&x.close>0&&(codes.add(x.code),true))&&JSON.stringify(report.top)===JSON.stringify(report.all.slice(0,8));
+    return report.all.every(x=>typeof x?.code==='string'&&/^[1-9]\d{3}$/.test(x.code)&&!codes.has(x.code)&&typeof x.name==='string'&&x.name.trim()&&Number.isFinite(x.close)&&x.close>0&&(codes.add(x.code),true))&&JSON.stringify(report.top)===JSON.stringify(report.all.slice(0,8));
   }
   async function readReport(c,identity,force){
     if(!c||force)return null;
