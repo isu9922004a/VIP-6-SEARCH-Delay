@@ -1,16 +1,24 @@
 import { setTimeout as delay } from 'node:timers/promises';
 import { createHash } from 'node:crypto';
-import { readFile } from 'node:fs/promises';
 
 const site = 'https://isu9922004a.github.io/VIP-6-SEARCH-Delay/';
-const html = await readFile(new URL('../index.html', import.meta.url), 'utf8');
-const getEndpoint = (name) => new URL(html.match(new RegExp(`const ${name}="([^"]+)"`))[1]);
-const market = getEndpoint('MARKET_API_BASE_URL');
-const stock = getEndpoint('API_BASE_URL');
+const market = new URL('https://shitou-taiwanmarket-api.d318426.workers.dev/');
+const stock = new URL('https://shitou-agent-fib-api.d318426.workers.dev/');
 const version = await fetch(new URL('version-v50.js', site), {signal: AbortSignal.timeout(15000)})
   .then(async response => ({http: response.status, version: (await response.text()).match(/DISPLAY='(V\d+\.\d+)'/)?.[1]}))
   .catch(error => ({error: error.name}));
 console.log('PAGES_VERSION', JSON.stringify(version));
+
+const marketSnapshot = new URL(market);
+marketSnapshot.searchParams.set('market', 'ALL_STOCKS');
+const snapshots = await Promise.allSettled([new URL('data/market/latest.json',site), marketSnapshot].map(async url => {
+  const response = await fetch(url, {signal: AbortSignal.timeout(25000)});
+  const json=await response.json();
+  return {origin:url.origin,http:response.status,date:json.tradeDateIso||json.meta?.completedTradeDate,
+    digest:json.contentSha256||json.meta?.snapshotContentSha256,rows:json.rows?.length,
+    cors:response.headers.get('access-control-allow-origin')};
+}));
+console.log('MARKET_SNAPSHOT_PROBE', JSON.stringify(snapshots));
 
 async function fetchCore(endpoint, parameters, fromProxy) {
   const url = new URL(endpoint);
