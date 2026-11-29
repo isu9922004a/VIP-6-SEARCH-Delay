@@ -20,7 +20,7 @@ concurrency:
 jobs:
   scan:
     runs-on: ubuntu-latest
-    timeout-minutes: 21
+    timeout-minutes: ${{ matrix.strategy == 2 && 55 || 21 }}
     strategy:
       fail-fast: false
       max-parallel: 1
