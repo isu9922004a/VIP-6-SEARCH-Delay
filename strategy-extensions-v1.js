@@ -17,9 +17,21 @@ async function loadBundle({verifiedScan=false}={}){
  if(verified.fingerprint!==market.contentSha256||verified.map.size!==rows.length)throw Error('官方市場指紋核驗未通過');
  const policy=root.ShitouScanPolicy5328,D=root.ShitouSelectionDataV2;
  if(!policy||!D)throw Error('選股共用驗證模組尚未載入');
+ // Preserve the original scanner's two-market readiness gate. Derive
+ // readiness from each official response, date and actual row count.
+ const quoteSourcesReady={};
+ for(const [key,marketCode,sourceKey,countKey,host] of [
+  ['twse','TWSE','twseQuotes','twseRows','www.twse.com.tw'],
+  ['tpex','TPEX','tpexQuotes','tpexRows','www.tpex.org.tw']
+ ]){
+  const evidence=market.sourceMeta?.[sourceKey],count=rows.filter(q=>String(q.market).toUpperCase()===marketCode).length;
+  const url=new URL(evidence?.finalUrl||'https://invalid.example');
+  quoteSourcesReady[key]=evidence?.status===200&&url.protocol==='https:'&&url.hostname===host&&String(evidence.finalDate||'').replaceAll('-','')===date.replaceAll('-','')&&count>0&&count===market.counts?.[countKey]&&rows.filter(q=>String(q.market).toUpperCase()===marketCode).every(q=>String(q.quoteDate||'').replaceAll('-','')===date.replaceAll('-',''));
+ }
+ if(!quoteSourcesReady.twse||!quoteSourcesReady.tpex)throw Error('官方上市或上櫃行情來源尚未核驗');
  const enriched=policy.applyStatus(bundle,market.exclusionStatus);
  const coverage=rows.filter(q=>q.industryCode&&q.industryName).length;
- const next={...enriched,source:'已核驗官方完成日封存｜前三套共用行情',snapshotDropped:0,meta:{...enriched.meta,source:'VERIFIED_OFFICIAL_ARCHIVE',twseQuotes:market.counts.twseRows,tpexQuotes:market.counts.tpexRows,industryCoverageRate:coverage/rows.length,tpexQuoteSource:market.sourceMeta.tpexQuotes.source,tpexCompanySource:market.sourceMeta.tpexCompanies.finalUrl,missingMarkets:[]}};
+ const next={...enriched,source:'已核驗官方完成日封存｜前三套共用行情',snapshotDropped:0,meta:{...enriched.meta,source:'VERIFIED_OFFICIAL_ARCHIVE',quoteSourcesReady,twseQuotes:market.counts.twseRows,tpexQuotes:market.counts.tpexRows,industryCoverageRate:coverage/rows.length,tpexQuoteSource:market.sourceMeta.tpexQuotes.source,tpexCompanySource:market.sourceMeta.tpexCompanies.finalUrl,missingMarkets:[]}};
  const check=D.inspectSnapshot?.(next);
  if(check&&check.ok!==true)throw Error('官方快照不符合原選股資料合約');
  return D.bind(next);
