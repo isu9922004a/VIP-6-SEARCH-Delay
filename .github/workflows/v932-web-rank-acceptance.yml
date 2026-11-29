@@ -4,11 +4,18 @@ on:
     paths:
       - 'scripts/audit-v932-web-ranks.cjs'
       - '.github/workflows/v932-web-rank-acceptance.yml'
+      - 'strategy-extensions-v1.js'
   workflow_dispatch:
+    inputs:
+      mode:
+        description: Candidate Pages replay or post-deployment live verification
+        type: choice
+        default: candidate
+        options: [candidate, production]
 permissions:
   contents: read
 concurrency:
-  group: v932-web-rank-acceptance
+  group: v932-web-rank-${{ inputs.mode || 'candidate' }}
   cancel-in-progress: false
 jobs:
   scan:
@@ -28,6 +35,7 @@ jobs:
       - env:
           CHROME_BIN: /usr/bin/google-chrome
           STRATEGY: ${{ matrix.strategy }}
+          RANK_AUDIT_MODE: ${{ inputs.mode || 'candidate' }}
         run: node scripts/audit-v932-web-ranks.cjs "$STRATEGY" "/tmp/v932-ranks/strategy-$STRATEGY.json"
       - uses: actions/upload-artifact@v4
         with:
