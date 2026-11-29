@@ -3,6 +3,7 @@ const assert=require('node:assert/strict'),http=require('node:http'),fs=require(
 const {createHash}=require('node:crypto');
 const {chromium}=require('playwright-core');
 const root=path.resolve(__dirname,'../..');
+const compareCore=process.env.V932_COMPARE_DIRECT_CORE==='1';
 async function main(){
  const market=JSON.parse(await fs.readFile(path.join(root,'data/market/latest.json'),'utf8'));
  const expected=new Map(market.rows.map(q=>[q.code,q]));
@@ -24,6 +25,7 @@ async function main(){
   await page.route('**/*',route=>{
    const u=new URL(route.request().url());
    if(u.origin===origin)return route.continue();
+   if(compareCore&&['shitou-taiwanmarket-api.d318426.workers.dev','shitou-agent-fib-api.d318426.workers.dev'].includes(u.hostname)&&u.searchParams.get('profile')==='CORE')return route.continue();
    if(u.hostname.endsWith('.workers.dev')&&u.searchParams.get('market')==='ALL_STOCKS')workerCalls++;
    return route.abort();
   });
@@ -73,6 +75,29 @@ async function main(){
   await detail.getByText('盤後正式榜單尚未核驗。',{exact:false}).waitFor({state:'visible'});
   assert.equal(await detail.locator('li').count(),0);
   console.log('PASS: original three website strategies render verified production rank envelopes and reject candidate replay data');
+  if(compareCore){
+   const pairs=await page.evaluate(async codes=>{
+    const bundle=await loadDayTradeMarketBundleV377736();
+    const comparisons=[];
+    const pick=(item,payload)=>{
+     const receipt=payload.results.find(x=>x.code===item.code);
+     if(!receipt?.ok)throw Error(item.code+' '+(receipt?.error||'missing CORE receipt'));
+     const c=dayTradeCandidateV1(receipt.data,item.q);
+     return {code:item.code,date:receipt.data.closeDate,history:receipt.data.dailyBasisV2?.normalizedHistoryFingerprint,
+      eligible:c.eligible,reason:c.reason,grade:c.grade,score:c.score?.final,setup:c.setup?.key,
+      close:c.metrics?.close,avg5Lots:c.metrics?.avg5Lots,volumeRatio:c.metrics?.volRatio,hard:c.hardFails,base:c.baseFails};
+    };
+    for(const code of codes){
+     const item={code,q:bundle.map.get(code)};
+     const proxy=pick(item,await fetchDeepBatchViaMarketWorkerV3768([item],'CORE'));
+     const direct=pick(item,await fetchDayTradeCoreFallbackV932(item));
+     comparisons.push({proxy,direct});
+    }
+    return comparisons;
+   },['2330','5274','5347','6614']);
+   for(const {proxy,direct} of pairs){assert.ok(proxy.history,proxy.code+' normalized history proof missing');assert.deepEqual(direct,proxy);}
+   console.log('PASS: live direct and market-proxy CORE agree on normalized history and daytrade selection for '+pairs.length+' stocks');
+  }
   await page.route('**/data/market/latest.json',async route=>{
    const bad={...market,contentSha256:'0'.repeat(64)};
    await route.fulfill({contentType:'application/json',body:JSON.stringify(bad)});
