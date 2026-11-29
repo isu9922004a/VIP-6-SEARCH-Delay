@@ -24,7 +24,23 @@ jobs:
           const site='https://isu9922004a.github.io/VIP-6-SEARCH-Delay/';
           const html=await fetch(site+'index.html?sourcePreflight='+Date.now(),{cache:'no-store',signal:AbortSignal.timeout(30000)});
           assert.ok(html.ok,'production index unavailable');
-          const match=(await html.text()).match(/const\s+MARKET_API_BASE_URL\s*=\s*["'](https:\/\/[^"']+)["']/);
+          const body=await html.text(),pattern=/const\s+MARKET_API_BASE_URL\s*=\s*["'](https:\/\/[^"']+)["']/;
+          let match=body.match(pattern);
+          // Pages relocates classic inline JS into versioned assets in V9.24.
+          // Read only same-origin generated script assets referenced by the HTML.
+          if(!match){
+            const assets=[...body.matchAll(/<script\b[^>]*\bsrc=["']([^"']*index-inline-v924-js-\d+\.js(?:\?[^"']*)?)["'][^>]*>/gi)].map(x=>new URL(x[1],site));
+            assert.ok(assets.length>0,'no generated inline script assets found');
+            assert.ok(assets.every(u=>u.origin===new URL(site).origin&&u.pathname.startsWith(new URL(site).pathname)),'unexpected asset origin');
+            const matches=await Promise.all(assets.map(async u=>{
+              const r=await fetch(u,{cache:'no-store',signal:AbortSignal.timeout(30000)});
+              assert.ok(r.ok,'asset unavailable '+u.pathname);
+              const bytes=await r.text();return bytes.match(pattern)?.[1];
+            }));
+            const endpoints=[...new Set(matches.filter(Boolean))];
+            assert.equal(endpoints.length,1,'ambiguous production market endpoints');
+            match=[null,endpoints[0]];
+          }
           assert.ok(match,'production market endpoint missing');
           const worker=new URL(match[1]);
           worker.searchParams.set('market','ALL_STOCKS');
