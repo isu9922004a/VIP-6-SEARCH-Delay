@@ -26470,7 +26470,6 @@ async function runMomentumScanV3769(){
         const reason=status==="WAIT_C"?"A、B已形成，等待有效C":status==="SCORE_LOW"?`證據 ${c.score??0}/${c.scoreMax||10}，未達正式候選條件`:c.reason||"資料不足";
         if(c.eligible)c.safeProfile=momentumSafeLaunchProfileV37777(c);
         outcomes.set(item.code,{code:item.code,name:item.name,status,reason,reasons,candidate:c.eligible?c:undefined});
-        if(status!=="DATA")checkpointDirty++;
         if((recovery||x.recovered)&&status!=="DATA")retryRecovered++;
       }catch(error){outcomes.set(item.code,{...fail(item,error),status:"FAILED"});}
     };
@@ -28660,7 +28659,7 @@ async function runDayTradeScanV1(){
     if(result){result.style.display="block";result.scrollIntoView({behavior:"smooth",block:"start"});}
     if(err){
       err.style.display="block";err.style.background=qualityPass?"var(--greenbg)":"var(--yellowbg)";err.style.color=qualityPass?"var(--green)":"var(--yellow)";
-      err.textContent=`${qualityPass?"✅":"⚠️"} ${completed?"本次範圍分析完成":"掃描已停止"}｜候選 ${candidates.length}｜快篩合格 ${p1.ranked.length}，請求已結束 ${audit.done}/${total}｜有效分析 ${audit.success}｜核心請求失敗 ${audit.failed}，尚未完成 ${audit.pending}｜完整個股資料 ${decisionEnrich.success}/${decisionEnrich.requested}，詳細資料暫缺 ${decisionEnrich.failed||0}，補抓未完成 ${decisionEnrich.pending||0}${resourceProtectionTriggered?`｜曾自動降速 ${resourceCooldownCount} 次`:""}。${qualityPass?"":"請求或資源問題不會當成策略不合格，原候選仍保留。"}`;
+      err.textContent=`${qualityPass?"✅":"⚠️"} ${completed?"本次範圍分析完成":"掃描已停止"}｜候選 ${candidates.length}｜快篩合格 ${p1.ranked.length}，請求已結束 ${audit.done}/${total}｜有效分析 ${audit.success}｜核心請求失敗 ${audit.failed}，尚未完成 ${audit.pending}｜完整個股資料 ${decisionEnrich.success}/${decisionEnrich.requested}，詳細資料暫缺 ${decisionEnrich.failed||0}，補抓未完成 ${decisionEnrich.pending||0}${resourcePaused?"｜資料來源熔斷，未完成名單已保留":""}。${qualityPass?"":"請求或資源問題不會當成策略不合格，原候選仍保留。"}`;
     }
   }catch(error){
     console.error(error);
@@ -28748,8 +28747,7 @@ async function enrichDayTradeFullBySourceV933(candidates){
   const deadline=Date.now()+totalMs;
   const progress=()=>globalThis.dayTradeR11Progress?.('完整個股資料驗證',success+failures.length,list.length,success,failures.length);
   progress();
-  for(const c of list){
-    if(dayTradeScanAbortV1||Date.now()>=deadline)break;
+  const processCandidate=async c=>{
     const code=codeOf(c),item={code};
     let row,error=null,recovered=false;
     if(proxy.allow()){
@@ -28763,7 +28761,7 @@ async function enrichDayTradeFullBySourceV933(candidates){
     }
     if(!row&&!dayTradeScanAbortV1&&(!error||isDayTradeResourceLimitV41(error)||(dayTradeRetryableV377739(error)&&dayTradeTransportFailureV933(error)!=="RATE_LIMIT"))&&Date.now()<deadline&&direct.allow()){
       if(error&&dayTradeRetryableV377739(error))await sleepMomentumV3763(900+Math.floor(Math.random()*300));
-      if(dayTradeScanAbortV1||Date.now()>=deadline)break;
+      if(dayTradeScanAbortV1||Date.now()>=deadline)return;
       try{
         row=await fetchDayTradeDirectFallbackV40(item,Math.min(14000,deadline-Date.now()));
         if(!isCompleteFullAnalysisV40(row.data,code))throw new Error("單檔個股資料欄位不完整");
@@ -28778,8 +28776,17 @@ async function enrichDayTradeFullBySourceV933(candidates){
       failures.push({code,reason,status:dayTradeDetailFailureStateV19(reason)});
     }
     progress();
-    if(proxy.stats().opened&&direct.stats().opened)break;
-  }
+  };
+  // Use the existing R1.1 FULL concurrency limit and a shared deadline.
+  // Each candidate retains its original ranking position.
+  let cursor=0;
+  const run=async()=>{
+    while(cursor<list.length&&!dayTradeScanAbortV1&&Date.now()<deadline&&!(proxy.stats().opened&&direct.stats().opened)){
+      await processCandidate(list[cursor++]);
+    }
+  };
+  const concurrency=globalThis.DAYTRADE_R11_POLICY?.concurrency??1;
+  await Promise.all(Array.from({length:Math.min(concurrency,list.length)},run));
   return {requested:list.length,success,failed:failures.length,pending:list.length-success-failures.length,aborted:dayTradeScanAbortV1,retryRecovered,
     failedCodes:failures.map(x=>x.code),failures,cooldowns:0,transports:{proxy:proxy.stats(),direct:direct.stats()}};
 }

@@ -141,3 +141,33 @@ test('verified liquidity exclusions balance the scan audit while resource failur
  assert.equal(audit.retryPending,1);
  assert.equal(audit.dataSkippedCount,1);
 });
+
+test('FULL enrichment honors the existing two-request limit and keeps candidate order',async()=>{
+ const fs=require('node:fs'),vm=require('node:vm'),path=require('node:path');
+ const html=fs.readFileSync(path.resolve(__dirname,'../../index.html'),'utf8');
+ const start=html.indexOf('async function enrichDayTradeFullBySourceV933(');
+ const end=html.indexOf('function dayTradeRiskLabelV1(',start);
+ let active=0,maxActive=0;
+ const ctx=vm.createContext({
+  dayTradeScanAbortV1:false,DAYTRADE_R11_POLICY:{concurrency:2},
+  document:{getElementById:()=>({value:'all'})},
+  createDayTradeResourceCircuitV933:()=>({allow:()=>true,observe(){},stats:()=>({opened:false})}),
+  isCompleteFullAnalysisV40:(data,code)=>data.stock===code,
+  fetchDeepBatchViaMarketWorkerV3768:async ([item],profile,options)=>{
+   assert.equal(profile,'FULL');assert.equal(options.maxAttempts,1);
+   active++;maxActive=Math.max(maxActive,active);
+   await new Promise(resolve=>setTimeout(resolve,item.code==='2330'?20:1));
+   active--;
+   return {results:[{ok:true,code:item.code,data:{stock:item.code,verified:true}}]};
+  }
+ });
+ vm.runInContext(html.slice(start,end),ctx);
+ const codes=['2330','2317','5347'];
+ const candidates=codes.map(stock=>({report:{stock}}));
+ const summary=await ctx.enrichDayTradeFullBySourceV933(candidates);
+ assert.equal(summary.success,3);
+ assert.equal(summary.failed+summary.pending,0);
+ assert.equal(maxActive,2);
+ assert.deepEqual(candidates.map(c=>c.report.stock),codes);
+ assert.ok(candidates.every(c=>c.decisionEnrichedV39B12===true));
+});
