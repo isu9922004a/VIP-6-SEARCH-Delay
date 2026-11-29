@@ -24,7 +24,7 @@ fs.mkdirSync(out,{recursive:true});
   await page.waitForFunction(()=>!!ShitouImageShareV1.getState());
   const expected=await page.evaluate(()=>ShitouImageShareV1.getState().files[0].name);
   const share=page.locator('#imageShareButton');
-  assert.match(await share.textContent(),/分享到 LINE/);
+  assert.match(await share.textContent(),/分享(?:目前圖片)?到 LINE/);
   const rect=await share.boundingBox();
   assert.ok(rect.y>=0&&rect.y+rect.height<=926);
   await share.click();
