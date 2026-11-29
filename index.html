@@ -28469,7 +28469,7 @@ async function runDayTradeScanV1(){
       }
       return true;
     };
-    const adaptivePause=async(baseMs=DAYTRADE_ADAPTIVE_BASE_GAP_MS_V42)=>{
+    const adaptivePause=async(baseMs=DAYTRADE_ADAPTIVE_BASE_GAP_MS_V42,successfulRequestMs=0)=>{
       if(dayTradeScanAbortV1)return;
       if(resourceCooldownRequested){
         if(btn)btn.textContent=`⏳ 資料服務降速冷卻 ${resourceCooldownCount} 次｜已完成 ${dayTradeAuditV377736(outcomes,total).done}/${total}`;
@@ -28478,7 +28478,10 @@ async function runDayTradeScanV1(){
         consecutiveResourceFailures=0;
         return;
       }
-      await sleepMomentumV3763(consecutiveResourceFailures>0?DAYTRADE_ADAPTIVE_RESOURCE_GAP_MS_V42:baseMs);
+      // Successful CORE requests count toward the minimum start-to-start gap.
+      // Keep the full wait after failures and keep all requests serial.
+      const waitMs=consecutiveResourceFailures>0?DAYTRADE_ADAPTIVE_RESOURCE_GAP_MS_V42:Math.max(0,baseMs-successfulRequestMs);
+      if(waitMs>0)await sleepMomentumV3763(waitMs);
     };
     const scheduleRetry=(item,error)=>{
       recordError(item,error);
@@ -28519,15 +28522,17 @@ async function runDayTradeScanV1(){
       // 已經有終態的股票不重跑；只處理尚未有結果者。
       const pendingBatch=batch.filter(item=>!outcomes.has(item.code)||outcomes.get(item.code)?.status==="RETRY");
       if(!pendingBatch.length){progress();continue;}
-      let payload=null;
+      let payload=null,successfulRequestMs=0;
+      const startedAt=performance.now();
       try{payload=await fetchDeepBatchViaMarketWorkerV3768(pendingBatch,"CORE");}
       catch(error){for(const item of pendingBatch)scheduleRetry(item,error);}
       if(payload){
         const byCode=new Map((payload.results||[]).map(x=>[String(x.code),x]));
+        if(pendingBatch.every(item=>byCode.get(item.code)?.ok===true))successfulRequestMs=performance.now()-startedAt;
         for(const item of pendingBatch){const x=byCode.get(item.code);if(x?.ok)recordResult(item,x);else scheduleRetry(item,new Error(x?.error||"DeepScan未回傳結果"));}
       }
       progress();
-      if(!dayTradeScanAbortV1&&start+batch.length<total)await adaptivePause();
+      if(!dayTradeScanAbortV1&&start+batch.length<total)await adaptivePause(DAYTRADE_ADAPTIVE_BASE_GAP_MS_V42,successfulRequestMs);
     }
 
     // R4.2 第二輪：把第一輪失敗延後到最後，以多輪指數退避方式補救。

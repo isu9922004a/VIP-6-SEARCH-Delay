@@ -35,12 +35,14 @@ test('aliases, menu, callbacks, Chinese name and safe HTML',()=>{
 test('real archive read with public fetch blocked',async()=>{
  const ix=JSON.parse(await readFile(new URL('../data/index/TAIEX.json',import.meta.url),'utf8'));
  const date=ix.closeDate,now=new Date(date+'T09:00:00Z');
- let external=0;
+ const external=[];
  const env={SITE_ASSETS:{fetch:async u=>{try{return new Response(await readFile(new URL('..'+new URL(u).pathname,import.meta.url)));}catch{return new Response('',{status:404});}}}};
- const f=createDataFetcher(env,{externalFetch:async()=>{external++;throw Error('external blocked');}});
+ const f=createDataFetcher(env,{externalFetch:async u=>{external.push(new URL(u).pathname);throw Error('external blocked');}});
  assert.equal((await getMarket(f,now)).date,date);
  assert.match(await getStock('2330',date,f),/2330/);
  assert.equal((await getStrategy(6,date,f)).ready,true);
- assert.match(await response(parse('/daily'),f,now),/盤後日報/);
- assert.equal(external,0);
+ assert.deepEqual(external,[]);
+ const daily=await response(parse('/daily'),f,now);
+ assert.match(daily,/盤後日報/);
+ assert.ok(external.every(p=>p.startsWith(`/VIP-6-SEARCH-Delay/data/web-strategy-ranks/${date}/`)),JSON.stringify(external));
 });

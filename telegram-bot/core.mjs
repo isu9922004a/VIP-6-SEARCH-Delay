@@ -157,4 +157,27 @@ export async function manualDailyRanks(date,fetcher=runtimeFetch){
  }
  return ranks;
 }
-export async function response(cmd,fetcher=runtimeFetch,now=new Date()){if(cmd.type==='help'||cmd.type==='start')return help;if(cmd.type==='strategy_menu')return strategyMenu;try{const market=await getMarket(fetcher,now);if(cmd.type==='market')return market.text;if(cmd.type==='daily'||cmd.type==='status'){const ranks=await manualDailyRanks(market.date,fetcher);const count=ranks.filter(x=>x.ready).length;const status='盤後日期：'+market.date+'\\n同日正式榜單：'+count+'/6 套已核驗';if(cmd.type==='status')return status+'\\n'+ranks.map(x=>x.strategy+'｜'+x.name+'：'+(x.ready?(x.complete?'完整市場核驗':'部分市場核驗'):'尚未核驗')).join('\\n')+'\\n'+SITE;return '盤後日報｜'+status+'\\n\\n'+market.text+'\\n\\n'+ranks.map(x=>x.text).join('\\n\\n');}if(cmd.type==='stock')return await getStock(cmd.code,market.date,fetcher);if(cmd.type==='stock_name')return await getStockByName(cmd.name,market.date,fetcher);if(cmd.type==='strategy')return (await getStrategy(cmd.number,market.date,fetcher)).text;}catch(e){return '盤後資料尚未核驗或服務暫不可用；不以舊資料代替最新交易日。\n診斷：'+(e instanceof DataError?e.code:'VALIDATION_FAILED')+'\n'+SITE;}return help;}
+export async function response(cmd,fetcher=runtimeFetch,now=new Date()){
+ if(cmd.type==='help'||cmd.type==='start')return help;
+ if(cmd.type==='strategy_menu')return strategyMenu;
+ try{
+  const market=await getMarket(fetcher,now);
+  if(cmd.type==='market')return market.text;
+  if(cmd.type==='daily'||cmd.type==='status'){
+   const ranks=await manualDailyRanks(market.date,fetcher);
+   const count=ranks.filter(x=>x.ready).length;
+   const status='盤後日期：'+market.date+'\n同日正式榜單：'+count+'/6 套已核驗';
+   if(cmd.type==='status'){
+    const statuses=ranks.map(x=>x.strategy+'｜'+x.name+'：'+(x.ready?(x.complete?'完整市場核驗':'部分市場核驗'):'尚未核驗'));
+    return [status,...statuses,SITE].join('\n');
+   }
+   return ['盤後日報｜'+status,market.text,...ranks.map(x=>x.text)].join('\n\n');
+  }
+  if(cmd.type==='stock')return await getStock(cmd.code,market.date,fetcher);
+  if(cmd.type==='stock_name')return await getStockByName(cmd.name,market.date,fetcher);
+  if(cmd.type==='strategy')return (await getStrategy(cmd.number,market.date,fetcher)).text;
+ }catch(e){
+  return '盤後資料尚未核驗或服務暫不可用；不以舊資料代替最新交易日。\n診斷：'+(e instanceof DataError?e.code:'VALIDATION_FAILED')+'\n'+SITE;
+ }
+ return help;
+}
