@@ -69,6 +69,15 @@ async function main(strategy, output) {
       const rows = strategy === 1 ? scan.formalLaunchCandidates :
         strategy === 2 ? scan.candidates.filter(c => Number.isInteger(c.displayRankV40) && c.displayRankV40 > 0) :
         scan.candidates;
+      const observations = strategy === 1 ? scan.lifecycleWaitingCandidates :
+        strategy === 2 ? scan.candidates.filter(c => !(Number.isInteger(c.displayRankV40) && c.displayRankV40 > 0)) :
+        scan.selectionParked;
+      const row = c => ({
+        code: String(c.code ?? c.report?.stock ?? c.report?.code ?? ''),
+        name: strategy === 3 ? c.name : momentumSafeStockNameV377712(c),
+        close: Number(c.close ?? c.report?.close),
+        date: c.date ?? c.report?.closeDate
+      });
       return {
         date: scan.dataDate || meta?.completedTradeDate,
         snapshotHash: meta?.snapshotContentSha256,
@@ -78,12 +87,9 @@ async function main(strategy, output) {
         complete: strategy === 3 ? scan.fullMarketCertified === true :
           scan.completed === true && scan.qualityPass === true && scan.deferredCount === 0 && scan.snapshotDropped === 0,
         formal: rows?.length,
-        top8: rows?.slice(0, 8).map(c => ({
-          code: String(c.code ?? c.report?.stock ?? c.report?.code ?? ''),
-          name: strategy === 3 ? c.name : momentumSafeStockNameV377712(c),
-          close: Number(c.close ?? c.report?.close),
-          date: c.date ?? c.report?.closeDate
-        }))
+        rows: rows?.map(row),
+        observations: observations?.map(row),
+        top8: rows?.slice(0, 8).map(row)
       };
     }, {strategy, ...target});
     assert.ok(!result.error, result.error);
@@ -113,8 +119,11 @@ async function main(strategy, output) {
     assert.ok(Number.isSafeInteger(result.planned) && result.planned >= 0);
     assert.equal(result.scanned, result.planned, 'Scan did not finish its queue');
     assert.ok(Array.isArray(result.top8) && result.top8.length === Math.min(8, result.formal));
+    assert.ok(Array.isArray(result.rows) && result.rows.length===result.formal,'Full formal rank required');
+    assert.ok(Array.isArray(result.observations),'Original observation list required');
+    assert.deepEqual(result.top8,result.rows.slice(0,8),'Top8 must be a prefix of full ranks');
     const codes = new Set();
-    for (const row of result.top8) {
+    for (const row of [...result.rows,...result.observations]) {
       assert.match(row.code, /^\d{4,6}$/);
       assert.ok(!codes.has(row.code) && typeof row.name === 'string' && row.name.trim() && row.close > 0);
       assert.equal(String(row.date).replaceAll('-', ''), date.replaceAll('-', ''));
