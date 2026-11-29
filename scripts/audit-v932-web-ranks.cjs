@@ -9,13 +9,29 @@ const {chromium} = require('playwright-core');
 const productionSite = 'https://isu9922004a.github.io/VIP-6-SEARCH-Delay/';
 let site=productionSite;
 const candidate=process.env.RANK_AUDIT_MODE==='candidate';
+const durableCandidate=candidate&&process.env.RANK_AUDIT_DURABLE_WORKERS==='1';
+const candidateWorkers={
+  stock:'https://shitou-stock-analysis-v932.d318426.workers.dev',
+  market:'https://shitou-market-analysis-v932.d318426.workers.dev'
+};
 const version=require('../version-v50.js').displayCode;
 async function startCandidate(){
   const http=require('node:http'),root=path.resolve(__dirname,'..');
   // Use the same extraction/build implementation as Pages, retaining all
   // checked-out archive files. No production HTML is modified.
   const {build}=require('./build-frontend-v924.cjs');
-  const staged=build(await fs.readFile(path.join(root,'index.html'),'utf8'));
+  let source=await fs.readFile(path.join(root,'index.html'),'utf8');
+  if(durableCandidate){
+    const origins=[
+      ['https://shitou-agent-fib-api.d318426.workers.dev',candidateWorkers.stock],
+      ['https://shitou-taiwanmarket-api.d318426.workers.dev',candidateWorkers.market]
+    ];
+    for(const [original,replacement] of origins){
+      assert.ok(source.includes(original),'Cannot select the staged Worker for '+original);
+      source=source.replaceAll(original,replacement);
+    }
+  }
+  const staged=build(source);
   const assets=new Map([['index.html',staged.html],...staged.files.map(x=>[x.name,x.content])]);
   const mime={'.html':'text/html; charset=utf-8','.js':'application/javascript','.mjs':'application/javascript','.css':'text/css','.json':'application/json','.png':'image/png','.svg':'image/svg+xml'};
   const server=http.createServer(async(req,res)=>{
@@ -135,6 +151,11 @@ async function main(strategy, output) {
     if(candidate)await page.clock.setFixedTime(new Date(date+'T11:00:00Z'));
     await page.goto(site, {waitUntil: 'load', timeout: 60000});
     assert.equal(await page.evaluate(() => ShitouReleaseV50.displayCode), version);
+    if(durableCandidate){
+      const endpoints=await page.evaluate(()=>({stock:API_BASE_URL,market:MARKET_API_BASE_URL}));
+      assert.deepEqual(endpoints,candidateWorkers,'Candidate test must use the deployed Durable Object pair');
+      console.log('CANDIDATE_WORKER_PAIR='+JSON.stringify(endpoints));
+    }
     if(candidate){
       const wrapped=await page.evaluate(()=>['loadMomentumMarketBundleV377737','loadDayTradeMarketBundleV377736'].every(name=>globalThis[name]?.__officialV932===true));
       assert.equal(wrapped,true,'candidate official scanner source wrapper missing');

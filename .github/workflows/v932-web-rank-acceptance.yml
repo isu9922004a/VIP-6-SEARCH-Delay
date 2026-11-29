@@ -73,6 +73,7 @@ jobs:
           CHROME_BIN: /usr/bin/google-chrome
           STRATEGY: ${{ matrix.strategy }}
           RANK_AUDIT_MODE: ${{ needs.plan.outputs.mode }}
+          RANK_AUDIT_DURABLE_WORKERS: ${{ github.head_ref == 'fix/v933-resource-recovery' && '1' || '' }}
         run: node scripts/audit-v932-web-ranks.cjs "$STRATEGY" "/tmp/v932-ranks/strategy-$STRATEGY.json"
       - uses: actions/cache/save@v4
         if: always() && matrix.strategy == 2 && hashFiles('.v932-daytrade/checkpoint.json') != ''
