@@ -29,7 +29,7 @@ const restoredReports = Object.freeze({
   },
   'index.html inline scripts': {
     before: revisions['index.html inline scripts'].after,
-    after: '7050ed5659446c7e1354eb7273dbddc21d2e6598204894f22d59130900c78c7d'
+    after: 'cdb997a9750387838a5ac3b913b92c30d65317a495bbc82cd89de36e2282c8ab'
   },
   // Only the dated official calendar reader differs in the main-force core.
   'main-force-lifeline-core-v97.js': {

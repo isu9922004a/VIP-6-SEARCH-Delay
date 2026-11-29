@@ -1,6 +1,12 @@
 import {pickChineseCompanyName} from './transport-v930.mjs';
 import lowBaseArchive from '../strategy-low-base-archive-v929.js';
 import forecastEngine from '../research-v83/forecast-engine.js';
+import OfficialHistory from '../research-official-history-v1.js';
+import FourModels from '../four-models-research-v1.js';
+import LifeReport from '../kline-life-03-report-v1.js';
+import LifeVisual from '../life-line-visual-v913.js';
+import HeikinAshi from '../heikin-ashi-life-v920.js';
+import ResearchReport from '../research-report-v1.js';
 const SITE='https://isu9922004a.github.io/VIP-6-SEARCH-Delay/';
 const fmt=n=>Number(n).toLocaleString('zh-TW',{maximumFractionDigits:2});
 const dateRx=/^\d{4}-\d{2}-\d{2}$/;
@@ -10,7 +16,7 @@ export const taipei=now=>{const p=new Intl.DateTimeFormat('en-CA',{timeZone:'Asi
 export function allowed(raw,id){return /^\d+$/.test(String(id))&&String(raw||'').split(',').map(x=>x.trim()).includes(String(id));}
 const aliases={momentum:1,daytrade:2,strong:3,macd:6};
 export function parse(text){const s=String(text||'').trim().normalize('NFKC');const refresh=s.match(/^\/refresh (\d{4,6})$/);if(refresh)return {type:'stock',code:refresh[1],bypassCache:true};const code=s.match(/^\/?(\d{4,6})(?:@[a-zA-Z0-9_]+)?$/);if(code)return {type:'stock',code:code[1]};const chinese={'大盤':'/market','盤後日報':'/daily','主升':'/momentum','當沖':'/daytrade','飆股':'/strong','強化MACD+':'/macd','訂閱':'/subscribe','退訂':'/unsubscribe'};if(chinese[s])return parse(chinese[s]);if(/^(?=.{2,24}$)[\p{Script=Han}A-Za-z0-9-]+$/u.test(s)&&/\p{Script=Han}/u.test(s))return {type:'stock_name',name:s};const m=s.match(/^\/(start|help|market|stock|strategy|status|daily|subscribe|unsubscribe|myid|s[1-6]|momentum|daytrade|strong|macd)(?:@[a-zA-Z0-9_]+)?(?:\s+(\S+))?$/i);if(!m)return {type:'help'};const type=m[1].toLowerCase();if(Object.hasOwn(aliases,type))return m[2]?{type:'help'}:{type:'strategy',number:aliases[type]};if(/^s[1-6]$/.test(type))return m[2]?{type:'help'}:{type:'strategy',number:Number(type[1])};if(type==='stock')return codeRx.test(m[2]||'')?{type,code:m[2]}:{type:'help'};if(type==='strategy'&&!m[2])return {type:'strategy_menu'};if(type==='strategy')return /^[1-6]$/.test(m[2]||'')?{type,number:Number(m[2])}:{type:'help'};return m[2]?{type:'help'}:{type};}
-export const help='石頭少爺選股神器｜V9.29 候選\n請點選下方按鈕，或輸入股票代號／完整名稱。\n/market 大盤盤後與模型\n/daily 盤後日報（目前大盤＋策略⑤⑥）\n/strategy 六套策略\n/subscribe 訂閱／/unsubscribe 取消\n/status 資料日期｜/myid 我的 ID\n策略①～④待正式榜單接通；⑤須核對每日封存；自動推播預設關閉。\n僅使用完成交易日，不下單；研究參考，非買賣建議。';
+export const help='石頭少爺選股神器｜V9.30 候選\n請點選下方按鈕，或輸入股票代號／完整名稱。\n/market 大盤盤後與模型\n/daily 盤後日報（目前大盤＋策略⑤⑥）\n/strategy 六套策略\n/subscribe 訂閱／/unsubscribe 取消\n/status 資料日期｜/myid 我的 ID\n策略①～④待正式榜單接通；⑤須核對每日封存；自動推播預設關閉。\n僅使用完成交易日，不下單；研究參考，非買賣建議。';
 export const commands=[['start','主選單'],['market','大盤判讀'],['daily','盤後日報（部分）'],['momentum','主升段'],['daytrade','當沖盤前'],['strong','強勢飆股'],['macd','強化 MACD+'],['strategy','六套選股策略'],['stock','個股查詢：輸入代號'],['status','資料狀態'],['subscribe','登記每日推播'],['unsubscribe','取消訂閱'],['myid','我的 Chat ID'],['help','使用說明']].map(([command,description])=>({command,description}));
 const btn=(text,callback_data)=>({text,callback_data});
 const rows=[
@@ -37,7 +43,62 @@ export function summarize(obj,date,identity){const rows=obj?.dailySeries;if(obj?
 export function forecastText(index,f,date){try{const F=forecastEngine;const r=F.evaluate({symbol:'TAIEX',market:'TWSE_INDEX',asOf:date,bars:F.inputWindow(index.dailySeries).bars},f);if(r.state!=='MODEL_SAMPLE'||!r.executionVerified)return 'Kronos：模型日期、輸入或執行收據未核驗，暫不提供推演。';return 'Kronos '+r.dates[0]+'：'+r.label+'\n模擬收盤中位 '+fmt(r.closing.median)+'；取樣 '+r.sampleCount+' 條\n上漲／下跌／持平 '+[r.bullish,r.bearish,r.flat].map(x=>(x*100).toFixed(1)+'%').join(' / ')+'（非實際勝率）';}catch{return 'Kronos：暫無已核驗推演。';}}
 export const facts=(name,r)=>name+'｜'+r.date+' 盤後\n收盤 '+fmt(r.close)+'；漲跌 '+(r.change>=0?'+':'')+fmt(r.change)+'（'+r.pct.toFixed(2)+'%）\nMA5 '+fmt(r.ma5)+'｜MA20 '+fmt(r.ma20);
 export async function getMarket(fetcher=runtimeFetch,now=new Date()){const {data:index}=await read('data/index/TAIEX.json',fetcher);const date=expectedSession(index,now);if(index.symbol!=='TAIEX'||index.market!=='TWSE_INDEX'||index.priceAdjustment?.basis!=='OFFICIAL_INDEX_LEVEL'||index.priceAdjustment?.verified!==true)fail('INDEX_IDENTITY_INVALID');if(index.closeDate!==date)fail('INDEX_DATE_MISMATCH:expected='+date+';actual='+(dateRx.test(index.closeDate)?index.closeDate:'INVALID'));const r=summarize(index,date,'TAIEX');let f=null;try{f=(await read('data/kronos/TAIEX.json',fetcher)).data;}catch{}return {date,text:facts('臺灣加權指數',r)+'\n'+forecastText(index,f,date)+'\n'+SITE+'market-outlook.html'};}
-export async function getStock(code,date,fetcher=runtimeFetch){if(!codeRx.test(code))throw Error('股票代號錯誤');const {data:m}=await read('data/research/manifest.json',fetcher);const e=m.stocks?.[code];if(m.schema!=='OFFICIAL_RESEARCH_MANIFEST_V1'||m.verified!==true||m.date!==date||e?.ready!==true||e.code!==code||e.path!==date+'/'+code+'.json'||!/^[a-f0-9]{64}$/.test(e.sha256))throw Error('該股盤後資料尚未核驗');const {data,bytes}=await read('data/research/'+e.path,fetcher);if(await sha256(bytes)!==e.sha256||data.market!==e.market||data.name!==e.name||data.officialArchiveEvidence?.date!==date||data.officialArchiveEvidence?.stock!==code||data.isComplete!==true)throw Error('個股封存指紋未核驗');return facts(pickChineseCompanyName(e.name,data.name,data.companyName)+' '+code,summarize(data,date,code))+'\n未還原歷史均價，除權息可能影響比較。\n'+SITE;}
+async function stockInstitutions(code,market,name,date,snapshotHash,fetcher){
+ const {data:manifest}=await read('data/chips/manifest.json',fetcher);
+ const entry=manifest.files?.stocks;
+ if(manifest.schema!=='V930_CHIPS_MANIFEST_V1'||manifest.verified!==true||
+    manifest.productionReady!==true||manifest.releaseApproved!==true||manifest.tradeDate!==date||
+    !/^[a-f0-9]{64}$/.test(snapshotHash||'')||manifest.sourceSnapshotHash!==snapshotHash||
+    !/^[a-f0-9]{20}$/.test(manifest.releaseId||'')||
+    entry?.path!=='releases/'+manifest.releaseId+'/stocks-latest.json'||!/^[a-f0-9]{64}$/.test(entry.sha256)){
+  fail('CHIPS_MANIFEST_NOT_CURRENT');
+ }
+ const {data,bytes}=await read('data/chips/'+entry.path,fetcher);
+ if(await sha256(bytes)!==entry.sha256||data.schema!=='V930_CHIPS_STOCKS_V1'||
+    data.productionReady!==true||data.releaseId!==manifest.releaseId||data.tradeDate!==date||
+    data.sourceSnapshotHash!==snapshotHash)fail('CHIPS_ARCHIVE_MISMATCH');
+ const row=data.stocks?.[code];
+ const session=row?.s?.at(-1);
+ if(row?.market!==market||row.n!==name||session?.[0]!==date)fail('CHIPS_STOCK_UNAVAILABLE');
+ const [foreign,trust,dealer,total]=session.slice(1,5);
+ if(![foreign,trust,dealer,total].every(Number.isFinite)||Math.abs(total-foreign-trust-dealer)>0.001)fail('CHIPS_TOTAL_MISMATCH');
+ const lots=value=>(value>0?'+':'')+value.toFixed(3)+' 張';
+ return '三大法人買賣超｜交易所同日資料\n外資 '+lots(foreign)+'｜投信 '+lots(trust)+'｜自營商 '+lots(dealer)+'\n合計 '+lots(total);
+}
+function stockResearch(data){
+ const analysis=FourModels.evaluate(data);
+ if(analysis.code!==data.stock||analysis.date!==data.closeDate||!analysis.validation?.technicalModelAvailable){
+  return '隔日觀察、生命線及神奇K線：日K研究資料不足。';
+ }
+ const study=LifeReport.inspect(analysis);
+ const life=LifeVisual.model(study,{source:data});
+ const summary=ResearchReport.view(analysis,{includeWave:false}).summary;
+ const opening=summary.find(field=>field.title==='下一交易日，開盤怎麼看？');
+ const lifeText=LifeReport.fields(study).summary.value;
+ if(life.code!==data.stock||life.date!==data.closeDate||life.close!==data.close||!life.bars.length){
+  return ['隔日開盤觀察｜盤後資料',opening?.value,'生命線及神奇K線：核驗資料不足。'].filter(Boolean).join('\n');
+ }
+ const ha=HeikinAshi.read(study,life);
+ return [
+  '隔日開盤觀察｜盤後資料',opening?.value,
+  '\n生命線研究',lifeText,
+  '\n神奇K線｜白話解讀',ha.signal.label,ha.alignment,ha.risk
+ ].filter(Boolean).join('\n');
+}
+export async function getStock(code,date,fetcher=runtimeFetch){
+ if(!codeRx.test(code))throw Error('股票代號錯誤');
+ const {data:manifest}=await read('data/research/manifest.json',fetcher);
+ OfficialHistory.inspectManifest(manifest,date);
+ const entry=manifest.stocks[code];
+ if(entry?.ready!==true||entry.code!==code||entry.path!==date+'/'+code+'.json'||!/^[a-f0-9]{64}$/.test(entry.sha256))throw Error('該股盤後資料尚未核驗');
+ const {data,bytes}=await read('data/research/'+entry.path,fetcher);
+ if(await sha256(bytes)!==entry.sha256||data.market!==entry.market||data.name!==entry.name||data.isComplete!==true)throw Error('個股封存指紋未核驗');
+ OfficialHistory.inspectReport(data,manifest,code);
+ const primary=facts(pickChineseCompanyName(entry.name,data.name,data.companyName)+' '+code,summarize(data,date,code));
+ const institutions=await stockInstitutions(code,entry.market,entry.name,date,manifest.snapshotContentSha256,fetcher)
+  .catch(()=>'三大法人：同日資料尚未核驗。');
+ return [primary,institutions,stockResearch(data),'歷史均價採交易所未還原價格，除權息可能影響比較。',SITE+'?stock='+code].join('\n\n');
+}
 export async function getStockByName(name,date,fetcher=runtimeFetch){const {data:m}=await read('data/research/manifest.json',fetcher);if(m.schema!=='OFFICIAL_RESEARCH_MANIFEST_V1'||m.verified!==true||m.date!==date)fail('STOCK_NAME_MANIFEST_INVALID');const matches=Object.entries(m.stocks||{}).filter(([code,e])=>codeRx.test(code)&&e?.code===code&&e.name===name);if(matches.length!==1)return '無法唯一確認此股票名稱，請輸入股票代號。';return getStock(matches[0][0],date,fetcher);}
 
 export async function getLowBase(date,fetcher=runtimeFetch){

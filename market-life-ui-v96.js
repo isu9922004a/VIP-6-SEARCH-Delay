@@ -23,7 +23,7 @@ async function loadMarketVisual(doc){
   if(root[key])continue;
   await new Promise((resolve,reject)=>{
    const script=doc.createElement('script');
-   script.src=new URL('./'+file+'?v='+(root.ShitouReleaseV50?.reportPreviewCacheVersion||'V9.30-REGRESSION1'),doc.baseURI).href;
+   script.src=new URL('./'+file+'?v='+(root.ShitouReleaseV50?.reportPreviewCacheVersion||'V9.30-REGRESSION2'),doc.baseURI).href;
    script.async=false;
    script.onload=()=>root[key]?resolve():reject(Error(file+' 載入後未提供繪圖模組'));
    script.onerror=()=>reject(Error(file+' 載入失敗'));

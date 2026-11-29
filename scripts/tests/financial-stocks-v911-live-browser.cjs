@@ -1,7 +1,9 @@
 'use strict';
 const fs=require('node:fs'),path=require('node:path'),assert=require('node:assert/strict'),{chromium}=require('playwright-core');
 const base=process.env.RESEARCH_BROWSER_ORIGIN;
-assert.ok(base&&/^https:\/\//.test(base),'Set live HTTPS RESEARCH_BROWSER_ORIGIN');
+assert.ok(base,'Set RESEARCH_BROWSER_ORIGIN');
+const candidate=new URL(base).hostname==='127.0.0.1';
+assert.ok(candidate||new URL(base).protocol==='https:','Expected HTTPS or a loopback candidate');
 const dir=path.resolve(process.argv[2]||'/tmp/v911-financial-live');fs.mkdirSync(dir,{recursive:true});
 const url=p=>new URL(p,base.endsWith('/')?base:base+'/').toString();
 async function published(p){
@@ -31,23 +33,39 @@ async function published(p){
   browser=await chromium.launch({executablePath:process.env.CHROME_BIN||'/usr/bin/google-chrome',headless:true,args:['--no-sandbox']});
   const page=await browser.newPage({viewport:{width:428,height:926},isMobile:true,hasTouch:true,deviceScaleFactor:3});
   page.on('pageerror',e=>errors.push(e.message));
-  await page.route('**/*',r=>new URL(r.request().url()).origin===new URL(base).origin?r.continue():r.abort());
+  const snapshot=candidate?await published('data/market/latest.json'):null;
+  const edition=candidate?require('../../version-v50.js').displayCode:await require('./expected-live-release.cjs')();
+  if(candidate)await page.clock.setFixedTime(new Date(manifest.date+'T11:00:00Z'));
+  const fullRequests=new Map();
+  await page.route('**/*',r=>{
+   const u=new URL(r.request().url());
+   if(u.origin===new URL(base).origin)return r.continue();
+   if(!candidate)return r.continue();
+   const reply=(data,status=200)=>r.fulfill({status,contentType:'application/json',body:JSON.stringify(data)});
+   if(u.hostname==='vip-6-stock-api.liu060703.workers.dev'&&u.searchParams.has('stock')&&!u.searchParams.has('assistant')){
+    const code=u.searchParams.get('stock');fullRequests.set(code,(fullRequests.get(code)||0)+1);
+    return reply({error_code:1102,title:'Worker exceeded resource limits'},503);
+   }
+   if(u.hostname==='vip-6-market-api.liu060703.workers.dev'&&u.searchParams.get('market')==='ALL_STOCKS'){
+    const date=manifest.date;
+    return reply({type:'MARKET_SCAN_SNAPSHOT',mode:'ALL_STOCKS',rows:snapshot.rows,exclusionStatus:snapshot.exclusionStatus,
+     meta:{total:snapshot.rows.length,targetTradeDate:date,completedTradeDate:date,expectedTradeDate:date,twseQuoteDate:date,tpexQuoteDate:date,
+      marketCoverageReady:true,snapshotTimelinessReady:true,industryCoverageReady:true,snapshotContentSha256:snapshot.contentSha256}});
+   }
+   return r.abort();
+  });
   await page.goto(url('index.html'),{waitUntil:'load'});
-  // PR checks the currently published base; main release must match the new release exactly.
-  const expectedRelease=await require('./expected-live-release.cjs')();
-  assert.equal(await page.evaluate(()=>ShitouReleaseV50.displayCode),expectedRelease);
-  assert.equal(await page.evaluate(()=>ShitouLifeVisual98.RELEASE),'V9.8');
-  await page.evaluate(()=>ShitouLifeVisual98.ready(document));
+  assert.equal(await page.evaluate(()=>ShitouReleaseV50.displayCode),edition);
+  await page.locator('#mobileBottomDockV90 [data-mdock="stock"]').click();
   for(const {code,raw} of inputs){
-   await page.evaluate(raw=>{
-    ShitouWorkspaceV831.select('stock');ShitouResearchIntegration.clearStockQuery();
-    globalThis.shitouGetLastReportV82=()=>raw;
-    document.getElementById('stockInput').value=raw.stock;
-    ShitouResearchIntegration.captureStockQuery(raw);ShitouResearchIntegration.mountStock(raw);
-    document.getElementById('result').style.display='block';ShitouWorkspaceV831.renderSummary();
-   },raw);
-   await page.locator('#workspaceFourReportButton').click();
-   await page.locator('#workspaceLifeReportButton').click();
+   await page.locator('#stockInput').fill(code);
+   await page.locator('#searchButton').click();
+   await page.waitForFunction(({code,date})=>{
+    const research=ShitouResearchIntegration.getCurrentStock();
+    return research?.analysis.code===code&&research.analysis.date===date;
+   },{code,date:manifest.date});
+   if(candidate)assert.equal(fullRequests.get(code),1,'official archive should prevent a duplicate Worker request');
+   await page.locator('#stockLifeReportButton').click();
    await page.waitForFunction(()=>document.getElementById('imagePreviewModal').classList.contains('show')&&document.getElementById('life94Status')?.textContent.includes('備妥'));
    const pages=await page.evaluate(async()=>{
     const out=[];
@@ -91,7 +109,7 @@ async function published(p){
    await page.evaluate(()=>closeInfographicPreviewV3328());
   }
   assert.deepEqual(errors,[],'Live browser script errors');
-  fs.writeFileSync(path.join(dir,'results.json'),JSON.stringify({date:manifest.date,site:base,rows,errors},null,2));
+  fs.writeFileSync(path.join(dir,'results.json'),JSON.stringify({date:manifest.date,site:base,candidate,rows,errors},null,2));
   console.log('V911_FINANCIAL_LIVE_PAGES_PASS '+rows.length+' stocks with all audited PNG pages');
  }finally{await browser?.close();}
 })().catch(e=>{console.error(e);process.exitCode=1;});

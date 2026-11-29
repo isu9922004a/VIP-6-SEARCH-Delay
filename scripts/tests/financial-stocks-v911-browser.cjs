@@ -6,7 +6,7 @@ const market=JSON.parse(fs.readFileSync(path.join(root,'data/market/latest.json'
 const finance=market.rows.filter(q=>String(q.industryCode)==='17');
 fs.mkdirSync(out,{recursive:true});
 const server=http.createServer((req,res)=>{const name=decodeURIComponent(new URL(req.url,'http://localhost').pathname),file=path.resolve(root,'.'+(name==='/'?'/index.html':name));if(!file.startsWith(root+path.sep)){res.writeHead(403);return res.end();}
- fs.readFile(file,(e,bytes)=>{res.writeHead(e?404:200,{'Content-Type':file.endsWith('.js')?'application/javascript':file.endsWith('.html')?'text/html':file.endsWith('.json')?'application/json':'application/octet-stream'});res.end(e?'':bytes);});
+ fs.readFile(file,(e,bytes)=>{res.writeHead(e?404:200,{'Content-Type':file.endsWith('.js')?'application/javascript':file.endsWith('.html')?'text/html':file.endsWith('.json')?'application/json':file.endsWith('.css')?'text/css':'application/octet-stream'});res.end(e?'':bytes);});
 });
 (async()=>{
  assert.ok(finance.length>=20);assert.equal(manifest.date,market.tradeDateIso);
@@ -19,6 +19,8 @@ const server=http.createServer((req,res)=>{const name=decodeURIComponent(new URL
   const base='http://127.0.0.1:'+server.address().port+'/';
   await page.route('**/*',r=>new URL(r.request().url()).origin===new URL(base).origin?r.continue():r.abort());
   await page.goto(base+'index.html',{waitUntil:'load'});
+  // Run the preserved V9.8 renderer against every official finance archive.
+  await page.addScriptTag({url:base+'life-line-visual-v98.js'});
   await page.evaluate(()=>ShitouLifeVisual98.ready(document));
   for(const q of finance){
    const item=manifest.stocks[q.code];assert.ok(item&&item.path,q.code);

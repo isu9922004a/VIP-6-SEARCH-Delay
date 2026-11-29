@@ -23,6 +23,11 @@ test('real archived data integration: market, stock and original MACD Top8',asyn
  assert.match(market.text,/Kronos .*模擬收盤中位/s,'official current Kronos receipt and input must agree');
  const stock=await getStock('2330',current,f);
  assert.match(stock,/2330/);
+ assert.match(stock,/外資 -8710\.559 張｜投信 \+912\.051 張｜自營商 \+592\.423 張/);
+ assert.match(stock,/隔日開盤觀察[\s\S]*生命線研究[\s\S]*神奇K線/);
+ const missingChips=await getStock('2330',current,async url=>url.includes('/data/chips/')?new Response('',{status:404}):f(url));
+ assert.match(missingChips,/三大法人：同日資料尚未核驗/);
+ assert.doesNotMatch(missingChips,/外資 0/);
  const rank=await getStrategy(6,current,f);
  assert.equal(rank.ready,true);
  assert.match(rank.text,/強化 MACD/);
@@ -78,4 +83,46 @@ test('V9.30 strategy five validates archive date, hashes, partial coverage and r
  assert.equal((await getStrategy(5,date,fake(archive,{...m,universe:3}))).ready,false);
  assert.ok(mainKeyboard.inline_keyboard.flat().some(x=>x.callback_data==='/s5'&&x.text.includes('帶量突破20日均線')));
  assert.ok(!mainKeyboard.inline_keyboard.flat().some(x=>x.text.includes('2560')));
+});
+
+test('duplicate authorized updates and same-session pushes each deliver once',async t=>{
+ const {TelegramState}=await import('./worker.mjs');
+ const {readFile}=await import('node:fs/promises');
+ const sends=[];
+ const ix=JSON.parse(await readFile(new URL('../data/index/TAIEX.json',import.meta.url),'utf8'));
+ t.mock.timers.enable({apis:['Date'],now:new Date(ix.closeDate+'T09:00:00Z')});
+ t.mock.method(globalThis,'fetch',async (input,options)=>{
+  const url=new URL(input);
+  if(url.hostname==='api.telegram.org'){
+   if(url.pathname.endsWith('/sendMessage'))sends.push(JSON.parse(options.body));
+   return new Response('{"ok":true}');
+  }
+  try{
+   const file=url.pathname.replace('/VIP-6-SEARCH-Delay/','');
+   return new Response(await readFile(new URL('../'+file,import.meta.url)));
+  }catch{return new Response('',{status:404});}
+ });
+ const data=new Map([['subscribed',true]]);
+ let queue=Promise.resolve();
+ const storage={
+  get:async key=>data.get(key),
+  put:async (key,value)=>data.set(key,value),
+  setAlarm:async()=>{},
+  transaction(callback){
+   const operation=queue.then(()=>callback(storage));
+   queue=operation.catch(()=>{});
+   return operation;
+  }
+ };
+ const env={TELEGRAM_BOT_TOKEN:'test',TELEGRAM_WEBHOOK_SECRET:'secret',TELEGRAM_CHAT_IDS:'123',ALLOW_PARTIAL_PUSH:'1'};
+ const state=new TelegramState({storage},env);
+ const request=(payload)=>new Request('https://example.test/state',{method:'POST',body:JSON.stringify({id:'123',...payload})});
+ await Promise.all([1,2].map(()=>state.fetch(request({kind:'update',update:123,text:'/myid'}))));
+ assert.equal(sends.length,1);
+ assert.match(sends[0].text,/Chat ID：123/);
+ await Promise.all([1,2].map(()=>state.fetch(request({kind:'push'}))));
+ assert.equal(sends.length,2);
+ assert.match(sends[1].text,/盤後摘要/);
+ await state.fetch(request({kind:'push'}));
+ assert.equal(sends.length,2);
 });

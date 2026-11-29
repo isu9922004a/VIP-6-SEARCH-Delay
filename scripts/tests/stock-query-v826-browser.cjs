@@ -3,17 +3,26 @@ const fs=require('node:fs'),path=require('node:path'),http=require('node:http'),
 const root=path.resolve(__dirname,'../..'),out=process.argv[2]||'/tmp/v826-query';fs.mkdirSync(out,{recursive:true});
 const currentVersion=require('../../version-v50.js').displayCode;
 const fixture=require('../fixtures/multi-stock-worker-responses-20261022.json'),record=fixture.records.find(x=>x.code==='2330')||fixture.records[0];
+const archive=require('../../data/research/manifest.json');
+const officialDaily=require('../../data/research/'+archive.stocks[record.code].path);
 (async()=>{const server=http.createServer((req,res)=>{const file=path.resolve(root,'.'+(new URL(req.url,'http://local').pathname==='/'?'/index.html':new URL(req.url,'http://local').pathname));if(!file.startsWith(root+path.sep)){res.writeHead(403);return res.end();}fs.readFile(file,(e,b)=>{res.writeHead(e?404:200,{'Content-Type':file.endsWith('.js')?'text/javascript':file.endsWith('.css')?'text/css':file.endsWith('.html')?'text/html':'application/json'});res.end(e?'':b);});});await new Promise(r=>server.listen(0,'127.0.0.1',r));let browser;
  try{browser=await chromium.launch({executablePath:process.env.CHROME_BIN||'/usr/bin/google-chrome',headless:true,args:['--no-sandbox']});const page=await browser.newPage({viewport:{width:428,height:926},isMobile:true,hasTouch:true}),errors=[];page.on('pageerror',e=>errors.push(e.message));
- let requests=0,workerMode='hold',releaseWorker,releaseMarket;const mainBarrier=new Promise(r=>releaseWorker=r),marketBarrier=new Promise(r=>releaseMarket=r);
+ let requests=0,workerMode='hold',releaseWorker,releaseMarket,releaseTimeout,timeoutStarted;
+ const timeoutRequest=new Promise(resolve=>timeoutStarted=resolve);const mainBarrier=new Promise(r=>releaseWorker=r),marketBarrier=new Promise(r=>releaseMarket=r);
  const base=process.env.RESEARCH_BROWSER_ORIGIN||'http://127.0.0.1:'+server.address().port,origin=new URL(base).origin;
  await page.route('**/*',async route=>{const u=new URL(route.request().url());if(['shitou-agent-fib-api.d318426.workers.dev','vip-6-stock-api.liu060703.workers.dev'].includes(u.hostname)){
   if(u.searchParams.get('assistant')==='1')return route.abort();requests++;if(workerMode==='hold')await mainBarrier;
   const code=u.searchParams.get('stock');
   const matching=fixture.records.find(x=>x.code===code);
-  const body=workerMode==='foreign'?record.full:matching?.full;
+  const daily=u.searchParams.get('mode')==='DAILY_ONLY';
+  if(workerMode==='timeout'&&!daily){
+   await new Promise(resolve=>{releaseTimeout=resolve;timeoutStarted();});
+   return route.abort().catch(()=>{});
+  }
+  const body=workerMode==='foreign'?record.full:daily?officialDaily:matching?.full;
   return route.fulfill({status:workerMode==='error'?400:200,contentType:'application/json',body:JSON.stringify(workerMode==='error'?{error:'測試：資料暫時不可用'}:body)});
- }if(['shitou-taiwanmarket-api.d318426.workers.dev','vip-6-market-api.liu060703.workers.dev'].includes(u.hostname)){await marketBarrier;return route.abort();}if(u.origin===origin)return route.continue();return route.abort();});
+ }if(workerMode==='timeout'&&u.origin===origin&&u.pathname.endsWith('/data/research/manifest.json'))return route.fulfill({status:404});
+ if(['shitou-taiwanmarket-api.d318426.workers.dev','vip-6-market-api.liu060703.workers.dev'].includes(u.hostname)){await marketBarrier;return route.abort();}if(u.origin===origin)return route.continue();return route.abort();});
  await page.clock.setFixedTime(new Date(fixture.snapshot.meta.targetTradeDate.replace(/^(\d{4})(\d{2})(\d{2})$/,'$1-$2-$3')+'T11:00:00Z'));
  await page.goto(base,{waitUntil:'load'});
  const dock=page.locator('#mobileBottomDockV90');
@@ -47,6 +56,17 @@ const fixture=require('../fixtures/multi-stock-worker-responses-20261022.json'),
  assert.equal(await page.evaluate(()=>ShitouResearchIntegration.getCurrentStock()),null);
  assert.equal(await page.locator('#stockReportActionsPanel').isVisible(),false);
  await page.locator('#stockInput').fill('');await page.locator('#searchButton').click();await page.waitForFunction(()=>document.getElementById('error').textContent.includes('請輸入'));assert.equal(await page.locator('#searchButton').isEnabled(),true);
+ await page.clock.setFixedTime(new Date(archive.date+'T11:00:00Z'));
+ await page.evaluate(()=>ShitouOfficialResearchHistory.reset());
+ workerMode='timeout';
+ const beforeTimeout=requests;
+ await page.locator('#stockInput').fill(record.code);
+ await page.locator('#searchButton').click();
+ await timeoutRequest;
+ await page.waitForFunction(code=>shitouGetLastReportV82()?.code===code&&!document.getElementById('searchButton').disabled,record.code,{timeout:40000});
+ releaseTimeout();
+ assert.equal(requests,beforeTimeout+2,'one stalled FULL request and one DAILY_ONLY fallback');
+ assert.equal(await page.evaluate(()=>shitouGetLastReportV82()?.technicalOnlyFallback?.active),true);
  // A new trading date with the checked-in official ETF archive, independent of the stock Worker.
  const etf=require('../../data/etf/manifest.json');
  await page.clock.setFixedTime(new Date(etf.date+'T11:00:00Z'));
@@ -63,5 +83,5 @@ const fixture=require('../fixtures/multi-stock-worker-responses-20261022.json'),
  assert.equal(await page.evaluate(()=>shitouGetLastReportV82()),null);
  assert.equal(await page.locator('#stockReportActionsPanel').isVisible(),false);
  assert.equal(requests,beforeEtf);
- assert.deepEqual(errors,[]);await page.screenshot({path:path.join(out,'query-recovery.png')});const result={status:'PASS',version:currentVersion,code:record.code,workerRequests:requests,checks:['stalled market does not block query','immediate loading feedback','duplicate Enter ignored','primary report before enrichment','error is visible and button recovers','retry after failure succeeds','empty query is actionable','name lookup and concurrent enrichment isolation','mismatched Worker stock rejected','official ETF lookup bypasses stock Worker','missing ETF clears prior result'],pageErrors:errors};fs.writeFileSync(path.join(out,'results.json'),JSON.stringify(result,null,2));console.log(JSON.stringify(result));
+ assert.deepEqual(errors,[]);await page.screenshot({path:path.join(out,'query-recovery.png')});const result={status:'PASS',version:currentVersion,code:record.code,workerRequests:requests,checks:['stalled market does not block query','immediate loading feedback','duplicate Enter ignored','primary report before enrichment','error is visible and button recovers','retry after failure succeeds','empty query is actionable','name lookup and concurrent enrichment isolation','mismatched Worker stock rejected','FULL timeout recovers with one DAILY_ONLY request','official ETF lookup bypasses stock Worker','missing ETF clears prior result'],pageErrors:errors};fs.writeFileSync(path.join(out,'results.json'),JSON.stringify(result,null,2));console.log(JSON.stringify(result));
  }finally{if(browser)await browser.close();server.close();}})().catch(e=>{console.error(e);process.exitCode=1;});

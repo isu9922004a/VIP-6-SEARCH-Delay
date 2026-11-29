@@ -1,4 +1,4 @@
-name: V9.29 Telegram Bot integration candidate
+name: V9.30 Telegram Bot integration candidate
 on:
   pull_request:
     paths: ['telegram-bot/**', '.github/workflows/v928-telegram-bot.yml', 'strategy-low-base-archive-v929.js']
