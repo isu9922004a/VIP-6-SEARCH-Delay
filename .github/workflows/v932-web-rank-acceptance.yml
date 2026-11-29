@@ -10,6 +10,10 @@ on:
       - 'strategy-extensions-v1.js'
   schedule:
     - cron: '15 10,12 * * 1-5'
+  workflow_run:
+    workflows: ['Deploy verified frontend release']
+    types: [completed]
+    branches: [main]
   workflow_dispatch:
     inputs:
       mode:
@@ -20,12 +24,14 @@ on:
 permissions:
   contents: read
 concurrency:
-  group: v932-web-rank-${{ github.event_name == 'schedule' && 'production' || inputs.mode || github.ref }}
+  group: v932-web-rank-${{ (github.event_name == 'schedule' || github.event_name == 'workflow_run') && 'production' || inputs.mode || github.ref }}
   cancel-in-progress: false
 jobs:
   plan:
     runs-on: ubuntu-latest
-    if: ${{ (github.event_name != 'schedule' && inputs.mode != 'production') || github.ref == 'refs/heads/main' }}
+    if: >-
+      (github.event_name != 'workflow_run' && ((github.event_name != 'schedule' && inputs.mode != 'production') || github.ref == 'refs/heads/main')) ||
+      (github.event_name == 'workflow_run' && github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.head_branch == 'main' && github.event.workflow_run.head_repository.full_name == github.repository)
     outputs:
       scan: ${{ steps.plan.outputs.scan }}
       mode: ${{ steps.plan.outputs.mode }}
@@ -37,7 +43,7 @@ jobs:
         with: {node-version: '24'}
       - id: plan
         env:
-          MODE: ${{ github.event_name == 'schedule' && 'production' || inputs.mode || 'candidate' }}
+          MODE: ${{ (github.event_name == 'schedule' || github.event_name == 'workflow_run') && 'production' || inputs.mode || 'candidate' }}
           EVENT: ${{ github.event_name }}
         run: node scripts/publish-v932-web-ranks.mjs plan "$MODE" "$EVENT"
   scan:
