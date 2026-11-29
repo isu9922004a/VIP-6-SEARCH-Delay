@@ -1,6 +1,6 @@
 /* Independent visual theme and report painter. No selection or data rules are changed. */
 (function(root){'use strict';
-const d=root.document;if(!d)return;const KEY='shitou-agent-theme-v930',BRAND='石頭少爺Agent',VERSION='V9.30';
+const d=root.document;if(!d)return;const KEY='shitou-agent-theme-v930',BRAND='石頭少爺Agent',VERSION=root.ShitouReleaseV50?.displayCode||'V9.30';
 let theme='mario';try{const saved=root.localStorage.getItem(KEY);if(['mario','original'].includes(saved))theme=saved;}catch(_){}
 d.documentElement.dataset.siteTheme=theme;
 const mushroom='<svg viewBox="0 0 32 32" width="32" height="32" aria-hidden="true" shape-rendering="crispEdges"><path fill="#160a08" d="M10 2h12v2h4v4h4v6h2v10h-6v6H6v-6H0V14h2V8h4V4h4z"/><path fill="#ee302b" d="M10 4h12v2h4v4h4v12H2V14h2V8h6z"/><path fill="#fff6d5" d="M12 4h8v8h-8zM4 12h6v8H4zM24 12h6v8h-6zM8 24h16v4H8zM6 22h20v4H6z"/><path fill="#17110e" d="M12 22h2v4h-2zM20 22h2v4h-2z"/></svg>';

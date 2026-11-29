@@ -7,15 +7,15 @@ function fixture(){
  return bars;
 }
 const check=(r,k)=>r.checks.find(x=>x.key===k).pass;
-test('requires 62 completed bars and official turnover',()=>{
- assert.equal(C.compute(fixture().slice(1),620000000).status,'INSUFFICIENT_DATA');
+test('requires 21 completed bars and official turnover',()=>{
+ assert.equal(C.compute(fixture().slice(-20),620000000).status,'INSUFFICIENT_DATA');
  assert.equal(C.compute(fixture(),null).status,'INSUFFICIENT_DATA');
 });
 test('breakout fixture uses preceding volume windows and all gates',()=>{
  const x=C.compute(fixture(),620000000);
  assert.equal(x.features.vma5,1800000);
  assert.equal(x.features.vma20,2700000);
- assert.equal(x.checks.length,21);
+ assert.equal(x.checks.length,3);
  assert.equal(x.eligible,true,JSON.stringify(x.reasons));
 });
 test('5 hundred million turnover is a strict boundary',()=>{
@@ -23,28 +23,28 @@ test('5 hundred million turnover is a strict boundary',()=>{
  assert.equal(check(x,'TRADE_VALUE'),false);
  assert.equal(x.eligible,false);
 });
-test('upper shadow and close location reject weak close',()=>{
+test('upper shadow is research-only and does not reject a valid crossing',()=>{
  const b=fixture();b.at(-1).high=112;
  const x=C.compute(b,620000000);
- assert.equal(check(x,'SHADOW'),false);
- assert.equal(check(x,'CLOSE_LOCATION'),false);
- assert.equal(x.eligible,false);
+ assert.equal(x.eligible,true);
+ assert.ok(x.warnings.some(z=>z.includes('假突破')));
 });
 test('exact twofold prior volume does not qualify',()=>{
  const b=fixture();b.at(-1).volume=3600000;
  const x=C.compute(b,620000000);
  assert.equal(check(x,'VOLUME_PREV'),false);
 });
-test('zero-range and malformed OHLCV do not qualify',()=>{
+test('zero-range qualifies if gates pass; malformed recent OHLCV does not',()=>{
  const b=fixture();Object.assign(b.at(-1),{open:104,high:104,low:104,close:104});
- assert.equal(C.compute(b,620000000).status,'FAIL');
- b[0].volume=NaN;
+ assert.equal(C.compute(b,620000000).status,'PASS');
+ b.at(-2).volume=NaN;
  assert.equal(C.compute(b,620000000).status,'DATA_ERROR');
 });
 
 test('fundamental evidence after as-of never adds points',()=>{
  const f={revenue12High:{verified:true,publishedAt:'2026-11-28',pass:true},epsAbove1:{verified:true,publishedAt:'2026-11-26',pass:true}};
- const q=C.compute(fixture(),620000000,f,'2026-11-27').quality;
+ const b=fixture(),r=C.compute(b,620000000,f,'2026-11-27');
+ const q=C.quality(r.features,b,f,'2026-11-27');
  assert.equal(q.basic.revenue12High,null);
  assert.equal(q.basic.epsAbove1,true);
  assert.equal(q.basicKnown,1);
@@ -79,9 +79,9 @@ test('failed breakout remains failed for the tracked signal',()=>{
 });
 
 const S=require('../../strategy-low-base-scanner-v929.js');
-test('rank by conservative quality score, never pad top eight or certify incomplete market',()=>{
+test('rank by volume ratio, never pad top eight or certify incomplete market',()=>{
  const plan={date:'2026-11-27',items:[{code:'1001'},{code:'1002'},{code:'1003'}],marketTotal:3,marketCoverageReady:true};
- const row=(code,score)=>({code,date:plan.date,eligible:true,status:'PASS',quality:{score}});
+ const row=(code,score)=>({code,date:plan.date,eligible:true,status:'PASS',features:{volumeRatioPrev:score,amount:620000000},quality:null});
  const x=S.finish(plan,[row('1002',71),row('1001',81),{code:'1003',date:plan.date,status:'DATA_ERROR'}],false);
  assert.deepEqual(x.top8.map(z=>z.code),['1001','1002']);
  assert.equal(x.fullMarketCertified,false);
@@ -118,7 +118,7 @@ test('expiry is bounded to five completed trading sessions and cannot be reverse
 
 test('wrong-date duplicate and foreign scan records cannot certify full coverage or enter ranking',()=>{
  const date='2026-11-27',plan={date,items:[{code:'1001'},{code:'1002'}],marketTotal:2,marketCoverageReady:true};
- const row=(code,d=date)=>({code,date:d,eligible:true,status:'PASS',quality:{score:80}});
+ const row=(code,d=date)=>({code,date:d,eligible:true,status:'PASS',features:{volumeRatioPrev:3,amount:620000000},quality:null});
  for(const rows of [[row('1001'),row('1001')],[row('1001'),row('1002','2026-11-26')],[row('1001'),row('9999')]]){
   const x=S.finish(plan,rows,false);assert.equal(x.fullMarketCertified,false);assert.equal(x.zeroConfirmed,false);assert.ok(x.identityErrors>0);assert.ok(x.pending>0);
   assert.ok(x.candidates.every(c=>c.code==='1001'&&c.date===date));
@@ -157,7 +157,7 @@ test('risk context rejects future data and never fabricates an unconfirmed N tar
 });
 test('N projection and historical daily price-volume proxy are labelled non-execution evidence',()=>{
  const result=S.riskLines({state:'RESEARCH_ONLY',projection:{A:{price:100},B:{price:120},C:{price:110},target:142.36},pressureZones:[{low:115,high:120,sharePct:12}],warnings:['測試']}).join('\n');
- assert.match(result,/1.618理論投射 142.36/);assert.match(result,/非實際套牢籌碼/);assert.match(result,/不改原分數或排名/);
+ assert.match(result,/1.618理論投射 142.36/);assert.match(result,/非實際套牢籌碼/);assert.match(result,/不影響資格或排名/);
 });
 
 const A929=require('../../strategy-low-base-archive-v929.js');
@@ -171,7 +171,7 @@ test('archive publishes partial coverage without inventing zero or top8',()=>{
 });
 test('archive retains ranked candidates and refuses fabricated top8',()=>{
  const date='2026-11-27',snapshotHash='a'.repeat(64),historyManifestHash='b'.repeat(64),plan={date,items:[{code:'1001'},{code:'1002'}],marketTotal:2,marketCoverageReady:true,marketSnapshotFingerprint:snapshotHash};
- const row=(code,score)=>({code,name:'測試'+code,date,status:'PASS',eligible:true,features:{close:104},quality:{score,scoreUpper:score+5,grade:score>=80?'A':score>=70?'B':score>=60?'C':'D'},checks:Array.from({length:21},()=>({pass:true})),sourceHash:'c'.repeat(64),historyFingerprint:'verified'});
+ const row=(code,score)=>({code,name:'測試'+code,date,status:'PASS',eligible:true,features:{close:104,closePrev:100,ma20:100.2,ma20Prev:100,volumeRatioPrev:score,amount:620000000,volume:score*1000,volumePrev:1000},quality:null,checks:Array.from({length:3},()=>({pass:true})),sourceHash:'c'.repeat(64),historyFingerprint:'verified'});
  const a=A929.build(S.finish(plan,[row('1001',81),row('1002',55)],false),{snapshotHash,historyManifestHash});
- assert.deepEqual(a.top8,['1001']);assert.equal(a.complete,true);assert.equal(A929.validate({...a,top8:['1002']},{date,snapshotHash,historyManifestHash}).ok,false);
+ assert.deepEqual(a.top8,['1001','1002']);assert.equal(a.complete,true);assert.equal(A929.validate({...a,top8:['1002']},{date,snapshotHash,historyManifestHash}).ok,false);
 });

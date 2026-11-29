@@ -7,6 +7,7 @@ on:
       - 'market-outlook.html'
       - 'strategy-extensions-v1.js'
       - 'mobile-image-share-v1.js'
+      - 'elliott-wave-report-v1.js'
       - 'kline-life-03-viewer-v94.js'
       - 'kline-attack-report-v90.js'
       - 'heikin-ashi-life-v920.js'
@@ -56,6 +57,21 @@ jobs:
           node scripts/build-frontend-v924.cjs /tmp/reports-site --defer-future
           node scripts/prepare-pages-runtime-data.cjs /tmp/reports-site
           V930_REPORT_SITE_DIR=/tmp/reports-site node scripts/tests/v930-restored-reports-browser.cjs /tmp/v930-restored-reports
+      - name: Check stock and market wave PNG downloads and sharing
+        if: github.head_ref == 'fix/v931-wave-watermark-main' || github.head_ref == 'feat/v931-three-gate-main'
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+        run: |
+          git fetch --no-tags --depth=1 origin "$BASE_SHA"
+          mkdir -p /tmp/stock-wave-clear-before /tmp/market-wave-clear-before
+          for file in elliott-wave-stock-beginner-v1.js elliott-wave-market-beginner-v1.js elliott-wave-report-v1.js elliott-wave-visual-v1.js; do
+            git show "$BASE_SHA:$file" > "/tmp/stock-wave-clear-before/$file"
+            cp "/tmp/stock-wave-clear-before/$file" "/tmp/market-wave-clear-before/$file"
+          done
+          status=0
+          node scripts/tests/stock-wave-clear-browser.cjs /tmp/v930-restored-reports/stock-wave || status=1
+          node scripts/tests/market-wave-clear-browser.cjs /tmp/v930-restored-reports/market-wave || status=1
+          exit "$status"
       - uses: actions/upload-artifact@v4
         if: always()
         with:

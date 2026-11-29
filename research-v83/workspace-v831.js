@@ -8,9 +8,9 @@ const filters=[
  {key:'momentum',label:'① 主升段'},
  {key:'daytrade',label:'② 明日當沖'},
  {key:'strong',label:'③ 強勢飆股'},
- {key:'macdplus',label:'④ 強化 MACD+'},
- {key:'mainforce',label:'⑤ 主力生命線成本'},
- {key:'lowbase',label:'⑥ 主升段低位階帶量突破'}
+ {key:'mainforce',label:'④ 主力生命線成本'},
+ {key:'lowbase',label:'⑤ 帶量突破20日均線'},
+ {key:'macdplus',label:'⑥ 強化 MACD+'}
 ];
 let currentTab='market',currentFilter='momentum',lastFocus=null,openMode=null,observedCode='';
 let tabs=[],filterButtons=[];

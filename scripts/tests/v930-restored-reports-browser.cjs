@@ -35,6 +35,12 @@ const mime={'.html':'text/html','.js':'application/javascript','.css':'text/css'
   });
   await page.clock.setFixedTime(new Date('2026-11-17T16:40:00+08:00'));
   const destination=new URL(url,base);if(process.env.V930_REPORT_LIVE_URL)destination.searchParams.set('verify',Date.now());await page.goto(destination.href,{waitUntil:'load'});
+  const release=require('../../version-v50.js').displayCode;
+  const display=await page.evaluate(()=>({version:ShitouReleaseV50.displayCode,theme:ShitouMarioTheme.VERSION,title:document.title,badge:document.querySelector('.version-pill, header .tag')?.textContent}));
+  assert.equal(display.version,release);
+  assert.equal(display.theme,release);
+  assert.ok(display.title.includes(release),display.title);
+  assert.ok(display.badge?.includes(release),display.badge);
   return page;
  }
  async function legacyShareControls(page){
