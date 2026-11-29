@@ -87,8 +87,18 @@ export async function getMainForce(date,fetcher=runtimeFetch){
    rank.complete?'全市場已核對':'部分資料不足；非完整市場排名',
    ...rank.top8.map((x,i)=>(i+1)+'. '+x.code+' '+x.name+' '+fmt(x.close)+' 元｜'+x.grade+' 級 '+fmt(x.score)+' 分｜距生命線 '+fmt(x.distancePct)+'%')];
   if(!rank.top8.length)lines.push(rank.complete?'已核對全市場，本日無符合條件股票。':'已核對範圍未見符合條件股票，仍有資料待核對。');
-  // V1 archives contain only top8. Never call a truncated list the complete daily result.
-  const dailyRank=rank.formal===rank.top8.length?{strategy:4,date,verified:true,name:'主力生命線成本',complete:rank.complete,formal:rank.formal,unavailable:rank.unavailable,rows:rank.top8.map(x=>x.code+' '+x.name+' '+fmt(x.close)+' 元｜'+x.grade+' 級 '+fmt(x.score)+' 分｜距生命線 '+fmt(x.distancePct)+'%'),observations:[]}:null;
+  // Older V1 archives may only contain top8. Accept those for full delivery
+  // only when every candidate is present; otherwise require the full list.
+  const fullRows=rank.candidates===undefined?(rank.formal===rank.top8.length?rank.top8:null):rank.candidates;
+  let fullValid=Array.isArray(fullRows)&&fullRows.length===rank.formal;
+  if(fullValid){
+   const ids=new Set();
+   fullValid=fullRows.every((x,i)=>{
+    if(typeof x?.code!=='string'||!codeRx.test(x.code)||ids.has(x.code)||typeof x.name!=='string'||!x.name.trim()||!positive(x.close)||!['A','B'].includes(x.grade)||!Number.isFinite(x.score)||x.score<0||x.score>100||!Number.isFinite(x.distancePct)||x.distancePct<0||x.distancePct>6||(i>0&&order(fullRows[i-1],x)>0))return false;
+    ids.add(x.code);return true;
+   })&&rank.top8.every((x,i)=>['code','name','close','score','grade','distancePct'].every(k=>x[k]===fullRows[i][k]));
+  }
+  const dailyRank=fullValid?{strategy:4,date,verified:true,name:'主力生命線成本',complete:rank.complete,formal:rank.formal,unavailable:rank.unavailable,rows:fullRows.map(x=>x.code+' '+x.name+' '+fmt(x.close)+' 元｜'+x.grade+' 級 '+fmt(x.score)+' 分｜距生命線 '+fmt(x.distancePct)+'%'),observations:[]}:null;
   return {ready:true,complete:rank.complete,dailyRank,text:lines.concat(SITE).join('\n')};
  }catch{
   return {ready:false,complete:false,text:'④ 主力生命線成本：'+date+' 盤後榜單尚未核驗。\n'+SITE};
