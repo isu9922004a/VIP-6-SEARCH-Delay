@@ -1,0 +1,103 @@
+'use strict';
+
+const assert = require('node:assert/strict');
+const {createHash} = require('node:crypto');
+const fs = require('node:fs/promises');
+const path = require('node:path');
+const {chromium} = require('playwright-core');
+
+const site = 'https://isu9922004a.github.io/VIP-6-SEARCH-Delay/';
+const targets = {
+  1: {filter: 'momentum', button: 'momentumScanButton', error: 'momentumError'},
+  2: {filter: 'daytrade', button: 'dayTradeScanButton', error: 'dayTradeError'},
+  3: {filter: 'strong', button: 'strongStockScanButton', error: 'strongStockError'}
+};
+
+async function readSource(file) {
+  const response = await fetch(new URL(file, site), {cache: 'no-store', signal: AbortSignal.timeout(30000)});
+  assert.ok(response.ok, file + ' returned HTTP ' + response.status);
+  const bytes = Buffer.from(await response.arrayBuffer());
+  return {data: JSON.parse(bytes), hash: createHash('sha256').update(bytes).digest('hex')};
+}
+
+async function main(strategy, output) {
+  const target = targets[strategy];
+  assert.ok(target && output, 'Expected strategy 1, 2 or 3 and an output file');
+  const [{data: calendar}, manifest] = await Promise.all([
+    readSource('data/market/research-calendar.json'), readSource('data/research/manifest.json')
+  ]);
+  const date = calendar.sourceSnapshotDate;
+  assert.ok(calendar.verified && date && calendar.dates.at(-1) === date);
+  assert.equal(manifest.data.verified, true);
+  assert.equal(manifest.data.date, date);
+  assert.equal(manifest.data.snapshotContentSha256, calendar.sourceSnapshotHash);
+
+  const browser = await chromium.launch({executablePath: process.env.CHROME_BIN || '/usr/bin/chromium'});
+  try {
+    const page = await browser.newPage();
+    await page.goto(site, {waitUntil: 'load', timeout: 60000});
+    assert.equal(await page.evaluate(() => ShitouReleaseV50.displayCode), 'V9.31');
+    await page.evaluate(filter => ShitouWorkspaceV831.select('filters', filter), target.filter);
+    const button = page.locator('#' + target.button);
+    await button.click();
+    await page.waitForFunction(({strategy, button, error}) => {
+      const scan = strategy === 1 ? lastMomentumScanDataV3762 :
+        strategy === 2 ? lastDayTradeScanDataV1 : STRONG_STOCK_TEST_API_V47.getLast();
+      const message = document.getElementById(error);
+      return !document.getElementById(button)?.disabled && Boolean(scan || message?.textContent.trim());
+    }, {strategy, ...target}, {timeout: 17 * 60 * 1000});
+    const result = await page.evaluate(({strategy, error}) => {
+      const scan = strategy === 1 ? lastMomentumScanDataV3762 :
+        strategy === 2 ? lastDayTradeScanDataV1 : STRONG_STOCK_TEST_API_V47.getLast();
+      if (!scan) return {error: document.getElementById(error)?.textContent};
+      const meta = scan.marketBundleMeta || ShitouSelectionDataV2.getSnapshot()?.meta;
+      const rows = strategy === 1 ? scan.formalLaunchCandidates :
+        strategy === 2 ? scan.candidates.filter(c => Number.isInteger(c.displayRankV40) && c.displayRankV40 > 0) :
+        scan.candidates;
+      return {
+        date: scan.dataDate || meta?.completedTradeDate,
+        snapshotHash: meta?.snapshotContentSha256,
+        total: scan.universeTotal ?? scan.snapshotRows ?? scan.universe,
+        scanned: scan.done, planned: scan.total,
+        deferred: scan.deferredCount ?? scan.deferred,
+        complete: strategy === 3 ? scan.fullMarketCertified === true :
+          scan.completed === true && scan.qualityPass === true && scan.deferredCount === 0 && scan.snapshotDropped === 0,
+        formal: rows?.length,
+        top8: rows?.slice(0, 8).map(c => ({
+          code: String(c.code ?? c.report?.stock ?? c.report?.code ?? ''),
+          name: strategy === 3 ? c.name : momentumSafeStockNameV377712(c),
+          close: Number(c.close ?? c.report?.close),
+          date: c.date ?? c.report?.closeDate
+        }))
+      };
+    }, {strategy, ...target});
+    assert.ok(!result.error, result.error);
+    assert.equal(String(result.date).replaceAll('-', ''), date.replaceAll('-', ''), 'Scan trading date');
+    assert.equal(result.snapshotHash, calendar.sourceSnapshotHash, 'Scan did not identify the official snapshot');
+    assert.equal(result.total, manifest.data.universe, 'Scan universe');
+    assert.equal(result.deferred, 0, 'Scan excluded an unscanned queue');
+    assert.ok(Number.isSafeInteger(result.planned) && result.planned >= 0);
+    assert.equal(result.scanned, result.planned, 'Scan did not finish its queue');
+    assert.ok(Array.isArray(result.top8) && result.top8.length === Math.min(8, result.formal));
+    const codes = new Set();
+    for (const row of result.top8) {
+      assert.match(row.code, /^\d{4,6}$/);
+      assert.ok(!codes.has(row.code) && typeof row.name === 'string' && row.name.trim() && row.close > 0);
+      assert.equal(String(row.date).replaceAll('-', ''), date.replaceAll('-', ''));
+      codes.add(row.code);
+    }
+    const current = await readSource('data/research/manifest.json');
+    assert.equal(current.hash, manifest.hash, 'Official manifest changed during scan');
+    const archive = {...result, schema: 'WEB_STRATEGY_RANK_ARCHIVE_V1', strategy, date, historyManifestHash: manifest.hash};
+    await fs.mkdir(path.dirname(output), {recursive: true});
+    await fs.writeFile(output, JSON.stringify(archive) + '\n');
+    console.log(JSON.stringify(archive));
+  } finally {
+    await browser.close();
+  }
+}
+
+main(Number(process.argv[2]), process.argv[3]).catch(error => {
+  console.error(error);
+  process.exitCode = 1;
+});

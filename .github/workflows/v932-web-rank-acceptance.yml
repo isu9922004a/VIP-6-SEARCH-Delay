@@ -1,0 +1,36 @@
+name: V9.32 website ranking archive acceptance
+on:
+  pull_request:
+    paths:
+      - 'scripts/audit-v932-web-ranks.cjs'
+      - '.github/workflows/v932-web-rank-acceptance.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: v932-web-rank-acceptance
+  cancel-in-progress: false
+jobs:
+  scan:
+    runs-on: ubuntu-latest
+    timeout-minutes: 21
+    strategy:
+      fail-fast: false
+      max-parallel: 1
+      matrix:
+        strategy: [1, 2, 3]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - run: npm ci
+      - env:
+          CHROME_BIN: /usr/bin/google-chrome
+          STRATEGY: ${{ matrix.strategy }}
+        run: node scripts/audit-v932-web-ranks.cjs "$STRATEGY" "/tmp/v932-ranks/strategy-$STRATEGY.json"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: v932-strategy-${{ matrix.strategy }}
+          path: /tmp/v932-ranks/
+          if-no-files-found: error
