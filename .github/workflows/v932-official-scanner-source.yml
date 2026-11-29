@@ -1,0 +1,23 @@
+name: V9.32 official scanner source acceptance
+on:
+  push:
+    branches: ['feat/v932-daily-delivery']
+    paths: ['.github/workflows/v932-official-scanner-source.yml', 'strategy-extensions-v1.js', 'scripts/tests/v932-official-scanner-source-browser.cjs']
+  pull_request:
+    paths: ['.github/workflows/v932-official-scanner-source.yml', 'strategy-extensions-v1.js', 'scripts/tests/v932-official-scanner-source-browser.cjs']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  source:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: {node-version: '24'}
+      - run: npm ci
+      - run: node --check strategy-extensions-v1.js
+      - run: node scripts/tests/v932-official-scanner-source-browser.cjs
+        env:
+          CHROME_BIN: /usr/bin/google-chrome
