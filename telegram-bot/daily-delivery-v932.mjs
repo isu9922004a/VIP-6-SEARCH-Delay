@@ -13,23 +13,42 @@ export function buildDailyParts({date,market,strategies,chunk}){
  parts.push(...chunk('以上僅供盤後研究參考，不構成買賣建議。'));
  return parts.every(x=>typeof x==='string'&&x.length>0&&x.length<=4096)?parts:null;
 }
+// Freeze the report once per recipient/session. Each segment is a separate
+// storage value, so a large report does not exceed the per-value DO limit.
 export async function deliverDailyParts({storage,date,parts,send,now=Date.now,leaseMs=120000,maxParts=12,makeId=()=>crypto.randomUUID()}){
- if(typeof date!=='string'||!/^\d{4}-\d{2}-\d{2}$/.test(date)||!Array.isArray(parts)||!parts.length||parts.some(x=>typeof x!=='string'||!x.length||x.length>4096))throw Error('INVALID_DAILY_PARTS');
- const key='daily-delivery-v932:'+date;let delivered=0;
+ if(typeof date!=='string'||!/^\d{4}-\d{2}-\d{2}$/.test(date)||!Array.isArray(parts)||!parts.length||parts.length>512||parts.some(x=>typeof x!=='string'||!x.length||x.length>4096)||!Number.isInteger(maxParts)||maxParts<1||maxParts>32||!Number.isFinite(leaseMs)||leaseMs<30000)throw Error('INVALID_DAILY_PARTS');
+ const key='daily-delivery-v932-split:'+date;
+ const segment=i=>key+':part:'+String(i).padStart(4,'0');
+ let delivered=0;
+ // Initialize atomically; a retry must resume the original report, not a
+ // newly generated version with a different sequence of messages.
+ await storage.transaction(async t=>{
+  if(await t.get(key))return;
+  for(let i=0;i<parts.length;i++)await t.put(segment(i),parts[i]);
+  await t.put(key,{date,total:parts.length,next:0,lease:null,createdAt:now()});
+ });
  for(let i=0;i<maxParts;i++){
   const claim=await storage.transaction(async t=>{
-   const state=await t.get(key)||{date,parts:parts.slice(),next:0,lease:null};
-   if(state.next>=state.parts.length)return {status:'complete',next:state.next,total:state.parts.length};
-   if(state.lease&&state.lease.until>now())return {status:'busy',next:state.next,total:state.parts.length};
-   const token=makeId(),index=state.next;state.lease={token,until:now()+leaseMs};
-   await t.put(key,state);return {status:'claimed',token,index,text:state.parts[index],total:state.parts.length};
+   const state=await t.get(key);
+   if(!state)throw Error('DAILY_STATE_MISSING');
+   if(state.next>=state.total)return {status:'complete',next:state.next,total:state.total};
+   if(state.lease&&state.lease.until>now())return {status:'busy',next:state.next,total:state.total};
+   const index=state.next,text=await t.get(segment(index));
+   if(typeof text!=='string'||!text.length||text.length>4096)throw Error('DAILY_SEGMENT_MISSING');
+   const token=makeId();state.lease={token,until:now()+leaseMs};
+   await t.put(key,state);return {status:'claimed',token,index,text,total:state.total};
   });
   if(claim.status!=='claimed')return {...claim,delivered};
   try{await send(claim.text,claim.index,claim.total);}
   catch(e){await storage.transaction(async t=>{const s=await t.get(key);if(s?.lease?.token===claim.token){s.lease=null;await t.put(key,s);}});return {status:'retry',next:claim.index,total:claim.total,delivered};}
-  const ack=await storage.transaction(async t=>{const s=await t.get(key);if(s?.lease?.token!==claim.token||s.next!==claim.index)return false;s.next++;s.lease=null;await t.put(key,s);return true;});
+  const ack=await storage.transaction(async t=>{
+   const s=await t.get(key);if(s?.lease?.token!==claim.token||s.next!==claim.index)return false;
+   s.next++;s.lease=null;await t.put(key,s);
+   await t.delete(segment(claim.index));
+   return true;
+  });
   if(!ack)return {status:'uncertain',next:claim.index,total:claim.total,delivered};
   delivered++;if(claim.index+1===claim.total)return {status:'complete',next:claim.total,total:claim.total,delivered};
  }
- const s=await storage.get(key);return {status:'pending',next:s.next,total:s.parts.length,delivered};
+ const s=await storage.get(key);return {status:'pending',next:s.next,total:s.total,delivered};
 }
