@@ -22,13 +22,20 @@ jobs:
           import assert from 'node:assert/strict';
           import fs from 'node:fs';
           const site='https://isu9922004a.github.io/VIP-6-SEARCH-Delay/';
-          const worker='https://shitou-taiwanmarket-api.d318426.workers.dev/?market=ALL_STOCKS&_fresh='+Date.now();
+          const html=await fetch(site+'index.html?sourcePreflight='+Date.now(),{cache:'no-store',signal:AbortSignal.timeout(30000)});
+          assert.ok(html.ok,'production index unavailable');
+          const match=(await html.text()).match(/const\s+MARKET_API_BASE_URL\s*=\s*["'](https:\/\/[^"']+)["']/);
+          assert.ok(match,'production market endpoint missing');
+          const worker=new URL(match[1]);
+          worker.searchParams.set('market','ALL_STOCKS');
+          worker.searchParams.set('_fresh',String(Date.now()));
+          console.log('PRODUCTION_MARKET_ENDPOINT='+worker.origin);
           async function read(url){
             const response=await fetch(url,{cache:'no-store',signal:AbortSignal.timeout(90000)});
             assert.ok(response.ok,'HTTP '+response.status+' from '+new URL(url).hostname);
             return response.json();
           }
-          const [official,calendar,live]=await Promise.all([read(site+'data/market/latest.json'),read(site+'data/market/research-calendar.json'),read(worker)]);
+          const [official,calendar,live]=await Promise.all([read(site+'data/market/latest.json'),read(site+'data/market/research-calendar.json'),read(worker.href)]);
           assert.ok(Array.isArray(official.rows)&&Array.isArray(live.rows));
           assert.equal(calendar.verified,true);
           assert.equal(official.contentSha256,calendar.sourceSnapshotHash);
@@ -52,7 +59,7 @@ jobs:
             for(const k of diffs)differing[k]=(differing[k]||0)+1;
             if(diffs.length&&examples.length<20)examples.push({code,differences:diffs.map(k=>({field:k,official:q[k]??null,worker:r[k]??null}))});
           }
-          const report={officialDate:official.tradeDateIso,workerDate:live.meta?.completedTradeDate,officialHash:official.contentSha256,workerHash:live.meta?.snapshotContentSha256,officialRows:a.size,workerRows:b.size,onlyOfficial,onlyWorker,differing,examples};
+          const report={workerEndpoint:worker.origin,officialDate:official.tradeDateIso,workerDate:live.meta?.completedTradeDate,officialHash:official.contentSha256,workerHash:live.meta?.snapshotContentSha256,officialRows:a.size,workerRows:b.size,onlyOfficial,onlyWorker,differing,examples};
           fs.writeFileSync('/tmp/v932-source-comparison.json',JSON.stringify(report,null,2));
           console.log(JSON.stringify(report));
           assert.equal(live.meta?.snapshotContentSha256,official.contentSha256,'Source identity mismatch: see report; never relabel Worker data as official');
