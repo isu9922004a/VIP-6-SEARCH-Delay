@@ -37,3 +37,42 @@ test('daytrade transport observes timings and retries without changing requests'
   assert.ok(v.summary.some(x=>x.kind==='aborted'));
   assert.ok(v.summary.some(x=>x.kind==='timeout'));
 });
+
+test('daytrade direct CORE recovery keeps the same selection normalization and rejects mismatched data',async()=>{
+ const fs=require('node:fs'),vm=require('node:vm'),path=require('node:path');
+ const html=fs.readFileSync(path.resolve(__dirname,'../../index.html'),'utf8');
+ const start=html.indexOf('async function fetchDayTradeCoreFallbackV932(');
+ const end=html.indexOf('function isDayTradeResourceLimitV41(',start);
+ assert.ok(start>=0&&end>start,'direct CORE fallback source missing');
+ const item={code:'2330',q:{market:'TWSE',quoteDate:'2026-11-27'}};
+ const raw={stock:'2330',scanLiteProfile:{profile:'CORE'}};
+ const calls=[];
+ let snapshot={identity:'2026-11-27'},body=raw,onFetch=()=>{};
+ const control=new Set();
+ const ctx=vm.createContext({
+  API_BASE_URL:'https://stock.example.test',dayTradeScanAbortV1:false,AbortController,setTimeout,clearTimeout,
+  registerScanControllerV39B12OPT:ctl=>(control.add(ctl),ctl),releaseScanControllerV39B12OPT:ctl=>control.delete(ctl),
+  fetch:async(url,opts)=>{calls.push({url,opts});onFetch();return new Response(JSON.stringify(body));},
+  ShitouSelectionDataV2:{getSnapshot:()=>snapshot,harmonize:async(items,packet,profile)=>{calls.push({items,packet,profile});return packet;}}
+ });
+ vm.runInContext(html.slice(start,end),ctx);
+ const packet=await ctx.fetchDayTradeCoreFallbackV932(item);
+ assert.equal(calls[0].url,'https://stock.example.test/?stock=2330&mode=SCAN_LITE&profile=CORE');
+ assert.equal(calls[0].opts.cache,'no-store');
+ assert.equal(calls[1].items[0],item);
+ assert.equal(calls[1].profile,'CORE');
+ assert.equal(packet.results[0].source,'DIRECT_STOCK_CORE');
+ assert.deepEqual(packet.results[0].data,raw);
+ assert.equal(control.size,0);
+ body={...raw,stock:'2454'};
+ await assert.rejects(ctx.fetchDayTradeCoreFallbackV932(item),/模式或股票代號不符/);
+ body={...raw,scanLiteProfile:{profile:'FULL'}};
+ await assert.rejects(ctx.fetchDayTradeCoreFallbackV932(item),/模式或股票代號不符/);
+ body=raw;onFetch=()=>{snapshot={identity:'2026-11-30'};};
+ await assert.rejects(ctx.fetchDayTradeCoreFallbackV932(item),/快照已改變/);
+ ctx.dayTradeScanAbortV1=true;
+ const count=calls.length;
+ await assert.rejects(ctx.fetchDayTradeCoreFallbackV932(item),/補救已停止/);
+ assert.equal(calls.length,count);
+ assert.equal(control.size,0);
+});

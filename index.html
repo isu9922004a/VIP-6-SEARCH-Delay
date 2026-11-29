@@ -28428,6 +28428,24 @@ async function fetchDayTradeDirectFallbackV40(item){
   if(!data||typeof data!=="object")throw new Error("個股服務未回傳有效資料");
   return {code,ok:true,data,recovered:true,source:"DIRECT_STOCK_FALLBACK"};
 }
+async function fetchDayTradeCoreFallbackV932(item){
+  const code=String(item?.code||"");
+  if(!/^[1-9]\d{3}$/.test(code)||dayTradeScanAbortV1)throw new Error("當沖 CORE 補救已停止或代號無效");
+  const selection=globalThis.ShitouSelectionDataV2;
+  const snapshot=selection?.getSnapshot();
+  if(!snapshot)throw new Error("當沖 CORE 補救缺少已綁定市場快照");
+  const controller=registerScanControllerV39B12OPT(new AbortController());
+  const timer=setTimeout(()=>controller.abort(),25000);
+  try{
+    const url=`${API_BASE_URL}/?stock=${encodeURIComponent(code)}&mode=SCAN_LITE&profile=CORE`;
+    const response=await fetch(url,{headers:{Accept:"application/json"},cache:"no-store",signal:controller.signal});
+    if(!response.ok)throw new Error(`當沖 CORE 補救 HTTP ${response.status}`);
+    const data=await response.json();
+    if(selection.getSnapshot()!==snapshot||dayTradeScanAbortV1)throw new Error("當沖 CORE 補救期間市場快照已改變或掃描已停止");
+    if(data?.scanLiteProfile?.profile!=="CORE"||String(data.stock||data.code||"")!==code)throw new Error("當沖 CORE 補救的模式或股票代號不符");
+    return await selection.harmonize([item],{type:"MOMENTUM_DEEP_SCAN",results:[{code,ok:true,data,recovered:true,source:"DIRECT_STOCK_CORE"}]},"CORE");
+  }finally{clearTimeout(timer);releaseScanControllerV39B12OPT(controller);}
+}
 function isDayTradeResourceLimitV41(error){
   return /exceeded.*cpu|cpu.*time.*limit|CPU_LIMIT|執行時間.*超|後端暫時連線失敗|深入分析未回傳結果/i.test(String(error?.message||error||""));
 }
@@ -28549,7 +28567,11 @@ async function runDayTradeScanV1(){
         if(outcomes.get(item.code)?.status!=="RETRY")continue;
         if(btn)btn.textContent=`🛠️ 補救第 ${round}/${DAYTRADE_ADAPTIVE_RETRY_ROUNDS_V42} 輪 ${i+1}/${pendingRound.length}｜${item.code}`;
         try{
-          const payload=await fetchDeepBatchViaMarketWorkerV3768([item],"CORE");
+          const previous=retryLastErrors.get(item.code);
+          // Replace one retry after a resource failure with the same stock CORE
+          // profile. The remaining rounds keep the original Market Worker path.
+          const useDirect=round===1&&isDayTradeResourceLimitV41(previous)&&!/(?:HTTP\s*429|限流|rate.?limit)/i.test(String(previous?.message||previous||""));
+          const payload=await(useDirect?fetchDayTradeCoreFallbackV932(item):fetchDeepBatchViaMarketWorkerV3768([item],"CORE"));
           const x=(payload?.results||[]).find(x=>String(x.code)===item.code);
           if(!x?.ok)throw new Error(x?.error||"DeepScan未回傳結果");
           recordResult(item,x,true);
