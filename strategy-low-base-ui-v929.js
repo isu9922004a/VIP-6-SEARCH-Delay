@@ -107,7 +107,7 @@ function install(){
   <div class="section-title">🌟 新增策略｜帶量突破20日均線</div>
   <div class="section-subtitle">成交量放大 × 成交金額 × 收盤突破20MA</div>
   <div class="strong-stock-reminder">三項同時成立：#746 今昨量比＞2；#737 官方成交金額＞5億元；#9040 昨收≤昨日20MA且今收＞今日20MA。至少21根連續有效日K。</div>
-  <div class="meta">金融、生技、營建及非普通股排除。只用完成日K；未核實基本面不加分。</div>
+  <div class="meta">金融、生技、營建及非普通股排除。只用完成日K；基本面與品質分數不影響資格或排名。</div>
   <div class="rule lowbase-settings"><label for="lowBaseLimit">查詢範圍：</label><select id="lowBaseLimit"><option value="all">全部適用普通股（預設）</option><option value="300">依代號先查300檔（部分範圍）</option><option value="100">依代號先查100檔（部分範圍）</option></select><div class="meta">依今昨量比、官方成交金額、代號排序；不足8檔不補滿。部分範圍不能代表全市場。</div></div>
   <div class="strong-stock-actions"><button class="btn" type="button" id="lowBaseRun">🌟 查詢帶量突破20日均線</button><button class="momentum-stop-btn show" type="button" id="lowBaseStop" disabled>■ 停止</button></div>
   <div class="strong-stock-progress" role="progressbar" aria-label="低位階突破掃描進度" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><div id="lowBaseProgressBar"></div></div>
