@@ -6,6 +6,7 @@ on:
       - 'index.html'
       - 'market-outlook.html'
       - 'version-v50.js'
+      - 'elliott-wave-report-v1.js'
       - 'mario-theme-v930.*'
       - 'chips-*-v*.js'
       - 'data/chips/**'
