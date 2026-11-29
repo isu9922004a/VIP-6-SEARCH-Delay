@@ -73,6 +73,30 @@ const mime={'.html':'text/html','.js':'application/javascript','.css':'text/css'
   await page.waitForFunction(()=>{const i=document.getElementById('imagePreviewImg'),a=document.getElementById('imageDownloadLink'),s=document.getElementById('imageShareButton');return i?.complete&&i.naturalWidth===1284&&i.naturalHeight>0&&a?.getAttribute('href')?.startsWith('blob:')&&!s?.disabled&&ShitouImageShareV1.getState()?.files?.length>0;},null,{timeout:45000});
   const info=await page.evaluate(key=>{const viewer=ShitouLifeViewer94.getState(),page=viewer.pages[viewer.index],audit=JSON.parse(page.dataset[key]);return {audit,width:document.getElementById('imagePreviewImg').naturalWidth,height:document.getElementById('imagePreviewImg').naturalHeight,title:document.getElementById('imagePreviewTitle').textContent,footer:!!document.querySelector('#imagePreviewModal .image-modal-footer'),bounds:['imageDownloadLink','imageShareButton'].map(id=>{const r=document.getElementById(id).getBoundingClientRect();return {x:r.x,y:r.y,right:r.right,bottom:r.bottom,width:r.width,height:r.height};}),viewport:{w:innerWidth,h:innerHeight},pages:viewer.pages.length,index:viewer.index,allPages:viewer.pages.map(p=>({title:p.title,filename:p.filename,width:p.width,height:p.height,magic:!!p.dataset?.heikinAshiAudit}))};},expectedAudit);
   assert.ok(info.audit,label+' missing report audit');if(expectedAudit==='heikinAshiAudit'){assert.equal(info.audit.version,'HEIKIN_ASHI_LIFE_V921');assert.equal(info.audit.pageType,'HEIKIN_ASHI_APPENDIX');assert.equal(info.audit.realPriceOnly,true);assert.equal(info.audit.affectsEligibility,false);assert.equal(info.audit.affectsRanking,false);assert.equal(info.index,3);assert.equal(info.audit.page,4);assert.equal(info.audit.pages,4);}assert.equal(info.pages,4,label+' must preserve four report pages');assert.equal(info.allPages.filter(p=>p.magic).length,1);assert.equal(info.allPages[3].magic,true);assert.equal(new Set(info.allPages.map(p=>p.filename)).size,4);assert.match(info.title,expectedTitle);assert.equal(info.footer,true);
+  // Reference reports: the index and stock must keep distinct page-one content.
+  if(expectedAudit!=='heikinAshiAudit'&&info.index===0){
+   const drawn=await page.evaluate(()=>{const p=ShitouLifeViewer94.getState().pages[0],proto=CanvasRenderingContext2D.prototype,original=proto.fillText,lines=[];proto.fillText=function(t,...args){lines.push(String(t));return original.call(this,t,...args);};try{const c=p.renderExportRegion();c.width=c.height=1;return lines;}finally{proto.fillText=original;}});
+   const expected=expectedAudit==='marketLifeAudit'?['大盤目前趨勢','K3 生命線事件','多日風險階段','原始K3生命線','距離生命線','生命線角色','短期均線','反彈觀察','成交股數']:['目前狀況','重要訊號','新手提醒','短線5日均價','已確認歷史壓力','目前方向','走勢依據','反彈先看哪裡','成交量'];
+   for(const t of expected)assert.ok(drawn.some(x=>x.includes(t)),label+' missing rendered label '+t);
+   if(expectedAudit==='marketLifeAudit'){
+    const p=info.audit.firstPageContent,r=info.audit.marketRisk,m=info.audit.model;
+    assert.ok(p&&r);
+    assert.equal(p.cards[2].label,'短線風險（第 '+r.risk.level+' 級）');
+    assert.equal(p.cards[2].value,r.risk.label);
+    assert.deepEqual(p.scenarios,r.scenarios);
+    assert.deepEqual(p.scenarios.map(s=>s.title),['轉強嘗試','震盪待確認','弱勢延續']);
+    assert.equal(p.scenarios.filter(s=>s.active).length,1);
+    assert.equal(p.scenarios.find(s=>s.active).id,r.activeScenario);
+    assert.ok(drawn.some(x=>x.includes('情境 '+r.activeScenario)&&x.includes('【目前】')));
+    assert.ok(p.summary.includes('主要情境 '+r.activeScenario));
+    assert.equal(p.metrics[1].value,Number.isFinite(m.line)?m.line.toFixed(2):'資料不足');
+    if(!info.audit.volumeConfirmationAllowed)assert.ok(drawn.some(x=>x.includes('不使用量比')));
+   }else{
+    assert.deepEqual(info.audit.model.observation.scenarios.map(s=>s.title),['開始變好','還不確定','繼續變弱']);
+    for(const t of ['情境 A','情境 B','情境 C'])assert.ok(drawn.some(x=>x.includes(t)));
+   }
+   console.log('REFERENCE_PAGE_ONE_CONTENT_PASS '+label);
+  }
   assert.ok(info.bounds.every(r=>r.x>=-1&&r.y>=-1&&r.right<=info.viewport.w+1&&r.bottom<=info.viewport.h+1&&r.width>0&&r.height>0),JSON.stringify(info.bounds));
   // The preview and download must refer to the same encoded PNG. Decode
   // the actual bytes independently of WebKit's canvas drawImage readback.
