@@ -1,0 +1,54 @@
+name: V9.30 image hotfix baseline comparison
+on:
+  pull_request:
+    branches: [main]
+permissions:
+  contents: read
+jobs:
+  compare:
+    if: github.head_ref == 'hotfix/v930-four-image-reports'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          path: candidate
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.base.sha }}
+          path: baseline
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Compare identical offline suites without concealing failed tests
+        shell: bash
+        run: |
+          mkdir -p /tmp/image-baseline
+          for ref in baseline candidate; do
+            (cd "$ref"; node scripts/run-all-tests.cjs) > "/tmp/image-baseline/$ref.log" 2>&1 && rc=0 || rc=$?
+            echo "$rc" > "/tmp/image-baseline/$ref.exit"
+          done
+          node - <<'NODE'
+          const fs=require('node:fs'),assert=require('node:assert/strict');
+          const dir='/tmp/image-baseline/';
+          function read(name){
+            const log=fs.readFileSync(dir+name+'.log','utf8');
+            const failures=log.split('\n').filter(x=>/^✖ .*\(\d+(?:\.\d+)?ms\)$/.test(x)).map(x=>x.replace(/ \(\d+(?:\.\d+)?ms\)$/,''));
+            const exit=Number(fs.readFileSync(dir+name+'.exit','utf8'));
+            assert.ok(exit===0||failures.length>0,name+' failed without a parseable test result');
+            return {exit,failures:[...new Set(failures)].sort()};
+          }
+          const baseline=read('baseline'),candidate=read('candidate');
+          const introduced=candidate.failures.filter(x=>!baseline.failures.includes(x));
+          const repaired=baseline.failures.filter(x=>!candidate.failures.includes(x));
+          const result={baseline,candidate,introduced,repaired};
+          fs.writeFileSync(dir+'comparison.json',JSON.stringify(result,null,2));
+          console.log(JSON.stringify(result,null,2));
+          assert.deepEqual(introduced,[],'newly failing offline tests must be fixed; pre-existing failures remain explicitly visible');
+          NODE
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: image-hotfix-baseline-comparison
+          path: /tmp/image-baseline
