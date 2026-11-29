@@ -36,3 +36,51 @@ jobs:
       id-token: write
     uses: ./.github/workflows/deploy-data-pages.yml
     with: {artifact-name: v930-verified-frontend}
+  verify-live:
+    needs: deploy
+    runs-on: ubuntu-latest
+    timeout-minutes: 6
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+      - uses: actions/setup-node@v4
+        with: {node-version: '24'}
+      - name: Verify the released frontend and fifth-strategy archive on Pages
+        shell: bash
+        run: |
+          set -euo pipefail
+          site='https://isu9922004a.github.io/VIP-6-SEARCH-Delay'
+          release="$(node -p "require('./version-v50.js').displayCode")"
+          files=(version-v50.js elliott-wave-report-v1.js strategy-low-base-breakout-v929.js)
+          if [[ -f data/low-base-breakout/latest.json ]]; then
+            files+=(data/low-base-breakout/latest.json)
+          fi
+          for attempt in {1..12}; do
+            matched=true
+            for file in "${files[@]}"; do
+              if ! curl --silent --show-error --fail --max-time 10 "$site/$file?release=$GITHUB_RUN_ID-$attempt" -o /tmp/v931-live-file || ! cmp -s "$file" /tmp/v931-live-file; then
+                echo "Waiting for Pages to serve $file from $GITHUB_SHA"
+                matched=false
+                break
+              fi
+            done
+            if [[ $matched == true ]]; then
+              for route in index.html market-outlook.html; do
+                wave_script="$(grep -oE 'elliott-wave-report-v1\.js\?v=[^"]+' "$route")"
+                if ! curl --silent --show-error --fail --max-time 10 "$site/$route?release=$GITHUB_RUN_ID-$attempt" -o /tmp/v931-live-page ||
+                   ! grep -Fq "version-v50.js?v=$release-RELEASE1" /tmp/v931-live-page ||
+                   ! grep -Fq "$wave_script" /tmp/v931-live-page; then
+                  echo "Waiting for Pages to serve $route for $release"
+                  matched=false
+                  break
+                fi
+              done
+            fi
+            if [[ $matched == true ]]; then
+              echo "Verified $release on Pages against $GITHUB_SHA"
+              exit 0
+            fi
+            sleep 10
+          done
+          exit 1
