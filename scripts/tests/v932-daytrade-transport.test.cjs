@@ -101,3 +101,26 @@ test('daytrade direct CORE network breaker keeps alternate proxy available and c
  const separate=ctx.createDayTradeCoreRecoveryGuardV932();assert.equal(separate.allow(),true);
  separate.observe(new Error('HTTP 404'));assert.equal(separate.stats().consecutiveNetworkFailures,0);
 });
+
+test('daytrade first pass changes route only after repeated resource failures and preserves alternate recovery',()=>{
+ const fs=require('node:fs'),vm=require('node:vm'),path=require('node:path');
+ const html=fs.readFileSync(path.resolve(__dirname,'../../index.html'),'utf8');
+ const start=html.indexOf('function isDayTradeResourceLimitV41('),end=html.indexOf('async function runDayTradeScanV1(',start);
+ assert.ok(start>=0&&end>start);
+ const ctx=vm.createContext({});
+ vm.runInContext(html.slice(start,end),ctx);
+ const g=ctx.createDayTradeCoreRecoveryGuardV932(),r=ctx.createDayTradeFirstPassRouteV932(g);
+ const batch=[{code:'2330'}],resource=new Error('Worker exceeded resource limits');
+ for(let i=0;i<2;i++){r.observeProxy(resource);assert.equal(r.useDirect(batch),false);}
+ r.observeProxy(null);r.observeProxy(resource);assert.equal(r.useDirect(batch),false);
+ r.observeProxy(resource);r.observeProxy(resource);
+ assert.equal(r.useDirect([...batch,{code:'2317'}]),false);
+ assert.equal(r.useDirect(batch),true);assert.equal(r.alreadyTried('2330'),true);
+ r.observeDirect(null);assert.equal(r.useDirect([{code:'2317'}]),true);
+ r.observeDirect(new Error('HTTP 429'));assert.equal(r.useDirect(batch),false);
+ r.observeProxy(resource);r.observeProxy(resource);r.observeProxy(new Error('HTTP 429'));assert.equal(r.useDirect(batch),false);
+ for(let i=0;i<3;i++)r.observeProxy(resource);
+ for(let i=0;i<3;i++){assert.equal(r.useDirect(batch),true);r.observeDirect(new Error('Failed to fetch'));}
+ assert.equal(r.useDirect(batch),false);assert.equal(g.stats().blocked,true);
+ assert.equal(r.alreadyTried('2454'),false);assert.equal(r.stats().directAttempts,5);
+});
