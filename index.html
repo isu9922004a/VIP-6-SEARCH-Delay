@@ -28449,7 +28449,22 @@ async function fetchDayTradeCoreFallbackV932(item){
   }finally{clearTimeout(timer);releaseScanControllerV39B12OPT(controller);}
 }
 function isDayTradeResourceLimitV41(error){
-  return /exceeded.*cpu|cpu.*time.*limit|CPU_LIMIT|執行時間.*超|後端暫時連線失敗|深入分析未回傳結果/i.test(String(error?.message||error||""));
+  return /exceeded.*(?:cpu|resource)|(?:cpu|resource).*limit|CPU_LIMIT|worker_exceeded_resources|\b1102\b|資源.*(?:超限|限制)|執行時間.*超|後端暫時連線失敗|深入分析未回傳結果/i.test(String(error?.message||error||""));
+}
+// A dead browser-to-stock CORE route must not be probed once per ticker.
+// Keep the market proxy and its validation as the alternate path; never
+// turn transport failures into a valid candidate or a strategy rejection.
+function createDayTradeCoreRecoveryGuardV932(){
+  let consecutive=0,attempts=0,skipped=0,blocked=false;
+  return {
+    allow(){if(blocked){skipped++;return false;}attempts++;return true;},
+    observe(error){
+      if(error&&/AbortError|abort|Load failed|Failed to fetch|network|timeout|timed out|網路|連線失敗|連線中斷|逾時/i.test(String(error.name||"")+" "+String(error.message||error))){
+        if(++consecutive>=3)blocked=true;
+      }else consecutive=0;
+    },
+    stats(){return {attempts,skipped,blocked,consecutiveNetworkFailures:consecutive};}
+  };
 }
 
 async function runDayTradeScanV1(){
@@ -28476,7 +28491,7 @@ async function runDayTradeScanV1(){
     const p1=buildDayTradePhase1PoolV1(bundle,deepLimit),total=p1.deep.length,outcomes=new Map(),retryQueue=[],retryCodeSet=new Set();
     let retryRecovered=0,consecutiveResourceFailures=0,maxResourceFailureStreak=0,directFallbackUsed=0;
     let resourcePaused=false,resourcePauseReason="",resourceProtectionTriggered=false,resourceCooldownCount=0,resourceCooldownRequested=false,deepRetryRoundsUsed=0;
-    const retryLastErrors=new Map();
+    const retryLastErrors=new Map(),coreRecoveryGuard=createDayTradeCoreRecoveryGuardV932();
     const recordError=(item,error,fetched=false)=>{
       const cls=classifyMomentumFailureV3763(error);
       outcomes.set(item.code,{code:item.code,name:item.name,status:cls.key==="DATA"?"DATA":"FAILED",reason:cls.msg||error.message||"取得資料失敗",fetched});
@@ -28568,16 +28583,19 @@ async function runDayTradeScanV1(){
         const item=pendingRound[i];
         if(outcomes.get(item.code)?.status!=="RETRY")continue;
         if(btn)btn.textContent=`🛠️ 補救第 ${round}/${DAYTRADE_ADAPTIVE_RETRY_ROUNDS_V42} 輪 ${i+1}/${pendingRound.length}｜${item.code}`;
+        let useDirect=false;
         try{
           const previous=retryLastErrors.get(item.code);
-          // Replace one retry after a resource failure with the same stock CORE
-          // profile. The remaining rounds keep the original Market Worker path.
-          const useDirect=round===1&&isDayTradeResourceLimitV41(previous)&&!/(?:HTTP\s*429|限流|rate.?limit)/i.test(String(previous?.message||previous||""));
+          // Probe the stock CORE route only while it remains reachable.
+          // When the circuit opens, keep the existing market-proxy retry.
+          useDirect=round===1&&isDayTradeResourceLimitV41(previous)&&!/(?:HTTP\s*429|限流|rate.?limit)/i.test(String(previous?.message||previous||""))&&coreRecoveryGuard.allow();
           const payload=await(useDirect?fetchDayTradeCoreFallbackV932(item):fetchDeepBatchViaMarketWorkerV3768([item],"CORE"));
+          if(useDirect)coreRecoveryGuard.observe(null);
           const x=(payload?.results||[]).find(x=>String(x.code)===item.code);
           if(!x?.ok)throw new Error(x?.error||"DeepScan未回傳結果");
           recordResult(item,x,true);
         }catch(proxyError){
+          if(useDirect)coreRecoveryGuard.observe(proxyError);
           retryLastErrors.set(item.code,proxyError);
           observeResourceFailure(proxyError);
           outcomes.set(item.code,{...outcomes.get(item.code),status:"RETRY",reason:String(proxyError?.message||proxyError||"補救失敗")});
@@ -28635,7 +28653,7 @@ async function runDayTradeScanV1(){
     const qualityPass=completed&&audit.countsBalanced&&(total===0||audit.successRate>=DAYTRADE_DEEP_QUALITY_MIN_V1)&&fullDataReady&&audit.marketSnapshotFallbackCount===0;
     lastDayTradeScanDataV1={
       ...audit,createdAt:taipeiStampV3762(),completed,qualityPass,fullDataReady,total,retryRecovered,retryQueueCount:retryQueue.length,decisionEnrich,
-      resourcePaused,resourcePauseReason,directFallbackUsed,directFallbackBudget:DAYTRADE_DIRECT_FALLBACK_BUDGET_V41,
+      resourcePaused,resourcePauseReason,directFallbackUsed,directFallbackBudget:DAYTRADE_DIRECT_FALLBACK_BUDGET_V41,coreRecoveryTransport:coreRecoveryGuard.stats(),
       resourceProtectionTriggered,resourceCooldownCount,resourceMaxFailureStreak:maxResourceFailureStreak,deepRetryRoundsUsed,
       snapshotRows:bundle.snapshotRows??bundle.map.size,snapshotDropped:bundle.snapshotDropped||0,
       phase1Total:bundle.map.size,phase1Ranked:p1.ranked.length,phase1LiquiditySkipped:p1.liquidity.length,phase1NoQuote:p1.noQuote.length,
