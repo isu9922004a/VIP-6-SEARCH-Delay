@@ -146,7 +146,14 @@ export async function manualDailyRanks(date,fetcher=runtimeFetch){
   try{r=await getStrategy(n,date,fetcher);}catch(_){}
   const rank=r?.dailyRank;
   const ready=r?.ready===true&&rank?.verified===true&&rank.strategy===n&&rank.date===date&&typeof rank.complete==='boolean'&&Array.isArray(rank.rows)&&rank.rows.length===rank.formal&&Array.isArray(rank.observations);
-  ranks.push({strategy:n,name:names[n-1],ready,complete:ready&&rank.complete,text:ready?r.text:n+'｜'+names[n-1]+'｜'+date+'｜正式榜單尚未核驗，不使用舊資料。'});
+  const heading=n+'｜'+names[n-1]+'｜'+date;
+  const lines=[heading];
+  if(ready){
+   lines.push('正式候選 '+rank.formal+' 檔｜資料不足 '+rank.unavailable+' 檔',rank.complete?'完整市場核驗':'部分市場核驗，非完整市場排名',...rank.rows.map((x,i)=>(i+1)+'. '+x));
+   if(!rank.formal)lines.push(rank.complete?'本日無符合條件股票。':'已核對範圍無候選，不代表全市場零入選。');
+   if(rank.observations.length)lines.push('觀察名單（不列正式候選）',...rank.observations.map((x,i)=>(i+1)+'. '+x));
+  }else lines.push('正式榜單尚未核驗，不使用舊資料。');
+  ranks.push({strategy:n,name:names[n-1],ready,complete:ready&&rank.complete,text:lines.join('\n')});
  }
  return ranks;
 }
