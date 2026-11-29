@@ -9,6 +9,7 @@ on:
       - 'strategy-low-base-ui-v929.js'
       - 'main-force-lifeline-ui-v97.js'
       - 'macd-plus-ui-v1.js'
+      - 'strong-stock-ui-v47.js'
       - '.github/workflows/v932-strategy-cache.yml'
   pull_request:
     paths:
@@ -18,6 +19,7 @@ on:
       - 'strategy-low-base-ui-v929.js'
       - 'main-force-lifeline-ui-v97.js'
       - 'macd-plus-ui-v1.js'
+      - 'strong-stock-ui-v47.js'
       - '.github/workflows/v932-strategy-cache.yml'
 permissions:
   contents: read
@@ -36,6 +38,7 @@ jobs:
       - run: node --check strategy-low-base-ui-v929.js
       - run: node --check main-force-lifeline-ui-v97.js
       - run: node --check macd-plus-ui-v1.js
+      - run: node --check strong-stock-ui-v47.js
       - run: node scripts/tests/v932-indexed-cache-browser.cjs
         env:
           CHROME_BIN: /usr/bin/google-chrome
