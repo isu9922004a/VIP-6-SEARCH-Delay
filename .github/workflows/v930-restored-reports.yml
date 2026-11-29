@@ -16,6 +16,7 @@ on:
       - 'market-life-ui-v96.js'
       - 'research-v83/market-engine.js'
       - 'scripts/tests/v930-restored-reports-browser.cjs'
+      - 'scripts/fixtures/v971-protected-main.json'
       - '.github/workflows/v930-restored-reports.yml'
   workflow_dispatch:
 permissions:
