@@ -23,27 +23,48 @@ jobs:
         with: {node-version: '24'}
       - name: Fetch actual official turnover and bind exact snapshot prices
         run: node scripts/update-lifeline-liquidity-v97.cjs
-      - name: Generate the fourth strategy archive from the same verified inputs
-        run: node scripts/audit-v932-main-force.cjs data/main-force-lifeline/latest.json
       - name: Publish facts without changing quotes or other strategies
         run: |
           set -euo pipefail
           git config user.name 'github-actions[bot]'
           git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
-          git add -- lifeline-liquidity-v97.json data/main-force-lifeline/latest.json
+          git add -- lifeline-liquidity-v97.json
           if git diff --cached --quiet; then exit 0; fi
-          git commit -m 'data: verify V9.7 official turnover and strategy archive'
+          git commit -m 'data: verify V9.7 official turnover'
+          git pull --rebase origin main
+          node - <<'NODE'
+          const m=require('./data/market/latest.json'),f=require('./lifeline-liquidity-v97.json');
+          if(m.tradeDateIso!==f.date||m.contentSha256!==f.snapshotContentSha256)throw Error('Snapshot advanced: retain failure and retry against new data');
+          NODE
+          git push origin HEAD:main
+  rank:
+    needs: facts
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with: {ref: main, fetch-depth: 0}
+      - uses: actions/setup-node@v4
+        with: {node-version: '24'}
+      - name: Generate the fourth strategy archive from the same verified inputs
+        run: node scripts/audit-v932-main-force.cjs data/main-force-lifeline/latest.json
+      - name: Publish the archive while its market and history still match
+        run: |
+          git add -- data/main-force-lifeline/latest.json
+          if git diff --cached --quiet; then exit 0; fi
+          git -c user.name='github-actions[bot]' -c user.email='41898282+github-actions[bot]@users.noreply.github.com' commit -m 'data: archive verified fourth strategy rankings'
           git pull --rebase origin main
           node - <<'NODE'
           const fs=require('node:fs'),crypto=require('node:crypto');
           const m=require('./data/market/latest.json'),f=require('./lifeline-liquidity-v97.json'),rank=require('./data/main-force-lifeline/latest.json');
-          if(m.tradeDateIso!==f.date||m.contentSha256!==f.snapshotContentSha256)throw Error('Snapshot advanced: retain failure and retry against new data');
           const manifestHash=crypto.createHash('sha256').update(fs.readFileSync('data/research/manifest.json')).digest('hex');
-          if(rank.date!==f.date||rank.snapshotHash!==f.snapshotContentSha256||rank.historyManifestHash!==manifestHash)throw Error('Rank sources changed: retry against new data');
+          if(m.tradeDateIso!==f.date||m.contentSha256!==f.snapshotContentSha256||rank.date!==f.date||rank.snapshotHash!==f.snapshotContentSha256||rank.historyManifestHash!==manifestHash)throw Error('Rank sources changed: retry against new data');
           NODE
           git push origin HEAD:main
   publish:
-    needs: facts
+    needs: [facts, rank]
+    if: always() && needs.facts.result == 'success'
     permissions: {contents: read, pages: write, id-token: write}
     uses: ./.github/workflows/deploy-data-pages.yml
     with: {artifact-name: lifeline-turnover-pages}
