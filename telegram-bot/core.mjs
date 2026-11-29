@@ -8,15 +8,15 @@ const codeRx=/^\d{4,6}$/;
 const positive=n=>Number.isFinite(n)&&n>0;
 export const taipei=now=>{const p=new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Taipei',year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',hourCycle:'h23'}).formatToParts(now);const o=Object.fromEntries(p.map(x=>[x.type,x.value]));return {date:o.year+'-'+o.month+'-'+o.day,minute:Number(o.hour)*60+Number(o.minute)};};
 export function allowed(raw,id){return /^\d+$/.test(String(id))&&String(raw||'').split(',').map(x=>x.trim()).includes(String(id));}
-const aliases={momentum:1,daytrade:2,strong:3,macd:6};
-export function parse(text){const s=String(text||'').trim().normalize('NFKC');const refresh=s.match(/^\/refresh (\d{4,6})$/);if(refresh)return {type:'stock',code:refresh[1],bypassCache:true};const code=s.match(/^\/?(\d{4,6})(?:@[a-zA-Z0-9_]+)?$/);if(code)return {type:'stock',code:code[1]};const chinese={'大盤':'/market','盤後日報':'/daily','主升':'/momentum','當沖':'/daytrade','飆股':'/strong','強化MACD+':'/macd','訂閱':'/subscribe','退訂':'/unsubscribe'};if(chinese[s])return parse(chinese[s]);if(/^(?=.{2,24}$)[\p{Script=Han}A-Za-z0-9-]+$/u.test(s)&&/\p{Script=Han}/u.test(s))return {type:'stock_name',name:s};const m=s.match(/^\/(start|help|market|stock|strategy|status|daily|subscribe|unsubscribe|myid|s[1-6]|momentum|daytrade|strong|macd)(?:@[a-zA-Z0-9_]+)?(?:\s+(\S+))?$/i);if(!m)return {type:'help'};const type=m[1].toLowerCase();if(Object.hasOwn(aliases,type))return m[2]?{type:'help'}:{type:'strategy',number:aliases[type]};if(/^s[1-6]$/.test(type))return m[2]?{type:'help'}:{type:'strategy',number:Number(type[1])};if(type==='stock')return codeRx.test(m[2]||'')?{type,code:m[2]}:{type:'help'};if(type==='strategy'&&!m[2])return {type:'strategy_menu'};if(type==='strategy')return /^[1-6]$/.test(m[2]||'')?{type,number:Number(m[2])}:{type:'help'};return m[2]?{type:'help'}:{type};}
-export const help='石頭少爺選股神器｜V9.29 候選\n請點選下方按鈕，或輸入股票代號／完整名稱。\n/market 大盤盤後與模型\n/daily 盤後日報（目前大盤＋策略⑤⑥）\n/strategy 六套策略\n/subscribe 訂閱／/unsubscribe 取消\n/status 資料日期｜/myid 我的 ID\n策略①～④待正式榜單接通；⑤須核對每日封存；自動推播預設關閉。\n僅使用完成交易日，不下單；研究參考，非買賣建議。';
-export const commands=[['start','主選單'],['market','大盤判讀'],['daily','盤後日報（部分）'],['momentum','主升段'],['daytrade','當沖盤前'],['strong','強勢飆股'],['macd','強化 MACD+'],['strategy','六套選股策略'],['stock','個股查詢：輸入代號'],['status','資料狀態'],['subscribe','登記每日推播'],['unsubscribe','取消訂閱'],['myid','我的 Chat ID'],['help','使用說明']].map(([command,description])=>({command,description}));
+const aliases={momentum:1,daytrade:2,strong:3,mainforce:4,macd:6};
+export function parse(text){const s=String(text||'').trim().normalize('NFKC');const refresh=s.match(/^\/refresh (\d{4,6})$/);if(refresh)return {type:'stock',code:refresh[1],bypassCache:true};const code=s.match(/^\/?(\d{4,6})(?:@[a-zA-Z0-9_]+)?$/);if(code)return {type:'stock',code:code[1]};const chinese={'大盤':'/market','盤後日報':'/daily','主升':'/momentum','當沖':'/daytrade','飆股':'/strong','主力生命線':'/mainforce','強化MACD+':'/macd','訂閱':'/subscribe','退訂':'/unsubscribe'};if(chinese[s])return parse(chinese[s]);if(/^(?=.{2,24}$)[\p{Script=Han}A-Za-z0-9-]+$/u.test(s)&&/\p{Script=Han}/u.test(s))return {type:'stock_name',name:s};const m=s.match(/^\/(start|help|market|stock|strategy|status|daily|subscribe|unsubscribe|myid|s[1-6]|momentum|daytrade|strong|mainforce|macd)(?:@[a-zA-Z0-9_]+)?(?:\s+(\S+))?$/i);if(!m)return {type:'help'};const type=m[1].toLowerCase();if(Object.hasOwn(aliases,type))return m[2]?{type:'help'}:{type:'strategy',number:aliases[type]};if(/^s[1-6]$/.test(type))return m[2]?{type:'help'}:{type:'strategy',number:Number(type[1])};if(type==='stock')return codeRx.test(m[2]||'')?{type,code:m[2]}:{type:'help'};if(type==='strategy'&&!m[2])return {type:'strategy_menu'};if(type==='strategy')return /^[1-6]$/.test(m[2]||'')?{type,number:Number(m[2])}:{type:'help'};return m[2]?{type:'help'}:{type};}
+export const help='石頭少爺選股神器｜V9.29 候選\n請點選下方按鈕，或輸入股票代號／完整名稱。\n/market 大盤盤後與模型\n/daily 盤後日報（目前大盤＋策略④⑤⑥）\n/strategy 六套策略\n/subscribe 訂閱／/unsubscribe 取消\n/status 資料日期｜/myid 我的 ID\n策略①～③待正式榜單接通；④、⑤讀取同日封存；自動推播預設關閉。\n僅使用完成交易日，不下單；研究參考，非買賣建議。';
+export const commands=[['start','主選單'],['market','大盤判讀'],['daily','盤後日報（部分）'],['momentum','主升段'],['daytrade','當沖盤前'],['strong','強勢飆股'],['mainforce','主力生命線成本'],['macd','強化 MACD+'],['strategy','六套選股策略'],['stock','個股查詢：輸入代號'],['status','資料狀態'],['subscribe','登記每日推播'],['unsubscribe','取消訂閱'],['myid','我的 Chat ID'],['help','使用說明']].map(([command,description])=>({command,description}));
 const btn=(text,callback_data)=>({text,callback_data});
 const rows=[
  [btn('📈 大盤判讀','/market'),btn('📰 盤後日報（部分）','/daily')],
  [btn('🚀 主升段（待接線）','/s1'),btn('⚡ 當沖盤前（待接線）','/s2')],
- [btn('🔥 強勢飆股（待接線）','/s3'),btn('💎 寶塔線（待接線）','/s4')],
+ [btn('🔥 強勢飆股（待接線）','/s3'),btn('💎 主力生命線成本','/s4')],
  [btn('🎯 帶量突破20日均線','/s5'),btn('📊 強化 MACD+','/s6')],
  [btn('🔔 登記推播','/subscribe'),btn('🔕 取消訂閱','/unsubscribe')],
  [btn('🔎 查台積電','/stock 2330'),btn('📅 資料狀態','/status')],
@@ -40,25 +40,58 @@ export async function getMarket(fetcher=runtimeFetch,now=new Date()){const {data
 export async function getStock(code,date,fetcher=runtimeFetch){if(!codeRx.test(code))throw Error('股票代號錯誤');const {data:m}=await read('data/research/manifest.json',fetcher);const e=m.stocks?.[code];if(m.schema!=='OFFICIAL_RESEARCH_MANIFEST_V1'||m.verified!==true||m.date!==date||e?.ready!==true||e.code!==code||e.path!==date+'/'+code+'.json'||!/^[a-f0-9]{64}$/.test(e.sha256))throw Error('該股盤後資料尚未核驗');const {data,bytes}=await read('data/research/'+e.path,fetcher);if(await sha256(bytes)!==e.sha256||data.market!==e.market||data.name!==e.name||data.officialArchiveEvidence?.date!==date||data.officialArchiveEvidence?.stock!==code||data.isComplete!==true)throw Error('個股封存指紋未核驗');return facts(pickChineseCompanyName(e.name,data.name,data.companyName)+' '+code,summarize(data,date,code))+'\n未還原歷史均價，除權息可能影響比較。\n'+SITE;}
 export async function getStockByName(name,date,fetcher=runtimeFetch){const {data:m}=await read('data/research/manifest.json',fetcher);if(m.schema!=='OFFICIAL_RESEARCH_MANIFEST_V1'||m.verified!==true||m.date!==date)fail('STOCK_NAME_MANIFEST_INVALID');const matches=Object.entries(m.stocks||{}).filter(([code,e])=>codeRx.test(code)&&e?.code===code&&e.name===name);if(matches.length!==1)return '無法唯一確認此股票名稱，請輸入股票代號。';return getStock(matches[0][0],date,fetcher);}
 
+async function sameSessionRankSources(date,fetcher){
+ const {data:cal}=await read('data/market/research-calendar.json',fetcher);
+ if(cal?.verified!==true||cal.sourceSnapshotDate!==date||cal.dates?.at(-1)!==date||!/^[a-f0-9]{64}$/.test(cal.sourceSnapshotHash||''))fail('RANK_CALENDAR_INVALID');
+ const {data:manifest,bytes}=await read('data/research/manifest.json',fetcher);
+ if(manifest.schema!=='OFFICIAL_RESEARCH_MANIFEST_V1'||manifest.verified!==true||manifest.date!==date||manifest.snapshotContentSha256!==cal.sourceSnapshotHash)fail('RANK_MANIFEST_INVALID');
+ return {universe:manifest.universe,snapshotHash:cal.sourceSnapshotHash,historyManifestHash:await sha256(bytes)};
+}
+
 export async function getLowBase(date,fetcher=runtimeFetch){
  try{
-  const {data:cal}=await read('data/market/research-calendar.json',fetcher);
-  if(cal?.verified!==true||cal.sourceSnapshotDate!==date||cal.dates?.at(-1)!==date||!/^[a-f0-9]{64}$/.test(cal.sourceSnapshotHash||''))fail('LOW_BASE_CALENDAR_INVALID');
-  const {data:manifest,bytes}=await read('data/research/manifest.json',fetcher);
-  if(manifest.schema!=='OFFICIAL_RESEARCH_MANIFEST_V1'||manifest.verified!==true||manifest.date!==date||manifest.snapshotContentSha256!==cal.sourceSnapshotHash)fail('LOW_BASE_MANIFEST_INVALID');
+  const {universe,snapshotHash,historyManifestHash}=await sameSessionRankSources(date,fetcher);
   const {data:archive}=await read('data/low-base-breakout/latest.json',fetcher);
-  const context={date,snapshotHash:cal.sourceSnapshotHash,historyManifestHash:await sha256(bytes)};
+  const context={date,snapshotHash,historyManifestHash};
   if(archive.fundamentalsConnected===true){
    const {data:fundamental,bytes:fundBytes}=await read('data/low-base-breakout/fundamentals/'+date+'.json',fetcher);
-   if(fundamental.schema!=='V929_FUNDAMENTAL_EVIDENCE_V1'||fundamental.date!==date||fundamental.snapshotHash!==cal.sourceSnapshotHash)fail('LOW_BASE_FUNDAMENTAL_MISMATCH');
+   if(fundamental.schema!=='V929_FUNDAMENTAL_EVIDENCE_V1'||fundamental.date!==date||fundamental.snapshotHash!==snapshotHash)fail('LOW_BASE_FUNDAMENTAL_MISMATCH');
    context.fundamentalEvidenceHash=await sha256(fundBytes);
   }
   const result=lowBaseArchive.text(archive,context);
-  if(result.ready&&archive.total!==manifest.universe)fail('LOW_BASE_UNIVERSE_MISMATCH');
+  if(result.ready&&archive.total!==universe)fail('LOW_BASE_UNIVERSE_MISMATCH');
   return {...result,text:result.text+'\n'+SITE};
  }catch(e){return {ready:false,complete:false,text:'⑤ 帶量突破20日均線：'+date+' 盤後榜單尚未核驗；不使用舊資料，也不宣稱全市場零入選。\n'+SITE};}
 }
 
-export async function getStrategy(n,date,fetcher=runtimeFetch){if(n===5)return getLowBase(date,fetcher);if(n!==6)return {ready:false,text:'策略 '+n+'：尚未取得與網站相同的正式排名封存，請至原網站執行。\n'+SITE};const {data:m}=await read('data/enhanced-macd/latest.json',fetcher);const {data:cal}=await read('data/market/research-calendar.json',fetcher);const r=m.result;if(m.schema!=='ENHANCED_MACD_SCAN_V2'||m.version!=='V9.23'||m.date!==date||r?.date!==date||r.complete!==true||cal.verified!==true||cal.sourceSnapshotDate!==date||m.snapshotHash!==cal.sourceSnapshotHash||!Array.isArray(r.top8)||r.top8.length>8||!Array.isArray(r.qualified)||r.top8.length!==Math.min(8,r.qualified.length)||r.top8.some(x=>x.date!==date||!codeRx.test(x.code)||!positive(x.close)||!r.qualified.some(q=>q.code===x.code&&q.score?.total===x.score?.total)))throw Error('第六套正式排名尚未核驗');return {ready:true,text:'⑥ 強化 MACD+｜'+date+'｜Top '+r.top8.length+'（依原排名）\n'+(r.top8.map((x,i)=>(i+1)+'. '+x.code+' '+x.name+' '+fmt(x.close)).join('\n')||'無符合標的')+'\n'+SITE};}
-export const strategyMenu='六套策略｜點選指令查詢\n/s1 策略①（待接線）\n/s2 策略②（待接線）\n/s3 策略③（待接線）\n/s4 策略④（待接線）\n/s5 帶量突破20日均線（同日封存）\n/s6 強化 MACD+（已接線）\n仍可使用 /strategy 加空格及編號。';
-export async function response(cmd,fetcher=runtimeFetch,now=new Date()){if(cmd.type==='help'||cmd.type==='start')return help;if(cmd.type==='strategy_menu')return strategyMenu;if(cmd.type==='strategy'&&cmd.number!==6&&cmd.number!==5)return (await getStrategy(cmd.number,'',fetcher)).text;try{const market=await getMarket(fetcher,now);if(cmd.type==='market')return market.text;if(cmd.type==='daily'){const [five,six]=await Promise.all([getStrategy(5,market.date,fetcher),getStrategy(6,market.date,fetcher).catch(()=>null)]);return '盤後日報（部分功能）\n'+market.text+'\n\n'+five.text+'\n\n'+(six?.ready?six.text:'策略⑥尚未核驗。')+'\n策略①～④尚未接通正式榜單。';}if(cmd.type==='status')return '盤後日期：'+market.date+'\nBot 候選功能：大盤、個股、策略⑤⑥；策略①～④尚未接通正式榜單。';if(cmd.type==='stock')return await getStock(cmd.code,market.date,fetcher);if(cmd.type==='stock_name')return await getStockByName(cmd.name,market.date,fetcher);if(cmd.type==='strategy')return (await getStrategy(cmd.number,market.date,fetcher)).text;}catch(e){return '盤後資料尚未核驗或服務暫不可用；不以舊資料代替最新交易日。\n診斷：'+(e instanceof DataError?e.code:'VALIDATION_FAILED')+'\n'+SITE;}return help;}
+export async function getMainForce(date,fetcher=runtimeFetch){
+ try{
+  const {universe,snapshotHash,historyManifestHash}=await sameSessionRankSources(date,fetcher);
+  const {data:rank}=await read('data/main-force-lifeline/latest.json',fetcher);
+  const counter=n=>Number.isSafeInteger(n)&&n>=0&&n<=universe;
+  if(rank.schema!=='MAIN_FORCE_LIFELINE_RANK_ARCHIVE_V1'||rank.strategy!=='MAIN_FORCE_LIFELINE_COST_V1'||rank.date!==date||
+     rank.snapshotHash!==snapshotHash||rank.historyManifestHash!==historyManifestHash||rank.total!==universe||
+     !Number.isSafeInteger(universe)||universe<=0||!counter(rank.unavailable)||!counter(rank.formal)||
+     rank.formal+rank.unavailable>universe||rank.complete!==(rank.unavailable===0)||
+     !Array.isArray(rank.top8)||rank.top8.length!==Math.min(rank.formal,8))fail('MAIN_FORCE_RANK_INVALID');
+  const order=(a,b)=>b.score-a.score||a.distancePct-b.distancePct||a.code.localeCompare(b.code);
+  const unique=new Set();
+  for(const [i,x] of rank.top8.entries()){
+   if(typeof x?.code!=='string'||!codeRx.test(x.code)||unique.has(x.code)||typeof x.name!=='string'||!x.name.trim()||!positive(x.close)||
+      !['A','B'].includes(x.grade)||!Number.isFinite(x.score)||x.score<0||x.score>100||
+      !Number.isFinite(x.distancePct)||x.distancePct<0||x.distancePct>6||i>0&&order(rank.top8[i-1],x)>0)fail('MAIN_FORCE_TOP8_INVALID');
+   unique.add(x.code);
+  }
+  const lines=['④ 主力生命線成本｜'+date+' 盤後','已檢查 '+rank.total+' 檔｜正式候選 '+rank.formal+'｜資料待核對 '+rank.unavailable,
+   rank.complete?'全市場已核對':'部分資料不足；非完整市場排名',
+   ...rank.top8.map((x,i)=>(i+1)+'. '+x.code+' '+x.name+' '+fmt(x.close)+' 元｜'+x.grade+' 級 '+fmt(x.score)+' 分｜距生命線 '+fmt(x.distancePct)+'%')];
+  if(!rank.top8.length)lines.push(rank.complete?'已核對全市場，本日無符合條件股票。':'已核對範圍未見符合條件股票，仍有資料待核對。');
+  return {ready:true,complete:rank.complete,text:lines.concat(SITE).join('\n')};
+ }catch{
+  return {ready:false,complete:false,text:'④ 主力生命線成本：'+date+' 盤後榜單尚未核驗。\n'+SITE};
+ }
+}
+
+export async function getStrategy(n,date,fetcher=runtimeFetch){if(n===4)return getMainForce(date,fetcher);if(n===5)return getLowBase(date,fetcher);if(n!==6)return {ready:false,text:'策略 '+n+'：尚未取得與網站相同的正式排名封存，請至原網站執行。\n'+SITE};const {data:m}=await read('data/enhanced-macd/latest.json',fetcher);const {data:cal}=await read('data/market/research-calendar.json',fetcher);const r=m.result;if(m.schema!=='ENHANCED_MACD_SCAN_V2'||m.version!=='V9.23'||m.date!==date||r?.date!==date||r.complete!==true||cal.verified!==true||cal.sourceSnapshotDate!==date||m.snapshotHash!==cal.sourceSnapshotHash||!Array.isArray(r.top8)||r.top8.length>8||!Array.isArray(r.qualified)||r.top8.length!==Math.min(8,r.qualified.length)||r.top8.some(x=>x.date!==date||!codeRx.test(x.code)||!positive(x.close)||!r.qualified.some(q=>q.code===x.code&&q.score?.total===x.score?.total)))throw Error('第六套正式排名尚未核驗');return {ready:true,text:'⑥ 強化 MACD+｜'+date+'｜Top '+r.top8.length+'（依原排名）\n'+(r.top8.map((x,i)=>(i+1)+'. '+x.code+' '+x.name+' '+fmt(x.close)).join('\n')||'無符合標的')+'\n'+SITE};}
+export const strategyMenu='六套策略｜點選指令查詢\n/s1 策略①（待接線）\n/s2 策略②（待接線）\n/s3 策略③（待接線）\n/s4 主力生命線成本（同日封存）\n/s5 帶量突破20日均線（同日封存）\n/s6 強化 MACD+（已接線）\n仍可使用 /strategy 加空格及編號。';
+export async function response(cmd,fetcher=runtimeFetch,now=new Date()){if(cmd.type==='help'||cmd.type==='start')return help;if(cmd.type==='strategy_menu')return strategyMenu;if(cmd.type==='strategy'&&cmd.number<4)return (await getStrategy(cmd.number,'',fetcher)).text;try{const market=await getMarket(fetcher,now);if(cmd.type==='market')return market.text;if(cmd.type==='daily'){const [four,five,six]=await Promise.all([getStrategy(4,market.date,fetcher),getStrategy(5,market.date,fetcher),getStrategy(6,market.date,fetcher).catch(()=>null)]);return '盤後日報（部分功能）\n'+market.text+'\n\n'+four.text+'\n\n'+five.text+'\n\n'+(six?.ready?six.text:'策略⑥尚未核驗。')+'\n策略①～③尚未接通正式榜單。';}if(cmd.type==='status')return '盤後日期：'+market.date+'\nBot 候選功能：大盤、個股、策略④⑤⑥；策略①～③尚未接通正式榜單。';if(cmd.type==='stock')return await getStock(cmd.code,market.date,fetcher);if(cmd.type==='stock_name')return await getStockByName(cmd.name,market.date,fetcher);if(cmd.type==='strategy')return (await getStrategy(cmd.number,market.date,fetcher)).text;}catch(e){return '盤後資料尚未核驗或服務暫不可用；不以舊資料代替最新交易日。\n診斷：'+(e instanceof DataError?e.code:'VALIDATION_FAILED')+'\n'+SITE;}return help;}

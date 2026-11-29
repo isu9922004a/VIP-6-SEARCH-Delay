@@ -79,3 +79,29 @@ test('V9.30 strategy five validates archive date, hashes, partial coverage and r
  assert.ok(mainKeyboard.inline_keyboard.flat().some(x=>x.callback_data==='/s5'&&x.text.includes('帶量突破20日均線')));
  assert.ok(!mainKeyboard.inline_keyboard.flat().some(x=>x.text.includes('2560')));
 });
+
+test('strategy four uses signed same-session sources and preserves website ranking order', async()=>{
+ const {getMainForce,sha256}=await import('./core.mjs');
+ const snapshotHash='a'.repeat(64);
+ const manifest=JSON.stringify({schema:'OFFICIAL_RESEARCH_MANIFEST_V1',verified:true,date,snapshotContentSha256:snapshotHash,universe:3});
+ const historyManifestHash=await sha256(new TextEncoder().encode(manifest));
+ const rows=[{code:'2330',name:'台積電',close:123,score:80,grade:'A',distancePct:2},{code:'2303',name:'聯電',close:58,score:75,grade:'B',distancePct:4}];
+ const rank={schema:'MAIN_FORCE_LIFELINE_RANK_ARCHIVE_V1',strategy:'MAIN_FORCE_LIFELINE_COST_V1',date,snapshotHash,historyManifestHash,total:3,formal:2,unavailable:1,complete:false,top8:rows};
+ const data=(archive=rank)=>async url=>{
+  const filename=new URL(url).pathname;
+  if(filename.endsWith('/research-calendar.json'))return new Response(JSON.stringify({verified:true,sourceSnapshotDate:date,sourceSnapshotHash:snapshotHash,dates:[date]}));
+  if(filename.endsWith('/manifest.json'))return new Response(manifest);
+  if(filename.endsWith('/main-force-lifeline/latest.json'))return new Response(JSON.stringify(archive));
+  throw Error('unexpected archive path');
+ };
+ const valid=await getStrategy(4,date,data());
+ assert.equal(valid.ready,true);
+ assert.equal(valid.complete,false);
+ assert.match(valid.text,/1\. 2330 台積電[\s\S]*2\. 2303 聯電/);
+ assert.deepEqual(parse('主力生命線'),{type:'strategy',number:4});
+ const noPick=await getMainForce(date,data({...rank,formal:0,top8:[]}));
+ assert.match(noPick.text,/已核對範圍未見/);
+ for(const patch of [{historyManifestHash:'b'.repeat(64)},{complete:true},{top8:[...rows].reverse()},{top8:[rows[0],rows[0]]},{date:'2000-01-01'}]){
+  assert.equal((await getMainForce(date,data({...rank,...patch}))).ready,false);
+ }
+});
