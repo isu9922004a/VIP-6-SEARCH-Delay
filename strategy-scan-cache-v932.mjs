@@ -31,11 +31,24 @@ export function createIndexedStrategyScanCache(indexedDB) {
   let opening;
   function db() {
     if (!opening) opening=new Promise((resolve,reject)=>{
-      const request=indexedDB.open('shito-strategy-scan-v932',1);
-      request.onupgradeneeded=()=>request.result.createObjectStore('scans');
-      request.onsuccess=()=>resolve(request.result);
-      request.onerror=()=>reject(request.error);
-      request.onblocked=()=>reject(Error('IndexedDB blocked'));
+      let settled=false;
+      const timer=setTimeout(()=>fail(Error('IndexedDB open timeout')),2500);
+      function fail(error){if(settled)return;settled=true;clearTimeout(timer);reject(error);}
+      let request;
+      try{request=indexedDB.open('shito-strategy-scan-v932',1);}catch(error){fail(error);return;}
+      request.onupgradeneeded=()=>{
+        if(settled){try{request.transaction?.abort();}catch(_){}return;}
+        if(!request.result.objectStoreNames.contains('scans'))request.result.createObjectStore('scans');
+      };
+      request.onsuccess=()=>{
+        const database=request.result;
+        if(settled){database.close();return;}
+        settled=true;clearTimeout(timer);
+        database.onversionchange=()=>{database.close();opening=undefined;};
+        resolve(database);
+      };
+      request.onerror=()=>fail(request.error);
+      request.onblocked=()=>fail(Error('IndexedDB blocked'));
     }).catch(e=>{opening=undefined;throw e;});
     return opening;
   }
@@ -49,11 +62,20 @@ export function createIndexedStrategyScanCache(indexedDB) {
     const database=await db();
     return new Promise((resolve,reject)=>{
       const t=database.transaction('scans',mode);
-      let result;
-      t.oncomplete=()=>resolve(result);
-      t.onabort=t.onerror=()=>reject(t.error||Error('IndexedDB transaction failed'));
+      let result,settled=false;
+      const timer=setTimeout(()=>{
+        if(settled)return;
+        try{t.abort();}catch(_){}
+        finish(false,Error('IndexedDB transaction timeout'));
+      },5000);
+      function finish(ok,value){
+        if(settled)return;settled=true;clearTimeout(timer);
+        if(ok)resolve(value);else reject(value);
+      }
+      t.oncomplete=()=>finish(true,result);
+      t.onabort=t.onerror=()=>finish(false,t.error||Error('IndexedDB transaction failed'));
       try { action(t.objectStore('scans'),v=>{result=v;}); }
-      catch(e){try{t.abort();}catch(_){}reject(e);}
+      catch(e){try{t.abort();}catch(_){}finish(false,e);}
     });
   }
   return {
