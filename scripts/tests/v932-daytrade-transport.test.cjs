@@ -118,3 +118,26 @@ test('daytrade circuits isolate CORE and FULL sources and distinguish retryable 
  assert.equal(alternate.stats().streak,0);
  assert.equal(ctx.dayTradeRetryableV377739({message:'HTTP 503',retryable:false}),false);
 });
+
+test('verified liquidity exclusions balance the scan audit while resource failures stay pending',()=>{
+ const fs=require('node:fs'),vm=require('node:vm'),path=require('node:path');
+ const html=fs.readFileSync(path.resolve(__dirname,'../../index.html'),'utf8');
+ const start=html.indexOf('function dayTradeAuditV377736(');
+ const stop=html.indexOf('function dayTradeSummaryLinesV377736(',start);
+ const ctx=vm.createContext({});
+ vm.runInContext(html.slice(start,stop),ctx);
+ const outcomes=new Map([
+  ['5274',{status:'BASE_FILTER',fetched:true}],
+  ['2330',{status:'SCORE_LOW',fetched:true}],
+  ['5347',{status:'RETRY',failureCode:'CPU_LIMIT',fetched:false}],
+  ['6614',{status:'DATA',failureCode:'INSUFFICIENT_HISTORY',fetched:false}]
+ ]);
+ const audit=ctx.dayTradeAuditV377736(outcomes,5);
+ assert.equal(audit.countsBalanced,true);
+ assert.equal(audit.baseFilterSkipped,1);
+ assert.equal(audit.success,2);
+ assert.equal(audit.done,3);
+ assert.equal(audit.pending,2);
+ assert.equal(audit.retryPending,1);
+ assert.equal(audit.dataSkippedCount,1);
+});

@@ -520,9 +520,7 @@ export default {
             const litePayload = scanCoreMode
               ? projectScanCorePayloadV39B12(resultCacheState.payload, "full-result-cache-core-projection")
               : projectScanLitePayloadV29130(resultCacheState.payload, "full-result-cache");
-            // Keep CORE and SCAN_LITE FULL in separately keyed caches.
-            persistScanLiteResultCacheV29130({ request, env, ctx, stock, profile:scanProfile, payload:litePayload });
-            return jsonResponse(
+            const response = jsonResponse(
               litePayload,
               200,
               {
@@ -534,6 +532,10 @@ export default {
                 "X-Shitou-Scan-Profile": scanCoreMode ? "CORE" : "FULL"
               }
             );
+            if (response.ok) {
+              persistScanLiteResultCacheV29130({ request, env, ctx, stock, profile: scanProfile, payload: litePayload });
+            }
+            return response;
           }
           return jsonResponse(
             resultCacheState.payload,
@@ -1619,10 +1621,7 @@ export default {
         const litePayload = scanCoreMode
           ? projectScanCorePayloadV39B12(payload, "cold-scan-core")
           : projectScanLitePayloadV29130(payload, "cold-scan-lite");
-        if (!debugMode && !bypassCache) {
-          persistScanLiteResultCacheV29130({ request, env, ctx, stock, profile:scanProfile, payload:litePayload });
-        }
-        return jsonResponse(
+        const response = jsonResponse(
           litePayload,
           200,
           {
@@ -1633,6 +1632,10 @@ export default {
               "X-Shitou-Scan-Profile": scanCoreMode ? "CORE" : "FULL"
           }
         );
+        if (response.ok && !debugMode && !bypassCache) {
+          persistScanLiteResultCacheV29130({ request, env, ctx, stock, profile: scanProfile, payload: litePayload });
+        }
+        return response;
       }
 
       if (!debugMode && !bypassCache && !replayResearchMode) {
@@ -6256,9 +6259,13 @@ function getCompletedDailyRows(rows) {
     if (row.date === now.date && currentMinutes < cutoffMinutes) continue;
     // The previous stable sort also retained the last input row for each date.
     const previous=byDate.get(row.date);
-    if(previous && (Number(previous.open)!==Number(row.open) || Number(previous.high)!==Number(row.high) ||
-      Number(previous.low)!==Number(row.low) || Number(previous.close)!==Number(row.close) ||
-      (Number.isFinite(Number(previous.volume))?Number(previous.volume):null)!==(Number.isFinite(Number(row.volume))?Number(row.volume):null)))throw Error('HISTORY_CONFLICT｜同來源重複交易日OHLCV衝突');
+    if (previous) {
+      const volume = Number(row.volume);
+      const previousVolume = Number(previous.volume);
+      const matchingVolume = volume === previousVolume || !Number.isFinite(volume) && !Number.isFinite(previousVolume);
+      if (previous.open !== row.open || previous.high !== row.high || previous.low !== row.low ||
+          previous.close !== row.close || !matchingVolume) throw Error('HISTORY_CONFLICT｜同來源重複交易日OHLCV衝突');
+    }
     byDate.set(row.date, row);
   }
   const completed = [...byDate.values()];

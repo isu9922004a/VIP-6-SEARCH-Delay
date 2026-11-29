@@ -55,7 +55,7 @@ async function loadBundle({verifiedScan=false,signal,bind=true}={}){
  }
  // The legacy scanners own ranking, enrichment and report state. This
  // wrapper only persists completed, validated results, never intermediate rows.
- let primaryCacheBusy=false;
+ let primaryCacheBusy=false,liveDayTradeCheckpoint=null;
  const primaryDefs=[
   {strategy:1,run:'runMomentumScanV3769',button:'momentumScanButton',limit:'momentumDeepLimit',result:'momentumResult',message:'momentumImageMessage',rule:'MAIN-V9.31-cache1',
    get:()=>lastMomentumScanDataV3762,restore:scan=>{lastMomentumScanDataV3762=scan;renderMomentumScanResultV3765(scan);},
@@ -121,7 +121,9 @@ async function loadBundle({verifiedScan=false,signal,bind=true}={}){
       read:async()=>force?null:(await ctx.cache.read(checkpointMeta))?.result,
       write:async result=>ctx.cache.write(checkpointMeta,{verified:true,status:'partial-finalized',result:JSON.parse(JSON.stringify(result))})
      }:null;
-     unlock();await original.call(root,checkpoint);
+     unlock();
+     liveDayTradeCheckpoint=checkpoint;
+     try{await original.call(root);}finally{liveDayTradeCheckpoint=null;}
      const scan=def.get();
      if(ctx&&!def.aborted()&&validPrimary(scan,ctx,def)){
       const current=await primaryContext(def);
@@ -176,7 +178,7 @@ async function loadBundle({verifiedScan=false,signal,bind=true}={}){
    });
   }
  }
- root.ShitouStrategyExtensionsV1=Object.freeze({loadBundle});
+ root.ShitouStrategyExtensionsV1=Object.freeze({loadBundle,getDayTradeCheckpoint:()=>liveDayTradeCheckpoint});
  function installStrategies(){installOfficialScannerSource();installPrimaryCache();installOfficialRanks();}
  if(d.readyState==='loading')d.addEventListener('DOMContentLoaded',installStrategies,{once:true});else installStrategies();
 // The same historical preview API is used by stock, index and K-line reports.
