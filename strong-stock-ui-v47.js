@@ -78,7 +78,7 @@
     const cacheableData=result.status==='DATA'&&cacheableDataReason(result.reason);
     if(result.eligible!==true&&result.status!=='REJECT'&&!cacheableData)return false;
     // R4.9：候選/確定淘汰照舊快取；同一快照下確定性的 DATA 也暫存，避免每次重打 Worker。
-    const compact=result.eligible||result.selectionParked?{...result}:{status:result.status,eligible:false,reason:result.reason,failureCode:result.failureCode,volumeAudit:result.volumeAudit}; // Failed qualification needs no retained candles or research model.
+    const compact=result.eligible||result.selectionParked?{...result}:{status:result.status,eligible:false,reason:result.reason,failureCode:result.failureCode,volumeAudit:result.volumeAudit,officialArchiveVerified:result.officialArchiveVerified===true}; // Failed qualification needs no retained candles or research model.
     cache.map.set(item.code,{...compact,cacheableData,code:item.code,name:item.name,verifiedDate:marketDate});
     return true;
   }
@@ -155,7 +155,7 @@
     const result=F.evaluate(report,marketDate,item.q);
     if(root.ShitouTowerIntegration)result.towerShadow=root.ShitouTowerIntegration.get(result.report||report,{asOf:marketDate,completed:true});
     if(result.eligible){result.code=item.code;result.name=LOCAL_NAME_MAP?.[item.code]||report.name||item.code;}
-    return result;
+    return {...result,officialArchiveVerified:x.acquisitionSource==='VERIFIED_OFFICIAL_ARCHIVE'};
   }
   const progress=(done,total,selected,verified,cacheHits,startedAt)=>{
     const elapsed=Math.max(1,Date.now()-startedAt),rate=done/elapsed,remainMs=rate>0?(total-done)/rate:null;
@@ -214,9 +214,36 @@
     const originalText=root.ShitouTowerIntegration?root.ShitouTowerIntegration.appendScanText(lines.join('\n'),scan):lines.join('\n');
     return root.ShitouIndicatorShadow?.appendText(originalText,'STRONG',scan)??originalText;
   }
-  async function run(){
+  // Persist a finalized scan only when all deep-scan outcomes were acquired
+  // from the verified official archive, not from a same-day Worker fallback.
+  async function persistentContext(bundle,date,scope){
+    try{
+      if(!root.indexedDB||!root.crypto?.subtle)return null;
+      const load=async()=>{
+        const response=await fetch(new URL('data/research/manifest.json',document.baseURI),{cache:'no-store',signal:AbortSignal.timeout(10000)});
+        if(!response.ok)throw Error('manifest unavailable');
+        const bytes=await response.arrayBuffer(),manifest=JSON.parse(new TextDecoder().decode(bytes));
+        root.ShitouOfficialResearchHistory.inspectManifest(manifest,date);
+        if(manifest.snapshotContentSha256!==bundle.meta?.snapshotContentSha256||manifest.universe!==bundle.snapshotRows)throw Error('snapshot mismatch');
+        return Array.from(new Uint8Array(await root.crypto.subtle.digest('SHA-256',bytes)),b=>b.toString(16).padStart(2,'0')).join('');
+      };
+      const version=await load(),mod=await import(new URL('strategy-scan-cache-v932.mjs?v=V932-1',document.baseURI).href);
+      const quoteHash=await root.ShitouOfficialResearchHistory.digest(snapshotFingerprint(bundle,date));
+      return {cache:mod.createIndexedStrategyScanCache(root.indexedDB),meta:{date,strategy:3,ruleVersion:F.MODEL+'-'+CACHE_REV+'-cache1',scope,snapshotVersion:bundle.meta.snapshotContentSha256+':'+version+':'+quoteHash,params:{}},version,load};
+    }catch(_){return null;}
+  }
+  function validFinalCache(scan,bundle,pool,date){
+    if(!scan||scan.model!==F.MODEL||scan.dataDate!==date||scan.scopeFinished!==true||scan.completed!==true||scan.breaker||scan.failed!==0||scan.data!==0||scan.pending!==0||scan.total!==pool.deep.length||scan.done!==scan.total||scan.deferred!==pool.deferred.length||scan.universe!==bundle.snapshotRows||!Array.isArray(scan.candidates)||!Array.isArray(scan.selectionParked)||scan.verified!==scan.total||scan.rejected+scan.candidates.length!==scan.total)return false;
+    const allowed=new Set(pool.deep.map(x=>x.code)),seen=new Set();
+    return [...scan.candidates,...scan.selectionParked].every(x=>typeof x?.code==='string'&&allowed.has(x.code)&&!seen.has(x.code)&&x.report&&x.report.closeDate?.replaceAll('-','')===date.replaceAll('-','')&&(seen.add(x.code),true));
+  }
+  function mountRefresh(){
+    const scan=id('ScanButton');if(!scan||id('Refresh'))return;
+    const b=document.createElement('button');b.id='strongStockRefresh';b.type='button';b.className='mini-btn';b.textContent='強制重掃';b.onclick=()=>run({force:true}).catch(()=>{});scan.after(b);
+  }
+  async function run({force=false}={}){
     if(running||dayTradeScanRunningV1||momentumScanRunningV3762){displayError('已有選股任務執行中，請勿同時掃描。');return;}
-    running=true;stopped=false;last=null;let checkpoint=null,scanIdentity=null;
+    running=true;stopped=false;last=null;let checkpoint=null,scanIdentity=null;if(id('Refresh'))id('Refresh').disabled=true;
     const button=id('ScanButton'),stop=id('StopButton'),result=id('Result'),err=id('Error'),limit=id('DeepLimit');
     // Disable original scan entry buttons only while this independent scan is running.
     const originalButtons=['momentumScanButton','dayTradeScanButton'].map(key=>document.getElementById(key)).filter(Boolean);
@@ -230,11 +257,25 @@
       if(!market.ok)throw new Error(`${market.reason}${marketDateDiagnostic(meta)}｜本次未進行選股；請等待官方資料更新並確認 Market Worker 已同步後重試。`);
       const pool=marketPool(bundle,limit?.value||'all'),total=pool.deep.length;
       if(!total)throw new Error('無有效深度分析範圍；請檢查市場及產業資料');
+      const persisted=await persistentContext(bundle,market.date,limit?.value||'all');
+      if(stopped)return;
+      if(persisted&&!force){
+        const hit=await persisted.cache.read(persisted.meta);if(stopped)return;
+        if(hit&&validFinalCache(hit.result,bundle,pool,market.date)){
+          root.ShitouSelectionDataV2.bind(bundle);
+          last=Object.freeze(hit.result);render(last);
+          progress(last.done,last.total,last.candidates.length,last.verified,last.done,Date.now());
+          note('已讀取 '+market.date+' 同日快取｜'+statusTitle(last));return last;
+        }
+      }
       const health=root.ShitouDeepScanHealthV1;
       if(!health)throw new Error('DEEP_SCAN 健康檢查模組未載入，停止全市場掃描');
       const healthAudit=await health.preflight({items:pool.deep,targetDate:market.date,fetcher:(items,options)=>fetchDailyBatchRawR49(items,options),onUpdate:note,allowPartialService:true,allowHistoricalZeroData:true,allowPartialData:true,shouldStop:()=>stopped});
       scanIdentity=root.ShitouSelectionDataV2.getSnapshot()?.identity;
-      const cache=recoverCache(snapshotFingerprint(bundle,market.date),market.date);
+      const identity=snapshotFingerprint(bundle,market.date)+(persisted?'|'+persisted.version:'');
+      if(force){activeCache=null;try{root.sessionStorage?.removeItem(CACHE_KEY);}catch(_){}}
+      const cache=recoverCache(identity,market.date);
+      let officialOnly=true;
       const quarantined=new Set(healthAudit.quarantinedCodes||[]);
       quarantined.forEach(code=>cache.map.delete(code));
       // Preflight and the actual scan must use the SAME already-verified history
@@ -284,11 +325,12 @@
             catch(e){c={status:'DATA',eligible:false,reason:String(e.message||e)};}
             pinnedProbeResults.delete(item.code);
             if(remember(cache,item,c,market.date)&&cache.map.size%16===0)persistCache(cache);
-          }else if(c){cacheHits++;if(c.report){try{root.ShitouSelectionDataV2.remember(c.report,item.code);c=F.evaluate(root.ShitouSelectionDataV2.apply(c.report,item.code),market.date,item.q);}catch(e){c={status:'DATA',eligible:false,reason:String(e.message||e)};}}}
+          }else if(c){cacheHits++;if(c.report){try{root.ShitouSelectionDataV2.remember(c.report,item.code);c={...F.evaluate(root.ShitouSelectionDataV2.apply(c.report,item.code),market.date,item.q),officialArchiveVerified:c.officialArchiveVerified===true};}catch(e){c={status:'DATA',eligible:false,reason:String(e.message||e)};}}}
           else{
             c=fetched.outcomes.get(item.code)||{status:'FAILED',eligible:false,reason:'批次未回傳此股票資料'};
             if(remember(cache,item,c,market.date)&&cache.map.size%16===0)persistCache(cache);
           }
+          if(c.officialArchiveVerified!==true)officialOnly=false;
           done++;
           if(c.eligible)candidates.push(c);
           else if(c.status==='DATA'){data++;issues.push({code:item.code,name:item.name,status:c.status,reason:c.reason,failureCode:c.failureCode});}
@@ -311,6 +353,9 @@
       persistCache(cache);
       candidates.sort(F.compare);
       last=checkpoint();const verified=last.verified;
+      if(persisted&&officialOnly&&!stopped&&validFinalCache(last,bundle,pool,market.date)){
+        try{if(await persisted.load()===persisted.version&&!stopped)await persisted.cache.write(persisted.meta,{verified:true,status:last.fullMarketCertified?'complete':'partial-finalized',result:JSON.parse(JSON.stringify(last))});}catch(_){}
+      }
       render(last);
       if(breaker){const pt=id('ProgressText');if(pt)pt.textContent=`⏸ 已暫停於 ${done}/${total}｜${breaker}｜剩餘 ${last.pending} 檔尚未分析；已完成結果已保存，再按查詢會重用。`;}
       if(!last.fullMarketCertified)displayError(`⚠️ 部分驗證／非全市場完整排名：已處理 ${done}/${total}，有效判讀 ${verified}，範圍外 ${last.deferred}，未處理 ${last.pending}，CPU 超限 ${cpuFailed}，其他服務失敗 ${failed-cpuFailed}，資料不足 ${data}。${breaker?`已安全暫停：${breaker}。`:''}同一快照再次查詢會重用已確認判讀結果；過期日期資料不會快取，重新查詢會再驗證 Worker。`,'warn');
@@ -332,7 +377,7 @@
       displayError(`❌ 強勢標股掃描未產生有效結果：${error?.message||error}`);
       throw error;
     }
-    finally{running=false;originalButtons.forEach((element,i)=>element.disabled=originalButtonState[i]);if(button){button.disabled=false;button.textContent='🔎 查詢強勢飆股濾網';}if(stop)stop.disabled=true;if(limit)limit.disabled=false;}
+    finally{running=false;originalButtons.forEach((element,i)=>element.disabled=originalButtonState[i]);if(button){button.disabled=false;button.textContent='🔎 查詢強勢飆股濾網';}if(stop)stop.disabled=true;if(limit)limit.disabled=false;if(id('Refresh'))id('Refresh').disabled=false;}
   }
   function stop(){stopped=true;const button=id('ScanButton');if(button)button.textContent='停止請求中，保留已完成結果…';const pt=id('ProgressText');if(pt)pt.textContent='⏸ 使用者要求停止；目前批次結束後會保留已完成結果。';}
   function ensure(){if(!last)throw new Error('請先完成強勢飆股濾網查詢');return last;}
@@ -388,6 +433,7 @@
     if(!navigator.clipboard?.write || typeof ClipboardItem==='undefined'){note('⚠️ 裝置不支援圖片直接複製，已開啟 PNG 預覽。');return;}
     await navigator.clipboard.write([new ClipboardItem({'image/png':blob})]);note(`✅ 已複製${all?'全部候選':'前8檔'} PNG。`);
   }catch(e){note(`❌ 複製失敗：${e.message}`);}}
+  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',mountRefresh,{once:true});else mountRefresh();
   root.runStrongStockScanV47=()=>run().catch(()=>{});
   root.stopStrongStockScanV47=stop;
   root.copyStrongStockTextV47=copyText;
