@@ -1,0 +1,124 @@
+'use strict';
+// Use dated repository receipts, not live/intraday data. Native LINE is mocked:
+// this exercises the browser file-share handoff, not delivery in the LINE app.
+const fs=require('node:fs'),path=require('node:path'),http=require('node:http'),assert=require('node:assert/strict'),{chromium,webkit}=require('playwright-core');
+const {execFileSync}=require('node:child_process');
+function decodedPixels(file,width,height){
+ const script='import json,sys\nfrom PIL import Image\nwith Image.open(sys.argv[1]) as im:\n im.load()\n print(json.dumps({"format":im.format,"size":list(im.size),"pixels":[list(im.convert("RGBA").getpixel(p)) for p in [(1,1),(8,8),(1,im.height//2)]]}))';
+ const info=JSON.parse(execFileSync(process.env.REPORT_PYTHON||'python3',['-c',script,file],{encoding:'utf8'}));
+ assert.deepEqual(info.size,[width,height],file+' encoded dimensions');
+ assert.ok(info.pixels.every(p=>p[0]>=248&&p[1]>=248&&p[2]>=248&&p[3]===255),file+' encoded white background: '+JSON.stringify(info.pixels));
+ return info;
+}
+const root=path.resolve(__dirname,'../..'),site=path.resolve(process.env.V930_REPORT_SITE_DIR||root),out=path.resolve(process.argv[2]||'/tmp/v930-restored-reports');
+fs.mkdirSync(out,{recursive:true});
+const mime={'.html':'text/html','.js':'application/javascript','.css':'text/css','.json':'application/json','.svg':'image/svg+xml','.png':'image/png','.jpg':'image/jpeg'};
+(async()=>{
+ const results=[],errors=[],server=http.createServer((req,res)=>{
+  const u=new URL(req.url,'http://localhost'),p=path.resolve(site,'.'+(u.pathname==='/'?'/index.html':decodeURIComponent(u.pathname)));
+  if(!p.startsWith(site+path.sep)){res.writeHead(403);return res.end();}
+  fs.readFile(p,(e,b)=>{if(e){res.writeHead(404);return res.end();}res.setHeader('Content-Type',mime[path.extname(p)]||'application/octet-stream');res.end(b);});
+ });
+ await new Promise(r=>server.listen(0,'127.0.0.1',r));
+ const base=process.env.V930_REPORT_LIVE_URL||'http://127.0.0.1:'+server.address().port+'/',origin=new URL(base).origin;
+ const useWebkit=process.env.REPORT_BROWSER==='webkit',browser=await(useWebkit?webkit:chromium).launch(useWebkit?{headless:true}:{executablePath:process.env.CHROME_BIN||'/usr/bin/chromium',headless:true,args:['--no-sandbox']}).catch(async error=>{await new Promise(r=>server.close(r));throw error;});
+ async function setup(mobile,url){
+  const page=await browser.newPage({viewport:mobile?{width:428,height:926}:{width:1440,height:1000},isMobile:mobile,hasTouch:mobile,deviceScaleFactor:mobile?3:1,acceptDownloads:true});
+  page.on('pageerror',e=>errors.push(e.stack||e.message));
+  await page.route('**/*',r=>new URL(r.request().url()).origin===origin?r.continue():r.abort());
+  await page.route('**/data/index/TAIEX.json*',r=>r.fulfill({path:path.join(root,'scripts/fixtures/taiex-20261117-v913.json'),contentType:'application/json'}));
+  await page.route('**/data/research/2026-11-17/5013.json*',r=>r.fulfill({path:path.join(root,'data/research/2026-11-17/5013.json'),contentType:'application/json'}));
+  await page.addInitScript(()=>{
+   globalThis.reportShareCalls=[];
+   Object.defineProperty(navigator,'canShare',{configurable:true,value:()=>true});
+   Object.defineProperty(navigator,'share',{configurable:true,value:async r=>reportShareCalls.push({keys:Object.keys(r),active:navigator.userActivation.isActive,files:r.files.map(f=>({type:f.type,size:f.size,name:f.name}))})});
+  });
+  await page.clock.setFixedTime(new Date('2026-11-17T16:40:00+08:00'));
+  const destination=new URL(url,base);if(process.env.V930_REPORT_LIVE_URL)destination.searchParams.set('verify',Date.now());await page.goto(destination.href,{waitUntil:'load'});
+  return page;
+ }
+ async function legacyShareControls(page){
+  // Synthetic canvas only tests the legacy DOM migration, never market data.
+  const result=await page.evaluate(async()=>{
+   const share=ShitouImageShareV1,modal=share.mount(),card=modal.querySelector('.image-modal-card');
+   share.clear();
+   const footer=modal.querySelector('.image-modal-footer'),actions=modal.querySelector('.image-modal-actions');
+   if(!footer||!actions)throw Error('legacy share fixture missing actions');
+   card.append(actions);footer.remove();
+   document.getElementById('lineSharePreview')?.remove();
+   // Legacy layout has a partial controls panel but no segment buttons.
+   const stale=document.createElement('div');stale.id='lineSharePanel';card.append(stale);
+   const c=document.createElement('canvas');c.width=1284;c.height=2778;c.dataset.kachiNative='1';c.dataset.shareAsSingleImage='true';
+   const ctx=c.getContext('2d');ctx.fillStyle='#fff';ctx.fillRect(0,0,c.width,c.height);
+   const first=await share.prepare(c,{filename:'legacy-control-regression.png'});
+   const second=await share.prepare(c,{filename:'legacy-control-regression.png'});
+   const ids=['lineSharePanel','lineSharePrev','lineShareNext','lineShareSave','lineShareImg','lineShareStatus'];
+   const ready=ids.every(id=>document.querySelectorAll('#'+id).length===1);
+   const value={first:first?.files?.length||0,second:second?.files?.length||0,ready,footer:!!modal.querySelector('.image-modal-footer'),enabled:!document.getElementById('imageShareButton').disabled};
+   share.clear();value.cleared=share.getState()===null;c.width=c.height=1;return value;
+  });
+  assert.deepEqual(result,{first:1,second:1,ready:true,footer:true,enabled:true,cleared:true});
+  assert.deepEqual(errors,[],'legacy share control regression');
+  console.log('V930_LEGACY_SHARE_CONTROLS_PASS '+JSON.stringify(result));
+ }
+ async function layout(page,buttons){const original=page.viewportSize();for(const width of [375,390,428,768,1440]){await page.setViewportSize({width,height:original.height});assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth+1),false);for(const id of buttons){assert.equal(await page.locator(id).isVisible(),true);assert.match(await page.locator(id).innerText(),/^(生命線圖片報告|神奇K線圖片報告)$/);}}await page.setViewportSize(original);}
+ async function check(page,label,button,expectedAudit,expectedTitle){
+  await page.locator(button).click();
+  await page.waitForFunction(()=>{const i=document.getElementById('imagePreviewImg'),a=document.getElementById('imageDownloadLink'),s=document.getElementById('imageShareButton');return i?.complete&&i.naturalWidth===1284&&i.naturalHeight>0&&a?.getAttribute('href')?.startsWith('blob:')&&!s?.disabled&&ShitouImageShareV1.getState()?.files?.length>0;},null,{timeout:45000});
+  const info=await page.evaluate(key=>{const viewer=ShitouLifeViewer94.getState(),page=viewer.pages[viewer.index],audit=JSON.parse(page.dataset[key]);return {audit,width:document.getElementById('imagePreviewImg').naturalWidth,height:document.getElementById('imagePreviewImg').naturalHeight,title:document.getElementById('imagePreviewTitle').textContent,footer:!!document.querySelector('#imagePreviewModal .image-modal-footer'),bounds:['imageDownloadLink','imageShareButton'].map(id=>{const r=document.getElementById(id).getBoundingClientRect();return {x:r.x,y:r.y,right:r.right,bottom:r.bottom,width:r.width,height:r.height};}),viewport:{w:innerWidth,h:innerHeight},pages:viewer.pages.length,index:viewer.index,allPages:viewer.pages.map(p=>({title:p.title,filename:p.filename,width:p.width,height:p.height,magic:!!p.dataset?.heikinAshiAudit}))};},expectedAudit);
+  assert.ok(info.audit,label+' missing report audit');if(expectedAudit==='heikinAshiAudit'){assert.equal(info.audit.version,'HEIKIN_ASHI_LIFE_V921');assert.equal(info.audit.pageType,'HEIKIN_ASHI_APPENDIX');assert.equal(info.audit.realPriceOnly,true);assert.equal(info.audit.affectsEligibility,false);assert.equal(info.audit.affectsRanking,false);assert.equal(info.index,3);assert.equal(info.audit.page,4);assert.equal(info.audit.pages,4);}assert.equal(info.pages,4,label+' must preserve four report pages');assert.equal(info.allPages.filter(p=>p.magic).length,1);assert.equal(info.allPages[3].magic,true);assert.equal(new Set(info.allPages.map(p=>p.filename)).size,4);assert.match(info.title,expectedTitle);assert.equal(info.footer,true);
+  assert.ok(info.bounds.every(r=>r.x>=-1&&r.y>=-1&&r.right<=info.viewport.w+1&&r.bottom<=info.viewport.h+1&&r.width>0&&r.height>0),JSON.stringify(info.bounds));
+  // The preview and download must refer to the same encoded PNG. Decode
+  // the actual bytes independently of WebKit's canvas drawImage readback.
+  assert.equal(await page.evaluate(()=>{const i=document.getElementById('imagePreviewImg'),a=document.getElementById('imageDownloadLink');return i.currentSrc===a.href&&i.src===a.href;}),true,label+' preview/download identity');
+  const download=page.waitForEvent('download');await page.locator('#imageDownloadLink').click();const d=await download;
+  const file=path.join(out,label+'.png');await d.saveAs(file);const bytes=fs.readFileSync(file);
+  assert.equal(bytes.subarray(1,4).toString(),'PNG');assert.equal(bytes.readUInt32BE(16),info.width);assert.equal(bytes.readUInt32BE(20),info.height);assert.ok(bytes.length>15000);
+  const png=decodedPixels(file,info.width,info.height);assert.equal(png.format,'PNG');
+  const shareFile=await page.evaluate(async()=>{
+   const s=ShitouImageShareV1.getState(),f=s.files[s.index],bytes=new Uint8Array(await f.arrayBuffer());
+   let binary='';for(let i=0;i<bytes.length;i+=16384)binary+=String.fromCharCode(...bytes.subarray(i,i+16384));
+   return {type:f.type,size:f.size,base64:btoa(binary)};
+  });
+  assert.ok(['image/jpeg','image/png'].includes(shareFile.type));
+  const shareBytes=Buffer.from(shareFile.base64,'base64');assert.equal(shareBytes.length,shareFile.size);
+  const sharePath=path.join(out,label+'-share.'+(shareFile.type==='image/jpeg'?'jpg':'png'));fs.writeFileSync(sharePath,shareBytes);
+  const jpeg=decodedPixels(sharePath,info.width,info.height);assert.equal(jpeg.format,shareFile.type==='image/jpeg'?'JPEG':'PNG');
+  const n=await page.evaluate(()=>reportShareCalls.length);await page.locator('#imageShareButton').click();const calls=await page.evaluate(()=>reportShareCalls);
+  assert.equal(calls.length,n+1);assert.equal(calls.at(-1).active,true);assert.deepEqual(calls.at(-1).keys,['files']);assert.ok(calls.at(-1).files.every(f=>['image/jpeg','image/png'].includes(f.type)&&f.size>0));assert.equal(calls.at(-1).files[0].size,shareFile.size);assert.equal(calls.at(-1).files[0].type,shareFile.type);
+  await page.screenshot({path:path.join(out,label+'-preview.png')});
+  if(info.pages>1){const jump=info.index===3?'#life94Prev':'#life94Next',target=info.index===3?2:1;await page.locator(jump).click();await page.waitForFunction(target=>ShitouLifeViewer94.getState()?.index===target&&!document.getElementById('life94Prev').disabled&&!document.getElementById('imageShareButton').disabled&&document.getElementById('imageDownloadLink').getAttribute('href')?.startsWith('blob:'),target);assert.equal(await page.locator('#imageShareButton').isDisabled(),false);const zipDownload=page.waitForEvent('download');await page.locator('#life94Zip').click();const z=await zipDownload;const zipFile=path.join(out,label+'-all.zip');await z.saveAs(zipFile);const zb=fs.readFileSync(zipFile);assert.equal(zb.readUInt32LE(0),0x04034b50);assert.equal(zb.readUInt32LE(zb.length-22),0x06054b50);assert.equal(zb.readUInt16LE(zb.length-12),4);}
+  await page.locator('#imagePreviewModal .image-modal-close').click();
+  await page.waitForFunction(()=>!document.getElementById('imagePreviewModal')?.classList.contains('show'));
+  assert.equal(await page.evaluate(()=>ShitouImageShareV1.getState()),null);
+  assert.deepEqual(errors,[],label+' unexpected page exception');
+  results.push({label,width:info.width,height:info.height,pages:info.pages,downloadBytes:bytes.length,shareHandoff:true,footerVisible:true,whiteOuterPixels:png.pixels,shareOuterPixels:jpeg.pixels,shareBytes:shareFile.size});
+ }
+ try{
+  for(const mobile of [true,false]){
+   const label=mobile?'iphone-size':'desktop',page=await setup(mobile,'index.html');
+   await page.evaluate(async()=>{
+    const r=await fetch('./data/research/2026-11-17/5013.json');if(!r.ok)throw Error('Missing dated stock receipt');
+    const raw=await r.json();ShitouWorkspaceV831.select('stock');ShitouResearchIntegration.clearStockQuery();
+    globalThis.shitouGetLastReportV82=()=>raw;document.getElementById('stockInput').value='5013';
+    ShitouResearchIntegration.captureStockQuery(raw);ShitouResearchIntegration.mountStock(raw);document.getElementById('result').style.display='block';ShitouWorkspaceV831.renderSummary();
+   });
+   await layout(page,['#stockLifeReportButton','#stockMagicKlineReportButton']);
+   await check(page,label+'-stock-life','#stockLifeReportButton','life98Audit',/個股生命線/);
+   await check(page,label+'-magic-kline','#stockMagicKlineReportButton','heikinAshiAudit',/神奇K線/);
+   await page.evaluate(()=>ShitouWorkspaceV831.select('market'));
+   await layout(page,['#marketLifeReportButton','#marketMagicKlineReportButton']);
+   await check(page,label+'-market-life','#marketLifeReportButton','marketLifeAudit',/大盤生命線/);
+   await check(page,label+'-market-magic','#marketMagicKlineReportButton','heikinAshiAudit',/神奇K線/);
+   await page.close();
+  }
+  const legacy=await setup(true,'index.html');await legacyShareControls(legacy);await legacy.close();
+  const independent=await setup(true,'market-outlook.html');
+  await layout(independent,['#marketLifeReportButton','#marketMagicKlineReportButton']);
+  await check(independent,'independent-market-life','#marketLifeReportButton','marketLifeAudit',/大盤生命線/);
+  await check(independent,'independent-market-magic','#marketMagicKlineReportButton','heikinAshiAudit',/神奇K線/);
+  await independent.close();
+  fs.writeFileSync(path.join(out,'results.json'),JSON.stringify({status:'PASS',browser:useWebkit?'webkit':'chromium',site:base,packaged:fs.existsSync(path.join(site,'frontend-v924-manifest.json')),physicalIPhone:false,realLINEApp:false,errors,results},null,2));
+  console.log('V930_RESTORED_REPORTS_PASS '+JSON.stringify(results));
+ }finally{await browser.close();await new Promise(r=>server.close(r));}
+})().catch(e=>{console.error(e);process.exitCode=1;});
