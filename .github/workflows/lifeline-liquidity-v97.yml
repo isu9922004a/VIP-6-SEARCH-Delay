@@ -23,18 +23,23 @@ jobs:
         with: {node-version: '24'}
       - name: Fetch actual official turnover and bind exact snapshot prices
         run: node scripts/update-lifeline-liquidity-v97.cjs
+      - name: Generate the fourth strategy archive from the same verified inputs
+        run: node scripts/audit-v932-main-force.cjs data/main-force-lifeline/latest.json
       - name: Publish facts without changing quotes or other strategies
         run: |
           set -euo pipefail
           git config user.name 'github-actions[bot]'
           git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
-          git add -- lifeline-liquidity-v97.json
+          git add -- lifeline-liquidity-v97.json data/main-force-lifeline/latest.json
           if git diff --cached --quiet; then exit 0; fi
-          git commit -m 'data: verify V9.7 official turnover'
+          git commit -m 'data: verify V9.7 official turnover and strategy archive'
           git pull --rebase origin main
           node - <<'NODE'
-          const m=require('./data/market/latest.json'),f=require('./lifeline-liquidity-v97.json');
+          const fs=require('node:fs'),crypto=require('node:crypto');
+          const m=require('./data/market/latest.json'),f=require('./lifeline-liquidity-v97.json'),rank=require('./data/main-force-lifeline/latest.json');
           if(m.tradeDateIso!==f.date||m.contentSha256!==f.snapshotContentSha256)throw Error('Snapshot advanced: retain failure and retry against new data');
+          const manifestHash=crypto.createHash('sha256').update(fs.readFileSync('data/research/manifest.json')).digest('hex');
+          if(rank.date!==f.date||rank.snapshotHash!==f.snapshotContentSha256||rank.historyManifestHash!==manifestHash)throw Error('Rank sources changed: retry against new data');
           NODE
           git push origin HEAD:main
   publish:
