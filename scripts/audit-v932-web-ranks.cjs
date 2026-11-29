@@ -61,7 +61,7 @@ async function main(strategy, output) {
   assert.equal(officialMarket.contentSha256,calendar.sourceSnapshotHash,'Official market and calendar differ');
   assert.equal(officialMarket.tradeDateIso,date);
   const browser = await chromium.launch({executablePath: process.env.CHROME_BIN || '/usr/bin/chromium'});
-  let reportTransport;
+  let reportTransport,progressTimer;
   try {
     const page = await browser.newPage();
     if(strategy===2)reportTransport=observeDayTradeTransport(page);
@@ -87,15 +87,24 @@ async function main(strategy, output) {
     await page.evaluate(filter => ShitouWorkspaceV831.select('filters', filter), target.filter);
     const button = page.locator('#' + target.button);
     await button.click();
+    const scanState=()=>page.evaluate(({strategy,button,error})=>{
+      const scan=strategy===1?lastMomentumScanDataV3762:strategy===2?lastDayTradeScanDataV1:STRONG_STOCK_TEST_API_V47.getLast();
+      const control=document.getElementById(button);
+      return {strategy,disabled:control?.disabled,buttonText:control?.textContent,message:document.getElementById(error)?.textContent,scan:scan?{done:scan.done,total:scan.total,completed:scan.completed,qualityPass:scan.qualityPass,deferredCount:scan.deferredCount}:null};
+    },{strategy,...target});
+    if(strategy===2)progressTimer=setInterval(()=>{
+      scanState().then(state=>console.log('SCAN_PROGRESS='+JSON.stringify(state))).catch(()=>{});
+    },60000);
     try{await page.waitForFunction(({strategy, button, error}) => {
       const scan = strategy === 1 ? lastMomentumScanDataV3762 :
         strategy === 2 ? lastDayTradeScanDataV1 : STRONG_STOCK_TEST_API_V47.getLast();
       const message = document.getElementById(error);
       return !document.getElementById(button)?.disabled && Boolean(scan || message?.textContent.trim());
     }, {strategy, ...target}, {timeout: (strategy===2?50:17) * 60 * 1000});}catch(error){
-      console.error('SCAN_TIMEOUT_DIAGNOSTIC='+JSON.stringify(await page.evaluate(({strategy,button,error})=>{const scan=strategy===1?lastMomentumScanDataV3762:strategy===2?lastDayTradeScanDataV1:STRONG_STOCK_TEST_API_V47.getLast();return {strategy,disabled:document.getElementById(button)?.disabled,buttonText:document.getElementById(button)?.textContent,message:document.getElementById(error)?.textContent,scan:scan?{done:scan.done,total:scan.total,completed:scan.completed,qualityPass:scan.qualityPass,deferredCount:scan.deferredCount}:null};},{strategy,...target})));
+      console.error('SCAN_TIMEOUT_DIAGNOSTIC='+JSON.stringify(await scanState()));
       throw error;
     }
+    clearInterval(progressTimer);
     const result = await page.evaluate(({strategy, error}) => {
       const scan = strategy === 1 ? lastMomentumScanDataV3762 :
         strategy === 2 ? lastDayTradeScanDataV1 : STRONG_STOCK_TEST_API_V47.getLast();
@@ -181,6 +190,7 @@ async function main(strategy, output) {
     await fs.writeFile(output, JSON.stringify(archive) + '\n');
     console.log(JSON.stringify(archive));
   } finally {
+    clearInterval(progressTimer);
     try{if(reportTransport)await reportTransport();}finally{await browser.close();}
   }
 }
