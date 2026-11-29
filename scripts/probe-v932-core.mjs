@@ -40,7 +40,8 @@ async function fetchCore(endpoint, parameters, fromProxy) {
       http: response.status,
       cors: response.headers.get('access-control-allow-origin'),
       elapsedMs: Math.round(performance.now() - started),
-      error: error ? String(error).slice(0,180) : null,
+      error: error ? String(error).slice(0,240) : null,
+      failureCode: result?.failureCode ?? body?.error_code ?? null,
       valid: response.ok && (!fromProxy || result?.ok === true) && data?.scanLiteProfile?.profile === 'CORE' && Array.isArray(bars),
       date: data?.closeDate,
       bars: bars?.length,
@@ -52,7 +53,8 @@ async function fetchCore(endpoint, parameters, fromProxy) {
   }
 }
 
-for (const code of ['2330','2454','3701','5274','5347','6614']) {
+// Sixteen evenly spaced samples from the actual 2026-11-27 daytrade phase-one queue.
+for (const code of ['6199','2610','4916','6443','7765','2367','1303','2049','3305','1409','3026','3707','3714','3055','5475','1416']) {
   const proxy = await fetchCore(market, {market: 'DEEP_SCAN', codes: code}, true);
   const direct = await fetchCore(stock, {stock: code, mode: 'SCAN_LITE'}, false);
   const sameHistory = proxy.valid && direct.valid && proxy.date === direct.date && proxy.historyHash === direct.historyHash;
