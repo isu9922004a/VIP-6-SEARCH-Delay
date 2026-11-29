@@ -62,11 +62,23 @@ jobs:
         with:
           node-version: '24'
       - run: npm ci
+      - uses: actions/cache/restore@v4
+        if: matrix.strategy == 2
+        with:
+          path: .v932-daytrade/checkpoint.json
+          key: v932-daytrade-${{ github.sha }}-${{ github.run_id }}-${{ github.run_attempt }}
+          restore-keys: v932-daytrade-${{ github.sha }}-${{ github.run_id }}-
       - env:
+          RANK_CHECKPOINT_FILE: ${{ matrix.strategy == 2 && '.v932-daytrade/checkpoint.json' || '' }}
           CHROME_BIN: /usr/bin/google-chrome
           STRATEGY: ${{ matrix.strategy }}
           RANK_AUDIT_MODE: ${{ needs.plan.outputs.mode }}
         run: node scripts/audit-v932-web-ranks.cjs "$STRATEGY" "/tmp/v932-ranks/strategy-$STRATEGY.json"
+      - uses: actions/cache/save@v4
+        if: always() && matrix.strategy == 2 && hashFiles('.v932-daytrade/checkpoint.json') != ''
+        with:
+          path: .v932-daytrade/checkpoint.json
+          key: v932-daytrade-${{ github.sha }}-${{ github.run_id }}-${{ github.run_attempt }}
       - uses: actions/upload-artifact@v4
         if: success() || (failure() && matrix.strategy == 2)
         with:

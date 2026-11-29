@@ -46,6 +46,61 @@ async function readSource(file) {
 
 const {observeDayTradeTransport}=require('./daytrade-transport-diagnostic.cjs');
 
+// Reruns have a fresh browser. Transfer only the verified CORE checkpoint
+// for the same code revision, and let the scanner verify the session, pool,
+// rules and both source fingerprints before it reuses a single result.
+const checkpointPath=process.env.RANK_CHECKPOINT_FILE;
+async function browserCheckpoint(page,restore=null){
+  return page.evaluate(restore=>new Promise((resolve,reject)=>{
+    const dbRequest=indexedDB.open('shito-strategy-scan-v932',1);
+    dbRequest.onupgradeneeded=()=>{dbRequest.result.createObjectStore('scans');};
+    dbRequest.onerror=()=>reject(dbRequest.error);
+    dbRequest.onsuccess=()=>{
+      const db=dbRequest.result;
+      const tx=db.transaction('scans',restore?'readwrite':'readonly');
+      const store=tx.objectStore('scans');
+      let found=null;
+      const read=(key,raw)=>{
+        try{
+          const prefix='shito:strategy-scan:v1:';
+          if(typeof key!=='string'||!key.startsWith(prefix)||typeof raw!=='string'||raw.length>15*1024*1024)return null;
+          const meta=JSON.parse(key.slice(prefix.length)),entry=JSON.parse(raw);
+          if(meta.strategy!==2||meta.scope!=='core-checkpoint:all'||entry.key!==key||entry.schema!==1||entry.status!=='partial-finalized'||entry.verified!==true)return null;
+          if(!Array.isArray(entry.result?.codes)||!Array.isArray(entry.result?.outcomes)||!entry.result.outcomes.length)return null;
+          return {key,raw};
+        }catch{return null;}
+      };
+      tx.oncomplete=()=>{db.close();resolve(found);};
+      tx.onabort=()=>{db.close();reject(tx.error);};
+      if(restore){
+        const receipt=read(restore.key,restore.raw);
+        if(receipt){store.put(receipt.raw,receipt.key);found=receipt;}
+      }else{
+        const cursor=store.openCursor();
+        cursor.onsuccess=()=>{
+          const row=cursor.result;
+          if(!row)return;
+          found=read(row.key,row.value);
+          if(!found)row.continue();
+        };
+      }
+    };
+  }),restore);
+}
+async function restoreCheckpoint(page){
+  let receipt;
+  try{receipt=JSON.parse(await fs.readFile(checkpointPath,'utf8'));}
+  catch(error){if(error.code==='ENOENT')return;throw error;}
+  if(await browserCheckpoint(page,receipt))console.log('DAYTRADE_CHECKPOINT_RESTORED');
+}
+async function saveCheckpoint(page){
+  const receipt=await browserCheckpoint(page);
+  if(!receipt)return;
+  await fs.mkdir(path.dirname(checkpointPath),{recursive:true});
+  await fs.writeFile(checkpointPath,JSON.stringify(receipt)+'\n');
+  console.log('DAYTRADE_CHECKPOINT_SAVED');
+}
+
 async function main(strategy, output) {
   const target = targets[strategy];
   assert.ok(target && output, 'Expected strategy 1, 2 or 3 and an output file');
@@ -61,9 +116,9 @@ async function main(strategy, output) {
   assert.equal(officialMarket.contentSha256,calendar.sourceSnapshotHash,'Official market and calendar differ');
   assert.equal(officialMarket.tradeDateIso,date);
   const browser = await chromium.launch({executablePath: process.env.CHROME_BIN || '/usr/bin/chromium'});
-  let reportTransport,progressTimer;
+  let reportTransport,progressTimer,page;
   try {
-    const page = await browser.newPage();
+    page = await browser.newPage();
     if(strategy===2)reportTransport=observeDayTradeTransport(page);
     // Collect the actual market inputs from the unmodified production scanner.
     // Never replace a Worker hash with the official archive hash in the audit.
@@ -83,6 +138,9 @@ async function main(strategy, output) {
     if(candidate){
       const wrapped=await page.evaluate(()=>['loadMomentumMarketBundleV377737','loadDayTradeMarketBundleV377736'].every(name=>globalThis[name]?.__officialV932===true));
       assert.equal(wrapped,true,'candidate official scanner source wrapper missing');
+    }
+    if(strategy===2&&checkpointPath){
+      try{await restoreCheckpoint(page);}catch(error){console.warn('DAYTRADE_CHECKPOINT_RESTORE_FAILED',error.message);}
     }
     await page.evaluate(filter => ShitouWorkspaceV831.select('filters', filter), target.filter);
     const button = page.locator('#' + target.button);
@@ -192,6 +250,9 @@ async function main(strategy, output) {
   } finally {
     clearInterval(progressTimer);
     try{
+      if(strategy===2&&page&&checkpointPath){
+        try{await saveCheckpoint(page);}catch(error){console.warn('DAYTRADE_CHECKPOINT_SAVE_FAILED',error.message);}
+      }
       if(reportTransport){
         const diagnostics=await reportTransport();
         await fs.mkdir(path.dirname(output),{recursive:true});
