@@ -4,6 +4,7 @@ on:
     paths:
       - 'strategy-low-base-*-v929.js'
       - 'scripts/tests/low-base-breakout-v929.test.cjs'
+      - 'scripts/tests/v931-fifth-archive-browser.cjs'
       - '.github/workflows/v929-candidate.yml'
       - 'index.html'
       - 'scripts/audit-v929-universe.cjs'
@@ -47,10 +48,17 @@ jobs:
       - run: node scripts/audit-v929-universe.cjs /tmp/v929-universe
       - run: node scripts/audit-v929-telegram-archive.mjs /tmp/v929-universe/rank-archive.json
       - run: node scripts/audit-v929-history-gaps.mjs /tmp/v929-universe/results.json /tmp/v929-universe/history-gap-review.json
-      - run: node scripts/audit-v929-historical-replay.mjs /tmp/v929-universe/historical-replay.json
+      - name: Verify actual fifth strategy mobile and desktop exports against same-session rank
+        run: |
+          npm ci
+          node scripts/tests/v931-fifth-archive-browser.cjs /tmp/v929-universe
+        env:
+          CHROME_BIN: /usr/bin/google-chrome
+      - name: Check release preflight
+        run: node scripts/validate-v930.cjs
       - uses: actions/upload-artifact@v4
         if: always()
         with:
           name: v929-official-archive-replay
-          path: /tmp/v929-universe/*.json
+          path: /tmp/v929-universe/
           if-no-files-found: warn
