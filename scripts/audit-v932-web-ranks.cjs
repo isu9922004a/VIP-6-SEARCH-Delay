@@ -44,6 +44,8 @@ async function readSource(file) {
   return {data: JSON.parse(bytes), hash: createHash('sha256').update(bytes).digest('hex')};
 }
 
+const {observeDayTradeTransport}=require('./daytrade-transport-diagnostic.cjs');
+
 async function main(strategy, output) {
   const target = targets[strategy];
   assert.ok(target && output, 'Expected strategy 1, 2 or 3 and an output file');
@@ -59,8 +61,10 @@ async function main(strategy, output) {
   assert.equal(officialMarket.contentSha256,calendar.sourceSnapshotHash,'Official market and calendar differ');
   assert.equal(officialMarket.tradeDateIso,date);
   const browser = await chromium.launch({executablePath: process.env.CHROME_BIN || '/usr/bin/chromium'});
+  let reportTransport;
   try {
     const page = await browser.newPage();
+    if(strategy===2)reportTransport=observeDayTradeTransport(page);
     // Collect the actual market inputs from the unmodified production scanner.
     // Never replace a Worker hash with the official archive hash in the audit.
     const marketInputs=[];
@@ -109,6 +113,8 @@ async function main(strategy, output) {
         close: Number(c.close ?? c.report?.close),
         date: c.date ?? c.report?.closeDate
       });
+      const unavailable = strategy===3 ? (scan.data??0)+(scan.failed??0)+(scan.pending??0)+(scan.deferred??0) :
+        (scan.dataSkippedCount??0)+(scan.failed??0)+(scan.pending??0)+(scan.deferredCount??0);
       return {
         date: scan.dataDate || meta?.completedTradeDate,
         snapshotHash: meta?.snapshotContentSha256,
@@ -116,11 +122,10 @@ async function main(strategy, output) {
         scanned: scan.done, planned: scan.total,
         deferred: scan.deferredCount ?? scan.deferred,
         complete: strategy === 3 ? scan.fullMarketCertified === true :
-          scan.completed === true && scan.qualityPass === true && scan.deferredCount === 0 && scan.snapshotDropped === 0,
+          scan.completed === true && scan.qualityPass === true && unavailable === 0 && scan.snapshotDropped === 0,
         // Preserve the original scan audit, including incomplete coverage.
         // A completed queue is not proof that every stock was judgeable.
-        unavailable: strategy===3 ? (scan.data??0)+(scan.failed??0)+(scan.pending??0)+(scan.deferred??0) :
-          (scan.dataSkippedCount??0)+(scan.failed??0)+(scan.pending??0)+(scan.deferredCount??0),
+        unavailable,
         coverage: strategy===3 ? {data:scan.data,failed:scan.failed,pending:scan.pending,deferred:scan.deferred,unparsed:scan.unparsed,verified:scan.verified} :
           {data:scan.dataSkippedCount,failed:scan.failed,pending:scan.pending,deferred:scan.deferredCount,unparsed:scan.snapshotDropped,countsBalanced:scan.countsBalanced,qualityPass:scan.qualityPass,fullDataReady:scan.fullDataReady},
         formal: rows?.length,
@@ -176,7 +181,7 @@ async function main(strategy, output) {
     await fs.writeFile(output, JSON.stringify(archive) + '\n');
     console.log(JSON.stringify(archive));
   } finally {
-    await browser.close();
+    try{if(reportTransport)await reportTransport();}finally{await browser.close();}
   }
 }
 
