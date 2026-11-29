@@ -27,8 +27,8 @@ test('both entries share one copy module and preserve reviewed report order and 
   [independent]:['research-v83/market.js']
  };
  const bindingSha={
-  [homepage]:'c47e2fcea0f2c192ecd5f2b6f6149371eb3e78454a38df9b54d2ace3f14e6760',
-  [independent]:'fb945a365fbaf2f49eb400d383254c1e0cbdfd25f67c02c233c003d73d054fc1'
+  [homepage]:'210f30ade6c61c861ef9f13ce3d45edd097f3b0b898ec9bc209bd06159c9ab6e',
+  [independent]:'7e06a821e50addbb4d1b8b864e13b17ea650a34b1cc9f68d1e12976a6a8b14a3'
  };
  for(const file of [homepage,independent]){
   const html=fs.readFileSync(path.resolve(__dirname,'../..',file),'utf8');

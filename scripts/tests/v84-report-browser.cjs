@@ -44,14 +44,16 @@ fs.mkdirSync(out,{recursive:true});
     return route.fulfill({status:200,contentType:'text/javascript; charset=utf-8',body:source});
    }return route.continue();
   }
-  if(u.hostname==='shitou-agent-fib-api.d318426.workers.dev'&&records.has(u.searchParams.get('stock')))return reply(records.get(u.searchParams.get('stock')).full);
-  if(u.hostname==='shitou-taiwanmarket-api.d318426.workers.dev'){
+  if(['shitou-agent-fib-api.d318426.workers.dev','vip-6-stock-api.liu060703.workers.dev'].includes(u.hostname)&&records.has(u.searchParams.get('stock')))return reply(records.get(u.searchParams.get('stock')).full);
+  if(['shitou-taiwanmarket-api.d318426.workers.dev','vip-6-market-api.liu060703.workers.dev'].includes(u.hostname)){
    if(u.searchParams.get('market')==='ALL_STOCKS')return reply(fixture.snapshot);
    if(u.searchParams.get('market')==='DEEP_SCAN')return reply({type:'MOMENTUM_DEEP_SCAN',results:(u.searchParams.get('codes')||'').split(',').map(code=>({ok:true,code,data:records.get(code)?.daily}))});
   }return route.abort();
  });
- // Replay exports on the repository index's completed date, not wall-clock today.
- await page.clock.setFixedTime(new Date(require('../../data/index/TAIEX.json').closeDate+'T14:00:00Z'));
+ // Recorded stock responses and the clock must agree on the completed date.
+ const reportDate=fixture.records[0].full.closeDate;
+ assert.ok(fixture.records.every(record=>record.full.closeDate===reportDate));
+ await page.clock.setFixedTime(new Date(reportDate+'T14:00:00Z'));
  await page.goto('http://127.0.0.1:'+server.address().port+'/',{waitUntil:'networkidle'});
  await page.waitForFunction(()=>!!globalThis.ShitouResearchIntegration,{},{timeout:10000}).catch(e=>{console.log('LOAD ERRORS',errors);throw e;});
  assert.equal(await page.evaluate(()=>applyAntiTheftWatermarkV3761.toString().includes('ShitouReportWatermark')),true,'legacy watermark entrypoint must delegate to reference style');
