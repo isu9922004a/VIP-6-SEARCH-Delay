@@ -1,0 +1,68 @@
+name: V9.32 market source preflight
+on:
+  push:
+    branches: ['feat/v932-daily-delivery']
+    paths: ['.github/workflows/v932-source-preflight.yml']
+  pull_request:
+    paths: ['.github/workflows/v932-source-preflight.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  source:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/setup-node@v4
+        with: {node-version: '24'}
+      - name: Compare current official archive and Worker independently
+        shell: bash
+        run: |
+          node --input-type=module <<'JS'
+          import assert from 'node:assert/strict';
+          import fs from 'node:fs';
+          const site='https://isu9922004a.github.io/VIP-6-SEARCH-Delay/';
+          const worker='https://shitou-taiwanmarket-api.d318426.workers.dev/?market=ALL_STOCKS&_fresh='+Date.now();
+          async function read(url){
+            const response=await fetch(url,{cache:'no-store',signal:AbortSignal.timeout(90000)});
+            assert.ok(response.ok,'HTTP '+response.status+' from '+new URL(url).hostname);
+            return response.json();
+          }
+          const [official,calendar,live]=await Promise.all([read(site+'data/market/latest.json'),read(site+'data/market/research-calendar.json'),read(worker)]);
+          assert.ok(Array.isArray(official.rows)&&Array.isArray(live.rows));
+          assert.equal(calendar.verified,true);
+          assert.equal(official.contentSha256,calendar.sourceSnapshotHash);
+          const a=new Map(official.rows.map(r=>[String(r.code),r]));
+          const b=new Map(live.rows.map(r=>[String(r.code),r]));
+          assert.equal(a.size,official.rows.length);
+          assert.equal(b.size,live.rows.length);
+          const fields=['market','quoteDate','open','high','low','close','volume','tradeValue','industryCode','volumeSource','volumeScope','tradeValueScope'];
+          function normalize(k,v){
+            if(k==='quoteDate')return String(v??'').replace(/-/g,'');
+            if(k==='market')return String(v??'').toUpperCase();
+            if(['open','high','low','close','volume','tradeValue'].includes(k))return v==null||v===''?null:Number(v);
+            return v??null;
+          }
+          const onlyOfficial=[...a.keys()].filter(k=>!b.has(k)),onlyWorker=[...b.keys()].filter(k=>!a.has(k));
+          const differing={},examples=[];
+          for(const [code,r] of b){
+            if(!a.has(code))continue;
+            const q=a.get(code);
+            const diffs=fields.filter(k=>!Object.is(normalize(k,q[k]),normalize(k,r[k])));
+            for(const k of diffs)differing[k]=(differing[k]||0)+1;
+            if(diffs.length&&examples.length<20)examples.push({code,differences:diffs.map(k=>({field:k,official:q[k]??null,worker:r[k]??null}))});
+          }
+          const report={officialDate:official.tradeDateIso,workerDate:live.meta?.completedTradeDate,officialHash:official.contentSha256,workerHash:live.meta?.snapshotContentSha256,officialRows:a.size,workerRows:b.size,onlyOfficial,onlyWorker,differing,examples};
+          fs.writeFileSync('/tmp/v932-source-comparison.json',JSON.stringify(report,null,2));
+          console.log(JSON.stringify(report));
+          assert.equal(live.meta?.snapshotContentSha256,official.contentSha256,'Source identity mismatch: see report; never relabel Worker data as official');
+          assert.deepEqual(onlyOfficial,[]);
+          assert.deepEqual(onlyWorker,[]);
+          assert.deepEqual(differing,{});
+          JS
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: v932-source-comparison
+          path: /tmp/v932-source-comparison.json
+          if-no-files-found: warn
