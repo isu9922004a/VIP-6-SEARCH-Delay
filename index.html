@@ -2053,6 +2053,7 @@ body.dark-mode .market-shortcut #marketAnalyzeButton.market-quick-analyze:hover{
             <div class="stock-image-generator-note">大字、短句、空手／持股分流，適合手機快速查看。</div>
             <div class="stock-image-generator-actions">
               <button id="generateStockBeginnerImageButton" class="copy-btn image-btn" type="button" onclick="generateStockBeginnerInfographicV51(false)">🖼️ 生成新手簡易個股圖片分析報告</button>
+              <button id="generateStockBeginnerWatermarkImageButton" class="copy-btn image-btn watermark-image-btn" type="button" onclick="generateStockBeginnerInfographicV51(true)">🛡️ 生成防盜浮水印版</button>
             </div>
           </div>
           <div class="stock-image-generator-card" data-mode="professional">
@@ -2060,6 +2061,7 @@ body.dark-mode .market-shortcut #marketAnalyzeButton.market-quick-analyze:hover{
             <div class="stock-image-generator-note">保留完整技術資料，結論與操作說明同步改成白話。</div>
             <div class="stock-image-generator-actions">
               <button id="generateStockProfessionalImageButton" class="copy-btn image-btn" type="button" onclick="generateStockProfessionalInfographicV51(false)">🖼️ 生成專業個股圖片分析報告</button>
+              <button id="generateStockProfessionalWatermarkImageButton" class="copy-btn image-btn watermark-image-btn" type="button" onclick="generateStockProfessionalInfographicV51(true)">🛡️ 生成防盜浮水印版</button>
             </div>
           </div>
         </div>
@@ -28447,7 +28449,35 @@ async function fetchDayTradeCoreFallbackV932(item){
   }finally{clearTimeout(timer);releaseScanControllerV39B12OPT(controller);}
 }
 function isDayTradeResourceLimitV41(error){
-  return /exceeded.*cpu|cpu.*time.*limit|CPU_LIMIT|執行時間.*超|後端暫時連線失敗|深入分析未回傳結果/i.test(String(error?.message||error||""));
+  return /exceeded.*(?:cpu|resource)|(?:cpu|resource).*limit|CPU_LIMIT|worker_exceeded_resources|\b1102\b|資源.*(?:超限|限制)|執行時間.*超|後端暫時連線失敗|深入分析未回傳結果/i.test(String(error?.message||error||""));
+}
+// A dead browser-to-stock CORE route must not be probed once per ticker.
+// Keep the market proxy and its validation as the alternate path; never
+// turn transport failures into a valid candidate or a strategy rejection.
+function createDayTradeCoreRecoveryGuardV932(){
+  let consecutive=0,attempts=0,skipped=0,blocked=false;
+  return {
+    allow(){if(blocked){skipped++;return false;}attempts++;return true;},
+    observe(error){
+      if(error&&/AbortError|abort|Load failed|Failed to fetch|network|timeout|timed out|網路|連線失敗|連線中斷|逾時/i.test(String(error.name||"")+" "+String(error.message||error))){
+        if(++consecutive>=3)blocked=true;
+      }else consecutive=0;
+    },
+    stats(){return {attempts,skipped,blocked,consecutiveNetworkFailures:consecutive};}
+  };
+}
+
+// Switch only after repeated proxy resource failures; never route around a rate limit.
+function createDayTradeFirstPassRouteV932(guard){
+  let proxyStreak=0,preferDirect=false,directAttempts=0;
+  const directCodes=new Set();
+  return {
+    useDirect(batch){if(!preferDirect||batch.length!==1||!guard.allow())return false;directAttempts++;directCodes.add(batch[0].code);return true;},
+    observeProxy(error){if(error&&/(?:HTTP\s*429|限流|rate.?limit)/i.test(String(error?.message||error))){proxyStreak=0;preferDirect=false;return;}if(error&&isDayTradeResourceLimitV41(error)){if(++proxyStreak>=3)preferDirect=true;}else{proxyStreak=0;preferDirect=false;}},
+    observeDirect(error){guard.observe(error);if(error&&/(?:HTTP\s*429|限流|rate.?limit)/i.test(String(error?.message||error))){preferDirect=false;proxyStreak=0;}},
+    alreadyTried(code){return directCodes.has(code);},
+    stats(){return {proxyStreak,preferDirect,directAttempts};}
+  };
 }
 
 async function runDayTradeScanV1(){
@@ -28474,7 +28504,7 @@ async function runDayTradeScanV1(){
     const p1=buildDayTradePhase1PoolV1(bundle,deepLimit),total=p1.deep.length,outcomes=new Map(),retryQueue=[],retryCodeSet=new Set();
     let retryRecovered=0,consecutiveResourceFailures=0,maxResourceFailureStreak=0,directFallbackUsed=0;
     let resourcePaused=false,resourcePauseReason="",resourceProtectionTriggered=false,resourceCooldownCount=0,resourceCooldownRequested=false,deepRetryRoundsUsed=0;
-    const retryLastErrors=new Map();
+    const retryLastErrors=new Map(),coreRecoveryGuard=createDayTradeCoreRecoveryGuardV932(),firstPassRoute=createDayTradeFirstPassRouteV932(coreRecoveryGuard);
     const recordError=(item,error,fetched=false)=>{
       const cls=classifyMomentumFailureV3763(error);
       outcomes.set(item.code,{code:item.code,name:item.name,status:cls.key==="DATA"?"DATA":"FAILED",reason:cls.msg||error.message||"取得資料失敗",fetched});
@@ -28545,11 +28575,15 @@ async function runDayTradeScanV1(){
       if(!pendingBatch.length){progress();continue;}
       let payload=null,successfulRequestMs=0;
       const startedAt=performance.now();
-      try{payload=await fetchDeepBatchViaMarketWorkerV3768(pendingBatch,"CORE");}
-      catch(error){for(const item of pendingBatch)scheduleRetry(item,error);}
+      const useDirect=firstPassRoute.useDirect(pendingBatch);
+      try{payload=await(useDirect?fetchDayTradeCoreFallbackV932(pendingBatch[0]):fetchDeepBatchViaMarketWorkerV3768(pendingBatch,"CORE"));}
+      catch(error){if(useDirect)firstPassRoute.observeDirect(error);else firstPassRoute.observeProxy(error);for(const item of pendingBatch)scheduleRetry(item,error);}
       if(payload){
         const byCode=new Map((payload.results||[]).map(x=>[String(x.code),x]));
-        if(pendingBatch.every(item=>byCode.get(item.code)?.ok===true))successfulRequestMs=performance.now()-startedAt;
+        const failedItem=pendingBatch.find(item=>byCode.get(item.code)?.ok!==true);
+        const transportError=failedItem?new Error(byCode.get(failedItem.code)?.error||"DeepScan未回傳結果"):null;
+        if(useDirect)firstPassRoute.observeDirect(transportError);else firstPassRoute.observeProxy(transportError);
+        if(!failedItem)successfulRequestMs=performance.now()-startedAt;
         for(const item of pendingBatch){const x=byCode.get(item.code);if(x?.ok)recordResult(item,x);else scheduleRetry(item,new Error(x?.error||"DeepScan未回傳結果"));}
       }
       progress();
@@ -28566,16 +28600,19 @@ async function runDayTradeScanV1(){
         const item=pendingRound[i];
         if(outcomes.get(item.code)?.status!=="RETRY")continue;
         if(btn)btn.textContent=`🛠️ 補救第 ${round}/${DAYTRADE_ADAPTIVE_RETRY_ROUNDS_V42} 輪 ${i+1}/${pendingRound.length}｜${item.code}`;
+        let useDirect=false;
         try{
           const previous=retryLastErrors.get(item.code);
-          // Replace one retry after a resource failure with the same stock CORE
-          // profile. The remaining rounds keep the original Market Worker path.
-          const useDirect=round===1&&isDayTradeResourceLimitV41(previous)&&!/(?:HTTP\s*429|限流|rate.?limit)/i.test(String(previous?.message||previous||""));
+          // Probe the stock CORE route only while it remains reachable.
+          // When the circuit opens, keep the existing market-proxy retry.
+          useDirect=round===1&&!firstPassRoute.alreadyTried(item.code)&&isDayTradeResourceLimitV41(previous)&&!/(?:HTTP\s*429|限流|rate.?limit)/i.test(String(previous?.message||previous||""))&&coreRecoveryGuard.allow();
           const payload=await(useDirect?fetchDayTradeCoreFallbackV932(item):fetchDeepBatchViaMarketWorkerV3768([item],"CORE"));
+          if(useDirect)coreRecoveryGuard.observe(null);
           const x=(payload?.results||[]).find(x=>String(x.code)===item.code);
           if(!x?.ok)throw new Error(x?.error||"DeepScan未回傳結果");
           recordResult(item,x,true);
         }catch(proxyError){
+          if(useDirect)coreRecoveryGuard.observe(proxyError);
           retryLastErrors.set(item.code,proxyError);
           observeResourceFailure(proxyError);
           outcomes.set(item.code,{...outcomes.get(item.code),status:"RETRY",reason:String(proxyError?.message||proxyError||"補救失敗")});
@@ -28633,7 +28670,7 @@ async function runDayTradeScanV1(){
     const qualityPass=completed&&audit.countsBalanced&&(total===0||audit.successRate>=DAYTRADE_DEEP_QUALITY_MIN_V1)&&fullDataReady&&audit.marketSnapshotFallbackCount===0;
     lastDayTradeScanDataV1={
       ...audit,createdAt:taipeiStampV3762(),completed,qualityPass,fullDataReady,total,retryRecovered,retryQueueCount:retryQueue.length,decisionEnrich,
-      resourcePaused,resourcePauseReason,directFallbackUsed,directFallbackBudget:DAYTRADE_DIRECT_FALLBACK_BUDGET_V41,
+      resourcePaused,resourcePauseReason,directFallbackUsed,directFallbackBudget:DAYTRADE_DIRECT_FALLBACK_BUDGET_V41,coreRecoveryTransport:coreRecoveryGuard.stats(),firstPassCoreRoute:firstPassRoute.stats(),
       resourceProtectionTriggered,resourceCooldownCount,resourceMaxFailureStreak:maxResourceFailureStreak,deepRetryRoundsUsed,
       snapshotRows:bundle.snapshotRows??bundle.map.size,snapshotDropped:bundle.snapshotDropped||0,
       phase1Total:bundle.map.size,phase1Ranked:p1.ranked.length,phase1LiquiditySkipped:p1.liquidity.length,phase1NoQuote:p1.noQuote.length,
@@ -35164,7 +35201,7 @@ document.querySelectorAll(".version-pill,footer strong").forEach(el=>{if(/石頭
 <script src="./research-entry-direction-v1.js?v=V8.7.2"></script>
 <script src="./research-query-fallback-v1.js?v=V8.7.2"></script>
 <script src="./research-opening-plan-v1.js?v=V8.7.2"></script>
-<script src="./four-models-research-v1.js?v=V8.7.2-ELLIOTT1"></script>
+<script src="./four-models-research-v1.js?v=V9.32-KLINEATTACK1"></script>
 <script src="./research-zh-tw-v1.js?v=V8.7.2"></script>
 <!-- V8.7.2: real, identity-checked Kronos results; missing results remain unavailable. -->
 <link rel="stylesheet" href="./research-v83/stock-fifth-module.css?v=V8.7.2">
@@ -35177,11 +35214,11 @@ document.querySelectorAll(".version-pill,footer strong").forEach(el=>{if(/石頭
 <script src="./research-v83/forecast-engine.js?v=V8.7.2-NETWORKRECOVERY1"></script>
 <script src="./research-v83/kronos-data.js?v=V8.7.2-NETWORKRECOVERY1"></script>
 <script src="./research-action-guide-v1.js?v=V8.7.2-ENGULFRANGE2"></script>
-<script src="./research-report-v1.js?v=V8.8-COPY1"></script>
+<script src="./research-report-v1.js?v=V9.32-KLINEATTACK1"></script>
 <script src="./engulf-range-report-v1.js?v=V8.8-NATIVE1"></script>
 <script src="./drax-price-reminder-v1.js?v=V8.7.2"></script>
 <script src="./research-integration-v1.js?v=V8.8-CLEAN2"></script>
-<script src="./research-v83/stock-simple-report.js?v=V8.8-CLEAN6"></script>
+<script src="./research-v83/stock-simple-report.js?v=V9.32-KLINEATTACK1"></script>
 <script src="./stock-audit-alert-v82.js?v=V8.7.2"></script>
 <script src="./release-compact-v1.js?v=V9.32-RELEASE1"></script>
 <link rel="stylesheet" href="./research-v83/market-simple-report.css?v=V8.8-NATIVE1">
@@ -35209,8 +35246,8 @@ document.querySelectorAll(".version-pill,footer strong").forEach(el=>{if(/石頭
 
 <script src="./research-v83/market-freshness.js?v=V8.8-POSTCLOSE1"></script>
 <script src="./research-v86/market-regime.js?v=V8.7.2"></script>
-<script src="./research-v83/market-engine.js?v=V8.7.2-ELLIOTT1"></script>
-<script src="./research-v83/market-simple-report.js?v=V8.8-CLEAN6"></script>
+<script src="./research-v83/market-engine.js?v=V9.32-KLINEATTACK1"></script>
+<script src="./research-v83/market-simple-report.js?v=V9.32-KLINEATTACK1"></script>
 <script src="./research-v83/market.js?v=V8.8-NATIVE1"></script>
 <script src="./market-report-comfort-v864.js?v=V8.8-WAVE-EVIDENCE1"></script>
 <script src="./market-report-refresh-v864.js?v=V8.8-WAVE-EVIDENCE1"></script>

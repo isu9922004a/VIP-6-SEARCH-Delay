@@ -30,15 +30,40 @@ const normalize=s=>String(s).replace(/[\s｜]/g,'');
   if(process.env.RESEARCH_FALLBACK==='1')assert.equal(await page.evaluate(()=>ShitouResearchIntegration.getFlags().unifiedResearchEnabled),false);
   const version=await page.evaluate(()=>({display:ShitouReleaseV50.displayCode,badge:document.querySelector('.version-pill').textContent,title:document.title,chart:ShitouResearchChart.VERSION,context:ShitouStructureContext.VERSION}));
   assert.equal(version.display,currentVersion);assert.ok(version.badge.includes(currentVersion));assert.ok(version.title.includes(currentVersion));
-  const controls=await page.evaluate(()=>['momentumScanButton','dayTradeScanButton','strongStockScanButton','towerRun','restaurantRun','structureRun'].map(id=>!!document.getElementById(id)));assert.ok(controls.every(Boolean));
-  assert.equal(await page.locator('#workspaceV831').count(),1);
+  // These are the current six scanner controls, independently verified by the V9.32 scanner acceptance. Historical research adapters below stay unchanged.
+  const controls=await page.evaluate(()=>['momentumScanButton','dayTradeScanButton','strongStockScanButton','mainForceLifelineRun','lowBaseRun','macdPlusScanButton'].map(id=>({id,count:document.querySelectorAll('#'+id).length})));assert.ok(controls.every(x=>x.count===1),JSON.stringify(controls));
+  const dock=page.locator('#mobileBottomDockV90');
+  await dock.waitFor({state:'visible'});
+  assert.equal(await dock.count(),1);
+  assert.deepEqual(await dock.locator('[data-mdock]').evaluateAll(nodes=>nodes.map(n=>n.dataset.mdock)),['market','stock','chips','strategies']);
+  assert.equal(await page.evaluate(()=>document.body.dataset.workspaceV831),'market');
+  assert.equal(await page.locator('#result').isVisible(),false,'stock report must start hidden');
+  await dock.locator('[data-mdock="market"]').click();
+  assert.equal(await page.evaluate(()=>document.body.dataset.workspaceV831),'market');
+  // The native market panel replaced the retired marketAnalyzeButton. Require both current real entry points, not a hidden legacy placeholder.
+  const nativeMarket=page.locator('#marketOutlookNative');
+  await nativeMarket.waitFor({state:'visible'});
+  for(const id of ['market-refresh','marketSimpleAnalysisButton']){
+   const button=page.locator('#'+id);
+   assert.equal(await button.count(),1,id+' must have exactly one entry');
+   assert.equal(await nativeMarket.locator('#'+id).count(),1,id+' must be in the native market panel');
+   await button.waitFor({state:'visible'});
+  }
+  async function selectMobileFilter(filter){
+   await dock.locator('[data-mdock="strategies"]').click();
+   const sheet=page.locator('#mobileStrategySheetV90');
+   await sheet.waitFor({state:'visible'});
+   await sheet.locator('[data-msheet-filter="'+filter+'"]').click();
+   await sheet.waitFor({state:'hidden'});
+   assert.equal(await page.evaluate(()=>document.body.dataset.workspaceV831),'filters');
+   assert.equal(await page.evaluate(()=>document.body.dataset.workspaceFilterV831),filter);
+  }
+  for(const [filter,id] of [['momentum','momentumScanButton'],['daytrade','dayTradeScanButton'],['strong','strongStockScanButton'],['mainforce','mainForceLifelineRun'],['lowbase','lowBaseRun'],['macdplus','macdPlusScanButton']]){
+   await selectMobileFilter(filter);
+   assert.equal(await page.locator('#'+id).isVisible(),true,filter+' scanner must be visible');
+  }
+  await dock.locator('[data-mdock="stock"]').click();
   assert.equal(await page.evaluate(()=>document.body.dataset.workspaceV831),'stock');
-  assert.equal(await page.locator('#result').isVisible(),false,'stock report must start collapsed');
-  await page.locator('#workspaceTabmarket').click();assert.equal(await page.locator('#marketAnalyzeButton').isVisible(),true);
-  await page.locator('#workspaceTabfilters').click();assert.equal(await page.locator('#momentumScanButton').isVisible(),true);
-  await page.locator('[data-filter="restaurant"]').click();assert.equal(await page.locator('#restaurantRun').isVisible(),true);
-  await page.locator('[data-filter="structure"]').click();assert.equal(await page.locator('#structureRun').isVisible(),true);
-  await page.locator('#workspaceTabstock').click();
   await page.evaluate(names=>{globalThis.__names=names;globalThis.resolveStockInput=async()=>{const code=document.getElementById('stockInput').value;return {code,officialName:__names[code],directory:{}};};globalThis.loadShitoAssistantEvidenceV47=async()=>null;},Object.fromEntries(fixture.snapshot.rows.map(x=>[x.code,x.name])));
   const results=[];let openingChecks=0;
   for(const record of fixture.records){
@@ -109,7 +134,7 @@ const normalize=s=>String(s).replace(/[\s｜]/g,'');
    console.log(JSON.stringify({code:result.code,state:result.state,summaryPages:result.summaryCount,chart:!!result.chart,entry:result.entry}));results.push(result);
   }
   assert.ok(openingChecks>0,'actual opening-price calculator was exercised');
-  await page.locator('#workspaceTabfilters').click();
+  await selectMobileFilter('strong');
   await page.locator('.workspace-v831-advanced>summary').click();
   await page.locator('#workspaceAdvancedResearchToggle').click();
   await page.selectOption('#researchKind','STRONG');

@@ -24,7 +24,7 @@ fs.mkdirSync(out,{recursive:true});
   await page.waitForFunction(()=>!!ShitouImageShareV1.getState());
   const expected=await page.evaluate(()=>ShitouImageShareV1.getState().files[0].name);
   const share=page.locator('#imageShareButton');
-  assert.match(await share.textContent(),/分享到 LINE/);
+  assert.match(await share.textContent(),/分享(?:目前圖片)?到 LINE/);
   const rect=await share.boundingBox();
   assert.ok(rect.y>=0&&rect.y+rect.height<=926);
   await share.click();
@@ -83,7 +83,10 @@ fs.mkdirSync(out,{recursive:true});
   for(const key of ['base','clean','marked']){const bytes=Buffer.from(result[key].split(',')[1],'base64');fs.writeFileSync(path.join(out,record.code+'-'+key+'.png'),bytes);delete result[key];}
   checks.push(result);console.log('PASS professional PNG',record.code,result.width,result.height);
   if(record.code==='9933'&&!process.env.V84_RENDER_ONLY){
-   await page.evaluate(()=>ShitouWorkspaceV831.openReport('full'));
+   // V9.31+ exposes the stock image actions inline. Do not open the retired full-report dialog, whose backdrop blocks real user clicks.
+   await page.evaluate(()=>{ShitouWorkspaceV831.closeReport();ShitouWorkspaceV831.select('stock');});
+   await page.locator('#stockReportActionsPanel').waitFor({state:'visible'});
+   assert.equal(await page.locator('#workspaceReportBackdrop').isVisible(),false,'inline stock export must not have a blocking report backdrop');
    for(const id of ['generateStockBeginnerImageButton','generateStockBeginnerWatermarkImageButton','generateStockProfessionalImageButton','generateStockProfessionalWatermarkImageButton','generateThreePanImageButton','generateThreePanWatermarkImageButton','generateTowerStockImageButton','generateTowerStockWatermarkImageButton']){
     await revealExport(id);await page.locator('#'+id).click();
     await page.waitForFunction(()=>document.querySelector('#imagePreviewModal')?.classList.contains('show')&&document.querySelector('#imagePreviewImg')?.complete&&document.querySelector('#imageDownloadLink')?.href.startsWith('blob:'),{},{timeout:30000});
@@ -164,7 +167,7 @@ fs.mkdirSync(out,{recursive:true});
  // Exercise the original text export controls as well as the PNG controls above.
  await page.context().grantPermissions(['clipboard-read','clipboard-write']);await page.evaluate(()=>{globalThis.__textCopies=[];navigator.clipboard.writeText=async text=>{__textCopies.push(String(text));};const original=document.execCommand.bind(document);document.execCommand=(command,...args)=>{const value=document.activeElement?.value||getSelection()?.toString()||'',ok=original(command,...args);if(command==='copy'&&ok)__textCopies.push(String(value));return ok;};});
  const textCopies=[['stock','#copyReportButton'],['stock','#copyNewbieButton'],['stock','#copyThreePanReportButton'],['stock','#copyTowerStockReportButton'],['momentum','#copyMomentumReportButton'],['momentum','#copyMomentumFullPart1Button'],['momentum','#copyMomentumFullPart2Button'],['daytrade','#copyDayTradeReportButton'],['daytrade','[onclick="copyDayTradeReportPartV1(1)"]'],['daytrade','[onclick="copyDayTradeReportPartV1(2)"]'],['strong','[onclick="copyStrongStockTextV47()"]'],['tower','#towerCopy'],['restaurant','#restaurantCopy'],['market','#copyMarketReportButton']];
- async function exportTab(filter){await page.evaluate(filter=>{ShitouWorkspaceV831.closeReport();ShitouWorkspaceV831.select(filter==='stock'?'stock':filter==='market'?'market':'filters',filter);if(filter==='stock')ShitouWorkspaceV831.openReport('full');const ids={momentum:'momentumResult',daytrade:'dayTradeResult',strong:'strongStockResult',market:'marketResult'};if(ids[filter])document.getElementById(ids[filter]).style.display='block';},filter);}
+ async function exportTab(filter){await page.evaluate(filter=>{ShitouWorkspaceV831.closeReport();ShitouWorkspaceV831.select(filter==='stock'?'stock':filter==='market'?'market':'filters',filter);const ids={momentum:'momentumResult',daytrade:'dayTradeResult',strong:'strongStockResult',market:'marketResult'};if(ids[filter])document.getElementById(ids[filter]).style.display='block';},filter);}
  for(const [filter,selector] of textCopies){await exportTab(filter);const b=page.locator(selector);if(!await b.isVisible()){const more=b.locator('..').locator(':scope > .up-more-btn');if(await more.isVisible())await more.click();}console.log('TRY text clipboard',selector);const n=await page.evaluate(()=>__textCopies.length);await b.click();await page.waitForFunction(n=>__textCopies.length>n,n);assert.ok(await page.evaluate(()=>__textCopies.at(-1).trim().length>0));checks.push({button:selector,status:'PASS_TEXT_CLIPBOARD'});console.log('PASS text clipboard',selector);}
  for(const [filter,selector] of [['stock','#downloadTowerStockReportButton'],['momentum','#downloadMomentumFullReportButton'],['daytrade','#downloadDayTradeFullReportButton'],['strong','[onclick="downloadStrongStockTextV47()"]'],['tower','#towerDownload'],['restaurant','#restaurantText'],['restaurant','#restaurantJSON']]){await exportTab(filter);const b=page.locator(selector);if(!await b.isVisible()){const more=b.locator('..').locator(':scope > .up-more-btn');if(await more.isVisible())await more.click();}const [d]=await Promise.all([page.waitForEvent('download'),b.click()]);const file=path.join(out,'text-'+checks.length+path.extname(d.suggestedFilename()));await d.saveAs(file);assert.ok(fs.statSync(file).size>0);checks.push({button:selector,status:'PASS_TEXT_DOWNLOAD',originalFilenameLength:d.suggestedFilename().length});console.log('PASS text download',selector);}
  await page.evaluate(()=>ShitouWorkspaceV831.closeReport());

@@ -9,7 +9,7 @@ function render(blocks,watermarked=false){
   fillText(text,x,y){calls.push({text,x,y,font:this.font});}};
  const canvas={dataset:{},getContext:()=>ctx,toBlob(cb,type){cb({size:1024,type});}};
  ctx.canvas=canvas;
- const context=vm.createContext({ShitouResearchReport:{...R,view:()=>({actionGuide:{sections:[{number:'05',fullNarrative:blocks,forecast:{state:'UNAVAILABLE'}}]}})},ShitouReportWatermark:require('../../report-watermark-v84.js')});
+ const context=vm.createContext({ShitouReleaseV50:require('../../version-v50.js'),ShitouResearchReport:{...R,view:()=>({actionGuide:{sections:[{number:'05',fullNarrative:blocks,forecast:{state:'UNAVAILABLE'}}]}})},ShitouReportWatermark:require('../../report-watermark-v84.js')});
  vm.runInContext(source,context);
  const output=context.ShitouSimpleStockReport.page(analysis,{document:{createElement:()=>canvas},watermarked});return {output,canvas,calls,audit:JSON.parse(output.dataset.researchAudit)};
 }
@@ -17,7 +17,7 @@ test('short narratives retain the compact PNG and all original text',()=>{
  const blocks=[{kind:'heading',text:'下一交易日'},{kind:'body',text:'完整短報告。'}];
  const {output,canvas,audit,calls}=render(blocks);
  assert.equal(output.width,1284);assert.equal(output.height,2778);assert.equal(canvas.height,output.height);
- assert.equal(audit.extendedHeight,false);assert.equal(audit.bodyFont,38);
+ assert.equal(audit.version,require('../../version-v50.js').displayCode);assert.equal(audit.extendedHeight,false);assert.equal(audit.bodyFont,38);
  assert.deepEqual(audit.sourceBlocks,blocks);assert.ok(calls.some(c=>c.text==='完整短報告。'));
  assert.equal(audit.noClipping,true);
 });
