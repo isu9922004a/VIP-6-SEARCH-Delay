@@ -88,7 +88,7 @@ async function main(strategy, output) {
         strategy === 2 ? lastDayTradeScanDataV1 : STRONG_STOCK_TEST_API_V47.getLast();
       const message = document.getElementById(error);
       return !document.getElementById(button)?.disabled && Boolean(scan || message?.textContent.trim());
-    }, {strategy, ...target}, {timeout: 17 * 60 * 1000});}catch(error){
+    }, {strategy, ...target}, {timeout: (strategy===2?50:17) * 60 * 1000});}catch(error){
       console.error('SCAN_TIMEOUT_DIAGNOSTIC='+JSON.stringify(await page.evaluate(({strategy,button,error})=>{const scan=strategy===1?lastMomentumScanDataV3762:strategy===2?lastDayTradeScanDataV1:STRONG_STOCK_TEST_API_V47.getLast();return {strategy,disabled:document.getElementById(button)?.disabled,buttonText:document.getElementById(button)?.textContent,message:document.getElementById(error)?.textContent,scan:scan?{done:scan.done,total:scan.total,completed:scan.completed,qualityPass:scan.qualityPass,deferredCount:scan.deferredCount}:null};},{strategy,...target})));
       throw error;
     }
@@ -117,6 +117,12 @@ async function main(strategy, output) {
         deferred: scan.deferredCount ?? scan.deferred,
         complete: strategy === 3 ? scan.fullMarketCertified === true :
           scan.completed === true && scan.qualityPass === true && scan.deferredCount === 0 && scan.snapshotDropped === 0,
+        // Preserve the original scan audit, including incomplete coverage.
+        // A completed queue is not proof that every stock was judgeable.
+        unavailable: strategy===3 ? (scan.data??0)+(scan.failed??0)+(scan.pending??0)+(scan.deferred??0) :
+          (scan.dataSkippedCount??0)+(scan.failed??0)+(scan.pending??0)+(scan.deferredCount??0),
+        coverage: strategy===3 ? {data:scan.data,failed:scan.failed,pending:scan.pending,deferred:scan.deferred,unparsed:scan.unparsed,verified:scan.verified} :
+          {data:scan.dataSkippedCount,failed:scan.failed,pending:scan.pending,deferred:scan.deferredCount,unparsed:scan.snapshotDropped,countsBalanced:scan.countsBalanced,qualityPass:scan.qualityPass,fullDataReady:scan.fullDataReady},
         formal: rows?.length,
         rows: rows?.map(row),
         observations: observations?.map(row),
@@ -149,6 +155,9 @@ async function main(strategy, output) {
     assert.equal(result.deferred, 0, 'Scan excluded an unscanned queue');
     assert.ok(Number.isSafeInteger(result.planned) && result.planned >= 0);
     assert.equal(result.scanned, result.planned, 'Scan did not finish its queue');
+    assert.ok(Number.isSafeInteger(result.unavailable)&&result.unavailable>=0,'Unavailable count must be explicit');
+    for(const k of ['data','failed','pending','deferred','unparsed'])assert.ok(Number.isSafeInteger(result.coverage[k])&&result.coverage[k]>=0,'Missing coverage count '+k);
+    if(result.complete)assert.equal(result.unavailable,0,'Complete scan cannot have unavailable rows');
     assert.ok(Array.isArray(result.top8) && result.top8.length === Math.min(8, result.formal));
     assert.ok(Array.isArray(result.rows) && result.rows.length===result.formal,'Full formal rank required');
     assert.ok(Array.isArray(result.observations),'Original observation list required');

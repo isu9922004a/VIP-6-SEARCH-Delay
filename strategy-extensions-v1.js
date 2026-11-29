@@ -1,8 +1,8 @@
 /* Mount independent strategy hosts before the new UI modules install. */
 (function(root){'use strict';const d=root.document;if(!d||root.ShitouStrategyExtensionsV1)return;const main=d.querySelector('main.container');if(!main)return;
 const panel=d.createElement('section');panel.id='mainForceLifelinePanel';panel.className='panel';main.append(panel);
-async function loadBundle({verifiedScan=false}={}){
- const json=async path=>{const r=await fetch(new URL(path,d.baseURI),{cache:'no-store'});if(!r.ok)throw Error('資料未取得 '+path);return r.json();};
+async function loadBundle({verifiedScan=false,signal,bind=true}={}){
+ const json=async path=>{const r=await fetch(new URL(path,d.baseURI),{cache:'no-store',signal});if(!r.ok)throw Error('資料未取得 '+path);return r.json();};
  const [market,manifest,index]=await Promise.all([json('data/market/latest.json'),json('data/research/manifest.json'),json('data/index/TAIEX.json')]);
  const date=root.ShitouMainForceLife97.latestSession(index.tradingCalendar,new Date());
  root.ShitouOfficialResearchHistory.inspectManifest(manifest,date);
@@ -32,9 +32,11 @@ async function loadBundle({verifiedScan=false}={}){
  const enriched=policy.applyStatus(bundle,market.exclusionStatus);
  const coverage=rows.filter(q=>q.industryCode&&q.industryName).length;
  const next={...enriched,source:'已核驗官方完成日封存｜前三套共用行情',snapshotDropped:0,meta:{...enriched.meta,source:'VERIFIED_OFFICIAL_ARCHIVE',quoteSourcesReady,twseQuotes:market.counts.twseRows,tpexQuotes:market.counts.tpexRows,industryCoverageRate:coverage/rows.length,tpexQuoteSource:market.sourceMeta.tpexQuotes.source,tpexCompanySource:market.sourceMeta.tpexCompanies.finalUrl,missingMarkets:[]}};
+ // Bind the history manifest identity to the market snapshot for result caching.
+ next.meta.historyManifestFingerprint=await root.ShitouOfficialResearchHistory.digest(JSON.stringify(manifest));
  const check=D.inspectSnapshot?.(next);
  if(check&&check.ok!==true)throw Error('官方快照不符合原選股資料合約');
- return D.bind(next);
+ return bind?D.bind(next):next;
 }
 // The first/second/third strategies share these original entrypoints.
  // Never relabel a fallback Worker snapshot as an archive. If the official
@@ -50,8 +52,83 @@ async function loadBundle({verifiedScan=false}={}){
    wrapped.__officialV932=true;root[name]=wrapped;
   }
  }
+ // The legacy scanners own ranking, enrichment and report state. This
+ // wrapper only persists completed, validated results, never intermediate rows.
+ let primaryCacheBusy=false;
+ const primaryDefs=[
+  {strategy:1,run:'runMomentumScanV3769',button:'momentumScanButton',limit:'momentumDeepLimit',result:'momentumResult',message:'momentumImageMessage',rule:'MAIN-V9.31-cache1',
+   get:()=>lastMomentumScanDataV3762,restore:scan=>{lastMomentumScanDataV3762=scan;renderMomentumScanResultV3765(scan);},
+   running:()=>momentumScanRunningV3762,aborted:()=>momentumScanAbortV3762,
+   pool:b=>buildMomentumPoolV377737(b,momentumDeepLimitV377737())},
+  {strategy:2,run:'runDayTradeScanV1',button:'dayTradeScanButton',limit:'dayTradeDeepLimit',result:'dayTradeResult',message:'dayTradeImageMessage',rule:'DAYTRADE-R43-V9.31-cache1',
+   get:()=>lastDayTradeScanDataV1,restore:scan=>{lastDayTradeScanDataV1=scan;renderDayTradeScanResultV1(scan);},
+   running:()=>dayTradeScanRunningV1,aborted:()=>dayTradeScanAbortV1,
+   pool:b=>buildDayTradePhase1PoolV1(b,dayTradeDeepLimitV377736())}
+ ];
+ async function primaryContext(def){
+  try{
+   if(!root.indexedDB||!root.crypto?.subtle)return null;
+   const b=await loadBundle({verifiedScan:true,bind:false,signal:AbortSignal.timeout(15000)});
+   const date=b.meta.completedTradeDate,hash=b.meta.snapshotContentSha256,history=b.meta.historyManifestFingerprint;
+   if(![hash,history].every(x=>/^[a-f0-9]{64}$/.test(x||'')))return null;
+   const mod=await import(new URL('strategy-scan-cache-v932.mjs?v=V932-1',d.baseURI).href);
+   const scope=d.getElementById(def.limit)?.value||'all';
+   const pool=def.pool(b);
+   return {cache:mod.createIndexedStrategyScanCache(root.indexedDB),meta:{date,strategy:def.strategy,ruleVersion:def.rule,scope,snapshotVersion:hash+':'+history,params:{}},bundle:b,pool};
+  }catch(_){return null;}
+ }
+ function validPrimary(scan,ctx,def){
+  const m=scan?.marketBundleMeta;
+  if(!scan||scan.completed!==true||scan.qualityPass!==true||scan.countsBalanced!==true||scan.pending!==0||scan.retryPending!==0||scan.failed!==0||scan.dataSkippedCount!==0||scan.snapshotDropped!==0||m?.source!=='VERIFIED_OFFICIAL_ARCHIVE'||m.snapshotContentSha256!==ctx.bundle.meta.snapshotContentSha256||m.historyManifestFingerprint!==ctx.bundle.meta.historyManifestFingerprint||!Array.isArray(scan.auditRows)||!Array.isArray(scan.candidates)||!Number.isSafeInteger(scan.total)||scan.done!==scan.total||scan.auditRows.length!==scan.total)return false;
+  const date=ctx.meta.date.replaceAll('-',''),allCodes=new Set(ctx.bundle.map.keys()),seen=new Set();
+  if(!scan.auditRows.every(row=>typeof row?.code==='string'&&allCodes.has(row.code)&&!seen.has(row.code)&&!['DATA','FAILED','RETRY'].includes(row.status)&&(seen.add(row.code),true)))return false;
+  if(def.strategy===2&&(scan.fullDataReady!==true||scan.marketSnapshotFallbackCount!==0||scan.resourcePaused))return false;
+  if(ctx.meta.scope==='all'&&scan.deferredCount!==0)return false;
+  // Daytrade's second round may extend the first-round pool. Every audited
+  // row must still be in the same verified full-market snapshot.
+  if(def.strategy===1&&(scan.total!==ctx.pool.deep.length||scan.deferredCount!==ctx.pool.deferred.length||ctx.pool.deep.some(x=>!seen.has(x.code))))return false;
+  const candidates=new Set();
+  return scan.candidates.every(c=>{const code=String(c?.code||c?.report?.stock||c?.report?.code||''),day=String(c?.date||c?.report?.closeDate||'').replaceAll('-','');return seen.has(code)&&!candidates.has(code)&&day===date&&c.report&&(candidates.add(code),true);});
+ }
+ function installPrimaryCache(){
+  for(const def of primaryDefs){
+   const original=root[def.run],button=d.getElementById(def.button);
+   if(typeof original!=='function'||!button||original.__primaryCacheV932)continue;
+   const refresh=d.createElement('button');refresh.type='button';refresh.className='mini-btn';refresh.id=def.button+'Refresh';refresh.textContent='強制重掃';button.after(refresh);
+   const wrapped=async function(force=false){
+    if(primaryCacheBusy||primaryDefs.some(x=>x.running())||d.getElementById('strongStockScanButton')?.disabled||d.getElementById('mainForceLifelineRun')?.disabled||d.getElementById('lowBaseRun')?.disabled||d.getElementById('macdPlusScanButton')?.disabled)return;
+    primaryCacheBusy=true;refresh.disabled=true;
+    const controls=primaryDefs.flatMap(x=>[d.getElementById(x.button),d.getElementById(x.limit)]).filter(Boolean);
+    const disabled=controls.map(x=>x.disabled);
+    let locked=true;const unlock=()=>{if(locked){locked=false;controls.forEach((x,i)=>x.disabled=disabled[i]);}};
+    controls.forEach(x=>x.disabled=true);
+    try{
+     const ctx=await primaryContext(def);
+     const hit=ctx&&!force?await ctx.cache.read(ctx.meta):null;
+     if(hit&&validPrimary(hit.result,ctx,def)){
+      root.ShitouSelectionDataV2.bind(ctx.bundle);
+      def.restore(hit.result);
+      const target=d.getElementById(def.result),message=d.getElementById(def.message);
+      if(target)target.style.display='block';
+      if(message)message.textContent='已讀取 '+ctx.meta.date+' 同日快取｜盤後核驗結果';
+      return hit.result;
+     }
+     unlock();await original.call(root);
+     const scan=def.get();
+     if(ctx&&!def.aborted()&&validPrimary(scan,ctx,def)){
+      const current=await primaryContext(def);
+      if(current&&current.meta.snapshotVersion===ctx.meta.snapshotVersion&&current.meta.scope===ctx.meta.scope&&!def.aborted()){
+       await ctx.cache.write(ctx.meta,{verified:true,status:scan.deferredCount===0?'complete':'partial-finalized',result:JSON.parse(JSON.stringify(scan))});
+      }
+     }
+     return scan;
+    }finally{unlock();primaryCacheBusy=false;refresh.disabled=false;}
+   };
+   wrapped.__primaryCacheV932=true;root[def.run]=()=>wrapped(false);root[def.run].__primaryCacheV932=true;refresh.onclick=()=>wrapped(true);
+  }
+ }
  root.ShitouStrategyExtensionsV1=Object.freeze({loadBundle});
- if(d.readyState==='loading')d.addEventListener('DOMContentLoaded',installOfficialScannerSource,{once:true});else installOfficialScannerSource();
+ if(d.readyState==='loading')d.addEventListener('DOMContentLoaded',()=>{installOfficialScannerSource();installPrimaryCache();},{once:true});else{installOfficialScannerSource();installPrimaryCache();}
 // The same historical preview API is used by stock, index and K-line reports.
 const shared=root.ShitouImageShareV1;
 if(shared?.show&&shared?.close){
