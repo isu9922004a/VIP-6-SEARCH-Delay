@@ -88,7 +88,7 @@ async function main(strategy, output) {
         strategy === 2 ? lastDayTradeScanDataV1 : STRONG_STOCK_TEST_API_V47.getLast();
       const message = document.getElementById(error);
       return !document.getElementById(button)?.disabled && Boolean(scan || message?.textContent.trim());
-    }, {strategy, ...target}, {timeout: 17 * 60 * 1000});}catch(error){
+    }, {strategy, ...target}, {timeout: (strategy===2?50:17) * 60 * 1000});}catch(error){
       console.error('SCAN_TIMEOUT_DIAGNOSTIC='+JSON.stringify(await page.evaluate(({strategy,button,error})=>{const scan=strategy===1?lastMomentumScanDataV3762:strategy===2?lastDayTradeScanDataV1:STRONG_STOCK_TEST_API_V47.getLast();return {strategy,disabled:document.getElementById(button)?.disabled,buttonText:document.getElementById(button)?.textContent,message:document.getElementById(error)?.textContent,scan:scan?{done:scan.done,total:scan.total,completed:scan.completed,qualityPass:scan.qualityPass,deferredCount:scan.deferredCount}:null};},{strategy,...target})));
       throw error;
     }
