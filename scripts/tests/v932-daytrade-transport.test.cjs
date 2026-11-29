@@ -33,6 +33,11 @@ test('daytrade transport observes timings and retries without changing requests'
   assert.equal(core.rowsOk,1);
   assert.equal(core.rowsFailed,1);
   assert.equal(core.rowFailures.resource,1);
+  const sample=v.samples.find(x=>x.reason==='resource');
+  assert.equal(sample.code,'2330');
+  assert.equal(sample.httpStatus,200);
+  assert.equal(sample.endpoint,'https://example.workers.dev/');
+  assert.match(sample.message,/resource limits/);
   assert.equal(core.p50Ms,100);
   assert.equal(core.p95Ms,300);
   assert.equal(v.profiles.CORE.repeatedCodes,1);
@@ -68,12 +73,12 @@ test('daytrade direct CORE recovery keeps the same selection normalization and r
  assert.equal(calls[1].items[0],item);
  assert.equal(calls[1].profile,'CORE');
  assert.equal(packet.results[0].source,'DIRECT_STOCK_CORE');
- assert.deepEqual(packet.results[0].data,raw);
+ assert.deepEqual(JSON.parse(JSON.stringify(packet.results[0].data)),raw);
  assert.equal(control.size,0);
  body={...raw,stock:'2454'};
- await assert.rejects(ctx.fetchDayTradeCoreFallbackV932(item),/模式或股票代號不符/);
+ await assert.rejects(ctx.fetchDayTradeCoreFallbackV932(item),/股票代號不符/);
  body={...raw,scanLiteProfile:{profile:'FULL'}};
- await assert.rejects(ctx.fetchDayTradeCoreFallbackV932(item),/模式或股票代號不符/);
+ await assert.rejects(ctx.fetchDayTradeCoreFallbackV932(item),/模式不符/);
  body=raw;onFetch=()=>{snapshot={identity:'2026-11-30'};};
  await assert.rejects(ctx.fetchDayTradeCoreFallbackV932(item),/快照已改變/);
  ctx.dayTradeScanAbortV1=true;
@@ -83,44 +88,33 @@ test('daytrade direct CORE recovery keeps the same selection normalization and r
  assert.equal(control.size,0);
 });
 
-test('daytrade direct CORE network breaker keeps alternate proxy available and classifies resource errors',()=>{
+test('daytrade circuits isolate CORE and FULL sources and distinguish retryable from permanent failures',()=>{
  const fs=require('node:fs'),vm=require('node:vm'),path=require('node:path');
  const html=fs.readFileSync(path.resolve(__dirname,'../../index.html'),'utf8');
- const start=html.indexOf('function isDayTradeResourceLimitV41('),end=html.indexOf('async function runDayTradeScanV1(',start);
- assert.ok(start>=0&&end>start);
- const ctx=vm.createContext({});
- vm.runInContext(html.slice(start,end),ctx);
- for(const e of ['Worker exceeded resource limits','worker_exceeded_resources','Cloudflare 1102','CPU_LIMIT','資源超限'])assert.equal(ctx.isDayTradeResourceLimitV41(e),true,e);
- for(const e of ['HTTP 429','股票資料不足','HTTP 404'])assert.equal(ctx.isDayTradeResourceLimitV41(e),false,e);
- const guard=ctx.createDayTradeCoreRecoveryGuardV932();
- for(const e of [new Error('Failed to fetch'),new Error('Load failed')]){assert.equal(guard.allow(),true);guard.observe(e);}
- assert.equal(guard.allow(),true);guard.observe(null);
- for(let i=0;i<3;i++){assert.equal(guard.allow(),true);guard.observe(new Error('network error'));}
- for(let i=0;i<261;i++)assert.equal(guard.allow(),false);
- assert.deepEqual(JSON.parse(JSON.stringify(guard.stats())),{attempts:6,skipped:261,blocked:true,consecutiveNetworkFailures:3});
- const separate=ctx.createDayTradeCoreRecoveryGuardV932();assert.equal(separate.allow(),true);
- separate.observe(new Error('HTTP 404'));assert.equal(separate.stats().consecutiveNetworkFailures,0);
-});
-
-test('daytrade first pass changes route only after repeated resource failures and preserves alternate recovery',()=>{
- const fs=require('node:fs'),vm=require('node:vm'),path=require('node:path');
- const html=fs.readFileSync(path.resolve(__dirname,'../../index.html'),'utf8');
- const start=html.indexOf('function isDayTradeResourceLimitV41('),end=html.indexOf('async function runDayTradeScanV1(',start);
- assert.ok(start>=0&&end>start);
- const ctx=vm.createContext({});
- vm.runInContext(html.slice(start,end),ctx);
- const g=ctx.createDayTradeCoreRecoveryGuardV932(),r=ctx.createDayTradeFirstPassRouteV932(g);
- const batch=[{code:'2330'}],resource=new Error('Worker exceeded resource limits');
- for(let i=0;i<2;i++){r.observeProxy(resource);assert.equal(r.useDirect(batch),false);}
- r.observeProxy(null);r.observeProxy(resource);assert.equal(r.useDirect(batch),false);
- r.observeProxy(resource);r.observeProxy(resource);
- assert.equal(r.useDirect([...batch,{code:'2317'}]),false);
- assert.equal(r.useDirect(batch),true);assert.equal(r.alreadyTried('2330'),true);
- r.observeDirect(null);assert.equal(r.useDirect([{code:'2317'}]),true);
- r.observeDirect(new Error('HTTP 429'));assert.equal(r.useDirect(batch),false);
- r.observeProxy(resource);r.observeProxy(resource);r.observeProxy(new Error('HTTP 429'));assert.equal(r.useDirect(batch),false);
- for(let i=0;i<3;i++)r.observeProxy(resource);
- for(let i=0;i<3;i++){assert.equal(r.useDirect(batch),true);r.observeDirect(new Error('Failed to fetch'));}
- assert.equal(r.useDirect(batch),false);assert.equal(g.stats().blocked,true);
- assert.equal(r.alreadyTried('2454'),false);assert.equal(r.stats().directAttempts,5);
+ const classification=html.slice(html.indexOf('function dayTradeTransportFailureV933('),html.indexOf('function dayTradeEmptyTextV377739('));
+ const circuit=html.slice(html.indexOf('function isDayTradeResourceLimitV41('),html.indexOf('async function runDayTradeScanV1('));
+ const ctx=vm.createContext({DAYTRADE_RESOURCE_BREAKER_LIMIT_V41:4});
+ vm.runInContext(classification+circuit,ctx);
+ const cases=[
+  ['Worker exceeded CPU time limit.','CPU_LIMIT',false],['worker_exceeded_resources','RESOURCE_LIMIT',false],
+  ['HTTP 429','RATE_LIMIT',true],['Failed to fetch','UPSTREAM_ERROR',true],['網路逾時','NETWORK_TIMEOUT',true],
+  ['CORS policy','CORS_ERROR',false],['歷史日K不足','INSUFFICIENT_HISTORY',false],
+  ['股票代號不符','SYMBOL_MISMATCH',false],['個股日期不同','DATE_MISMATCH',false],
+  ['欄位不完整','CONTRACT_MISMATCH',false],['DATA_INVALID','INVALID_DATA',false],['無法辨識','UNKNOWN_ERROR',false]
+ ];
+ for(const [message,code,retryable] of cases){
+  const error=new Error(message);
+  assert.equal(ctx.dayTradeTransportFailureV933(error),code,message);
+  assert.equal(ctx.dayTradeRetryableV377739(error),retryable,message);
+ }
+ const proxy=ctx.createDayTradeResourceCircuitV933(),alternate=ctx.createDayTradeResourceCircuitV933();
+ for(let i=0;i<3;i++){assert.ok(proxy.allow());proxy.observe(new Error('Cloudflare 1102'));}
+ proxy.observe(null);
+ for(let i=0;i<4;i++){assert.ok(proxy.allow());proxy.observe(new Error('CPU_LIMIT'));}
+ assert.deepEqual({...proxy.stats()},{opened:true,attempts:7,streak:4});
+ for(let i=0;i<169;i++)assert.equal(proxy.allow(),false);
+ assert.equal(alternate.allow(),true);
+ alternate.observe(new Error('HTTP 429'));
+ assert.equal(alternate.stats().streak,0);
+ assert.equal(ctx.dayTradeRetryableV377739({message:'HTTP 503',retryable:false}),false);
 });

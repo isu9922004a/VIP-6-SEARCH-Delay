@@ -43,7 +43,7 @@ jobs:
       - run: npm ci
       - run: node scripts/tests/v932-current-scanner-controls-browser.cjs
   live-core-recovery:
-    if: github.ref == 'refs/heads/fix/v932-daytrade-core-recovery' || (github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository && (github.head_ref == 'fix/v932-r16-current-scanner-regression' || github.head_ref == 'codex/v932-rank-publication'))
+    if: github.ref == 'refs/heads/fix/v932-daytrade-core-recovery' || github.head_ref == 'fix/v933-resource-recovery' || (github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository && (github.head_ref == 'fix/v932-r16-current-scanner-regression' || github.head_ref == 'codex/v932-rank-publication'))
     runs-on: ubuntu-latest
     timeout-minutes: 8
     env:

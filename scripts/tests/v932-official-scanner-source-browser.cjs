@@ -89,13 +89,19 @@ async function main(){
     };
     for(const code of codes){
      const item={code,q:bundle.map.get(code)};
-     const proxy=pick(item,await fetchDeepBatchViaMarketWorkerV3768([item],'CORE'));
-     const direct=pick(item,await fetchDayTradeCoreFallbackV932(item));
-     comparisons.push({proxy,direct});
+     const probe=async run=>{try{return {result:pick(item,await run())};}catch(e){return {error:String(e.message||e)};}};
+     const proxy=await probe(()=>fetchDeepBatchViaMarketWorkerV3768([item],'CORE',{maxAttempts:1}));
+     const direct=await probe(()=>fetchDayTradeCoreFallbackV932(item));
+     comparisons.push({code,market:item.q?.market,date:bundle.meta.completedTradeDate,proxy,direct});
     }
     return comparisons;
    },['2330','5274','5347','6614']);
-   for(const {proxy,direct} of pairs){assert.ok(proxy.history,proxy.code+' normalized history proof missing');assert.deepEqual(direct,proxy);}
+   console.log('CORE_ROUTE_COMPARISON='+JSON.stringify(pairs));
+   for(const {code,proxy,direct} of pairs){
+    assert.ok(proxy.result?.history,code+' market-proxy CORE failed: '+(proxy.error||'normalized history proof missing'));
+    assert.ok(direct.result?.history,code+' direct CORE failed: '+(direct.error||'normalized history proof missing'));
+    assert.deepEqual(direct.result,proxy.result);
+   }
    console.log('PASS: live direct and market-proxy CORE agree on normalized history and daytrade selection for '+pairs.length+' stocks');
   }
   await page.route('**/data/market/latest.json',async route=>{

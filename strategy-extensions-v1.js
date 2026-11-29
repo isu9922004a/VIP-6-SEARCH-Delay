@@ -114,12 +114,20 @@ async function loadBundle({verifiedScan=false,signal,bind=true}={}){
       if(message)message.textContent='已讀取 '+ctx.meta.date+' 同日快取｜盤後核驗結果';
       return hit.result;
      }
-     unlock();await original.call(root);
+     const checkpointMeta=def.strategy===2&&ctx?{...ctx.meta,scope:'core-checkpoint:'+ctx.meta.scope}:null;
+     if(force&&checkpointMeta)await ctx.cache.remove(checkpointMeta);
+     const checkpoint=checkpointMeta?{
+      snapshotVersion:ctx.meta.snapshotVersion,
+      read:async()=>force?null:(await ctx.cache.read(checkpointMeta))?.result,
+      write:async result=>ctx.cache.write(checkpointMeta,{verified:true,status:'partial-finalized',result:JSON.parse(JSON.stringify(result))})
+     }:null;
+     unlock();await original.call(root,checkpoint);
      const scan=def.get();
      if(ctx&&!def.aborted()&&validPrimary(scan,ctx,def)){
       const current=await primaryContext(def);
       if(current&&current.meta.snapshotVersion===ctx.meta.snapshotVersion&&current.meta.scope===ctx.meta.scope&&!def.aborted()){
-       await ctx.cache.write(ctx.meta,{verified:true,status:scan.deferredCount===0?'complete':'partial-finalized',result:JSON.parse(JSON.stringify(scan))});
+       const stored=await ctx.cache.write(ctx.meta,{verified:true,status:scan.deferredCount===0?'complete':'partial-finalized',result:JSON.parse(JSON.stringify(scan))});
+       if(stored&&checkpointMeta)await ctx.cache.remove(checkpointMeta);
       }
      }
      return scan;

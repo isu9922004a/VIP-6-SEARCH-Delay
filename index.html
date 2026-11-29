@@ -26233,7 +26233,7 @@ function momentumCandidateV3768(report){
     displayRRRatio,displayRRFormal
   };
 }
-async function fetchDeepBatchViaMarketWorkerV3768(items,profile="FULL"){
+async function fetchDeepBatchViaMarketWorkerV3768(items,profile="FULL",{maxAttempts=MOMENTUM_DEEP_PROXY_RETRIES_V3768}={}){
   const codes=items.map(x=>x.code).join(",");
   const markets=items.map(x=>String(x?.q?.market||x?.market||'').toUpperCase()==='TPEX'?'TPEX':'TWSE').join(',');
   const raw=String(profile||"FULL").toUpperCase();
@@ -26242,7 +26242,7 @@ async function fetchDeepBatchViaMarketWorkerV3768(items,profile="FULL"){
   const marketArg=(p==="MOMENTUM_LITE"||p==="DAILY_ONLY")?`&markets=${encodeURIComponent(markets)}`:'';
   const url=`${MARKET_API_BASE_URL}/?market=DEEP_SCAN&codes=${encodeURIComponent(codes)}${profileArg}${marketArg}`;
   let lastErr=null;
-  for(let attempt=1;attempt<=MOMENTUM_DEEP_PROXY_RETRIES_V3768;attempt++){
+  for(let attempt=1;attempt<=maxAttempts;attempt++){
     const controller=registerScanControllerV39B12OPT(new AbortController());
     const timer=setTimeout(()=>controller.abort(),MOMENTUM_DEEP_PROXY_TIMEOUT_MS_V3768);
     try{
@@ -26256,7 +26256,7 @@ async function fetchDeepBatchViaMarketWorkerV3768(items,profile="FULL"){
       lastErr=e;
       const msg=String(e?.message||e);
       const deterministic=/HTTP (400|401|403|404|405|422)\b|格式錯誤|回傳非 JSON/.test(msg);
-      if(!scanAbortRequestedV39B12OPT()&&!deterministic&&attempt<MOMENTUM_DEEP_PROXY_RETRIES_V3768){
+      if(!scanAbortRequestedV39B12OPT()&&!deterministic&&attempt<maxAttempts){
         await sleepMomentumV3763(900*attempt+Math.floor(Math.random()*300));
       }else break;
     }
@@ -26470,6 +26470,7 @@ async function runMomentumScanV3769(){
         const reason=status==="WAIT_C"?"A、B已形成，等待有效C":status==="SCORE_LOW"?`證據 ${c.score??0}/${c.scoreMax||10}，未達正式候選條件`:c.reason||"資料不足";
         if(c.eligible)c.safeProfile=momentumSafeLaunchProfileV37777(c);
         outcomes.set(item.code,{code:item.code,name:item.name,status,reason,reasons,candidate:c.eligible?c:undefined});
+        if(status!=="DATA")checkpointDirty++;
         if((recovery||x.recovered)&&status!=="DATA")retryRecovered++;
       }catch(error){outcomes.set(item.code,{...fail(item,error),status:"FAILED"});}
     };
@@ -27524,9 +27525,31 @@ function dayTradeDataCheckV377739(report,bars,quote){
   if(consistency.key==="PRICE_CONFLICT")return "同日市場快照與個股收盤價明顯不一致";
   return null;
 }
+function dayTradeTransportFailureV933(error){
+  const text=String(error?.failureCode||"")+" "+String(error?.name||"")+" "+String(error?.message||error?.error||error||"");
+  if(/CPU_LIMIT|CPU.*(?:limit|exceeded)/i.test(text))return "CPU_LIMIT";
+  if(isDayTradeResourceLimitV41(error))return "RESOURCE_LIMIT";
+  if(/HTTP\s*429|RATE_LIMIT|限流/i.test(text))return "RATE_LIMIT";
+  if(/CORS|access-control-allow-origin/i.test(text))return "CORS_ERROR";
+  if(/abort|timeout|timed out|逾時/i.test(text))return "NETWORK_TIMEOUT";
+  if(/代號.*(?:不符|不同)|SYMBOL_MISMATCH/i.test(text))return "SYMBOL_MISMATCH";
+  if(/日期.*(?:不符|不同|不一致)|STALE_DATA|DATE_MISMATCH/i.test(text))return "DATE_MISMATCH";
+  if(/模式.*不符|CONTRACT_MISMATCH|格式錯誤|欄位不完整|契約/i.test(text))return "CONTRACT_MISMATCH";
+  if(/INSUFFICIENT_HISTORY|歷史.*不足|日K.*不足/i.test(text))return "INSUFFICIENT_HISTORY";
+  if(error?.dataUnavailable||/DATA_INVALID|資料不足｜|HTTP\s*422/i.test(text))return "INVALID_DATA";
+  if(/HTTP\s*5\d\d|DEEP_UPSTREAM|Failed to fetch|Load failed|network|網路|連線失敗/i.test(text))return "UPSTREAM_ERROR";
+  return "UNKNOWN_ERROR";
+}
 function dayTradeRetryableV377739(error){
-  const cls=classifyMomentumFailureV3763(error),msg=String(error?.message||error||"");
-  return cls.key!=="DATA"&&!/HTTP\s*(?:400|401|403|404|422)\b|SERVICE_BINDING_MISSING/.test(msg);
+  return error?.retryable!==false&&["RATE_LIMIT","NETWORK_TIMEOUT","UPSTREAM_ERROR"].includes(dayTradeTransportFailureV933(error))&&
+    !/HTTP\s*(?:400|401|403|404|422)\b|SERVICE_BINDING_MISSING/.test(String(error?.message||error||""));
+}
+function dayTradeRowErrorV933(row){
+  const error=new Error(row?.error||"深入分析未回傳結果");
+  if(row?.failureCode)error.failureCode=row.failureCode;
+  if(row?.dataUnavailable===true)error.dataUnavailable=true;
+  if(row?.retryable===false)error.retryable=false;
+  return error;
 }
 function dayTradeEmptyTextV377739(scan){
   return scan.completed===false||scan.qualityPass!==true
@@ -27774,15 +27797,11 @@ function renderDayTradeAuditV377736(scan){
 
 const DAYTRADE_DEEP_LIMIT_V1 = 70;
 const DAYTRADE_SAFE_MAX_V41 = 140;
-// R4.2：不再因連續4次資源錯誤直接中止剩餘股票；改成降速、冷卻、最後補漏。
-const DAYTRADE_RESOURCE_BREAKER_LIMIT_V41 = 4; // 觸發「冷卻」門檻，不再是整體停止門檻。
-const DAYTRADE_DIRECT_FALLBACK_BUDGET_V41 = 12; // 最後單檔直連安全額度；只用於多輪代理補救仍失敗者。
-const DAYTRADE_DEEP_BATCH_V1 = 1; // 維持單檔請求，避免一次批次拖垮 Free Worker。
+// 每個 CORE／FULL 與來源有獨立熔斷門檻。
+const DAYTRADE_RESOURCE_BREAKER_LIMIT_V41 = 4;
 const DAYTRADE_DEEP_QUALITY_MIN_V1 = 0.95;
 const DAYTRADE_ADAPTIVE_BASE_GAP_MS_V42 = 850;
-const DAYTRADE_ADAPTIVE_RESOURCE_GAP_MS_V42 = 2600;
-const DAYTRADE_ADAPTIVE_COOLDOWN_MS_V42 = 6500;
-const DAYTRADE_ADAPTIVE_RETRY_ROUNDS_V42 = 3;
+const DAYTRADE_ADAPTIVE_RETRY_ROUNDS_V42 = 1;
 const DAYTRADE_ADAPTIVE_RETRY_BASE_MS_V42 = 1500;
 const DAYTRADE_MIN_AVG5_LOTS_V1 = 1000;
 const DAYTRADE_MIN_TRADE_VALUE_V1 = 50000000; // 5,000萬
@@ -28423,12 +28442,23 @@ function setDayTradeProgressV1(done,total,candidates,hardFail,failed){
 // 假突破硬條件與原始分數公式處理，不會因補救而放寬任何入選門檻。
 async function fetchDayTradeDirectFallbackV40(item){
   const code=String(item?.code||"");
-  if(!/^[1-9]\d{3}$/.test(code))throw new Error("單檔補救股票代號無效");
-  const fetched=await fetchStockAnalysisV3742(code,2,60000);
-  const response=fetched?.response,data=fetched?.data;
-  if(!response?.ok)throw new Error(data?.error||data?.message||`個股服務 HTTP ${response?.status||"-"}`);
-  if(!data||typeof data!=="object")throw new Error("個股服務未回傳有效資料");
-  return {code,ok:true,data,recovered:true,source:"DIRECT_STOCK_FALLBACK"};
+  const selection=globalThis.ShitouSelectionDataV2,snapshot=selection?.getSnapshot();
+  if(!/^[1-9]\d{3}$/.test(code)||!snapshot||dayTradeScanAbortV1)throw new Error("當沖 FULL 補救中止或缺少股票／快照");
+  const controller=registerScanControllerV39B12OPT(new AbortController());
+  const timer=setTimeout(()=>controller.abort(),25000);
+  try{
+    const response=await fetch(`${API_BASE_URL}/?stock=${encodeURIComponent(code)}`,{headers:{Accept:"application/json"},cache:"no-store",signal:controller.signal});
+    const text=await response.text();
+    if(!response.ok)throw new Error(`當沖 FULL 補救 HTTP ${response.status}｜${text.slice(0,240)}`);
+    const data=JSON.parse(text);
+    if(data?.error)throw new Error(data.error);
+    if(selection.getSnapshot()!==snapshot||dayTradeScanAbortV1)throw new Error("當沖 FULL 補救期間市場快照已改變或掃描已停止");
+    if(!isCompleteFullAnalysisV40(data,code))throw new Error("當沖 FULL 補救的代號或資料契約不符");
+    const payload=await selection.harmonize([item],{type:"MOMENTUM_DEEP_SCAN",results:[{code,ok:true,data,recovered:true,source:"DIRECT_STOCK_FALLBACK"}]},"FULL");
+    const row=payload.results.find(row=>row.code===code);
+    if(!row?.ok)throw dayTradeRowErrorV933(row);
+    return row;
+  }finally{clearTimeout(timer);releaseScanControllerV39B12OPT(controller);}
 }
 async function fetchDayTradeCoreFallbackV932(item){
   const code=String(item?.code||"");
@@ -28441,46 +28471,33 @@ async function fetchDayTradeCoreFallbackV932(item){
   try{
     const url=`${API_BASE_URL}/?stock=${encodeURIComponent(code)}&mode=SCAN_LITE&profile=CORE`;
     const response=await fetch(url,{headers:{Accept:"application/json"},cache:"no-store",signal:controller.signal});
-    if(!response.ok)throw new Error(`當沖 CORE 補救 HTTP ${response.status}`);
-    const data=await response.json();
+    const text=await response.text();
+    if(!response.ok)throw new Error(`當沖 CORE 補救 HTTP ${response.status}｜${text.slice(0,240)}`);
+    const data=JSON.parse(text);
+    if(data?.error)throw new Error(data.error);
     if(selection.getSnapshot()!==snapshot||dayTradeScanAbortV1)throw new Error("當沖 CORE 補救期間市場快照已改變或掃描已停止");
-    if(data?.scanLiteProfile?.profile!=="CORE"||String(data.stock||data.code||"")!==code)throw new Error("當沖 CORE 補救的模式或股票代號不符");
+    if(data?.scanLiteProfile?.profile!=="CORE")throw new Error("當沖 CORE 補救的模式不符");
+    if(String(data.stock||data.code||"")!==code)throw new Error("當沖 CORE 補救的股票代號不符");
     return await selection.harmonize([item],{type:"MOMENTUM_DEEP_SCAN",results:[{code,ok:true,data,recovered:true,source:"DIRECT_STOCK_CORE"}]},"CORE");
   }finally{clearTimeout(timer);releaseScanControllerV39B12OPT(controller);}
 }
 function isDayTradeResourceLimitV41(error){
-  return /exceeded.*(?:cpu|resource)|(?:cpu|resource).*limit|CPU_LIMIT|worker_exceeded_resources|\b1102\b|資源.*(?:超限|限制)|執行時間.*超|後端暫時連線失敗|深入分析未回傳結果/i.test(String(error?.message||error||""));
+  return /exceeded.*(?:cpu|resource)|(?:cpu|resource).*limit|CPU_LIMIT|worker_exceeded_resources|\b1102\b|資源.*(?:超限|限制)|執行時間.*超/i.test(String(error?.message||error||""));
 }
-// A dead browser-to-stock CORE route must not be probed once per ticker.
-// Keep the market proxy and its validation as the alternate path; never
-// turn transport failures into a valid candidate or a strategy rejection.
-function createDayTradeCoreRecoveryGuardV932(){
-  let consecutive=0,attempts=0,skipped=0,blocked=false;
+function createDayTradeResourceCircuitV933(){
+  let streak=0,opened=false,attempts=0;
   return {
-    allow(){if(blocked){skipped++;return false;}attempts++;return true;},
+    allow(){if(opened)return false;attempts++;return true;},
     observe(error){
-      if(error&&/AbortError|abort|Load failed|Failed to fetch|network|timeout|timed out|網路|連線失敗|連線中斷|逾時/i.test(String(error.name||"")+" "+String(error.message||error))){
-        if(++consecutive>=3)blocked=true;
-      }else consecutive=0;
+      if(isDayTradeResourceLimitV41(error)||["CORS_ERROR","NETWORK_TIMEOUT","UPSTREAM_ERROR"].includes(dayTradeTransportFailureV933(error))){
+        if(++streak>=DAYTRADE_RESOURCE_BREAKER_LIMIT_V41)opened=true;
+      }else streak=0;
     },
-    stats(){return {attempts,skipped,blocked,consecutiveNetworkFailures:consecutive};}
+    stats(){return {opened,attempts,streak};}
   };
 }
 
-// Switch only after repeated proxy resource failures; never route around a rate limit.
-function createDayTradeFirstPassRouteV932(guard){
-  let proxyStreak=0,preferDirect=false,directAttempts=0;
-  const directCodes=new Set();
-  return {
-    useDirect(batch){if(!preferDirect||batch.length!==1||!guard.allow())return false;directAttempts++;directCodes.add(batch[0].code);return true;},
-    observeProxy(error){if(error&&/(?:HTTP\s*429|限流|rate.?limit)/i.test(String(error?.message||error))){proxyStreak=0;preferDirect=false;return;}if(error&&isDayTradeResourceLimitV41(error)){if(++proxyStreak>=3)preferDirect=true;}else{proxyStreak=0;preferDirect=false;}},
-    observeDirect(error){guard.observe(error);if(error&&/(?:HTTP\s*429|限流|rate.?limit)/i.test(String(error?.message||error))){preferDirect=false;proxyStreak=0;}},
-    alreadyTried(code){return directCodes.has(code);},
-    stats(){return {proxyStreak,preferDirect,directAttempts};}
-  };
-}
-
-async function runDayTradeScanV1(){
+async function runDayTradeScanV1(checkpoint=null){
   if(dayTradeScanRunningV1||momentumScanRunningV3762)return;
   const btn=document.getElementById("dayTradeScanButton"),stopBtn=document.getElementById("dayTradeStopButton"),err=document.getElementById("dayTradeError"),result=document.getElementById("dayTradeResult"),limitSelect=document.getElementById("dayTradeDeepLimit");
   const deepLimit=dayTradeDeepLimitV377736();
@@ -28502,46 +28519,50 @@ async function runDayTradeScanV1(){
     if(!Number.isFinite(Number(m.total))||Number(m.total)<1000||Number(m.total)!==bundle.map.size)
       throw new Error(`當沖掃描已停止：全市場快照筆數不符（宣告 ${m.total||'-'}／實際 ${bundle.map.size}）。`);
     const p1=buildDayTradePhase1PoolV1(bundle,deepLimit),total=p1.deep.length,outcomes=new Map(),retryQueue=[],retryCodeSet=new Set();
-    let retryRecovered=0,consecutiveResourceFailures=0,maxResourceFailureStreak=0,directFallbackUsed=0;
-    let resourcePaused=false,resourcePauseReason="",resourceProtectionTriggered=false,resourceCooldownCount=0,resourceCooldownRequested=false,deepRetryRoundsUsed=0;
-    const retryLastErrors=new Map(),coreRecoveryGuard=createDayTradeCoreRecoveryGuardV932(),firstPassRoute=createDayTradeFirstPassRouteV932(coreRecoveryGuard);
-    const recordError=(item,error,fetched=false)=>{
-      const cls=classifyMomentumFailureV3763(error);
-      outcomes.set(item.code,{code:item.code,name:item.name,status:cls.key==="DATA"?"DATA":"FAILED",reason:cls.msg||error.message||"取得資料失敗",fetched});
-    };
-    const observeResourceFailure=(error)=>{
-      if(!isDayTradeResourceLimitV41(error)){consecutiveResourceFailures=0;return false;}
-      consecutiveResourceFailures++;
-      maxResourceFailureStreak=Math.max(maxResourceFailureStreak,consecutiveResourceFailures);
-      resourceProtectionTriggered=true;
-      if(consecutiveResourceFailures>=DAYTRADE_RESOURCE_BREAKER_LIMIT_V41){
-        resourceCooldownRequested=true;
-        resourceCooldownCount++;
+    const poolCodes=p1.deep.map(item=>item.code);
+    if(checkpoint?.snapshotVersion!==[m.snapshotContentSha256,m.historyManifestFingerprint].join(":"))checkpoint=null;
+    const saved=await checkpoint?.read();
+    if(saved?.codes?.length===total&&poolCodes.every((code,i)=>code===saved.codes[i])&&Array.isArray(saved.outcomes)){
+      const pool=new Set(poolCodes);
+      for(const row of saved.outcomes){
+        if(!pool.has(row?.code)||!["CANDIDATE","HARD_GATE","BASE_FILTER","SCORE_LOW"].includes(row.status)||row.fetched!==true||row.marketSnapshotFallback===true)continue;
+        if(row.status==="CANDIDATE"&&(String(row.candidate?.report?.stock||row.candidate?.report?.code)!==row.code||
+          dayTradeDateV377739(row.candidate?.report?.closeDate)!==dates[0]||row.candidate.eligible!==true))continue;
+        outcomes.set(row.code,row);
       }
-      return true;
+    }
+    let checkpointDirty=0;
+    const saveCheckpoint=async()=>{
+      if(!checkpoint||!checkpointDirty)return;
+      const verified=[...outcomes.values()].filter(row=>row.fetched===true&&row.marketSnapshotFallback!==true&&["CANDIDATE","HARD_GATE","BASE_FILTER","SCORE_LOW"].includes(row.status));
+      await checkpoint.write({codes:poolCodes,outcomes:verified});
+      checkpointDirty=0;
     };
-    const adaptivePause=async(baseMs=DAYTRADE_ADAPTIVE_BASE_GAP_MS_V42,successfulRequestMs=0)=>{
-      if(dayTradeScanAbortV1)return;
-      if(resourceCooldownRequested){
-        if(btn)btn.textContent=`⏳ 資料服務降速冷卻 ${resourceCooldownCount} 次｜已完成 ${dayTradeAuditV377736(outcomes,total).done}/${total}`;
-        await sleepMomentumV3763(DAYTRADE_ADAPTIVE_COOLDOWN_MS_V42);
-        resourceCooldownRequested=false;
-        consecutiveResourceFailures=0;
-        return;
+    let retryRecovered=0,resourcePaused=false,deepRetryRoundsUsed=0;
+    const coreProxy=createDayTradeResourceCircuitV933(),coreDirect=createDayTradeResourceCircuitV933();
+    const recordError=(item,error)=>{
+      const failureCode=dayTradeTransportFailureV933(error);
+      const data=["INVALID_DATA","INSUFFICIENT_HISTORY","DATE_MISMATCH","SYMBOL_MISMATCH","CONTRACT_MISMATCH"].includes(failureCode);
+      outcomes.set(item.code,{code:item.code,name:item.name,status:data?"DATA":"FAILED",failureCode,reason:String(error?.message||error||"取得資料失敗"),fetched:false});
+      return data;
+    };
+    const acquire=async(item,route)=>{
+      const direct=route===coreDirect;
+      try{
+        const payload=await(direct?fetchDayTradeCoreFallbackV932(item):fetchDeepBatchViaMarketWorkerV3768([item],"CORE",{maxAttempts:1}));
+        const rows=payload.results.filter(row=>String(row.code)===item.code);
+        if(rows.length!==1||!rows[0].ok)throw dayTradeRowErrorV933(rows[0]);
+        route.observe(null);
+        return rows[0];
+      }catch(error){
+        route.observe(error);
+        return error;
       }
-      // Successful CORE requests count toward the minimum start-to-start gap.
-      // Keep the full wait after failures and keep all requests serial.
-      const waitMs=consecutiveResourceFailures>0?DAYTRADE_ADAPTIVE_RESOURCE_GAP_MS_V42:Math.max(0,baseMs-successfulRequestMs);
-      if(waitMs>0)await sleepMomentumV3763(waitMs);
     };
     const scheduleRetry=(item,error)=>{
-      recordError(item,error);
-      observeResourceFailure(error);
-      retryLastErrors.set(item.code,error);
-      if(dayTradeRetryableV377739(error)){
-        outcomes.set(item.code,{...outcomes.get(item.code),status:"RETRY"});
-        if(!retryCodeSet.has(item.code)){retryCodeSet.add(item.code);retryQueue.push(item);}
-      }
+      if(recordError(item,error)||!dayTradeRetryableV377739(error)&&!isDayTradeResourceLimitV41(error))return;
+      outcomes.set(item.code,{...outcomes.get(item.code),status:"RETRY"});
+      if(!retryCodeSet.has(item.code)){retryCodeSet.add(item.code);retryQueue.push(item);}
     };
     const recordResult=(item,x,recovery=false)=>{
       if(!x?.ok){recordError(item,new Error(x?.error||"DeepScan未回傳結果"));return;}
@@ -28551,12 +28572,11 @@ async function runDayTradeScanV1(){
           outcomes.set(item.code,{code:item.code,name:item.name,status:"DATA",reason:"回傳股票代號缺漏或不符",fetched:true});return;
         }
         const c=dayTradeCandidateV1(x.data,item.q);
-        consecutiveResourceFailures=0;
         const status=c.eligible?"CANDIDATE":c.hardGateFail?"HARD_GATE":c.baseFilterFail?"BASE_FILTER":c.reason==="SCORE_LOW"?"SCORE_LOW":"DATA";
         const reason=status==="SCORE_LOW"?`當沖篩選分 ${fmt(c.score?.final,1)}，未達55分`:c.reason;
         const outcomeReasons=[...new Set(c.hardFails||c.baseFails||[])],primaryBlocker=status==="HARD_GATE"?{key:c.fake?.primaryHardKey||"HARD_REJECT",label:outcomeReasons[0]||"明確危險結構",category:"HARD_REJECT"}:status==="BASE_FILTER"?{key:"BASE_FILTER",label:outcomeReasons[0]||"掃描基本條件未通過",category:"BASE_FILTER"}:status==="DATA"?{key:"DATA_INSUFFICIENT",label:reason||"資料不足",category:"DATA_INSUFFICIENT"}:null;
         outcomes.set(item.code,{code:item.code,name:item.name,status,reason,reasons:outcomeReasons,primaryBlocker,secondaryBlockers:outcomeReasons.slice(1),fetched:true,marketSnapshotFallback:c.metrics?.marketSnapshotFallback===true,candidate:c.eligible?c:undefined});
-        retryLastErrors.delete(item.code);
+        if(status!=="DATA")checkpointDirty++;
         if((recovery||x.recovered)&&status!=="DATA")retryRecovered++;
       }catch(error){recordError(item,error,true);}
     };
@@ -28567,92 +28587,44 @@ async function runDayTradeScanV1(){
     };
     progress();
 
-    // R4.2 第一輪：單檔順序跑完全部規劃範圍；資源壓力只會觸發冷卻，不再砍掉後面的股票。
-    for(let start=0;start<total&&!dayTradeScanAbortV1;start+=DAYTRADE_DEEP_BATCH_V1){
-      const batch=p1.deep.slice(start,start+DAYTRADE_DEEP_BATCH_V1);
-      // 已經有終態的股票不重跑；只處理尚未有結果者。
-      const pendingBatch=batch.filter(item=>!outcomes.has(item.code)||outcomes.get(item.code)?.status==="RETRY");
-      if(!pendingBatch.length){progress();continue;}
-      let payload=null,successfulRequestMs=0;
-      const startedAt=performance.now();
-      const useDirect=firstPassRoute.useDirect(pendingBatch);
-      try{payload=await(useDirect?fetchDayTradeCoreFallbackV932(pendingBatch[0]):fetchDeepBatchViaMarketWorkerV3768(pendingBatch,"CORE"));}
-      catch(error){if(useDirect)firstPassRoute.observeDirect(error);else firstPassRoute.observeProxy(error);for(const item of pendingBatch)scheduleRetry(item,error);}
-      if(payload){
-        const byCode=new Map((payload.results||[]).map(x=>[String(x.code),x]));
-        const failedItem=pendingBatch.find(item=>byCode.get(item.code)?.ok!==true);
-        const transportError=failedItem?new Error(byCode.get(failedItem.code)?.error||"DeepScan未回傳結果"):null;
-        if(useDirect)firstPassRoute.observeDirect(transportError);else firstPassRoute.observeProxy(transportError);
-        if(!failedItem)successfulRequestMs=performance.now()-startedAt;
-        for(const item of pendingBatch){const x=byCode.get(item.code);if(x?.ok)recordResult(item,x);else scheduleRetry(item,new Error(x?.error||"DeepScan未回傳結果"));}
+    for(const item of p1.deep){
+      if(dayTradeScanAbortV1)break;
+      if(outcomes.has(item.code))continue;
+      const started=performance.now();
+      let response;
+      if(coreProxy.allow())response=await acquire(item,coreProxy);
+      if((!response||isDayTradeResourceLimitV41(response)||coreProxy.stats().opened)&&coreDirect.allow()){
+        const alternate=await acquire(item,coreDirect);
+        if(alternate.ok||!response||!isDayTradeResourceLimitV41(response))response=alternate;
       }
+      if(dayTradeScanAbortV1)break;
+      if(!response){resourcePaused=true;break;}
+      if(response.ok)recordResult(item,response);
+      else scheduleRetry(item,response);
       progress();
-      if(!dayTradeScanAbortV1&&start+batch.length<total)await adaptivePause(DAYTRADE_ADAPTIVE_BASE_GAP_MS_V42,successfulRequestMs);
+      if(checkpointDirty>=12)await saveCheckpoint();
+      if(coreProxy.stats().opened&&coreDirect.stats().opened){resourcePaused=true;break;}
+      const remaining=DAYTRADE_ADAPTIVE_BASE_GAP_MS_V42-(performance.now()-started);
+      if(remaining>0)await sleepMomentumV3763(remaining);
     }
-
-    // R4.2 第二輪：把第一輪失敗延後到最後，以多輪指數退避方式補救。
-    for(let round=1;round<=DAYTRADE_ADAPTIVE_RETRY_ROUNDS_V42&&!dayTradeScanAbortV1;round++){
-      const pendingRound=retryQueue.filter(item=>outcomes.get(item.code)?.status==="RETRY");
-      if(!pendingRound.length)break;
-      deepRetryRoundsUsed=round;
-      await sleepMomentumV3763(DAYTRADE_ADAPTIVE_RETRY_BASE_MS_V42*round);
-      for(let i=0;i<pendingRound.length&&!dayTradeScanAbortV1;i++){
-        const item=pendingRound[i];
-        if(outcomes.get(item.code)?.status!=="RETRY")continue;
-        if(btn)btn.textContent=`🛠️ 補救第 ${round}/${DAYTRADE_ADAPTIVE_RETRY_ROUNDS_V42} 輪 ${i+1}/${pendingRound.length}｜${item.code}`;
-        let useDirect=false;
-        try{
-          const previous=retryLastErrors.get(item.code);
-          // Probe the stock CORE route only while it remains reachable.
-          // When the circuit opens, keep the existing market-proxy retry.
-          useDirect=round===1&&!firstPassRoute.alreadyTried(item.code)&&isDayTradeResourceLimitV41(previous)&&!/(?:HTTP\s*429|限流|rate.?limit)/i.test(String(previous?.message||previous||""))&&coreRecoveryGuard.allow();
-          const payload=await(useDirect?fetchDayTradeCoreFallbackV932(item):fetchDeepBatchViaMarketWorkerV3768([item],"CORE"));
-          if(useDirect)coreRecoveryGuard.observe(null);
-          const x=(payload?.results||[]).find(x=>String(x.code)===item.code);
-          if(!x?.ok)throw new Error(x?.error||"DeepScan未回傳結果");
-          recordResult(item,x,true);
-        }catch(proxyError){
-          if(useDirect)coreRecoveryGuard.observe(proxyError);
-          retryLastErrors.set(item.code,proxyError);
-          observeResourceFailure(proxyError);
-          outcomes.set(item.code,{...outcomes.get(item.code),status:"RETRY",reason:String(proxyError?.message||proxyError||"補救失敗")});
-        }
-        progress();
-        if(i+1<pendingRound.length)await adaptivePause(700+round*350);
-      }
-    }
-
-    // R4.2 第三輪：代理多輪仍失敗的股票，最後才用既有單檔服務補漏；依安全額度逐檔、串行執行。
-    const finalPending=retryQueue.filter(item=>outcomes.get(item.code)?.status==="RETRY");
-    for(let i=0;i<finalPending.length&&!dayTradeScanAbortV1;i++){
-      const item=finalPending[i];
-      const proxyError=retryLastErrors.get(item.code);
-      if(directFallbackUsed>=DAYTRADE_DIRECT_FALLBACK_BUDGET_V41){
-        recordError(item,new Error(`多輪代理補救仍失敗：${proxyError?.message||proxyError||"未知"}｜單檔直連補救已達安全上限 ${DAYTRADE_DIRECT_FALLBACK_BUDGET_V41} 檔`));
-        progress();continue;
-      }
-      try{
-        directFallbackUsed++;
-        if(btn)btn.textContent=`🧩 最後單檔補漏 ${i+1}/${finalPending.length}｜${item.code}`;
-        const direct=await fetchDayTradeDirectFallbackV40(item);
-        recordResult(item,direct,true);
-      }catch(directError){
-        recordError(item,new Error(`多輪代理補救失敗：${proxyError?.message||proxyError||"未知"}｜單檔補救失敗：${directError?.message||directError}`));
-      }
+    // A transient failure gets one delayed retry. Resource failures wait for a
+    // working alternate or a fresh scan, keeping those tickers pending.
+    for(const item of retryQueue){
+      if(dayTradeScanAbortV1)break;
+      const prior=outcomes.get(item.code);
+      if(!dayTradeRetryableV377739({failureCode:prior.failureCode,message:prior.reason}))continue;
+      const route=coreProxy.stats().opened?coreDirect:coreProxy;
+      if(!route.allow())break;
+      deepRetryRoundsUsed=DAYTRADE_ADAPTIVE_RETRY_ROUNDS_V42;
+      await sleepMomentumV3763(DAYTRADE_ADAPTIVE_RETRY_BASE_MS_V42+Math.floor(Math.random()*300));
+      if(dayTradeScanAbortV1)break;
+      const response=await acquire(item,route);
+      if(response.ok)recordResult(item,response,true);
+      else scheduleRetry(item,response);
       progress();
-      if(i+1<finalPending.length&&!dayTradeScanAbortV1)await sleepMomentumV3763(1100);
     }
 
-    // 若使用者沒有手動停止，所有 RETRY 必須轉為終態，避免 125/140 這種永久卡住的半完成狀態。
-    if(!dayTradeScanAbortV1){
-      for(const item of retryQueue){
-        if(outcomes.get(item.code)?.status==="RETRY"){
-          const e=retryLastErrors.get(item.code);
-          recordError(item,new Error(e?.message||e||"多輪補救結束仍未取得可靠結果"));
-        }
-      }
-    }
-
+    await saveCheckpoint();
     const audit=dayTradeAuditV377736(outcomes,total),candidates=audit.candidates;
     candidates.forEach((c,index)=>{
       c.originalCandidateOrderV19=index;
@@ -28666,12 +28638,13 @@ async function runDayTradeScanV1(){
     finalizeDayTradeCandidatesV19(candidates,decisionEnrich);
     const count=fn=>candidates.filter(fn).length;
     const completed=!dayTradeScanAbortV1&&audit.done===total;
-    const fullDataReady=decisionEnrich.failed===0&&decisionEnrich.success===decisionEnrich.requested;
+    const fullDataReady=decisionEnrich.failed===0&&decisionEnrich.pending===0&&decisionEnrich.success===decisionEnrich.requested;
     const qualityPass=completed&&audit.countsBalanced&&(total===0||audit.successRate>=DAYTRADE_DEEP_QUALITY_MIN_V1)&&fullDataReady&&audit.marketSnapshotFallbackCount===0;
     lastDayTradeScanDataV1={
       ...audit,createdAt:taipeiStampV3762(),completed,qualityPass,fullDataReady,total,retryRecovered,retryQueueCount:retryQueue.length,decisionEnrich,
-      resourcePaused,resourcePauseReason,directFallbackUsed,directFallbackBudget:DAYTRADE_DIRECT_FALLBACK_BUDGET_V41,coreRecoveryTransport:coreRecoveryGuard.stats(),firstPassCoreRoute:firstPassRoute.stats(),
-      resourceProtectionTriggered,resourceCooldownCount,resourceMaxFailureStreak:maxResourceFailureStreak,deepRetryRoundsUsed,
+      resourcePaused,resourcePauseReason:resourcePaused?"CORE 代理與直連皆已熔斷，未取得可靠資料的股票保留待補救":"",
+      directFallbackUsed:coreDirect.stats().attempts,coreRecoveryTransport:coreDirect.stats(),firstPassCoreRoute:coreProxy.stats(),
+      resourceProtectionTriggered:resourcePaused,deepRetryRoundsUsed,
       snapshotRows:bundle.snapshotRows??bundle.map.size,snapshotDropped:bundle.snapshotDropped||0,
       phase1Total:bundle.map.size,phase1Ranked:p1.ranked.length,phase1LiquiditySkipped:p1.liquidity.length,phase1NoQuote:p1.noQuote.length,
       financialSkipped:p1.financial.length,biotechSkipped:p1.biotech.length,
@@ -28766,74 +28739,42 @@ window.finalizeDayTradeCandidatesV19=finalizeDayTradeCandidatesV19;
 async function dayTradeEnrichFinalCandidatesV39B12(candidates){
   const list=Array.isArray(candidates)?candidates:[];
   if(!list.length)return {requested:0,success:0,failed:0,pending:0,aborted:false,retryRecovered:0,failedCodes:[],failures:[],cooldowns:0};
-  let success=0,retryRecovered=0,cooldowns=0,resourceStreak=0;
-  const failures=[];
+  let success=0,retryRecovered=0;
+  const failures=[],proxy=createDayTradeResourceCircuitV933(),direct=createDayTradeResourceCircuitV933();
   const codeOf=c=>String(c?.report?.stock||c?.report?.code||"");
-  list.forEach(c=>{c.detailDataStatusV19={state:"PENDING",label:"完整個股資料補抓中",available:false,originalCandidatePreserved:true};});
-  const accept=(c,x,recovered=false)=>{
-    if(!(x?.ok&&isCompleteFullAnalysisV40(x.data,codeOf(c))))return false;
-    c.report=x.data;c.decisionEnrichedV39B12=true;c.detailDataStatusV19={state:"AVAILABLE",label:"完整個股資料已取得",available:true,originalCandidatePreserved:true};success++;resourceStreak=0;
-    if(recovered)retryRecovered++;
-    return true;
-  };
-  // R5.3.2.4.19：FULL 補充資料改為單檔串行；失敗只標示詳細資料暫缺，不改原候選資格與順序。
-  for(let start=0;start<list.length;start+=1){
+  for(const c of list){
     if(dayTradeScanAbortV1)break;
-    const batch=list.slice(start,start+1);
-    let unresolved=[...batch],firstError="";
-    try{
-      const payload=await fetchDeepBatchViaMarketWorkerV3768(batch.map(c=>({code:codeOf(c)})),"FULL");
-      const byCode=new Map((payload?.results||[]).map(x=>[String(x.code),x]));
-      unresolved=batch.filter(c=>!accept(c,byCode.get(codeOf(c))));
-      for(const c of unresolved){
-        const x=byCode.get(codeOf(c));
-        if(x?.error)firstError=String(x.error);
-        else if(x?.ok)firstError="完整個股資料欄位不完整";
-      }
-    }catch(error){
-      firstError=String(error?.message||error||"完整資料批次補抓失敗");
-      if(isDayTradeResourceLimitV41(error))resourceStreak++;
+    const code=codeOf(c),item={code};
+    let row,error=null,recovered=false;
+    if(proxy.allow()){
+      try{
+        const payload=await fetchDeepBatchViaMarketWorkerV3768([item],"FULL",{maxAttempts:1});
+        row=payload.results.find(x=>String(x.code)===code);
+        if(!row?.ok)throw dayTradeRowErrorV933(row);
+        if(!isCompleteFullAnalysisV40(row.data,code))throw new Error("完整個股資料欄位不完整");
+        proxy.observe(null);
+      }catch(e){error=e;proxy.observe(e);row=null;}
     }
-    for(const c of unresolved){
+    if(!row&&!dayTradeScanAbortV1&&(!error||isDayTradeResourceLimitV41(error)||dayTradeRetryableV377739(error))&&direct.allow()){
+      if(error&&dayTradeRetryableV377739(error))await sleepMomentumV3763(900+Math.floor(Math.random()*300));
       if(dayTradeScanAbortV1)break;
-      const code=codeOf(c);
-      let recovered=false,lastReason=firstError||"完整個股資料未回傳";
-      for(let attempt=1;attempt<=3&&!dayTradeScanAbortV1;attempt++){
-        if(attempt>1)await sleepMomentumV3763(900*attempt);
-        try{
-          const payload=await fetchDeepBatchViaMarketWorkerV3768([{code}],"FULL");
-          const x=(payload?.results||[]).find(row=>String(row.code)===code);
-          if(accept(c,x,true)){recovered=true;break;}
-          lastReason=String(x?.error||(x?.ok?"完整個股資料欄位不完整":"完整個股資料未回傳"));
-        }catch(error){
-          lastReason=String(error?.message||error||"完整個股資料補救失敗");
-          if(isDayTradeResourceLimitV41(error))resourceStreak++;
-        }
-        if(resourceStreak>=DAYTRADE_RESOURCE_BREAKER_LIMIT_V41){
-          cooldowns++;resourceStreak=0;
-          await sleepMomentumV3763(DAYTRADE_ADAPTIVE_COOLDOWN_MS_V42);
-        }
-      }
-      if(!recovered&&!dayTradeScanAbortV1){
-        try{
-          const direct=await fetchDayTradeDirectFallbackV40({code});
-          if(accept(c,direct,true))recovered=true;
-          else lastReason="單檔個股資料未通過完整欄位驗收";
-        }catch(error){lastReason=String(error?.message||error||"單檔完整資料補救失敗");}
-      }
-      if(!recovered){
-        c.decisionEnrichedV39B12=false;
-        const status=dayTradeDetailFailureStateV19(lastReason);
-        c.detailDataStatusV19={...status,available:false,originalCandidatePreserved:true};
-        failures.push({code,reason:lastReason,status});
-      }
-      if(!dayTradeScanAbortV1)await sleepMomentumV3763(1200);
+      try{
+        row=await fetchDayTradeDirectFallbackV40(item);
+        if(!isCompleteFullAnalysisV40(row.data,code))throw new Error("單檔個股資料欄位不完整");
+        direct.observe(null);recovered=true;
+      }catch(e){error=e;direct.observe(e);row=null;}
     }
-    if(start+1<list.length&&!dayTradeScanAbortV1)await sleepMomentumV3763(1400);
+    if(row){
+      c.report=row.data;c.decisionEnrichedV39B12=true;
+      success++;if(recovered)retryRecovered++;
+    }else if(error&&!dayTradeScanAbortV1){
+      const reason=String(error.message||error);
+      failures.push({code,reason,status:dayTradeDetailFailureStateV19(reason)});
+    }
+    if(proxy.stats().opened&&direct.stats().opened)break;
   }
-  const pending=dayTradeScanAbortV1?list.filter(c=>c.decisionEnrichedV39B12!==true&&!failures.some(x=>x.code===codeOf(c))).length:0;
-  const failed=failures.length;
-  return {requested:list.length,success,failed,pending,aborted:dayTradeScanAbortV1,retryRecovered,failedCodes:failures.map(x=>x.code),failures,cooldowns};
+  return {requested:list.length,success,failed:failures.length,pending:list.length-success-failures.length,aborted:dayTradeScanAbortV1,retryRecovered,
+    failedCodes:failures.map(x=>x.code),failures,cooldowns:0,transports:{proxy:proxy.stats(),direct:direct.stats()}};
 }
 
 function dayTradeRiskLabelV1(c){
@@ -35167,7 +35108,7 @@ document.querySelectorAll(".version-pill,footer strong").forEach(el=>{if(/石頭
 <script src="./tower-line-core.js?v=V8.7.2-SCANIMAGES2"></script>
 <!-- DAYTRADE-140-FIX.1: activate existing bounded FULL candidate enrichment; no ranking or Gate changes -->
 <script src="./daytrade-r11-performance.js?v=V8.7.2"></script>
-<script src="./selection-evidence-integration-v1.js?v=V8.7.2"></script>
+<script src="./selection-evidence-integration-v1.js?v=V9.32-TRANSPORT1"></script>
 <script src="./rsi-extended-v1.js?v=V8.7.2"></script>
 <script src="./indicator-shadow-v1.js?v=V8.7.2"></script>
 <script src="./indicator-shadow-ui-v1.js?v=V8.7.2-RESTAURANT6"></script>

@@ -68,6 +68,7 @@ jobs:
           RANK_AUDIT_MODE: ${{ needs.plan.outputs.mode }}
         run: node scripts/audit-v932-web-ranks.cjs "$STRATEGY" "/tmp/v932-ranks/strategy-$STRATEGY.json"
       - uses: actions/upload-artifact@v4
+        if: success() || (failure() && matrix.strategy == 2)
         with:
           name: v932-strategy-${{ matrix.strategy }}
           path: /tmp/v932-ranks/

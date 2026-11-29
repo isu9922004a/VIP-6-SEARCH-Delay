@@ -478,7 +478,7 @@ export default {
 
       if (scanLiteMode && !debugMode && !bypassCache && !replayResearchMode) {
         scanLiteCacheState = await timing.measure("scan-lite-cache-read", () =>
-          loadScanLiteResultCacheV29130({ request, env, stock })
+          loadScanLiteResultCacheV29130({ request, env, stock, profile:scanProfile })
         );
         if (scanLiteCacheState.hit && scanLiteCacheState.payload) {
           // B11 RC2：即使 cache payload 來自舊投影或被污染，也在回傳前重新套用 SCAN_LITE 契約。
@@ -520,10 +520,8 @@ export default {
             const litePayload = scanCoreMode
               ? projectScanCorePayloadV39B12(resultCacheState.payload, "full-result-cache-core-projection")
               : projectScanLitePayloadV29130(resultCacheState.payload, "full-result-cache");
-            // CORE 不寫入共用 SCAN_LITE 結果快取，避免之後 FULL profile 誤拿到延後的 Decision Layer。
-            if (!scanCoreMode) {
-              persistScanLiteResultCacheV29130({ request, env, ctx, stock, payload: litePayload });
-            }
+            // Keep CORE and SCAN_LITE FULL in separately keyed caches.
+            persistScanLiteResultCacheV29130({ request, env, ctx, stock, profile:scanProfile, payload:litePayload });
             return jsonResponse(
               litePayload,
               200,
@@ -1621,8 +1619,8 @@ export default {
         const litePayload = scanCoreMode
           ? projectScanCorePayloadV39B12(payload, "cold-scan-core")
           : projectScanLitePayloadV29130(payload, "cold-scan-lite");
-        if (!scanCoreMode && !debugMode && !bypassCache) {
-          persistScanLiteResultCacheV29130({ request, env, ctx, stock, payload: litePayload });
+        if (!debugMode && !bypassCache) {
+          persistScanLiteResultCacheV29130({ request, env, ctx, stock, profile:scanProfile, payload:litePayload });
         }
         return jsonResponse(
           litePayload,
@@ -1847,19 +1845,25 @@ function persistAnalysisResultCache({ request, env, ctx, stock, payload }) {
 }
 
 
-async function loadScanLiteResultCacheV29130({ request, env, stock }) {
+function scanLiteCacheKeyV933(request,stock,profile){
+  const fields={schema:SCAN_LITE_CACHE_SCHEMA,version:VERSION,stock};
+  const core=profile==="CORE";
+  if(core)fields.profile="CORE";
+  return {
+    kvKey:`${SCAN_LITE_CACHE_SCHEMA}:${VERSION}:${stock}${core?":CORE":""}`,
+    cacheRequest:buildInternalCacheRequest(request,SCAN_LITE_CACHE_KEY_PATH,fields)
+  };
+}
+
+async function loadScanLiteResultCacheV29130({ request, env, stock, profile="FULL" }) {
   const backend = cacheBackendName(env);
-  const kvKey = `${SCAN_LITE_CACHE_SCHEMA}:${VERSION}:${stock}`;
-  const cacheRequest = buildInternalCacheRequest(
-    request,
-    SCAN_LITE_CACHE_KEY_PATH,
-    { schema: SCAN_LITE_CACHE_SCHEMA, version: VERSION, stock }
-  );
+  const {kvKey,cacheRequest}=scanLiteCacheKeyV933(request,stock,profile);
   try {
     const wrapped = await readJsonCache({
       request, env, kvKey, cacheRequest, expectedSchema: SCAN_LITE_CACHE_SCHEMA
     });
-    if (!wrapped || wrapped.version !== VERSION || !wrapped.payload) {
+    if (!wrapped || wrapped.version !== VERSION || !wrapped.payload ||
+        (wrapped.payload.scanLiteProfile?.profile==="CORE")!==(profile==="CORE")) {
       return { backend, hit:false, payload:null, ageMs:null, error:null };
     }
     const expiresAt = Number(wrapped.expiresAt || 0);
@@ -1878,16 +1882,11 @@ async function loadScanLiteResultCacheV29130({ request, env, stock }) {
   }
 }
 
-function persistScanLiteResultCacheV29130({ request, env, ctx, stock, payload }) {
+function persistScanLiteResultCacheV29130({ request, env, ctx, stock, profile="FULL", payload }) {
   const ttlSeconds = getSafeCacheTtlSeconds(SCAN_LITE_CACHE_TTL_SECONDS);
   if (ttlSeconds <= 0 || !payload) return;
   const savedAt = Date.now();
-  const kvKey = `${SCAN_LITE_CACHE_SCHEMA}:${VERSION}:${stock}`;
-  const cacheRequest = buildInternalCacheRequest(
-    request,
-    SCAN_LITE_CACHE_KEY_PATH,
-    { schema: SCAN_LITE_CACHE_SCHEMA, version: VERSION, stock }
-  );
+  const {kvKey,cacheRequest}=scanLiteCacheKeyV933(request,stock,profile);
   writeJsonCache({
     request,
     env,
@@ -2183,12 +2182,11 @@ function latestDateInOfficialMonthEntryV29132(entry) {
 function isCachedMonthUsable(
   monthKey,
   entry,
-  { scanLiteMode = false, monthlyAnchorDate = null } = {}
+  { scanLiteMode = false, monthlyAnchorDate = null, currentKey = getCurrentTaipeiMonthKey() } = {}
 ) {
   if (!entry || !Array.isArray(entry.rows) || !entry.rows.length) return false;
 
   const anchorMonthKey = monthKeyFromIsoDateV29131(monthlyAnchorDate);
-  const currentKey = getCurrentTaipeiMonthKey();
 
   // V2.9.13.2：SCAN_LITE 最重要的跨月/當月降載。
   // 若這個月份就是「最新完成交易日」所在月，且快取最後一筆官方日資料
@@ -2261,13 +2259,15 @@ async function loadOfficialAggregateCache({
       return state;
     }
 
+    const currentKey = getCurrentTaipeiMonthKey();
     for (const [monthKey, entry] of Object.entries(payload.months)) {
       if (!isCachedMonthUsable(monthKey, entry, {
         scanLiteMode,
-        monthlyAnchorDate
+        monthlyAnchorDate,
+        currentKey
       })) {
         if (
-          monthKey === getCurrentTaipeiMonthKey() ||
+          monthKey === currentKey ||
           monthKey === monthKeyFromIsoDateV29131(monthlyAnchorDate)
         ) {
           state.skippedCurrentStale = true;
@@ -6255,7 +6255,10 @@ function getCompletedDailyRows(rows) {
     if (row.date > now.date) continue;
     if (row.date === now.date && currentMinutes < cutoffMinutes) continue;
     // The previous stable sort also retained the last input row for each date.
-    if(byDate.has(row.date)&&globalThis.ShitouWorkerDataContractV1.fingerprint([byDate.get(row.date)])!==globalThis.ShitouWorkerDataContractV1.fingerprint([row]))throw Error('HISTORY_CONFLICT｜同來源重複交易日OHLCV衝突');
+    const previous=byDate.get(row.date);
+    if(previous && (Number(previous.open)!==Number(row.open) || Number(previous.high)!==Number(row.high) ||
+      Number(previous.low)!==Number(row.low) || Number(previous.close)!==Number(row.close) ||
+      (Number.isFinite(Number(previous.volume))?Number(previous.volume):null)!==(Number.isFinite(Number(row.volume))?Number(row.volume):null)))throw Error('HISTORY_CONFLICT｜同來源重複交易日OHLCV衝突');
     byDate.set(row.date, row);
   }
   const completed = [...byDate.values()];

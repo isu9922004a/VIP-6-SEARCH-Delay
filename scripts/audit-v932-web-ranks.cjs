@@ -191,7 +191,13 @@ async function main(strategy, output) {
     console.log(JSON.stringify(archive));
   } finally {
     clearInterval(progressTimer);
-    try{if(reportTransport)await reportTransport();}finally{await browser.close();}
+    try{
+      if(reportTransport){
+        const diagnostics=await reportTransport();
+        await fs.mkdir(path.dirname(output),{recursive:true});
+        await fs.writeFile(path.join(path.dirname(output),'strategy-2-transport.json'),JSON.stringify(diagnostics)+'\n');
+      }
+    }finally{await browser.close();}
   }
 }
 
