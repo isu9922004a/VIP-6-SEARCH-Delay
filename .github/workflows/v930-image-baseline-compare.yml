@@ -6,7 +6,7 @@ permissions:
   contents: read
 jobs:
   compare:
-    if: github.head_ref == 'hotfix/v930-four-image-reports' || github.head_ref == 'feat/v931-three-gate-main' || github.head_ref == 'fix/v931-wave-watermark-main'
+    if: github.head_ref == 'hotfix/v930-four-image-reports' || github.head_ref == 'feat/v931-three-gate-main' || github.head_ref == 'fix/v931-wave-watermark-main' || github.head_ref == 'fix/v931-life-report-reference-copy'
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:

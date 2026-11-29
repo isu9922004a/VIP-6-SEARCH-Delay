@@ -22,18 +22,18 @@ const mime={'.html':'text/html','.js':'application/javascript','.css':'text/css'
  await new Promise(r=>server.listen(0,'127.0.0.1',r));
  const base=process.env.V930_REPORT_LIVE_URL||'http://127.0.0.1:'+server.address().port+'/',origin=new URL(base).origin;
  const useWebkit=process.env.REPORT_BROWSER==='webkit',browser=await(useWebkit?webkit:chromium).launch(useWebkit?{headless:true}:{executablePath:process.env.CHROME_BIN||'/usr/bin/chromium',headless:true,args:['--no-sandbox']}).catch(async error=>{await new Promise(r=>server.close(r));throw error;});
- async function setup(mobile,url){
+ async function setup(mobile,url,{date='2026-11-17',indexFixture='taiex-20261117-v913.json',stockCode='5013',stockDate='2026-11-17'}={}){
   const page=await browser.newPage({viewport:mobile?{width:428,height:926}:{width:1440,height:1000},isMobile:mobile,hasTouch:mobile,deviceScaleFactor:mobile?3:1,acceptDownloads:true});
   page.on('pageerror',e=>errors.push(e.stack||e.message));
   await page.route('**/*',r=>new URL(r.request().url()).origin===origin?r.continue():r.abort());
-  await page.route('**/data/index/TAIEX.json*',r=>r.fulfill({path:path.join(root,'scripts/fixtures/taiex-20261117-v913.json'),contentType:'application/json'}));
-  await page.route('**/data/research/2026-11-17/5013.json*',r=>r.fulfill({path:path.join(root,'data/research/2026-11-17/5013.json'),contentType:'application/json'}));
+  await page.route('**/data/index/TAIEX.json*',r=>r.fulfill({path:path.join(root,'scripts/fixtures',indexFixture),contentType:'application/json'}));
+  await page.route('**/data/research/'+stockDate+'/'+stockCode+'.json*',r=>r.fulfill({path:path.join(root,'data/research',stockDate,stockCode+'.json'),contentType:'application/json'}));
   await page.addInitScript(()=>{
    globalThis.reportShareCalls=[];
    Object.defineProperty(navigator,'canShare',{configurable:true,value:()=>true});
    Object.defineProperty(navigator,'share',{configurable:true,value:async r=>reportShareCalls.push({keys:Object.keys(r),active:navigator.userActivation.isActive,files:r.files.map(f=>({type:f.type,size:f.size,name:f.name}))})});
   });
-  await page.clock.setFixedTime(new Date('2026-11-17T16:40:00+08:00'));
+  await page.clock.setFixedTime(new Date(date+'T16:40:00+08:00'));
   const destination=new URL(url,base);if(process.env.V930_REPORT_LIVE_URL)destination.searchParams.set('verify',Date.now());await page.goto(destination.href,{waitUntil:'load'});
   const release=require('../../version-v50.js').displayCode;
   const display=await page.evaluate(()=>({version:ShitouReleaseV50.displayCode,theme:ShitouMarioTheme.VERSION,title:document.title,badge:document.querySelector('.version-pill, header .tag')?.textContent}));
@@ -73,6 +73,44 @@ const mime={'.html':'text/html','.js':'application/javascript','.css':'text/css'
   await page.waitForFunction(()=>{const i=document.getElementById('imagePreviewImg'),a=document.getElementById('imageDownloadLink'),s=document.getElementById('imageShareButton');return i?.complete&&i.naturalWidth===1284&&i.naturalHeight>0&&a?.getAttribute('href')?.startsWith('blob:')&&!s?.disabled&&ShitouImageShareV1.getState()?.files?.length>0;},null,{timeout:45000});
   const info=await page.evaluate(key=>{const viewer=ShitouLifeViewer94.getState(),page=viewer.pages[viewer.index],audit=JSON.parse(page.dataset[key]);return {audit,width:document.getElementById('imagePreviewImg').naturalWidth,height:document.getElementById('imagePreviewImg').naturalHeight,title:document.getElementById('imagePreviewTitle').textContent,footer:!!document.querySelector('#imagePreviewModal .image-modal-footer'),bounds:['imageDownloadLink','imageShareButton'].map(id=>{const r=document.getElementById(id).getBoundingClientRect();return {x:r.x,y:r.y,right:r.right,bottom:r.bottom,width:r.width,height:r.height};}),viewport:{w:innerWidth,h:innerHeight},pages:viewer.pages.length,index:viewer.index,allPages:viewer.pages.map(p=>({title:p.title,filename:p.filename,width:p.width,height:p.height,magic:!!p.dataset?.heikinAshiAudit}))};},expectedAudit);
   assert.ok(info.audit,label+' missing report audit');if(expectedAudit==='heikinAshiAudit'){assert.equal(info.audit.version,'HEIKIN_ASHI_LIFE_V921');assert.equal(info.audit.pageType,'HEIKIN_ASHI_APPENDIX');assert.equal(info.audit.realPriceOnly,true);assert.equal(info.audit.affectsEligibility,false);assert.equal(info.audit.affectsRanking,false);assert.equal(info.index,3);assert.equal(info.audit.page,4);assert.equal(info.audit.pages,4);}assert.equal(info.pages,4,label+' must preserve four report pages');assert.equal(info.allPages.filter(p=>p.magic).length,1);assert.equal(info.allPages[3].magic,true);assert.equal(new Set(info.allPages.map(p=>p.filename)).size,4);assert.match(info.title,expectedTitle);assert.equal(info.footer,true);
+  // Reference reports: the index and stock must keep distinct page-one content.
+  if(expectedAudit!=='heikinAshiAudit'&&info.index===0){
+   const drawn=await page.evaluate(()=>{const p=ShitouLifeViewer94.getState().pages[0],proto=CanvasRenderingContext2D.prototype,original=proto.fillText,lines=[];proto.fillText=function(t,...args){lines.push(String(t));return original.call(this,t,...args);};try{const c=p.renderExportRegion();c.width=c.height=1;return lines;}finally{proto.fillText=original;}});
+   const expected=expectedAudit==='marketLifeAudit'?['大盤目前趨勢','K3 生命線事件','多日風險階段','原始K3生命線','距離生命線','生命線角色','短期均線','反彈觀察','成交股數']:['目前狀況','重要訊號','新手提醒','短線5日均價','已確認歷史壓力','目前方向','走勢依據','反彈先看哪裡','成交量'];
+   for(const t of expected)assert.ok(drawn.some(x=>x.includes(t)),label+' missing rendered label '+t);
+   if(expectedAudit==='marketLifeAudit'){
+    const p=info.audit.firstPageContent,r=info.audit.marketRisk,m=info.audit.model;
+    assert.ok(p&&r);
+    assert.equal(p.cards[2].label,'短線風險（第 '+r.risk.level+' 級）');
+    assert.equal(p.cards[2].value,r.risk.label);
+    assert.deepEqual(p.scenarios,r.scenarios);
+    assert.deepEqual(p.scenarios.map(s=>s.title),['轉強嘗試','震盪待確認','弱勢延續']);
+    assert.equal(p.scenarios.filter(s=>s.active).length,1);
+    assert.equal(p.scenarios.find(s=>s.active).id,r.activeScenario);
+    assert.ok(drawn.some(x=>x.includes('情境 '+r.activeScenario)&&x.includes('【目前】')));
+    assert.ok(p.summary.includes('主要情境 '+r.activeScenario));
+    assert.equal(p.metrics[1].value,Number.isFinite(m.line)?m.line.toFixed(2):'資料不足');
+    if(!info.audit.volumeConfirmationAllowed)assert.ok(drawn.some(x=>x.includes('不使用量比')));
+   }else{
+    assert.deepEqual(info.audit.model.observation.scenarios.map(s=>s.title),['開始變好','還不確定','繼續變弱']);
+    for(const t of ['情境 A','情境 B','情境 C'])assert.ok(drawn.some(x=>x.includes(t)));
+   }
+   if(label.startsWith('reference-')){
+    const m=info.audit.model,market=expectedAudit==='marketLifeAudit';
+    const expected=market?{date:'2026-11-20',code:'TAIEX',close:36033.29,line:41930.03,ma:[39157.46,41118.50,42719.57,45710.92],high:44525.24,low:35738.68}:{date:'2026-11-24',code:'2471',close:60.60,line:59.60,ma:[60.62,64.73,58.20,53.29],high:78.20,low:53.70};
+    assert.equal(m.date,expected.date);assert.equal(String(m.code),expected.code);
+    const equalPrice=(value,wanted,field)=>assert.ok(Number.isFinite(value)&&Math.abs(value-wanted)<0.006,label+' '+field+' expected '+wanted+' received '+value);
+    equalPrice(m.close,expected.close,'close');equalPrice(m.line,expected.line,'K3');
+    [5,10,20,60].forEach((n,i)=>equalPrice(m.ma[n],expected.ma[i],'MA'+n));
+    equalPrice(m.range.high,expected.high,'10-day high');equalPrice(m.range.low,expected.low,'10-day low');
+    for(const value of [expected.close,expected.ma[0],expected.high,expected.low])assert.ok(drawn.some(x=>x.includes(value.toFixed(2))),label+' missing actual Canvas value '+value);
+    if(market){assert.equal(info.audit.marketRisk.activeScenario,'C');assert.equal(info.audit.marketRisk.risk.level,3);}
+    else{assert.equal(m.observation.signal,'已重新站回重要價位');equalPrice(m.observation.shortTerm.historicalResistance,66,'historical resistance');}
+    fs.writeFileSync(path.join(out,label+'-audit.json'),JSON.stringify(info.audit,null,2));
+    console.log('EXACT_REFERENCE_REPLAY_PASS '+label+' '+JSON.stringify(expected));
+   }
+   console.log('REFERENCE_PAGE_ONE_CONTENT_PASS '+label);
+  }
   assert.ok(info.bounds.every(r=>r.x>=-1&&r.y>=-1&&r.right<=info.viewport.w+1&&r.bottom<=info.viewport.h+1&&r.width>0&&r.height>0),JSON.stringify(info.bounds));
   // The preview and download must refer to the same encoded PNG. Decode
   // the actual bytes independently of WebKit's canvas drawImage readback.
@@ -124,6 +162,21 @@ const mime={'.html':'text/html','.js':'application/javascript','.css':'text/css'
   await check(independent,'independent-market-life','#marketLifeReportButton','marketLifeAudit',/大盤生命線/);
   await check(independent,'independent-market-magic','#marketMagicKlineReportButton','heikinAshiAudit',/神奇K線/);
   await independent.close();
+  // Exact user reference dates. Historical receipts are preserved verbatim; no
+  // future candles, fabricated prices, or replacement of the production renderer.
+  const historicalMarket=await setup(true,'index.html',{date:'2026-11-20',indexFixture:'taiex-20261120-reference-v914.json'});
+  await historicalMarket.evaluate(()=>ShitouWorkspaceV831.select('market'));
+  await check(historicalMarket,'reference-taiex-20261120','#marketLifeReportButton','marketLifeAudit',/大盤生命線/);
+  await historicalMarket.close();
+  const historicalStock=await setup(true,'index.html',{date:'2026-11-24',stockCode:'2471',stockDate:'2026-11-24'});
+  await historicalStock.evaluate(async()=>{
+   const r=await fetch('./data/research/2026-11-24/2471.json');if(!r.ok)throw Error('Missing dated 2471 receipt');
+   const raw=await r.json();ShitouWorkspaceV831.select('stock');ShitouResearchIntegration.clearStockQuery();
+   globalThis.shitouGetLastReportV82=()=>raw;document.getElementById('stockInput').value='2471';
+   ShitouResearchIntegration.captureStockQuery(raw);ShitouResearchIntegration.mountStock(raw);document.getElementById('result').style.display='block';ShitouWorkspaceV831.renderSummary();
+  });
+  await check(historicalStock,'reference-2471-20261124','#stockLifeReportButton','life98Audit',/個股生命線/);
+  await historicalStock.close();
   fs.writeFileSync(path.join(out,'results.json'),JSON.stringify({status:'PASS',browser:useWebkit?'webkit':'chromium',site:base,packaged:fs.existsSync(path.join(site,'frontend-v924-manifest.json')),physicalIPhone:false,realLINEApp:false,errors,results},null,2));
   console.log('V930_RESTORED_REPORTS_PASS '+JSON.stringify(results));
  }finally{await browser.close();await new Promise(r=>server.close(r));}

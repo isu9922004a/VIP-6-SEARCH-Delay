@@ -6,6 +6,8 @@ on:
       - 'index.html'
       - 'market-outlook.html'
       - 'version-v50.js'
+      - 'life-line-visual-v913.js'
+      - 'market-life-visual-v913.js'
       - 'elliott-wave-report-v1.js'
       - 'mario-theme-v930.*'
       - 'chips-*-v*.js'
@@ -52,7 +54,7 @@ jobs:
           set -euo pipefail
           site='https://isu9922004a.github.io/VIP-6-SEARCH-Delay'
           release="$(node -p "require('./version-v50.js').displayCode")"
-          files=(version-v50.js release-compact-v1.js mario-theme-v930.js elliott-wave-report-v1.js strategy-low-base-breakout-v929.js)
+          files=(version-v50.js release-compact-v1.js mario-theme-v930.js elliott-wave-report-v1.js strategy-low-base-breakout-v929.js life-line-visual-v913.js market-life-visual-v913.js)
           if [[ -f data/low-base-breakout/latest.json ]]; then
             files+=(data/low-base-breakout/latest.json)
           fi

@@ -64,7 +64,7 @@ function build(study,{document:doc=globalThis.document,record=null,display=null,
   }
   function wrap(value,width,size,weight=600){font(size,weight);const lines=[];for(const part of String(value??'資料不足').split('\n')){let row='';for(const ch of part.match(/\d+(?:[.,/-]\d+)*|[A-Za-z]+\d*|./gu)||[]){if(row&&ctx.measureText(row+ch).width>width){lines.push(row);row=ch;}else row+=ch;}lines.push(row||' ');}return lines;}
   function paragraph(value,x,y,width,size,color=C.ink,maxLines=5,leading=1.27,weight=590){
-   const lines=wrap(value,width,size,weight);const count=Math.min(maxLines,lines.length);for(let i=0;i<count;i++){const line=i===maxLines-1&&lines.length>maxLines?lines[i].slice(0,-1)+'…':lines[i];fit(line,x,y+i*size*leading,width,size,color,weight,Math.min(22,size));}return count*size*leading;
+   let lines=wrap(value,width,size,weight);const baseSize=size;while(lines.length>maxLines&&size>Math.max(20,baseSize-6)){size--;lines=wrap(value,width,size,weight);}const count=Math.min(maxLines,lines.length);for(let i=0;i<count;i++){const line=i===maxLines-1&&lines.length>maxLines?lines[i].slice(0,-1)+'…':lines[i];fit(line,x,y+i*size*leading,width,size,color,weight,Math.min(22,size));}return count*size*leading;
   }
   function round(x,y,w,h,r=16,color=C.card,stroke=C.line,lw=2){ctx.beginPath();ctx.roundRect(x,y,w,h,r);ctx.fillStyle=color;ctx.fill();if(stroke){ctx.lineWidth=lw;ctx.strokeStyle=stroke;ctx.stroke();}}
   function hr(x1,y1,x2,y2,color=C.line,width=2,dash=[]){ctx.strokeStyle=color;ctx.lineWidth=width;ctx.setLineDash(dash);ctx.beginPath();ctx.moveTo(x1,y1);ctx.lineTo(x2,y2);ctx.stroke();ctx.setLineDash([]);}
@@ -153,7 +153,7 @@ function build(study,{document:doc=globalThis.document,record=null,display=null,
   }
   function drawChart(){
    const x=14,y=650,w=W-28,h=1061;round(x,y,w,h,18,'#FFFFFF',C.line,2);
-   title(x+21,y+14,'▥ 近30日日 K 線｜MA 數字代表平均天數');
+   title(x+21,y+14,'▥ 近30日 K 線｜MA 數字代表平均天數');
    const legend=[[5,C.ink],[10,C.blue],[20,C.green],[60,C.gold]];
    legend.forEach(([n,col],i)=>{const xx=122+i*267;hr(xx,y+87,xx+35,y+87,col,8);fit('MA'+n+' '+num(m.ma[n]),xx+49,y+67,208,29,C.ink,600,24);});
    if(!bars.length){title(45,y+250,'尚無經核對的完成日 K，暫不畫技術線。',C.risk);return;}
