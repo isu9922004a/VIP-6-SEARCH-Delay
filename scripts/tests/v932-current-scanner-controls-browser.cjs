@@ -10,6 +10,46 @@ const strategies=[
  ['lowbase','lowBaseRun','lowBaseRefresh'],
  ['macdplus','macdPlusScanButton','macdPlusRefresh']
 ];
+async function verifyOfficialCache(browser,origin){
+ const date=JSON.parse(await fs.readFile(path.join(root,'data/market/latest.json'),'utf8')).tradeDateIso;
+ const context=await browser.newContext({viewport:{width:428,height:926},deviceScaleFactor:3});
+ const checks=[
+  {filter:'mainforce',run:'mainForceLifelineRun',force:'cost97Refresh',status:'cost97Status',result:'cost97Results',fresh:'掃描完成',usesHistory:true},
+  {filter:'macdplus',run:'macdPlusScanButton',force:'macdPlusRefresh',status:'macdPlusProgressText',result:'macdPlusResult',fresh:'新版完整核驗完成',usesHistory:false}
+ ];
+ async function open(filter){
+  const page=await context.newPage();
+  const counts={history:0};
+  page.on('request',r=>{if(/\/data\/research\/\d{4}-\d{2}-\d{2}\/\d{4,6}\.json$/.test(new URL(r.url()).pathname))counts.history++;});
+  await page.route('**/*',route=>new URL(route.request().url()).origin===origin?route.continue():route.abort());
+  await page.clock.setFixedTime(new Date(date+'T11:00:00Z'));
+  await page.goto(origin,{waitUntil:'load',timeout:60000});
+  await page.evaluate(key=>ShitouWorkspaceV831.select('filters',key),filter);
+  return {page,counts};
+ }
+ async function scan(page,check,control,expected){
+  await page.locator('#'+control).click();
+  await page.waitForFunction(({id,expected})=>document.getElementById(id)?.textContent.includes(expected),{id:check.status,expected},{timeout:120000});
+  return await page.locator('#'+check.result).innerText();
+ }
+ try{
+  for(const check of checks){
+   const first=await open(check.filter);
+   const original=await scan(first.page,check,check.run,check.fresh);
+   assert.ok(original.trim(),check.filter+' produced an empty results UI');
+   if(check.usesHistory)assert.ok(first.counts.history>0,'first scan must read archived histories');
+   await first.page.close();
+   const reopened=await open(check.filter);
+   try{
+    assert.equal(await scan(reopened.page,check,check.run,'已讀取 '+date+' 同日'),original);
+    assert.equal(reopened.counts.history,0,'cached results should restore without scanning histories');
+    assert.equal(await scan(reopened.page,check,check.force,check.fresh),original);
+    if(check.usesHistory)assert.ok(reopened.counts.history>0,'forced scan must read histories again');
+    console.log('PASS official browser cache close/reopen and forced rescan '+check.filter+' '+date);
+   }finally{await reopened.page.close();}
+  }
+ }finally{await context.close();}
+}
 async function main(){
  const {build}=require('../build-frontend-v924.cjs');
  const staged=build(await fs.readFile(path.join(root,'index.html'),'utf8'));
@@ -53,6 +93,7 @@ async function main(){
     }
    }finally{await page.close();}
   }
+  await verifyOfficialCache(browser,origin);
  }finally{try{await browser?.close();}finally{server.closeAllConnections?.();await new Promise(resolve=>server.close(resolve));}}
 }
 main().catch(e=>{console.error(e);process.exitCode=1;});
