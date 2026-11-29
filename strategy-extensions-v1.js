@@ -1,7 +1,7 @@
 /* Mount independent strategy hosts before the new UI modules install. */
 (function(root){'use strict';const d=root.document;if(!d||root.ShitouStrategyExtensionsV1)return;const main=d.querySelector('main.container');if(!main)return;
 const panel=d.createElement('section');panel.id='mainForceLifelinePanel';panel.className='panel';main.append(panel);
-async function loadBundle(){
+async function loadBundle({verifiedScan=false}={}){
  const json=async path=>{const r=await fetch(new URL(path,d.baseURI),{cache:'no-store'});if(!r.ok)throw Error('資料未取得 '+path);return r.json();};
  const [market,manifest,index]=await Promise.all([json('data/market/latest.json'),json('data/research/manifest.json'),json('data/index/TAIEX.json')]);
  const date=root.ShitouMainForceLife97.latestSession(index.tradingCalendar,new Date());
@@ -9,9 +9,37 @@ async function loadBundle(){
  if(market.marketCoverageReady!==true||market.tradeDateIso!==date||manifest.snapshotContentSha256!==market.contentSha256||!Array.isArray(market.rows)||market.rows.length!==manifest.universe||new Set(market.rows.map(x=>x.code)).size!==market.rows.length||market.sourceMeta?.twseCompanies?.status!==200||market.sourceMeta?.tpexCompanies?.status!==200)throw Error('完成日、完整市場或官方來源尚未對齊');
  const rows=market.rows,map=new Map(rows.map(q=>[q.code,{...q,quoteDate:date,volumeUnit:'shares'}])),sectorMap=new Map(rows.map(q=>[q.code,{industryCode:q.industryCode,industryName:q.industryName,industry:q.industry}]));
  const meta={total:rows.length,targetTradeDate:date,completedTradeDate:date,expectedTradeDate:date,twseQuoteDate:date,tpexQuoteDate:date,marketCoverageReady:true,industryCoverageReady:rows.every(q=>!root.ShitouRestaurantCore.ordinary(q.code,q)||q.industryCode&&q.industryName),snapshotTimelinessReady:true,snapshotContentSha256:market.contentSha256,exclusionCoverageReady:market.exclusionStatus?.ready===true,exclusionDate:market.exclusionStatus?.date,marketCalendar:market.marketCalendar};
- return {map,sectorMap,meta,snapshotRows:rows.length,exclusionStatus:market.exclusionStatus,source:'已核驗官方完成日封存'};
+ const bundle={map,sectorMap,meta,snapshotRows:rows.length,exclusionStatus:market.exclusionStatus,source:'已核驗官方完成日封存'};
+ if(!verifiedScan)return bundle;
+ // Use the actual complete official archive, not the Worker hash or a hybrid
+ // of corrected and stale rows. Keep the original strategy engines unchanged.
+ const verified=await root.ShitouLowBaseLifecycleV929.verifyArchive(market,date);
+ if(verified.fingerprint!==market.contentSha256||verified.map.size!==rows.length)throw Error('官方市場指紋核驗未通過');
+ const policy=root.ShitouScanPolicy5328,D=root.ShitouSelectionDataV2;
+ if(!policy||!D)throw Error('選股共用驗證模組尚未載入');
+ const enriched=policy.applyStatus(bundle,market.exclusionStatus);
+ const coverage=rows.filter(q=>q.industryCode&&q.industryName).length;
+ const next={...enriched,source:'已核驗官方完成日封存｜前三套共用行情',snapshotDropped:0,meta:{...enriched.meta,source:'VERIFIED_OFFICIAL_ARCHIVE',twseQuotes:market.counts.twseRows,tpexQuotes:market.counts.tpexRows,industryCoverageRate:coverage/rows.length,tpexQuoteSource:market.sourceMeta.tpexQuotes.source,tpexCompanySource:market.sourceMeta.tpexCompanies.finalUrl,missingMarkets:[]}};
+ const check=D.inspectSnapshot?.(next);
+ if(check&&check.ok!==true)throw Error('官方快照不符合原選股資料合約');
+ return D.bind(next);
 }
-root.ShitouStrategyExtensionsV1=Object.freeze({loadBundle});
+// The first/second/third strategies share these original entrypoints.
+ // Never relabel a fallback Worker snapshot as an archive. If the official
+ // completed-day archive cannot be verified, the original guarded manual scan
+ // stays available, while the official ranking audit still requires its hash.
+ function installOfficialScannerSource(){
+  for(const name of ['loadMomentumMarketBundleV377737','loadDayTradeMarketBundleV377736']){
+   const original=root[name];if(typeof original!=='function'||original.__officialV932)return;
+   const wrapped=async function(...args){
+    try{return await loadBundle({verifiedScan:true});}
+    catch(e){console.warn('官方封存尚未通過核驗，保留原Worker行情來源',e?.message||e);return original.apply(this,args);}
+   };
+   wrapped.__officialV932=true;root[name]=wrapped;
+  }
+ }
+ root.ShitouStrategyExtensionsV1=Object.freeze({loadBundle});
+ if(d.readyState==='loading')d.addEventListener('DOMContentLoaded',installOfficialScannerSource,{once:true});else installOfficialScannerSource();
 // The same historical preview API is used by stock, index and K-line reports.
 const shared=root.ShitouImageShareV1;
 if(shared?.show&&shared?.close){
