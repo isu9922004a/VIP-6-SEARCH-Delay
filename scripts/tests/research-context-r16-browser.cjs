@@ -30,14 +30,18 @@ const normalize=s=>String(s).replace(/[\s｜]/g,'');
   if(process.env.RESEARCH_FALLBACK==='1')assert.equal(await page.evaluate(()=>ShitouResearchIntegration.getFlags().unifiedResearchEnabled),false);
   const version=await page.evaluate(()=>({display:ShitouReleaseV50.displayCode,badge:document.querySelector('.version-pill').textContent,title:document.title,chart:ShitouResearchChart.VERSION,context:ShitouStructureContext.VERSION}));
   assert.equal(version.display,currentVersion);assert.ok(version.badge.includes(currentVersion));assert.ok(version.title.includes(currentVersion));
-  const controls=await page.evaluate(()=>['momentumScanButton','dayTradeScanButton','strongStockScanButton','towerRun','restaurantRun','structureRun'].map(id=>!!document.getElementById(id)));assert.ok(controls.every(Boolean));
+  // These are the current six scanner controls, independently verified by the V9.32 scanner acceptance. Historical research adapters below stay unchanged.
+  const controls=await page.evaluate(()=>['momentumScanButton','dayTradeScanButton','strongStockScanButton','mainForceLifelineRun','lowBaseRun','macdPlusScanButton'].map(id=>({id,count:document.querySelectorAll('#'+id).length})));assert.ok(controls.every(x=>x.count===1),JSON.stringify(controls));
   assert.equal(await page.locator('#workspaceV831').count(),1);
   assert.equal(await page.evaluate(()=>document.body.dataset.workspaceV831),'stock');
   assert.equal(await page.locator('#result').isVisible(),false,'stock report must start collapsed');
   await page.locator('#workspaceTabmarket').click();assert.equal(await page.locator('#marketAnalyzeButton').isVisible(),true);
   await page.locator('#workspaceTabfilters').click();assert.equal(await page.locator('#momentumScanButton').isVisible(),true);
-  await page.locator('[data-filter="restaurant"]').click();assert.equal(await page.locator('#restaurantRun').isVisible(),true);
-  await page.locator('[data-filter="structure"]').click();assert.equal(await page.locator('#structureRun').isVisible(),true);
+  for(const [filter,id] of [['daytrade','dayTradeScanButton'],['strong','strongStockScanButton'],['mainforce','mainForceLifelineRun'],['lowbase','lowBaseRun'],['macdplus','macdPlusScanButton']]){
+   await page.locator('[data-filter="'+filter+'"]').click();
+   assert.equal(await page.locator('#'+id).isVisible(),true,filter+' scanner must be visible');
+   assert.equal(await page.evaluate(()=>document.body.dataset.workspaceFilterV831),filter);
+  }
   await page.locator('#workspaceTabstock').click();
   await page.evaluate(names=>{globalThis.__names=names;globalThis.resolveStockInput=async()=>{const code=document.getElementById('stockInput').value;return {code,officialName:__names[code],directory:{}};};globalThis.loadShitoAssistantEvidenceV47=async()=>null;},Object.fromEntries(fixture.snapshot.rows.map(x=>[x.code,x.name])));
   const results=[];let openingChecks=0;
