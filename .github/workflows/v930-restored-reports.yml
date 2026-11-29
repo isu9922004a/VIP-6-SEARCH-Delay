@@ -58,7 +58,7 @@ jobs:
           node scripts/prepare-pages-runtime-data.cjs /tmp/reports-site
           V930_REPORT_SITE_DIR=/tmp/reports-site node scripts/tests/v930-restored-reports-browser.cjs /tmp/v930-restored-reports
       - name: Check stock and market wave PNG downloads and sharing
-        if: github.head_ref == 'fix/v931-wave-watermark-main'
+        if: github.head_ref == 'fix/v931-wave-watermark-main' || github.head_ref == 'feat/v931-three-gate-main'
         env:
           BASE_SHA: ${{ github.event.pull_request.base.sha }}
         run: |
