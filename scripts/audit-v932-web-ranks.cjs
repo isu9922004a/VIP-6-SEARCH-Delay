@@ -82,7 +82,7 @@ function observeDayTradeTransport(page) {
   });
   page.on('requestfailed',req=>{
     const message=req.failure()?.errorText||'';
-    const kind=/ABORT|CANCEL/i.test(message)?'aborted':/TIMEOUT/i.test(message)?'timeout':'network';
+    const kind=/TIMEOUT|TIMED[_ -]?OUT/i.test(message)?'timeout':/ABORT|CANCEL/i.test(message)?'aborted':'network';
     record(req,kind,0);
   });
   return async()=>{
