@@ -6,12 +6,16 @@ on:
       - 'scripts/daytrade-transport-diagnostic.cjs'
       - 'scripts/audit-v932-web-ranks.cjs'
       - 'scripts/tests/v932-daytrade-transport.test.cjs'
+      - 'scripts/tests/v932-cache-timeout.test.cjs'
+      - 'strategy-scan-cache-v932.mjs'
       - 'scripts/tests/v932-current-scanner-controls-browser.cjs'
       - '.github/workflows/v932-daytrade-diagnostic.yml'
   pull_request:
     paths:
       - 'scripts/daytrade-transport-diagnostic.cjs'
       - 'scripts/tests/v932-daytrade-transport.test.cjs'
+      - 'scripts/tests/v932-cache-timeout.test.cjs'
+      - 'strategy-scan-cache-v932.mjs'
       - 'scripts/tests/v932-current-scanner-controls-browser.cjs'
       - '.github/workflows/v932-daytrade-diagnostic.yml'
 permissions:
@@ -26,7 +30,7 @@ jobs:
         with:
           node-version: '24'
       - run: node --check scripts/audit-v932-web-ranks.cjs
-      - run: node --test scripts/tests/v932-daytrade-transport.test.cjs
+      - run: node --test scripts/tests/v932-daytrade-transport.test.cjs scripts/tests/v932-cache-timeout.test.cjs
   scanner-controls:
     runs-on: ubuntu-latest
     timeout-minutes: 10
