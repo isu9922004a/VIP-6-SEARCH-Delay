@@ -9,7 +9,7 @@
 })(globalThis,function(){
 'use strict';
 const VERSION='HEIKIN_ASHI_LIFE_V921',W=1284,H=2778;
-const C={bg:'#071C2D',card:'#0A2D43',card2:'#10364D',ink:'#F3F7FF',muted:'#C2D7E5',mint:'#81F1D0',gold:'#FFE365',orange:'#FFB444',red:'#FF5975',green:'#3CDBB6',line:'#71CFFF'};
+const C={bg:'#FFFFFF',card:'#F7F9FB',card2:'#EEF3F7',ink:'#162B3C',muted:'#596674',mint:'#155E75',gold:'#946200',orange:'#B45309',red:'#C52236',green:'#137443',line:'#AABDCB'};
 const finite=v=>typeof v==='number'&&Number.isFinite(v);
 function calculate(input){
  if(!Array.isArray(input)||input.length<1)throw Error('神奇K線資料不足：沒有完成日K');
@@ -76,11 +76,12 @@ function page(study,model,{document:doc=globalThis.document,watermark=false,rele
  const code=String(data.code||'未確認').replace(/[^A-Za-z0-9_-]/g,''),date=String(data.date||'').replaceAll('-','');
  const filename='石頭少爺_'+release+'_'+code+'_'+date+'_P'+String(pageNumber).padStart(2,'0')+'_神奇K線白話解讀.png';
  function paint(){
-  const canvas=doc.createElement('canvas');canvas.width=W;canvas.height=H;
+  const canvas=doc.createElement('canvas');canvas.width=W;canvas.height=H;canvas.dataset.reportTheme='report-white';canvas.dataset.kachiNative='1';
   const ctx=canvas.getContext('2d');if(!ctx)throw Error('神奇K線畫布不可用');
   ctx.textBaseline='top';ctx.fillStyle=C.bg;ctx.fillRect(0,0,W,H);
   const font=(size=36,weight=650)=>{ctx.font=weight+' '+size+'px "Noto Sans TC","Microsoft JhengHei",system-ui,sans-serif';};
   function txt(s,x,y,maxW,size=36,color=C.ink,weight=650){
+   if(/^(資料不足|未確認|—)$/.test(String(s)))color=C.muted;
    font(size,weight);ctx.fillStyle=color;let text=String(s??'資料不足');
    while(text.length>1&&ctx.measureText(text).width>maxW)text=text.slice(0,-1);
    if(text!==String(s??'資料不足'))text=text.slice(0,-1)+'…';
@@ -93,7 +94,7 @@ function page(study,model,{document:doc=globalThis.document,watermark=false,rele
   function card(x,y,w,h,stroke=C.line){
    ctx.beginPath();ctx.roundRect(x,y,w,h,20);ctx.fillStyle=C.card;ctx.fill();ctx.lineWidth=2;ctx.strokeStyle=stroke;ctx.stroke();
   }
-  function divider(y){ctx.strokeStyle='#28506B';ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(40,y);ctx.lineTo(1244,y);ctx.stroke();}
+  function divider(y){ctx.strokeStyle='#CFD8E2';ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(40,y);ctx.lineTo(1244,y);ctx.stroke();}
   txt('石頭少爺 '+release+'｜神奇K線白話解讀',34,32,1216,52,C.gold,820);
   txt((data.market?'台灣加權指數':'個股 '+(data.name||data.code)+'（'+data.code+'）')+'｜資料日 '+data.date,38,118,1190,34,C.ink,690);
   txt('第 '+pageNumber+' / '+totalPages+' 頁',1018,164,234,27,C.muted,650);
@@ -107,7 +108,7 @@ function page(study,model,{document:doc=globalThis.document,watermark=false,rele
   if(chart.length<5)wrap('完成日K數量不足，暫不顯示趨勢結論。',90,705,1060,40,C.orange,3);
   else{
    const hi=Math.max(...chart.map(x=>x.high)),lo=Math.min(...chart.map(x=>x.low)),span=Math.max(hi-lo,hi*0.001),scale=v=>y0+ch-((v-lo)/span)*ch;
-   for(let g=0;g<5;g++){const yy=y0+g*ch/4;ctx.strokeStyle='#28506B';ctx.lineWidth=1.5;ctx.beginPath();ctx.moveTo(x0,yy);ctx.lineTo(x0+cw,yy);ctx.stroke();}
+   for(let g=0;g<5;g++){const yy=y0+g*ch/4;ctx.strokeStyle='#CFD8E2';ctx.lineWidth=1.5;ctx.beginPath();ctx.moveTo(x0,yy);ctx.lineTo(x0+cw,yy);ctx.stroke();}
    const step=cw/chart.length,bodyW=Math.max(8,Math.min(24,step*.58));
    chart.forEach((b,i)=>{
     const x=x0+step*(i+.5),high=scale(b.high),low=scale(b.low),o=scale(b.open),cl=scale(b.close);
@@ -119,7 +120,7 @@ function page(study,model,{document:doc=globalThis.document,watermark=false,rele
    txt(chart.at(-1).date.slice(5),935,1103,258,29,C.muted);
   }
   card(20,1202,1244,370,C.line);
-  txt('目前判讀：'+data.signal.label,43,1226,1162,45,data.signal.code==='BEAR_STRENGTH'?C.green:data.signal.code==='BULL_STRENGTH'?C.red:C.orange,800);
+  txt('目前判讀：'+data.signal.label,43,1226,1162,45,data.signal.code==='BEAR_STRENGTH'?C.green:data.signal.code==='BULL_STRENGTH'?C.red:data.signal.code==='INSUFFICIENT'?C.muted:C.orange,800);
   wrap(data.signal.description,44,1311,1156,37,C.ink,3);
   txt('連續同色根數：'+data.signal.count+'根｜依完成日K計算',44,1504,1156,31,C.muted);
   card(20,1596,1244,400,C.line);
