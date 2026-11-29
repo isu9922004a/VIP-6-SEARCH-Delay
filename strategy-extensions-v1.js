@@ -1,7 +1,7 @@
 /* Mount independent strategy hosts before the new UI modules install. */
 (function(root){'use strict';const d=root.document;if(!d||root.ShitouStrategyExtensionsV1)return;const main=d.querySelector('main.container');if(!main)return;
 const panel=d.createElement('section');panel.id='mainForceLifelinePanel';panel.className='panel';main.append(panel);
-async function loadBundle({verifiedScan=false,signal}={}){
+async function loadBundle({verifiedScan=false,signal,bind=true}={}){
  const json=async path=>{const r=await fetch(new URL(path,d.baseURI),{cache:'no-store',signal});if(!r.ok)throw Error('資料未取得 '+path);return r.json();};
  const [market,manifest,index]=await Promise.all([json('data/market/latest.json'),json('data/research/manifest.json'),json('data/index/TAIEX.json')]);
  const date=root.ShitouMainForceLife97.latestSession(index.tradingCalendar,new Date());
@@ -36,7 +36,7 @@ async function loadBundle({verifiedScan=false,signal}={}){
  next.meta.historyManifestFingerprint=await root.ShitouOfficialResearchHistory.digest(JSON.stringify(manifest));
  const check=D.inspectSnapshot?.(next);
  if(check&&check.ok!==true)throw Error('官方快照不符合原選股資料合約');
- return D.bind(next);
+ return bind?D.bind(next):next;
 }
 // The first/second/third strategies share these original entrypoints.
  // Never relabel a fallback Worker snapshot as an archive. If the official
@@ -68,7 +68,7 @@ async function loadBundle({verifiedScan=false,signal}={}){
  async function primaryContext(def){
   try{
    if(!root.indexedDB||!root.crypto?.subtle)return null;
-   const b=await loadBundle({verifiedScan:true,signal:AbortSignal.timeout(15000)});
+   const b=await loadBundle({verifiedScan:true,bind:false,signal:AbortSignal.timeout(15000)});
    const date=b.meta.completedTradeDate,hash=b.meta.snapshotContentSha256,history=b.meta.historyManifestFingerprint;
    if(![hash,history].every(x=>/^[a-f0-9]{64}$/.test(x||'')))return null;
    const mod=await import(new URL('strategy-scan-cache-v932.mjs?v=V932-1',d.baseURI).href);
@@ -100,12 +100,13 @@ async function loadBundle({verifiedScan=false,signal}={}){
     primaryCacheBusy=true;refresh.disabled=true;
     const controls=primaryDefs.flatMap(x=>[d.getElementById(x.button),d.getElementById(x.limit)]).filter(Boolean);
     const disabled=controls.map(x=>x.disabled);
-    const unlock=()=>controls.forEach((x,i)=>x.disabled=disabled[i]);
+    let locked=true;const unlock=()=>{if(locked){locked=false;controls.forEach((x,i)=>x.disabled=disabled[i]);}};
     controls.forEach(x=>x.disabled=true);
     try{
      const ctx=await primaryContext(def);
      const hit=ctx&&!force?await ctx.cache.read(ctx.meta):null;
      if(hit&&validPrimary(hit.result,ctx,def)){
+      root.ShitouSelectionDataV2.bind(ctx.bundle);
       def.restore(hit.result);
       const target=d.getElementById(def.result),message=d.getElementById(def.message);
       if(target)target.style.display='block';
