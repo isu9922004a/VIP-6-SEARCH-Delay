@@ -45,7 +45,7 @@ function build(study,{document:doc=globalThis.document,record=null,display=null,
 
  const ranges=m.range||{},lifeCurrent=finite(line)&&!m.referenceOnly&&m.currentRole==='SUPPORT';
  const obs=Info.observe(m,intel,true,risk);
- const scenario=obs.scenarios,fours=m.four||[];
+ const scenario=risk.scenarios,fours=m.four||[];
  const receipt=study.indexSource?.receipt;
  const confirmedShares=receipt?.confirmedShares||{};
  const checks=receipt?.shareChecks||receipt?.officialChecks||[];
@@ -54,8 +54,24 @@ function build(study,{document:doc=globalThis.document,record=null,display=null,
  const volumeVerified=study.indexSource?.volume==='TWSE Official FMTQIK'&&!study.sourceVolumeAudit?.uncertain&&volumeWindow.length>=6&&volumeWindow.every(b=>checkedMonths.has(b.date.slice(0,7).replace('-',''))&&confirmedShares[b.date]===b.volume);
  const average5=volumeVerified?volumeWindow.slice(-6,-1).reduce((sum,b)=>sum+b.volume,0)/5:null;
  const volume={verified:volumeVerified,last:volumeVerified?last.volume:null,average5,ratio:volumeVerified?last.volume/average5:null};
- const volumeNote=volumeVerified?'集中市場成交股數已逐日核對，仍要看收盤位置。':'成交股數資料尚未確認。';
+ const volumeNote=volumeVerified?'量能僅指集中市場成交股數，不是指數本身的交易量。':'集中市場成交股數來源待核對（不使用量比）。';
  const intelligence={...risk,volume:{...risk.volume,verified:volumeVerified,notice:volumeNote}};
+ // Restore the V9.14 index-specific presentation, not its old data or calculation code.
+ const riskColors={0:C.muted,1:C.up,2:C.gold,3:C.orange,4:C.risk};
+ const marketCards=[
+  {label:'大盤目前趨勢',value:intelligence.trend.label,color:intelligence.trend.state==='WEAK'?C.down:intelligence.trend.state==='STRONG'?C.up:C.gold},
+  {label:'K3 生命線事件',value:Info.statusLabel(m.lifecycleState,Info.statusLabel(m.life.label)),color:['BREAKOUT_FAILED','SUPPORT_BROKEN'].includes(m.lifecycleState)?C.risk:C.mint},
+  {label:'短線風險（第 '+intelligence.risk.level+' 級）',value:intelligence.risk.label,color:riskColors[intelligence.risk.level]||C.muted},
+  {label:'多日風險階段',value:Info.statusLabel(intelligence.phase.state,Info.statusLabel(intelligence.phase.label)),color:['ACTIVE_SHOCK','POST_SHOCK_WEAKNESS'].includes(intelligence.phase.state)?C.risk:C.gold}
+ ];
+ const marketMetrics=[['最新收盤',num(m.close),C.gold],['原始K3生命線',num(line),C.mint],['近10日高點',num(ranges.high),C.orange],['近10日低點',num(ranges.low),C.green],['距離生命線',finite(m.distancePct)?(m.distancePct>0?'+':'')+num(m.distancePct)+'%':'資料不足',finite(m.distancePct)?(m.distancePct>=0?C.up:C.down):C.muted]];
+ const marketRows=[
+  ['生命線角色',intelligence.life.role.label+'；'+(intel.activeResistanceEvent?'壓力 '+num(intel.activeResistanceEvent.lifeLinePrice)+' 點；':'')+(intel.activeSupportEvent?'支撐 '+num(intel.activeSupportEvent.lifeLinePrice)+' 點。':'支撐待核對。'),C.mint,'◎'],
+  ['短期均線','MA5 '+num(intelligence.metrics.ma5)+'、MA20 '+num(intelligence.metrics.ma20)+'，收盤位置才是確認依據。',C.gold,'▥'],
+  ['反彈觀察',intelligence.rebound.label+'；'+intelligence.rebound.explanation,C.orange,'◇'],
+  ['成交股數',volumeNote,C.gold,'▥']
+ ];
+ const marketSummary=intelligence.risk.label+'；'+intelligence.phase.reason+' '+intelligence.risk.reasons.slice(0,1).join('；')+'。生命線目前角色：'+intelligence.life.role.label+'。主要情境 '+intelligence.activeScenario+'；判讀依完成日K，不保證隔日方向。';
  const mkVol=v=>finite(v)?Math.round(v).toLocaleString('en-US')+' 股':'資料不足';
  const RUNTIME_RELEASE=v916?(globalThis.ShitouReleaseV50?.displayCode||'V9.20'):RELEASE;
  const Transparency=v916?(typeof module==='object'&&module.exports?require('./life-risk-transparency-v916.js'):globalThis.ShitouTransparency916):null;
@@ -75,7 +91,7 @@ function build(study,{document:doc=globalThis.document,record=null,display=null,
   }
   function wrap(value,width,size,weight=600){font(size,weight);const lines=[];for(const part of String(value??'資料不足').split('\n')){let row='';for(const ch of part.match(/\d+(?:[.,/-]\d+)*|[A-Za-z]+\d*|./gu)||[]){if(row&&ctx.measureText(row+ch).width>width){lines.push(row);row=ch;}else row+=ch;}lines.push(row||' ');}return lines;}
   function paragraph(value,x,y,width,size,color=C.ink,maxLines=5,leading=1.27,weight=590){
-   const lines=wrap(value,width,size,weight);const count=Math.min(maxLines,lines.length);for(let i=0;i<count;i++){const line=i===maxLines-1&&lines.length>maxLines?lines[i].slice(0,-1)+'…':lines[i];fit(line,x,y+i*size*leading,width,size,color,weight,Math.min(22,size));}return count*size*leading;
+   let lines=wrap(value,width,size,weight);const baseSize=size;while(lines.length>maxLines&&size>Math.max(20,baseSize-6)){size--;lines=wrap(value,width,size,weight);}const count=Math.min(maxLines,lines.length);for(let i=0;i<count;i++){const line=i===maxLines-1&&lines.length>maxLines?lines[i].slice(0,-1)+'…':lines[i];fit(line,x,y+i*size*leading,width,size,color,weight,Math.min(22,size));}return count*size*leading;
   }
   function round(x,y,w,h,r=16,color=C.card,stroke=C.line,lw=2){ctx.beginPath();ctx.roundRect(x,y,w,h,r);ctx.fillStyle=color;ctx.fill();if(stroke){ctx.lineWidth=lw;ctx.strokeStyle=stroke;ctx.stroke();}}
   function hr(x1,y1,x2,y2,color=C.line,width=2,dash=[]){ctx.strokeStyle=color;ctx.lineWidth=width;ctx.setLineDash(dash);ctx.beginPath();ctx.moveTo(x1,y1);ctx.lineTo(x2,y2);ctx.stroke();ctx.setLineDash([]);}
@@ -112,12 +128,10 @@ function build(study,{document:doc=globalThis.document,record=null,display=null,
    fit(pageLabel.replace(' / 2 頁',' / '+totalPages+' 頁'),778,2693,467,29,C.ink,650,23);
   }
   function title(x,y,text,color=C.ink,width=1100){fit(text,x,y,width,38,color,770,30);}
-  function stateCard(x,w,label,icon,status,note,color){
-   round(x,285,w,201,20,C.card,C.line,2);
-   fit(icon,x+15,302,52,40,color,720,34);
-   fit(label,x+68,303,w-82,34,C.ink,730,29);
-   fit(status,x+22,361,w-45,47,color,810,33);
-   paragraph(note,x+22,415,w-40,26,C.ink,2,1.1,580);
+  function stateCard(x,y,w,label,status,color){
+   round(x,y,w,94,15,C.card,C.line,1.6);
+   fit(label,x+18,y+9,w-36,26,C.muted,690,22);
+   fit(status,x+18,y+45,w-36,37,color,780,27);
   }
   function page1(){
    header('第 1 / 2 頁｜大盤風險分析（趨勢・關鍵價位・隔日觀察）');
@@ -129,27 +143,20 @@ function build(study,{document:doc=globalThis.document,record=null,display=null,
    hr(915,147,915,252,C.line,2);
    fit('收盤',927,172,76,32,C.ink,760,27);
    fit(num(m.close),1013,151,249,46,C.gold,850,33);fit('點',1218,207,44,29,C.gold,750,24);
-   stateCard(14,408,'目前狀況','◎',obs.stage,obs.reason,obs.stage==='還在走弱'?C.down:obs.stage.includes('強')?C.up:C.gold);
-   stateCard(438,408,'重要訊號','◇',obs.signal,obs.lineText,C.gold);
-   stateCard(862,408,'新手提醒','⚠','反彈不等於轉強','5日均價每日重算；站回後還要看隔日能否守住。',C.risk);
+   marketCards.forEach((c,i)=>stateCard(i%2?652:14,i<2?285:391,618,c.label,c.value,c.color));
    round(M,500,W-2*M,134,20,'#F1F5F9',C.line,2);
    round(22,506,131,122,16,'#EDE9FE','#A89DD9',2);
    fit('關鍵',39,518,104,38,C.ink,740);fit('價位',39,561,104,38,C.ink,740);
-   const metrics=[['最新收盤',num(m.close),C.gold],['短線5日均價',num(obs.shortTerm.ma5),C.blue],['已確認歷史壓力',num(obs.shortTerm.historicalResistance),C.risk],['近10日高點',num(ranges.high),C.orange],['近10日低點',num(ranges.low),C.green]];
+   const metrics=marketMetrics;
    const mw=219;metrics.forEach((a,i)=>{const x=155+i*mw;fit(a[0],x+3,516,208,30,C.ink,710,25);fit(a[1],x+5,557,208,43,a[2],800,29);if(i)hr(x-3,510,x-3,623,C.line,1.5);});
    drawChart();
    round(14,1727,624,472,18,C.card,C.line,2);
    title(34,1742,'⌕ 現在怎麼看？（重點判讀）',C.ink,575);
-   const rows=[
-    ['大盤方向',obs.reason,C.mint,'◎'],
-    ['走勢依據',obs.lineText,C.gold,'▥'],
-    ['反彈先看哪裡',obs.rebound,C.orange,'◇'],
-    ['量能能參考嗎',volumeNote,C.gold,'▥']
-   ];
-   rows.forEach((r,i)=>{const y=1801+i*95;round(30,y,594,88,10,C.card2,'#526B80',1);fit(r[3],40,y+23,48,38,r[2],800,32);fit(r[0],94,y+22,185,33,r[2],800,28);hr(280,y+5,280,y+81,'#526B80',1);paragraph(r[1],294,y+5,314,24,C.ink,3,1.07,590);});
+   const rows=marketRows;
+   rows.forEach((r,i)=>{const y=1801+i*95;round(30,y,594,88,10,C.card2,'#526B80',1);fit(r[3],40,y+23,48,38,r[2],800,32);fit(r[0],94,y+22,185,33,r[2],800,28);hr(280,y+5,280,y+81,'#526B80',1);paragraph(r[1],294,y+5,314,22,C.ink,3,1.07,590);});
    round(649,1727,621,472,18,C.card,C.line,2);
    title(665,1742,'◎ 下一個交易日觀察重點',C.ink,575);
-   const scenColors=[C.up,C.gold,C.down],scenBG=['#FFF0F1','#FFF6DD','#EAF7EF'],labels=['A','B','C'];
+   const scenColors=[C.up,C.gold,C.down],scenBG=['#FFF0F1','#FFF6DD','#EAF7EF'],labels=['↗','～','↘'];
    scenario.slice(0,3).forEach((s,i)=>{
     const y=1801+i*129;
     round(666,y,584,126,16,scenBG[i],C.line,1.5);
@@ -165,24 +172,22 @@ function build(study,{document:doc=globalThis.document,record=null,display=null,
    fit('K3 原始生命線 '+num(line)+' 點；歷史事件均以完成日收盤確認。',32,2580,735,25,C.muted,620,23);
    round(800,2213,470,429,18,'#FFF8E8',C.gold,2.5);
    title(814,2227,'☼ 目前綜合觀察',C.ink,439);
-   paragraph(obs.summary,821,2294,425,31,C.ink,5,1.18,630);
-   paragraph(obs.timeline,821,2490,425,24,C.muted,5,1.15,600);
+   paragraph(marketSummary,821,2294,425,28,C.ink,9,1.19,630);
    footer('第 1 / 2 頁　下一頁：生命線教學 ▷');
   }
   function drawChart(){
    const x=14,y=650,w=W-28,h=1061;round(x,y,w,h,18,'#FFFFFF',C.line,2);
-   title(x+21,y+14,'▥ 近30日日 K 線｜MA 數字代表平均天數');
+   title(x+21,y+14,'▥ 日 K 線走勢與關鍵位置（近30個交易日）');
    const legend=[[5,C.ink],[10,C.blue],[20,C.green],[60,C.gold]];
    legend.forEach(([n,col],i)=>{const xx=38+i*308;hr(xx,y+87,xx+33,y+87,col,8);fit('MA'+n+' '+num(m.ma[n]),xx+44,y+67,247,27,C.ink,640,23);});
    if(!bars.length){title(45,y+250,'尚無經核對的完成日 K，暫不畫技術線。',C.risk);return;}
    const p={x:25,y:y+148,w:1119,h:611};const left=p.x,right=p.x+p.w;
    const levels=[];
    if(finite(intel.activeSupportEvent?.lifeLinePrice))levels.push({value:intel.activeSupportEvent.lifeLinePrice,title:'多方支撐 '+num(intel.activeSupportEvent.lifeLinePrice)+' 點',color:C.green,kind:'support'});
-   if(finite(intel.activeResistanceEvent?.lifeLinePrice))levels.push({value:intel.activeResistanceEvent.lifeLinePrice,title:'已確認歷史壓力 '+num(intel.activeResistanceEvent.lifeLinePrice)+' 點',color:C.risk,kind:'resistance'});
-   if(finite(obs.shortTerm.ma5)&&obs.shortTerm.ma5>m.close&&!levels.some(v=>Math.abs(v.value-obs.shortTerm.ma5)<0.005))levels.push({value:obs.shortTerm.ma5,title:'先看5日均價 '+num(obs.shortTerm.ma5)+'（動態）',color:C.blue,kind:'ma5-watch'});
+   if(finite(intel.activeResistanceEvent?.lifeLinePrice))levels.push({value:intel.activeResistanceEvent.lifeLinePrice,title:'空方壓力 '+num(intel.activeResistanceEvent.lifeLinePrice)+' 點',color:C.risk,kind:'resistance'});
    if(finite(ranges.high))levels.push({value:ranges.high,title:'近10日高 '+num(ranges.high),color:C.orange,kind:'range'});
    if(finite(ranges.low))levels.push({value:ranges.low,title:'近10日低 '+num(ranges.low),color:C.green,kind:'range'});
-   if(finite(line)&&!m.referenceOnly&&!levels.some(v=>num(v.value)===num(line)))levels.push({value:line,title:'生命線 '+num(line)+'（K3）',color:C.mint,kind:'line'});
+   if(finite(line)&&!m.referenceOnly)levels.push({value:line,title:'生命線 '+num(line)+'（K3）',color:C.mint,kind:'line'});
    const firstRes=m.resistance?.find(z=>finite(z.price)&&z.price>m.close&&Math.abs(z.price-ranges.high)>.01);
    if(firstRes&&!levels.some(v=>Math.abs(v.value-firstRes.price)<.01))levels.push({value:firstRes.price,title:'確認壓力 '+num(firstRes.price),color:C.orange,kind:'level'});
    const vals=bars.flatMap(b=>[b.high,b.low]);for(const n of [5,10,20,60])vals.push(...extendedMA[n].filter(finite));for(const l of levels)vals.push(l.value);
@@ -215,7 +220,7 @@ function build(study,{document:doc=globalThis.document,record=null,display=null,
    ctx.strokeStyle=C.gold;ctx.lineWidth=3;ctx.beginPath();let began=false;volAvg.forEach((v,i)=>{if(!finite(v)){began=false;return;}const yy=volBottom-v/maxVol*volHeight;if(!began){ctx.moveTo(xAt(i),yy);began=true;}else ctx.lineTo(xAt(i),yy);});ctx.stroke();
    }
    round(26,y+765,162,46,8,C.card2,C.line,1);fit('成交股數',36,y+773,145,29,C.ink,720,24);
-   const vs=volumeVerified?'量 '+mkVol(volume.last)+'　量比 '+num(volume.ratio)+'　前5日均量 '+mkVol(volume.average5):'成交股數資料尚未確認';
+   const vs=volumeVerified?'量 '+mkVol(volume.last)+'　量比 '+num(volume.ratio)+'　前5日均量 '+mkVol(volume.average5):'集中市場成交股數來源待核對（不使用量比）';
    fit(vs,209,y+772,886,29,C.ink,660,23);
    for(const idx of [0,5,10,15,20,25,29])if(idx<bars.length){const xx=xAt(idx);fit(date(bars[idx].date),Math.max(38,xx-56),y+959,102,25,C.muted,540,21);}
    if(fours.length&&markers.length<fours.length)fit('部分 K3～K0 不在近30日範圍；完整歷史見第2頁。',40,y+1018,915,26,C.muted,520,22);
@@ -271,7 +276,7 @@ function build(study,{document:doc=globalThis.document,record=null,display=null,
  };
  const snapshot={observation:obs,life913:intel,phase913:intelligence.phase,code:m.code,name:m.name,date:m.date,close:m.close,line:m.line,state:m.lifecycleState,role:m.currentRole,referenceOnly:m.referenceOnly,ma:m.ma,range:m.range,volume,events:m.events,markers:fours.map(k=>({label:k.label,date:k.date})),source:m.source,chartBarDates:bars.map(b=>b.date),chartMa60Available:extendedMA[60].filter(finite).length};
  const basePages=[1,2].map(i=>{
-  const audit={version:VERSION,release:RUNTIME_RELEASE,width:W,height:H,page:i,pages:totalPages,title:i===1?'大盤風險分析':'生命線教學',model:snapshot,marketRisk:intelligence,sourceVerified:true,instrumentType:'TAIEX',unit:'點',marketVolumeMeaning:'集中市場成交股數',volumeConfirmationAllowed:volumeVerified,chartBars:bars.length,trophy:true,reportOnly:true,originalEventId:m.eventId,researchOnly:true,affectsEligibility:false,affectsRanking:false,automaticTrade:false};
+  const audit={version:VERSION,release:RUNTIME_RELEASE,width:W,height:H,page:i,pages:totalPages,title:i===1?'大盤風險分析':'生命線教學',model:snapshot,marketRisk:intelligence,firstPageContent:i===1?{cards:marketCards.map(({label,value})=>({label,value})),metrics:marketMetrics.map(([label,value])=>({label,value})),judgments:marketRows.map(([label,text])=>({label,text})),scenarios:scenario,summary:marketSummary}:undefined,sourceVerified:true,instrumentType:'TAIEX',unit:'點',marketVolumeMeaning:'集中市場成交股數',volumeConfirmationAllowed:volumeVerified,chartBars:bars.length,trophy:true,reportOnly:true,originalEventId:m.eventId,researchOnly:true,affectsEligibility:false,affectsRanking:false,automaticTrade:false};
   const filename='石頭少爺_'+RUNTIME_RELEASE+'_TAIEX_'+(m.date||'日期待核對').replaceAll('-','')+'_P0'+i+'_'+(i===1?'大盤風險分析':'生命線教學')+'.png';
   const dataset={marketLifeAudit:JSON.stringify(audit),marketRiskAudit:JSON.stringify(intelligence),life98Audit:JSON.stringify(audit),life972Audit:JSON.stringify(audit),life94Audit:JSON.stringify(audit),fullBleed:'true',shareAsSingleImage:'true',filename};
   const render=()=>{const canvas=doc.createElement('canvas');canvas.width=W;canvas.height=H;canvas.dataset.reportTheme='report-white';canvas.dataset.kachiNative='1';draw(canvas,i);Object.assign(canvas.dataset,dataset);return canvas;};
