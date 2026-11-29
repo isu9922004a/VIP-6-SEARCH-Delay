@@ -28467,6 +28467,19 @@ function createDayTradeCoreRecoveryGuardV932(){
   };
 }
 
+// Switch only after repeated proxy resource failures; never route around a rate limit.
+function createDayTradeFirstPassRouteV932(guard){
+  let proxyStreak=0,preferDirect=false,directAttempts=0;
+  const directCodes=new Set();
+  return {
+    useDirect(batch){if(!preferDirect||batch.length!==1||!guard.allow())return false;directAttempts++;directCodes.add(batch[0].code);return true;},
+    observeProxy(error){if(error&&/(?:HTTP\s*429|限流|rate.?limit)/i.test(String(error?.message||error))){proxyStreak=0;preferDirect=false;return;}if(error&&isDayTradeResourceLimitV41(error)){if(++proxyStreak>=3)preferDirect=true;}else{proxyStreak=0;preferDirect=false;}},
+    observeDirect(error){guard.observe(error);if(error&&/(?:HTTP\s*429|限流|rate.?limit)/i.test(String(error?.message||error))){preferDirect=false;proxyStreak=0;}},
+    alreadyTried(code){return directCodes.has(code);},
+    stats(){return {proxyStreak,preferDirect,directAttempts};}
+  };
+}
+
 async function runDayTradeScanV1(){
   if(dayTradeScanRunningV1||momentumScanRunningV3762)return;
   const btn=document.getElementById("dayTradeScanButton"),stopBtn=document.getElementById("dayTradeStopButton"),err=document.getElementById("dayTradeError"),result=document.getElementById("dayTradeResult"),limitSelect=document.getElementById("dayTradeDeepLimit");
@@ -28491,7 +28504,7 @@ async function runDayTradeScanV1(){
     const p1=buildDayTradePhase1PoolV1(bundle,deepLimit),total=p1.deep.length,outcomes=new Map(),retryQueue=[],retryCodeSet=new Set();
     let retryRecovered=0,consecutiveResourceFailures=0,maxResourceFailureStreak=0,directFallbackUsed=0;
     let resourcePaused=false,resourcePauseReason="",resourceProtectionTriggered=false,resourceCooldownCount=0,resourceCooldownRequested=false,deepRetryRoundsUsed=0;
-    const retryLastErrors=new Map(),coreRecoveryGuard=createDayTradeCoreRecoveryGuardV932();
+    const retryLastErrors=new Map(),coreRecoveryGuard=createDayTradeCoreRecoveryGuardV932(),firstPassRoute=createDayTradeFirstPassRouteV932(coreRecoveryGuard);
     const recordError=(item,error,fetched=false)=>{
       const cls=classifyMomentumFailureV3763(error);
       outcomes.set(item.code,{code:item.code,name:item.name,status:cls.key==="DATA"?"DATA":"FAILED",reason:cls.msg||error.message||"取得資料失敗",fetched});
@@ -28562,11 +28575,15 @@ async function runDayTradeScanV1(){
       if(!pendingBatch.length){progress();continue;}
       let payload=null,successfulRequestMs=0;
       const startedAt=performance.now();
-      try{payload=await fetchDeepBatchViaMarketWorkerV3768(pendingBatch,"CORE");}
-      catch(error){for(const item of pendingBatch)scheduleRetry(item,error);}
+      const useDirect=firstPassRoute.useDirect(pendingBatch);
+      try{payload=await(useDirect?fetchDayTradeCoreFallbackV932(pendingBatch[0]):fetchDeepBatchViaMarketWorkerV3768(pendingBatch,"CORE"));}
+      catch(error){if(useDirect)firstPassRoute.observeDirect(error);else firstPassRoute.observeProxy(error);for(const item of pendingBatch)scheduleRetry(item,error);}
       if(payload){
         const byCode=new Map((payload.results||[]).map(x=>[String(x.code),x]));
-        if(pendingBatch.every(item=>byCode.get(item.code)?.ok===true))successfulRequestMs=performance.now()-startedAt;
+        const failedItem=pendingBatch.find(item=>byCode.get(item.code)?.ok!==true);
+        const transportError=failedItem?new Error(byCode.get(failedItem.code)?.error||"DeepScan未回傳結果"):null;
+        if(useDirect)firstPassRoute.observeDirect(transportError);else firstPassRoute.observeProxy(transportError);
+        if(!failedItem)successfulRequestMs=performance.now()-startedAt;
         for(const item of pendingBatch){const x=byCode.get(item.code);if(x?.ok)recordResult(item,x);else scheduleRetry(item,new Error(x?.error||"DeepScan未回傳結果"));}
       }
       progress();
@@ -28588,7 +28605,7 @@ async function runDayTradeScanV1(){
           const previous=retryLastErrors.get(item.code);
           // Probe the stock CORE route only while it remains reachable.
           // When the circuit opens, keep the existing market-proxy retry.
-          useDirect=round===1&&isDayTradeResourceLimitV41(previous)&&!/(?:HTTP\s*429|限流|rate.?limit)/i.test(String(previous?.message||previous||""))&&coreRecoveryGuard.allow();
+          useDirect=round===1&&!firstPassRoute.alreadyTried(item.code)&&isDayTradeResourceLimitV41(previous)&&!/(?:HTTP\s*429|限流|rate.?limit)/i.test(String(previous?.message||previous||""))&&coreRecoveryGuard.allow();
           const payload=await(useDirect?fetchDayTradeCoreFallbackV932(item):fetchDeepBatchViaMarketWorkerV3768([item],"CORE"));
           if(useDirect)coreRecoveryGuard.observe(null);
           const x=(payload?.results||[]).find(x=>String(x.code)===item.code);
@@ -28653,7 +28670,7 @@ async function runDayTradeScanV1(){
     const qualityPass=completed&&audit.countsBalanced&&(total===0||audit.successRate>=DAYTRADE_DEEP_QUALITY_MIN_V1)&&fullDataReady&&audit.marketSnapshotFallbackCount===0;
     lastDayTradeScanDataV1={
       ...audit,createdAt:taipeiStampV3762(),completed,qualityPass,fullDataReady,total,retryRecovered,retryQueueCount:retryQueue.length,decisionEnrich,
-      resourcePaused,resourcePauseReason,directFallbackUsed,directFallbackBudget:DAYTRADE_DIRECT_FALLBACK_BUDGET_V41,coreRecoveryTransport:coreRecoveryGuard.stats(),
+      resourcePaused,resourcePauseReason,directFallbackUsed,directFallbackBudget:DAYTRADE_DIRECT_FALLBACK_BUDGET_V41,coreRecoveryTransport:coreRecoveryGuard.stats(),firstPassCoreRoute:firstPassRoute.stats(),
       resourceProtectionTriggered,resourceCooldownCount,resourceMaxFailureStreak:maxResourceFailureStreak,deepRetryRoundsUsed,
       snapshotRows:bundle.snapshotRows??bundle.map.size,snapshotDropped:bundle.snapshotDropped||0,
       phase1Total:bundle.map.size,phase1Ranked:p1.ranked.length,phase1LiquiditySkipped:p1.liquidity.length,phase1NoQuote:p1.noQuote.length,
