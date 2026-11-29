@@ -38,7 +38,17 @@ const normalize=s=>String(s).replace(/[\s｜]/g,'');
   assert.deepEqual(await dock.locator('[data-mdock]').evaluateAll(nodes=>nodes.map(n=>n.dataset.mdock)),['market','stock','chips','strategies']);
   assert.equal(await page.evaluate(()=>document.body.dataset.workspaceV831),'market');
   assert.equal(await page.locator('#result').isVisible(),false,'stock report must start hidden');
-  await dock.locator('[data-mdock="market"]').click();assert.equal(await page.locator('#marketAnalyzeButton').isVisible(),true);
+  await dock.locator('[data-mdock="market"]').click();
+  assert.equal(await page.evaluate(()=>document.body.dataset.workspaceV831),'market');
+  // The native market panel replaced the retired marketAnalyzeButton. Require both current real entry points, not a hidden legacy placeholder.
+  const nativeMarket=page.locator('#marketOutlookNative');
+  await nativeMarket.waitFor({state:'visible'});
+  for(const id of ['market-refresh','marketSimpleAnalysisButton']){
+   const button=page.locator('#'+id);
+   assert.equal(await button.count(),1,id+' must have exactly one entry');
+   assert.equal(await nativeMarket.locator('#'+id).count(),1,id+' must be in the native market panel');
+   await button.waitFor({state:'visible'});
+  }
   async function selectMobileFilter(filter){
    await dock.locator('[data-mdock="strategies"]').click();
    const sheet=page.locator('#mobileStrategySheetV90');
