@@ -4,7 +4,7 @@ import {buildDailyParts,deliverDailyParts} from './daily-delivery-v932.mjs';
 export async function collectDailyPush({date,now,fetcher,loadMarket=getMarket,loadStrategy=getStrategy}){
  if(taipei(now).date!==date||taipei(now).minute<18*60||taipei(now).minute>=23*60)return null;
  try{
-  const market=await loadMarket(fetcher,now);
+  const market=await loadMarket(fetcher,now,{includeDailyContext:true});
   if(market.date!==date)return null;
   const ranks=[];
   for(let n=1;n<=6;n++){

@@ -1,6 +1,8 @@
 import {pickChineseCompanyName} from './transport-v930.mjs';
 import lowBaseArchive from '../strategy-low-base-archive-v929.js';
 import forecastEngine from '../research-v83/forecast-engine.js';
+import futureForecast from '../kronos-future-core-v1.js';
+import postmarketTrend from '../postmarket-trend-v926.js';
 const SITE='https://isu9922004a.github.io/VIP-6-SEARCH-Delay/';
 const fmt=n=>Number(n).toLocaleString('zh-TW',{maximumFractionDigits:2});
 const dateRx=/^\d{4}-\d{2}-\d{2}$/;
@@ -36,7 +38,65 @@ export function expectedSession(index,now){const t=taipei(now),c=index?.tradingC
 export function summarize(obj,date,identity){const rows=obj?.dailySeries;if(obj?.completed!==true||obj.closeDate!==date||obj.dailySeriesMeta?.onlyCompletedBars!==true||!Array.isArray(rows)||rows.length<20||!rows.every((r,i)=>dateRx.test(r.date)&&(!i||r.date>rows[i-1].date)&&r.date<=date&&['open','high','low','close'].every(k=>positive(r[k]))&&r.high>=Math.max(r.open,r.close)&&r.low<=Math.min(r.open,r.close)&&r.low<=r.high)||rows.at(-1).date!==date||rows.at(-1).close!==obj.close||(identity!=='TAIEX'&&obj.stock!==identity))fail('OHLC_OR_DATE_MISMATCH');const last=rows.at(-1),prev=rows.at(-2),ma=n=>rows.slice(-n).reduce((a,b)=>a+b.close,0)/n;return {date,close:last.close,change:last.close-prev.close,pct:(last.close/prev.close-1)*100,ma5:ma(5),ma20:ma(20),rows};}
 export function forecastText(index,f,date){try{const F=forecastEngine;const r=F.evaluate({symbol:'TAIEX',market:'TWSE_INDEX',asOf:date,bars:F.inputWindow(index.dailySeries).bars},f);if(r.state!=='MODEL_SAMPLE'||!r.executionVerified)return 'Kronos：模型日期、輸入或執行收據未核驗，暫不提供推演。';return 'Kronos '+r.dates[0]+'：'+r.label+'\n模擬收盤中位 '+fmt(r.closing.median)+'；取樣 '+r.sampleCount+' 條\n上漲／下跌／持平 '+[r.bullish,r.bearish,r.flat].map(x=>(x*100).toFixed(1)+'%').join(' / ')+'（非實際勝率）';}catch{return 'Kronos：暫無已核驗推演。';}}
 export const facts=(name,r)=>name+'｜'+r.date+' 盤後\n收盤 '+fmt(r.close)+'；漲跌 '+(r.change>=0?'+':'')+fmt(r.change)+'（'+r.pct.toFixed(2)+'%）\nMA5 '+fmt(r.ma5)+'｜MA20 '+fmt(r.ma20);
-export async function getMarket(fetcher=runtimeFetch,now=new Date()){const {data:index}=await read('data/index/TAIEX.json',fetcher);const date=expectedSession(index,now);if(index.symbol!=='TAIEX'||index.market!=='TWSE_INDEX'||index.priceAdjustment?.basis!=='OFFICIAL_INDEX_LEVEL'||index.priceAdjustment?.verified!==true)fail('INDEX_IDENTITY_INVALID');if(index.closeDate!==date)fail('INDEX_DATE_MISMATCH:expected='+date+';actual='+(dateRx.test(index.closeDate)?index.closeDate:'INVALID'));const r=summarize(index,date,'TAIEX');let f=null;try{f=(await read('data/kronos/TAIEX.json',fetcher)).data;}catch{}return {date,text:facts('臺灣加權指數',r)+'\n'+forecastText(index,f,date)+'\n'+SITE+'market-outlook.html'};}
+async function marketBreadthText(index,date,now,snapshotHash,fetcher){
+ const {data:archive}=await read('data/postmarket-breadth/latest.json',fetcher);
+ if(!snapshotHash||archive.snapshotHash!==snapshotHash)return '市場廣度：當日完整資料尚未核驗。';
+ const breadth=postmarketTrend.marketBreadth({analysisDate:date,bars:index.dailySeries,instrument:{market:'TAIEX'},dataAsOf:now.toISOString()},archive);
+ const lines=[];
+ for(const [market,name] of [['TWSE','上市'],['TPEX','上櫃']]){
+  const row=breadth.markets?.[market];
+  if(row?.proportions)lines.push(`${name} 上漲 ${row.counts.up}／下跌 ${row.counts.down}／持平 ${row.counts.flat}`);
+ }
+ return '市場廣度：'+(lines.length?lines.join('｜'):'當日完整資料尚未核驗。');
+}
+async function marketChipsText(date,snapshotHash,fetcher){
+ const {data:m}=await read('data/chips/manifest.json',fetcher);
+ const entry=m.files?.sector;
+ if(!snapshotHash||m.schema!=='V930_CHIPS_MANIFEST_V1'||m.verified!==true||m.productionReady!==true||m.releaseApproved!==true||m.tradeDate!==date||m.sourceSnapshotHash!==snapshotHash||
+  !/^releases\/[a-f0-9]{20}\/sector-flow\.json$/.test(entry?.path||''))return '三大法人與板塊：當日資料尚未核驗。';
+ const {data:d,bytes}=await read('data/chips/'+entry.path,fetcher);
+ if(bytes.byteLength!==entry.bytes||await sha256(bytes)!==entry.sha256||d.schema!=='V930_CHIPS_SECTOR_V1'||d.productionReady!==true||d.tradeDate!==date||d.releaseId!==m.releaseId||d.sourceSnapshotHash!==snapshotHash)return '三大法人與板塊：當日資料尚未核驗。';
+ const latest=d.marketSummary?.latest;
+ if(latest?.date!==date||!['foreignYi','trustYi','dealerYi','totalYi'].every(k=>Number.isFinite(latest[k])))return '三大法人與板塊：當日資料尚未核驗。';
+ const sectors=(d.sectors||[]).filter(x=>typeof x.name==='string'&&x.name.trim()&&Number.isFinite(x.net1dYi)).sort((a,b)=>b.net1dYi-a.net1dYi);
+ const cash=v=>(v>0?'+':'')+fmt(v)+' 億';
+ const lines=[`三大法人（板塊觀察母體估算）：外資 ${cash(latest.foreignYi)}｜投信 ${cash(latest.trustYi)}｜自營商 ${cash(latest.dealerYi)}｜合計 ${cash(latest.totalYi)}`];
+ if(sectors[0]?.net1dYi>0)lines.push('板塊淨流入領先：'+sectors.slice(0,3).filter(x=>x.net1dYi>0).map(x=>x.name+' '+cash(x.net1dYi)).join('｜'));
+ return lines.join('\n');
+}
+async function marketFutureText(index,date,now,fetcher){
+ const {data:catalog}=await read('data/kronos-future/manifest.json',fetcher);
+ const entry=catalog.instruments?.TAIEX;
+ if(catalog.schema!=='shitou-kronos-future-catalog-v1'||catalog.asOf!==date||entry?.asOf!==date||entry.path!=='TAIEX.json')return 'Kronos 20交易日：當日模型尚未核驗。';
+ const {data:model,bytes}=await read('data/kronos-future/TAIEX.json',fetcher);
+ if(await sha256(bytes)!==entry.sha256||!futureForecast.isFresh(model,now))return 'Kronos 20交易日：當日模型尚未核驗。';
+ const result=futureForecast.evaluate(index,model);
+ if(result.state!=='READY'||result.executionVerified!==true)return 'Kronos 20交易日：當日模型尚未核驗。';
+ const last=result.bands.at(-1);
+ return `Kronos 20交易日（${last.date}）：模擬收盤中位 ${fmt(last.median)}｜中間八成 ${fmt(last.p10)}～${fmt(last.p90)}｜${result.sampleCount} 條路徑`;
+}
+export async function getMarket(fetcher=runtimeFetch,now=new Date(),{includeDailyContext=false}={}){
+ const {data:index}=await read('data/index/TAIEX.json',fetcher);
+ const date=expectedSession(index,now);
+ if(index.symbol!=='TAIEX'||index.market!=='TWSE_INDEX'||index.priceAdjustment?.basis!=='OFFICIAL_INDEX_LEVEL'||index.priceAdjustment?.verified!==true)fail('INDEX_IDENTITY_INVALID');
+ if(index.closeDate!==date)fail('INDEX_DATE_MISMATCH:expected='+date+';actual='+(dateRx.test(index.closeDate)?index.closeDate:'INVALID'));
+ const r=summarize(index,date,'TAIEX');
+ const forecast=await read('data/kronos/TAIEX.json',fetcher).then(({data})=>data).catch(()=>null);
+ const lines=[facts('臺灣加權指數',r),forecastText(index,forecast,date)];
+ if(includeDailyContext){
+  const calendar=await read('data/market/research-calendar.json',fetcher).then(({data})=>data).catch(()=>null);
+  const hash=calendar?.verified===true&&calendar.sourceSnapshotDate===date&&calendar.dates?.at(-1)===date&&/^[a-f0-9]{64}$/.test(calendar.sourceSnapshotHash)?calendar.sourceSnapshotHash:null;
+  const position=r.ma20>0?(r.close/r.ma20-1)*100:0;
+  lines.push(`20日均線位階：${position===0?'貼近':position>0?'高於':'低於'} ${fmt(Math.abs(position))}%`);
+  const context=await Promise.all([
+   marketBreadthText(index,date,now,hash,fetcher).catch(()=> '市場廣度：當日完整資料尚未核驗。'),
+   marketChipsText(date,hash,fetcher).catch(()=> '三大法人與板塊：當日資料尚未核驗。'),
+   marketFutureText(index,date,now,fetcher).catch(()=> 'Kronos 20交易日：當日模型尚未核驗。')
+  ]);
+  lines.push(...context);
+ }
+ return {date,text:[...lines,SITE+'market-outlook.html'].join('\n')};
+}
 export async function getStock(code,date,fetcher=runtimeFetch){if(!codeRx.test(code))throw Error('股票代號錯誤');const {data:m}=await read('data/research/manifest.json',fetcher);const e=m.stocks?.[code];if(m.schema!=='OFFICIAL_RESEARCH_MANIFEST_V1'||m.verified!==true||m.date!==date||e?.ready!==true||e.code!==code||e.path!==date+'/'+code+'.json'||!/^[a-f0-9]{64}$/.test(e.sha256))throw Error('該股盤後資料尚未核驗');const {data,bytes}=await read('data/research/'+e.path,fetcher);if(await sha256(bytes)!==e.sha256||data.market!==e.market||data.name!==e.name||data.officialArchiveEvidence?.date!==date||data.officialArchiveEvidence?.stock!==code||data.isComplete!==true)throw Error('個股封存指紋未核驗');return facts(pickChineseCompanyName(e.name,data.name,data.companyName)+' '+code,summarize(data,date,code))+'\n未還原歷史均價，除權息可能影響比較。\n'+SITE;}
 export async function getStockByName(name,date,fetcher=runtimeFetch){const {data:m}=await read('data/research/manifest.json',fetcher);if(m.schema!=='OFFICIAL_RESEARCH_MANIFEST_V1'||m.verified!==true||m.date!==date)fail('STOCK_NAME_MANIFEST_INVALID');const matches=Object.entries(m.stocks||{}).filter(([code,e])=>codeRx.test(code)&&e?.code===code&&e.name===name);if(matches.length!==1)return '無法唯一確認此股票名稱，請輸入股票代號。';return getStock(matches[0][0],date,fetcher);}
 
@@ -161,7 +221,7 @@ export async function response(cmd,fetcher=runtimeFetch,now=new Date()){
  if(cmd.type==='help'||cmd.type==='start')return help;
  if(cmd.type==='strategy_menu')return strategyMenu;
  try{
-  const market=await getMarket(fetcher,now);
+  const market=await getMarket(fetcher,now,{includeDailyContext:cmd.type==='daily'});
   if(cmd.type==='market')return market.text;
   if(cmd.type==='daily'||cmd.type==='status'){
    const ranks=await manualDailyRanks(market.date,fetcher);
