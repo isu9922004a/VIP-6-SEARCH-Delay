@@ -1,0 +1,27 @@
+name: V9.32 daytrade transport diagnostics
+on:
+  push:
+    branches: [diag/v932-daytrade-timing]
+    paths:
+      - 'scripts/daytrade-transport-diagnostic.cjs'
+      - 'scripts/audit-v932-web-ranks.cjs'
+      - 'scripts/tests/v932-daytrade-transport.test.cjs'
+      - '.github/workflows/v932-daytrade-diagnostic.yml'
+  pull_request:
+    paths:
+      - 'scripts/daytrade-transport-diagnostic.cjs'
+      - 'scripts/tests/v932-daytrade-transport.test.cjs'
+      - '.github/workflows/v932-daytrade-diagnostic.yml'
+permissions:
+  contents: read
+jobs:
+  diagnostic:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - run: node --check scripts/audit-v932-web-ranks.cjs
+      - run: node --test scripts/tests/v932-daytrade-transport.test.cjs
