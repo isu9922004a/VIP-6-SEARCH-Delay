@@ -193,7 +193,36 @@
     });
   }
 
-  async function runMacdPlusScanV1() {
+  // Preserve the existing two scan paths and their eligibility rules.
+  // Cache only results with an exact identity for every input document.
+  async function cacheFor(date,snapshot,documents,mode){
+    try{
+      if(!root.indexedDB||!root.crypto?.subtle||!root.ShitouOfficialResearchHistory?.digest||!date||!(/^[a-f0-9]{64}$/.test(snapshot||'')))return null;
+      const hashes=await Promise.all(documents.map(x=>root.ShitouOfficialResearchHistory.digest(JSON.stringify(x))));
+      if(hashes.some(x=>!/^[a-f0-9]{64}$/.test(x||'')))return null;
+      const mod=await import(new URL('strategy-scan-cache-v932.mjs?v=V932-1',doc.baseURI).href);
+      return {cache:mod.createIndexedStrategyScanCache(root.indexedDB),meta:{date,strategy:6,ruleVersion:'V9.23-MACDPLUS-cache1',scope:mode,snapshotVersion:[snapshot,...hashes].join(':'),params:{}}};
+    }catch(_){return null;}
+  }
+  function validCacheReport(report,{date,Engine,total,published}){
+    if(!report||report.schema!==Engine.SCHEMA||report.complete!==true||report.aborted===true||report.tradeDate!==date||report.totalUniverse!==total||Boolean(report.published)!==published||!Array.isArray(report.all)||!Array.isArray(report.top)||report.totalQualified!==report.all.length||report.top.length!==Math.min(8,report.all.length))return false;
+    const codes=new Set();
+    return report.all.every(x=>typeof x?.code==='string'&&/^[1-9]\\d{3}$/.test(x.code)&&!codes.has(x.code)&&typeof x.name==='string'&&x.name.trim()&&Number.isFinite(x.close)&&x.close>0&&(codes.add(x.code),true))&&JSON.stringify(report.top)===JSON.stringify(report.all.slice(0,8));
+  }
+  async function readReport(c,identity,force){
+    if(!c||force)return null;
+    const hit=await c.cache.read(c.meta);
+    return hit?.status==='complete'&&validCacheReport(hit.result,identity)?hit.result:null;
+  }
+  async function saveReport(c,report,identity){
+    if(c&&!state.abortRequested&&validCacheReport(report,identity))await c.cache.write(c.meta,{status:'complete',verified:true,result:JSON.parse(JSON.stringify(report))});
+  }
+  function mountRefresh(){
+    const scan=$('macdPlusScanButton');
+    if(!scan||$('macdPlusRefresh'))return;
+    const b=doc.createElement('button');b.type='button';b.className='mini-btn';b.id='macdPlusRefresh';b.textContent='強制重掃';b.onclick=()=>runMacdPlusScanV1({force:true});scan.after(b);
+  }
+  async function runMacdPlusScanV1({force=false}={}) {
     if (state.running) return;
     const Engine = root.ShitouMacdPlusFilterV1;
     if (!Engine) {
@@ -214,6 +243,7 @@
       scanBtn.setAttribute('aria-busy', 'true');
     }
     if (stopBtn) stopBtn.disabled = false;
+    if ($('macdPlusRefresh')) $('macdPlusRefresh').disabled=true;
 
     try {
       setProgress(4, '核對新版完整官方篩選資料…');
@@ -233,9 +263,18 @@
         feeds.length === 6 && new Set(feeds.map(x => x.market+':'+x.dataset)).size === 6 && feeds.every(x => ['TWSE','TPEX'].includes(x.market) && ['quotes','companies','status'].includes(x.dataset) && x.date === date && x.source.startsWith('https://') && (new URL(x.source).hostname.endsWith('.twse.com.tw') || new URL(x.source).hostname === 'www.tpex.org.tw')) &&
         r?.date === date && r.complete === true && r.errors?.length === 0 && r.incomplete?.length === 0 && r.total >= currentSnapshot.rows.length && rowsValid && new Set(r.qualified.map(x => x.code)).size === r.qualified.length && JSON.stringify(sorted) === JSON.stringify(r.qualified) && JSON.stringify(r.top8) === JSON.stringify(r.qualified.slice(0,8));
       if (publishedReady && !state.abortRequested) {
+        const identity={date,Engine,total:r.total,published:true};
+        const cached=await cacheFor(date,currentSnapshot.contentSha256,[published,currentSnapshot],'published');
+        const hit=await readReport(cached,identity,force);
+        if(state.abortRequested)return;
+        // Compare the cached identities against the just-validated source rows.
+        if(hit&&JSON.stringify(hit.all.map(x=>x.code))===JSON.stringify(r.qualified.map(x=>x.code))){
+          state.lastReport=hit;renderResult(hit);setProgress(100,'已讀取 '+date+' 同日完整快取｜符合 '+hit.totalQualified+' 檔');return;
+        }
         const industries = new Map(currentSnapshot.rows.map(x => [x.code,x.industryName || x.industry || '']));
         const all = r.qualified.map(x => Engine.convertEnhancedCandidate(x,industries.get(x.code),published.sessions.at(-2)));
         const report = {schema:Engine.SCHEMA,complete:true,published:true,tradeDate:date,prevTradeDate:published.sessions.at(-2),capitalSourceDate:date,totalUniverse:r.total,preFiltered:'3 項',deepScanned:'完整',totalQualified:all.length,rejectCounts:{},top:all.slice(0,8),all,sources:feeds,comparison:r.comparison};
+        await saveReport(cached,report,identity);if(state.abortRequested)return;
         state.lastReport=report;renderResult(report);setProgress(100,'新版完整核驗完成｜全市場 '+r.total+' 檔｜符合 '+all.length+' 檔｜顯示 Top '+report.top.length);return;
       }
       setProgress(8, '正在載入最新盤後行情、官方實收資本額與交易日曆…');
@@ -258,6 +297,11 @@
         throw new Error('官方交易日曆與最新完成交易日尚未對齊，已停止計算。');
       }
 
+      const identity={date:tradeDate,Engine,total:latest.rows?.length,published:false};
+      const cached=await cacheFor(tradeDate,latest.contentSha256,[latest,excl,capitalDoc,calendarDoc,manifest,liquidityDoc],'legacy');
+      const hit=await readReport(cached,identity,force);
+      if(state.abortRequested)return;
+      if(hit){state.lastReport=hit;renderResult(hit);setProgress(100,'已讀取 '+tradeDate+' 同日完整快取｜符合 '+hit.totalQualified+' 檔');return;}
       const fullSet = new Set([...(excl?.twseCodes || []), ...(excl?.tpexCodes || [])]);
       const specSet = new Set([...(excl?.specialCodes || [])]);
       const rows = Array.isArray(latest?.rows) ? latest.rows : [];
@@ -344,6 +388,7 @@
         top: incomplete ? [] : ranked.top,
         all: ranked.all,
       };
+      await saveReport(cached,report,identity);
       state.lastReport = report;
       renderResult(report);
       setProgress(
@@ -362,6 +407,7 @@
         scanBtn.removeAttribute('aria-busy');
       }
       if (stopBtn) stopBtn.disabled = true;
+      if ($('macdPlusRefresh')) $('macdPlusRefresh').disabled=false;
     }
   }
 
@@ -434,6 +480,7 @@
     }
   }
 
+  if(doc.readyState==='loading')doc.addEventListener('DOMContentLoaded',mountRefresh,{once:true});else mountRefresh();
   root.runMacdPlusScanV1 = runMacdPlusScanV1;
   root.stopMacdPlusScanV1 = stopMacdPlusScanV1;
   root.showMacdPlusImageV1 = showMacdPlusImageV1;
