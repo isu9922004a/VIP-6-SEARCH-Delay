@@ -13,6 +13,7 @@ on:
       - 'macd-plus-*.js'
       - 'strategy-extensions-v1.*'
       - 'strategy-scan-cache-v932.mjs'
+      - 'web-strategy-rank-archive-v932.mjs'
       - 'main-force-lifeline-*.js'
       - 'strategy-low-base-*-v929.js'
       - '.github/workflows/deploy-frontend.yml'
@@ -53,7 +54,7 @@ jobs:
           set -euo pipefail
           site='https://isu9922004a.github.io/VIP-6-SEARCH-Delay'
           release="$(node -p "require('./version-v50.js').displayCode")"
-          files=(version-v50.js release-compact-v1.js mario-theme-v930.js elliott-wave-report-v1.js strategy-low-base-breakout-v929.js strategy-extensions-v1.js strategy-scan-cache-v932.mjs)
+          files=(version-v50.js release-compact-v1.js mario-theme-v930.js elliott-wave-report-v1.js strategy-low-base-breakout-v929.js strategy-extensions-v1.js strategy-scan-cache-v932.mjs web-strategy-rank-archive-v932.mjs)
           if [[ -f data/low-base-breakout/latest.json ]]; then
             files+=(data/low-base-breakout/latest.json)
           fi

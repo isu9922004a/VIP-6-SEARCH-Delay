@@ -2,8 +2,9 @@
 (function(root){'use strict';const d=root.document;if(!d||root.ShitouStrategyExtensionsV1)return;const main=d.querySelector('main.container');if(!main)return;
 const panel=d.createElement('section');panel.id='mainForceLifelinePanel';panel.className='panel';main.append(panel);
 async function loadBundle({verifiedScan=false,signal,bind=true}={}){
- const json=async path=>{const r=await fetch(new URL(path,d.baseURI),{cache:'no-store',signal});if(!r.ok)throw Error('資料未取得 '+path);return r.json();};
- const [market,manifest,index]=await Promise.all([json('data/market/latest.json'),json('data/research/manifest.json'),json('data/index/TAIEX.json')]);
+ const read=async path=>{const r=await fetch(new URL(path,d.baseURI),{cache:'no-store',signal});if(!r.ok)throw Error('資料未取得 '+path);return r;};
+ const [market,manifestText,index]=await Promise.all([read('data/market/latest.json').then(r=>r.json()),read('data/research/manifest.json').then(r=>r.text()),read('data/index/TAIEX.json').then(r=>r.json())]);
+ const manifest=JSON.parse(manifestText);
  const date=root.ShitouMainForceLife97.latestSession(index.tradingCalendar,new Date());
  root.ShitouOfficialResearchHistory.inspectManifest(manifest,date);
  if(market.marketCoverageReady!==true||market.tradeDateIso!==date||manifest.snapshotContentSha256!==market.contentSha256||!Array.isArray(market.rows)||market.rows.length!==manifest.universe||new Set(market.rows.map(x=>x.code)).size!==market.rows.length||market.sourceMeta?.twseCompanies?.status!==200||market.sourceMeta?.tpexCompanies?.status!==200)throw Error('完成日、完整市場或官方來源尚未對齊');
@@ -33,7 +34,7 @@ async function loadBundle({verifiedScan=false,signal,bind=true}={}){
  const coverage=rows.filter(q=>q.industryCode&&q.industryName).length;
  const next={...enriched,source:'已核驗官方完成日封存｜前三套共用行情',snapshotDropped:0,meta:{...enriched.meta,source:'VERIFIED_OFFICIAL_ARCHIVE',quoteSourcesReady,twseQuotes:market.counts.twseRows,tpexQuotes:market.counts.tpexRows,industryCoverageRate:coverage/rows.length,tpexQuoteSource:market.sourceMeta.tpexQuotes.source,tpexCompanySource:market.sourceMeta.tpexCompanies.finalUrl,missingMarkets:[]}};
  // Bind the history manifest identity to the market snapshot for result caching.
- next.meta.historyManifestFingerprint=await root.ShitouOfficialResearchHistory.digest(JSON.stringify(manifest));
+ next.meta.historyManifestFingerprint=await root.ShitouOfficialResearchHistory.digest(manifestText);
  const check=D.inspectSnapshot?.(next);
  if(check&&check.ok!==true)throw Error('官方快照不符合原選股資料合約');
  return bind?D.bind(next):next;
@@ -127,8 +128,49 @@ async function loadBundle({verifiedScan=false,signal,bind=true}={}){
    wrapped.__primaryCacheV932=true;root[def.run]=()=>wrapped(false);root[def.run].__primaryCacheV932=true;refresh.onclick=()=>wrapped(true);
   }
  }
+ function installOfficialRanks(){
+  const entries=['momentumScanButton','dayTradeScanButton','strongStockScanButton'];
+  for(const [i,id] of entries.entries()){
+   const action=d.getElementById(id)?.parentElement;
+   if(!action)continue;
+   const strategy=i+1,details=d.createElement('details'),toggle=d.createElement('summary'),body=d.createElement('div');
+   details.className='help-fold';details.id='officialStrategyRank'+strategy;
+   toggle.textContent='盤後正式榜單';body.className='ui-help-content';body.setAttribute('aria-live','polite');
+   details.append(toggle,body);action.after(details);
+   let request=0;
+   details.addEventListener('toggle',async()=>{
+    const generation=++request;
+    if(!details.open)return;
+    body.textContent='核對最近完成交易日與榜單…';
+    try{
+     const signal=AbortSignal.timeout(12000);
+     const bundle=await loadBundle({verifiedScan:true,bind:false,signal});
+     const date=bundle.meta.completedTradeDate;
+     const [r,mod]=await Promise.all([
+      fetch(new URL('data/web-strategy-ranks/'+date+'/strategy-'+strategy+'.json',d.baseURI),{cache:'no-store',signal}),
+      import(new URL('web-strategy-rank-archive-v932.mjs?v='+root.ShitouReleaseV50.displayCode,d.baseURI).href)
+     ]);
+     const rank=r.ok?await r.json():null;
+     const valid=mod.validateWebStrategyRank(rank,{strategy,date,universe:bundle.snapshotRows,snapshotHash:bundle.meta.snapshotContentSha256,historyManifestHash:bundle.meta.historyManifestFingerprint,version:root.ShitouReleaseV50.displayCode});
+     if(generation!==request)return;
+     if(!valid){body.textContent=date+' 盤後正式榜單尚未核驗。';return;}
+     const status=d.createElement('p');
+     status.textContent=date+'｜正式候選 '+rank.formal+' 檔｜資料不足 '+rank.unavailable+' 檔｜'+(rank.complete?'完整市場核驗':'部分市場核驗');
+     body.replaceChildren(status);
+     if(!rank.formal){const empty=d.createElement('p');empty.textContent=rank.complete?'本日無符合條件股票。':'已核對範圍無候選。';body.append(empty);}
+     for(const [label,rows] of [['正式候選',rank.rows],['觀察名單',rank.observations]]){
+      if(!rows.length)continue;
+      const heading=d.createElement('p'),list=d.createElement('ol');heading.textContent=label;
+      for(const row of rows){const li=d.createElement('li');li.textContent=row.code+' '+row.name+'｜'+row.close.toLocaleString('zh-TW')+' 元';list.append(li);}
+      body.append(heading,list);
+     }
+    }catch(_){if(generation===request)body.textContent='盤後正式榜單尚未核驗。';}
+   });
+  }
+ }
  root.ShitouStrategyExtensionsV1=Object.freeze({loadBundle});
- if(d.readyState==='loading')d.addEventListener('DOMContentLoaded',()=>{installOfficialScannerSource();installPrimaryCache();},{once:true});else{installOfficialScannerSource();installPrimaryCache();}
+ function installStrategies(){installOfficialScannerSource();installPrimaryCache();installOfficialRanks();}
+ if(d.readyState==='loading')d.addEventListener('DOMContentLoaded',installStrategies,{once:true});else installStrategies();
 // The same historical preview API is used by stock, index and K-line reports.
 const shared=root.ShitouImageShareV1;
 if(shared?.show&&shared?.close){

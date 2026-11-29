@@ -1,5 +1,6 @@
 'use strict';
 const assert=require('node:assert/strict'),http=require('node:http'),fs=require('node:fs/promises'),path=require('node:path');
+const {createHash}=require('node:crypto');
 const {chromium}=require('playwright-core');
 const root=path.resolve(__dirname,'../..');
 async function main(){
@@ -44,6 +45,34 @@ async function main(){
    console.log('PASS official source '+loader+' '+actual.total+' rows '+actual.hash);
   }
   assert.equal(workerCalls,0,'verified official source must not query stale full-market Worker');
+  const manifestBytes=await fs.readFile(path.join(root,'data/research/manifest.json'));
+  const manifestHash=createHash('sha256').update(manifestBytes).digest('hex');
+  const date=market.tradeDateIso,version=require('../../version-v50.js').displayCode;
+  const {code,name,close}=expected.get('2330');
+  const row={code,name,close,date};
+  const rank={schema:'WEB_STRATEGY_RANK_ARCHIVE_V1',date,total:market.rows.length,snapshotHash:market.contentSha256,historyManifestHash:manifestHash,
+   auditMode:'production',testedVersion:version,complete:false,planned:2,scanned:2,deferred:0,unavailable:1,formal:1,
+   coverage:{data:1,failed:0,pending:0,deferred:0,unparsed:0},rows:[row],top8:[row],observations:[]};
+  let rankMode='production';
+  await page.route('**/data/web-strategy-ranks/*/*.json',route=>{
+   const strategy=Number(new URL(route.request().url()).pathname.match(/strategy-(\d)\.json$/)?.[1]);
+   return route.fulfill({json:{...rank,strategy,auditMode:rankMode}});
+  });
+  for(const [i,filter] of ['momentum','daytrade','strong'].entries()){
+   await page.evaluate(key=>ShitouWorkspaceV831.select('filters',key),filter);
+   const detail=page.locator('#officialStrategyRank'+(i+1));
+   await detail.locator('summary').click();
+   await detail.locator('li').waitFor({state:'visible'});
+   assert.match(await detail.textContent(),/正式候選 1 檔｜資料不足 1 檔｜部分市場核驗/);
+   assert.match(await detail.locator('li').textContent(),/^2330 /);
+   await detail.locator('summary').click();
+  }
+  rankMode='candidate-pages-replay';
+  const detail=page.locator('#officialStrategyRank3');
+  await detail.locator('summary').click();
+  await detail.getByText('盤後正式榜單尚未核驗。',{exact:false}).waitFor({state:'visible'});
+  assert.equal(await detail.locator('li').count(),0);
+  console.log('PASS: original three website strategies render verified production rank envelopes and reject candidate replay data');
   await page.route('**/data/market/latest.json',async route=>{
    const bad={...market,contentSha256:'0'.repeat(64)};
    await route.fulfill({contentType:'application/json',body:JSON.stringify(bad)});

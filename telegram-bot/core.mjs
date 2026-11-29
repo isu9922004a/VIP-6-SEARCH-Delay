@@ -1,4 +1,5 @@
 import {pickChineseCompanyName} from './transport-v930.mjs';
+import {validateWebStrategyRank} from '../web-strategy-rank-archive-v932.mjs';
 import lowBaseArchive from '../strategy-low-base-archive-v929.js';
 import forecastEngine from '../research-v83/forecast-engine.js';
 import futureForecast from '../kronos-future-core-v1.js';
@@ -172,19 +173,7 @@ export async function getPrimaryRank(n,date,fetcher=runtimeFetch){
  try{
   const {universe,snapshotHash,historyManifestHash}=await sameSessionRankSources(date,fetcher);
   const {data:r}=await read('data/web-strategy-ranks/'+date+'/strategy-'+n+'.json',fetcher);
-  const count=v=>Number.isSafeInteger(v)&&v>=0&&v<=universe;
-  const c=r?.coverage;
-  if(!Number.isSafeInteger(universe)||universe<=0||r?.schema!=='WEB_STRATEGY_RANK_ARCHIVE_V1'||r.strategy!==n||r.date!==date||r.snapshotHash!==snapshotHash||r.historyManifestHash!==historyManifestHash||r.total!==universe||
-   r.auditMode!=='production'||typeof r.testedVersion!=='string'||!/^V9\.\d+$/.test(r.testedVersion)||typeof r.complete!=='boolean'||
-   ![r.scanned,r.planned,r.deferred,r.unavailable,r.formal,c?.data,c?.failed,c?.pending,c?.deferred,c?.unparsed].every(count)||
-   r.scanned!==r.planned||r.deferred!==0||c.pending!==0||c.deferred!==r.deferred||r.formal>r.scanned||r.unavailable!==c.data+c.failed+c.pending+c.deferred||r.formal+r.unavailable>r.planned||
-   (r.complete&&(r.unavailable!==0||c.unparsed!==0))||!Array.isArray(r.rows)||r.rows.length!==r.formal||!Array.isArray(r.observations)||!Array.isArray(r.top8)||r.top8.length!==Math.min(8,r.formal))fail('PRIMARY_RANK_INVALID');
-  const seen=new Set();
-  for(const x of [...r.rows,...r.observations]){
-   if(!x||typeof x.code!=='string'||!codeRx.test(x.code)||seen.has(x.code)||typeof x.name!=='string'||!x.name.trim()||!positive(x.close)||String(x.date||'').replaceAll('-','')!==date.replaceAll('-',''))fail('PRIMARY_RANK_ROW_INVALID');
-   seen.add(x.code);
-  }
-  if(seen.size>r.planned||!r.top8.every((x,i)=>['code','name','close','date'].every(k=>x?.[k]===r.rows[i]?.[k])))fail('PRIMARY_RANK_ORDER_INVALID');
+  if(!validateWebStrategyRank(r,{strategy:n,date,universe,snapshotHash,historyManifestHash}))fail('PRIMARY_RANK_INVALID');
   const rowText=x=>x.code+' '+x.name+'｜'+fmt(x.close)+' 元';
   const dailyRank={strategy:n,date,verified:true,name,complete:r.complete,formal:r.formal,unavailable:r.unavailable,rows:r.rows.map(rowText),observations:r.observations.map(rowText)};
   const lines=[name+'｜'+date+' 盤後','市場母體 '+universe+' 檔｜深入核對 '+r.scanned+' 檔｜正式候選 '+r.formal+' 檔｜資料待核對 '+r.unavailable+' 檔',r.complete?'完整市場核驗':'部分市場核驗，非完整市場排名',...dailyRank.rows.map((x,i)=>(i+1)+'. '+x)];

@@ -1,12 +1,14 @@
 import assert from 'node:assert/strict';
 import { appendFile, mkdir, readFile, writeFile } from 'node:fs/promises';
 import { basename, join } from 'node:path';
+import { setTimeout as delay } from 'node:timers/promises';
 import { expectedSession, getPrimaryRank, taipei } from '../telegram-bot/core.mjs';
 import release from '../version-v50.js';
 
 const strategies = [1, 2, 3];
 const filename = (strategy) => `strategy-${strategy}.json`;
 const root = 'data/web-strategy-ranks';
+const site = 'https://isu9922004a.github.io/VIP-6-SEARCH-Delay/';
 const archivePath = (date, strategy) => `${root}/${date}/${filename(strategy)}`;
 const archivePattern = /^data\/web-strategy-ranks\/\d{4}-\d{2}-\d{2}\/strategy-[123]\.json$/;
 
@@ -24,7 +26,7 @@ async function localFetch(url, archiveDirectory) {
 async function verifiedArchives(date, directory) {
   const verified = [];
   for (const strategy of strategies) {
-    const response = await localFetch(`https://example.invalid/VIP-6-SEARCH-Delay/${archivePath(date, strategy)}`, directory);
+    const response = await localFetch(new URL(archivePath(date, strategy), site), directory);
     if (!response.ok) return null;
     const raw = await response.text();
     const report = JSON.parse(raw);
@@ -37,6 +39,20 @@ async function verifiedArchives(date, directory) {
   return verified;
 }
 
+async function publishedMatches(date, archives) {
+  const checks = await Promise.all(strategies.map(async (strategy, index) => {
+    const url = new URL(archivePath(date, strategy), site);
+    url.searchParams.set('verify', String(Date.now()));
+    try {
+      const response = await fetch(url, {cache: 'no-store', signal: AbortSignal.timeout(10000)});
+      return response.ok && await response.text() === archives[index];
+    } catch {
+      return false;
+    }
+  }));
+  return checks.every(Boolean);
+}
+
 async function plan(event) {
   assert.match(release.displayCode, /^V9\.(?:3[2-9]|[4-9]\d|\d{3,})$/, 'The production archive workflow requires release V9.32 or later');
   const now = new Date();
@@ -47,7 +63,8 @@ async function plan(event) {
   assert.equal(index.closeDate, date, 'Completed index snapshot has not reached the target session');
   const calendar = JSON.parse(await readFile('data/market/research-calendar.json', 'utf8'));
   assert.equal(calendar.sourceSnapshotDate, date, 'Market snapshot has not reached the target session');
-  return {mode: 'production', scan: !(await verifiedArchives(date)), date};
+  const archives = await verifiedArchives(date);
+  return {mode: 'production', scan: !archives, republish: Boolean(archives && !(await publishedMatches(date, archives))), date};
 }
 
 const [command, first, second] = process.argv.slice(2);
@@ -65,6 +82,19 @@ if (command === 'plan') {
   for (const [index, strategy] of strategies.entries()) {
     await writeFile(archivePath(date, strategy), archives[index]);
   }
+} else if (command === 'verify-live') {
+  const date = first;
+  assert.match(date, /^\d{4}-\d{2}-\d{2}$/);
+  const archives = await verifiedArchives(date);
+  assert.ok(archives, 'Checked out release archives do not validate');
+  let matched = false;
+  for (let attempt = 0; attempt < 12; attempt++) {
+    matched = await publishedMatches(date, archives);
+    if (matched) break;
+    await delay(5000);
+  }
+  assert.ok(matched, 'Production Pages did not serve all three verified rank files');
+  console.log('Verified production Pages strategy archives for', date);
 } else {
-  throw new Error('Expected plan or publish');
+  throw new Error('Expected plan, publish or verify-live');
 }
