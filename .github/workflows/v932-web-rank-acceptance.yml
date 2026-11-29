@@ -2,23 +2,46 @@ name: V9.32 website ranking archive acceptance
 on:
   pull_request:
     paths:
+      - 'index.html'
       - 'scripts/audit-v932-web-ranks.cjs'
+      - 'scripts/daytrade-transport-diagnostic.cjs'
+      - 'scripts/publish-v932-web-ranks.mjs'
       - '.github/workflows/v932-web-rank-acceptance.yml'
       - 'strategy-extensions-v1.js'
+  schedule:
+    - cron: '15 10,12 * * 1-5'
   workflow_dispatch:
     inputs:
       mode:
-        description: Candidate Pages replay or post-deployment live verification
+        description: Candidate Pages replay or production scan and archive publication
         type: choice
         default: candidate
         options: [candidate, production]
 permissions:
   contents: read
 concurrency:
-  group: v932-web-rank-${{ inputs.mode || 'candidate' }}
+  group: v932-web-rank-${{ github.event_name == 'schedule' && 'production' || inputs.mode || github.ref }}
   cancel-in-progress: false
 jobs:
+  plan:
+    runs-on: ubuntu-latest
+    if: ${{ (github.event_name != 'schedule' && inputs.mode != 'production') || github.ref == 'refs/heads/main' }}
+    outputs:
+      scan: ${{ steps.plan.outputs.scan }}
+      mode: ${{ steps.plan.outputs.mode }}
+      date: ${{ steps.plan.outputs.date }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: {node-version: '24'}
+      - id: plan
+        env:
+          MODE: ${{ github.event_name == 'schedule' && 'production' || inputs.mode || 'candidate' }}
+          EVENT: ${{ github.event_name }}
+        run: node scripts/publish-v932-web-ranks.mjs plan "$MODE" "$EVENT"
   scan:
+    needs: plan
+    if: needs.plan.outputs.scan == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: ${{ matrix.strategy == 2 && 55 || 21 }}
     strategy:
@@ -35,10 +58,56 @@ jobs:
       - env:
           CHROME_BIN: /usr/bin/google-chrome
           STRATEGY: ${{ matrix.strategy }}
-          RANK_AUDIT_MODE: ${{ inputs.mode || 'candidate' }}
+          RANK_AUDIT_MODE: ${{ needs.plan.outputs.mode }}
         run: node scripts/audit-v932-web-ranks.cjs "$STRATEGY" "/tmp/v932-ranks/strategy-$STRATEGY.json"
       - uses: actions/upload-artifact@v4
         with:
           name: v932-strategy-${{ matrix.strategy }}
           path: /tmp/v932-ranks/
           if-no-files-found: error
+  publish:
+    needs: [plan, scan]
+    if: github.ref == 'refs/heads/main' && needs.plan.outputs.mode == 'production' && needs.scan.result == 'success'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    outputs:
+      changed: ${{ steps.commit.outputs.changed }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: {node-version: '24'}
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: v932-strategy-*
+          merge-multiple: true
+          path: /tmp/v932-ranks
+      - id: commit
+        env:
+          TRADE_DATE: ${{ needs.plan.outputs.date }}
+        run: |
+          for attempt in 1 2 3; do
+            git fetch --no-tags origin main
+            git switch --detach FETCH_HEAD
+            node scripts/publish-v932-web-ranks.mjs publish "$TRADE_DATE" /tmp/v932-ranks
+            git add -- "data/web-strategy-ranks/$TRADE_DATE"
+            if git diff --cached --quiet; then
+              echo 'changed=false' >> "$GITHUB_OUTPUT"
+              exit 0
+            fi
+            git -c user.name='github-actions[bot]' -c user.email='41898282+github-actions[bot]@users.noreply.github.com' commit -m "Archive verified website strategy rankings for $TRADE_DATE"
+            if git push origin HEAD:refs/heads/main; then
+              echo 'changed=true' >> "$GITHUB_OUTPUT"
+              exit 0
+            fi
+          done
+          exit 1
+  deploy:
+    needs: publish
+    if: needs.publish.outputs.changed == 'true'
+    permissions:
+      contents: read
+      pages: write
+      id-token: write
+    uses: ./.github/workflows/deploy-data-pages.yml
+    with: {artifact-name: v932-website-ranks}
