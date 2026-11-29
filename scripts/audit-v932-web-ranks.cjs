@@ -43,9 +43,9 @@ async function main(strategy, output) {
     const pending=[];
     page.on('response',response=>{
       const u=new URL(response.url());
-      if(u.hostname!=='shitou-taiwanmarket-api.d318426.workers.dev'||!['ALL_STOCKS','MOMENTUM_FAST'].includes(u.searchParams.get('market')))return;
+      if(!u.hostname.endsWith('.workers.dev')||!['ALL_STOCKS','MOMENTUM_FAST'].includes(u.searchParams.get('market')))return;
       if(!response.ok())return;
-      pending.push(response.json().then(x=>{if(Array.isArray(x.rows))marketInputs.push(x);}).catch(()=>{}));
+      pending.push(response.json().then(x=>{if(Array.isArray(x.rows))marketInputs.push({...x,observedEndpoint:u.origin});}).catch(()=>{}));
     });
     await page.goto(site, {waitUntil: 'load', timeout: 60000});
     assert.equal(await page.evaluate(() => ShitouReleaseV50.displayCode), 'V9.31');
@@ -111,7 +111,7 @@ async function main(strategy, output) {
         for(const k of changed)differing[k]=(differing[k]||0)+1;
         if(changed.length&&examples.length<12)examples.push({code,fields:changed.map(k=>({k,worker:row[k],official:expected[k]}))});
       }
-      console.error('SNAPSHOT_DIAGNOSTIC='+JSON.stringify({strategy,date,expectedHash:calendar.sourceSnapshotHash,actualHash:result.snapshotHash,workerResponseCaptured:!!actual,workerRows:actual?.rows.length,officialRows:officialMarket.rows.length,onlyOfficial:onlyOfficial.length,onlyWorker:onlyWorker.length,onlyOfficialSample:onlyOfficial.slice(0,12),onlyWorkerSample:onlyWorker.slice(0,12),differing,examples}));
+      console.error('SNAPSHOT_DIAGNOSTIC='+JSON.stringify({strategy,date,expectedHash:calendar.sourceSnapshotHash,actualHash:result.snapshotHash,workerResponseCaptured:!!actual,workerEndpoint:actual?.observedEndpoint,workerRows:actual?.rows.length,officialRows:officialMarket.rows.length,onlyOfficial:onlyOfficial.length,onlyWorker:onlyWorker.length,onlyOfficialSample:onlyOfficial.slice(0,12),onlyWorkerSample:onlyWorker.slice(0,12),differing,examples}));
     }
     assert.equal(result.snapshotHash, calendar.sourceSnapshotHash, 'Scan did not identify the official snapshot');
     assert.equal(result.total, manifest.data.universe, 'Scan universe');
