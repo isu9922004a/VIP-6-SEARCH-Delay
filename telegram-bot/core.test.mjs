@@ -31,7 +31,7 @@ test('real archived data integration: market, stock and original MACD Top8',asyn
 
 test('Cloudflare fetch options and redirect fail closed',async()=>{const {read}=await import('./core.mjs');const fetcher=async(url,opts)=>{assert.equal(typeof url,'string');assert.equal(opts.redirect,'manual','workerd does not support error redirect mode');assert.ok(!('cache' in opts));return new Response('{"ok":true}');};assert.deepEqual((await read('data/index/TAIEX.json',fetcher)).data,{ok:true});await assert.rejects(()=>read('data/index/TAIEX.json',async()=>new Response(null,{status:302,headers:{location:'https://example.org/'}})),/REDIRECT_REJECTED_302/);});
 
- test('strategy menu and clickable shortcuts work without market reads',async()=>{assert.deepEqual(parse('/strategy'),{type:'strategy_menu'});for(let i=1;i<=6;i++)assert.deepEqual(parse('/s'+i),{type:'strategy',number:i});assert.equal(parse('/s6 bad').type,'help');const nofetch=()=>{throw Error('unexpected fetch');};assert.match(await response(parse('/strategy'),nofetch,now),/\/s6 強化 MACD/);assert.match(await response(parse('/s1'),nofetch,now),/尚未取得/);});
+ test('strategy menu and clickable shortcuts work without market reads',async()=>{assert.deepEqual(parse('/strategy'),{type:'strategy_menu'});for(let i=1;i<=6;i++)assert.deepEqual(parse('/s'+i),{type:'strategy',number:i});assert.equal(parse('/s6 bad').type,'help');const nofetch=()=>{throw Error('unexpected fetch');};assert.match(await response(parse('/strategy'),nofetch,now),/\/s6 強化 MACD/);assert.match(await response(parse('/s1'),nofetch,now),/尚未核驗/);});
 
 test('native keyboard exposes only known callbacks and authorized private chats',async()=>{
  const {mainKeyboard,keyboardFor,callbackCommand,commands}=await import('./core.mjs');const {authorizedUpdate}=await import('./worker.mjs');
@@ -103,5 +103,29 @@ test('strategy four uses signed same-session sources and preserves website ranki
  assert.match(noPick.text,/已核對範圍未見/);
  for(const patch of [{historyManifestHash:'b'.repeat(64)},{complete:true},{top8:[...rows].reverse()},{top8:[rows[0],rows[0]]},{date:'2000-01-01'}]){
   assert.equal((await getMainForce(date,data({...rank,...patch}))).ready,false);
+ }
+});
+
+test('V9.32 primary ranks only accept production archive with explicit same-day coverage and complete rows',async()=>{
+ const {getPrimaryRank,sha256}=await import('./core.mjs');
+ const snapshotHash='a'.repeat(64),manifest=JSON.stringify({schema:'OFFICIAL_RESEARCH_MANIFEST_V1',verified:true,date,snapshotContentSha256:snapshotHash,universe:20});
+ const historyManifestHash=await sha256(new TextEncoder().encode(manifest));
+ const rows=Array.from({length:9},(_,i)=>({code:String(2300+i),name:'測試'+i,close:100+i,date}));
+ const observations=[{code:'1477',name:'聚陽',close:235,date}];
+ for(let n=1;n<=3;n++){
+  const archive={schema:'WEB_STRATEGY_RANK_ARCHIVE_V1',strategy:n,date,snapshotHash,historyManifestHash,total:20,scanned:15,planned:15,deferred:0,complete:false,unavailable:1,formal:rows.length,rows,observations,top8:rows.slice(0,8),auditMode:'production',testedVersion:'V9.32',coverage:{data:1,failed:0,pending:0,deferred:0,unparsed:0}};
+  const fake=(r=archive)=>async url=>{
+   const p=new URL(url).pathname;
+   if(p.endsWith('/research-calendar.json'))return new Response(JSON.stringify({verified:true,sourceSnapshotDate:date,sourceSnapshotHash:snapshotHash,dates:[date]}));
+   if(p.endsWith('/manifest.json'))return new Response(manifest);
+   if(p.endsWith('/web-strategy-ranks/'+date+'/strategy-'+n+'.json'))return new Response(JSON.stringify(r));
+   return new Response('',{status:404});
+  };
+  const ok=await getPrimaryRank(n,date,fake());
+  assert.equal(ok.ready,true);assert.equal(ok.dailyRank.rows.length,9);assert.equal(ok.dailyRank.observations.length,1);assert.equal(ok.complete,false);
+  assert.match(ok.text,/非完整市場排名/);
+  const empty=await getPrimaryRank(n,date,fake({...archive,formal:0,rows:[],top8:[]}));
+  assert.match(empty.text,/不代表全市場零入選/);
+  for(const patch of [{date:'2026-11-26'},{auditMode:'candidate-pages-replay'},{complete:true},{historyManifestHash:'b'.repeat(64)},{rows:rows.slice(0,8)},{top8:rows.slice(1)},{unavailable:0},{observations:[rows[0]]},{coverage:{...archive.coverage,pending:1}}])assert.equal((await getPrimaryRank(n,date,fake({...archive,...patch}))).ready,false);
  }
 });
