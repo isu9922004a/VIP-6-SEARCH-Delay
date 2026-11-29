@@ -15,9 +15,16 @@ test('V9.19 latest completed MA5 is dynamic and distinct from confirmed historic
  assert.match(a.shortTerm.note,/單日站回不等於趨勢轉強/);
  assert.match(a.scenarios[0].text,/當日重算的5日均價/);
 });
-test('V9.19 stock and index posters separate MA5 and historical levels',()=>{
- for(const f of ['life-line-visual-v913.js','market-life-visual-v913.js']){
-  const poster=fs.readFileSync(path.join(__dirname,'../..',f),'utf8');
-  for(const word of ['短線5日均價','已確認歷史壓力','反彈不等於轉強','ma5-watch'])assert.ok(poster.includes(word),f+' missing '+word);
- }
+test('stock poster retains dynamic MA5 and historical resistance as distinct levels',()=>{
+ const poster=fs.readFileSync(path.join(__dirname,'../..','life-line-visual-v913.js'),'utf8');
+ for(const word of ['目前狀況','重要訊號','新手提醒','短線5日均價','已確認歷史壓力','目前方向','走勢依據','反彈先看哪裡','成交量','ma5-watch','反彈不等於轉強'])assert.ok(poster.includes(word),'stock poster missing '+word);
+});
+test('index poster restores dedicated risk cards and uses the market risk scenarios rather than stock scenarios',()=>{
+ const poster=fs.readFileSync(path.join(__dirname,'../..','market-life-visual-v913.js'),'utf8');
+ const risk=fs.readFileSync(path.join(__dirname,'../..','market-life-risk-v910.js'),'utf8');
+ for(const word of ['大盤目前趨勢','K3 生命線事件','短線風險（第 ','多日風險階段','原始K3生命線','距離生命線','生命線角色','短期均線','反彈觀察','成交股數'])assert.ok(poster.includes(word),'index poster missing '+word);
+ assert.match(poster,/const scenario=risk\.scenarios/);
+ assert.doesNotMatch(poster,/const scenario=obs\.scenarios/);
+ for(const title of ['轉強嘗試','震盪待確認','弱勢延續'])assert.ok(risk.includes(title),'market risk source missing '+title);
+ // The runtime Canvas test independently verifies all three active scenario labels and rendered first-page content.
 });
