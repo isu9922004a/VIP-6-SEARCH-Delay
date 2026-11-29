@@ -23,8 +23,8 @@ async function readSource(file) {
 async function main(strategy, output) {
   const target = targets[strategy];
   assert.ok(target && output, 'Expected strategy 1, 2 or 3 and an output file');
-  const [{data: calendar}, manifest] = await Promise.all([
-    readSource('data/market/research-calendar.json'), readSource('data/research/manifest.json')
+  const [{data: calendar}, manifest, {data: officialMarket}] = await Promise.all([
+    readSource('data/market/research-calendar.json'), readSource('data/research/manifest.json'), readSource('data/market/latest.json')
   ]);
   const date = calendar.sourceSnapshotDate;
   assert.ok(calendar.verified && date && calendar.dates.at(-1) === date);
@@ -32,20 +32,35 @@ async function main(strategy, output) {
   assert.equal(manifest.data.date, date);
   assert.equal(manifest.data.snapshotContentSha256, calendar.sourceSnapshotHash);
 
+  assert.equal(officialMarket.contentSha256,calendar.sourceSnapshotHash,'Official market and calendar differ');
+  assert.equal(officialMarket.tradeDateIso,date);
   const browser = await chromium.launch({executablePath: process.env.CHROME_BIN || '/usr/bin/chromium'});
   try {
     const page = await browser.newPage();
+    // Collect the actual market inputs from the unmodified production scanner.
+    // Never replace a Worker hash with the official archive hash in the audit.
+    const marketInputs=[];
+    const pending=[];
+    page.on('response',response=>{
+      const u=new URL(response.url());
+      if(u.hostname!=='shitou-taiwanmarket-api.d318426.workers.dev'||!['ALL_STOCKS','MOMENTUM_FAST'].includes(u.searchParams.get('market')))return;
+      if(!response.ok())return;
+      pending.push(response.json().then(x=>{if(Array.isArray(x.rows))marketInputs.push(x);}).catch(()=>{}));
+    });
     await page.goto(site, {waitUntil: 'load', timeout: 60000});
     assert.equal(await page.evaluate(() => ShitouReleaseV50.displayCode), 'V9.31');
     await page.evaluate(filter => ShitouWorkspaceV831.select('filters', filter), target.filter);
     const button = page.locator('#' + target.button);
     await button.click();
-    await page.waitForFunction(({strategy, button, error}) => {
+    try{await page.waitForFunction(({strategy, button, error}) => {
       const scan = strategy === 1 ? lastMomentumScanDataV3762 :
         strategy === 2 ? lastDayTradeScanDataV1 : STRONG_STOCK_TEST_API_V47.getLast();
       const message = document.getElementById(error);
       return !document.getElementById(button)?.disabled && Boolean(scan || message?.textContent.trim());
-    }, {strategy, ...target}, {timeout: 17 * 60 * 1000});
+    }, {strategy, ...target}, {timeout: 17 * 60 * 1000});}catch(error){
+      console.error('SCAN_TIMEOUT_DIAGNOSTIC='+JSON.stringify(await page.evaluate(({strategy,button,error})=>{const scan=strategy===1?lastMomentumScanDataV3762:strategy===2?lastDayTradeScanDataV1:STRONG_STOCK_TEST_API_V47.getLast();return {strategy,disabled:document.getElementById(button)?.disabled,buttonText:document.getElementById(button)?.textContent,message:document.getElementById(error)?.textContent,scan:scan?{done:scan.done,total:scan.total,completed:scan.completed,qualityPass:scan.qualityPass,deferredCount:scan.deferredCount}:null};},{strategy,...target})));
+      throw error;
+    }
     const result = await page.evaluate(({strategy, error}) => {
       const scan = strategy === 1 ? lastMomentumScanDataV3762 :
         strategy === 2 ? lastDayTradeScanDataV1 : STRONG_STOCK_TEST_API_V47.getLast();
@@ -73,6 +88,25 @@ async function main(strategy, output) {
     }, {strategy, ...target});
     assert.ok(!result.error, result.error);
     assert.equal(String(result.date).replaceAll('-', ''), date.replaceAll('-', ''), 'Scan trading date');
+    await Promise.allSettled(pending);
+    if(result.snapshotHash!==calendar.sourceSnapshotHash){
+      const actual=marketInputs.find(x=>x.meta?.snapshotContentSha256===result.snapshotHash);
+      const officialByCode=new Map(officialMarket.rows.map(x=>[String(x.code),x]));
+      const actualByCode=new Map((actual?.rows||[]).map(x=>[String(x.code),x]));
+      const fields=['market','open','high','low','close','volume','tradeValue'];
+      const normalize=(k,v)=>k==='market'?String(v||'').toUpperCase():v==null||v===''?null:Number(v);
+      const onlyOfficial=[...officialByCode.keys()].filter(k=>!actualByCode.has(k));
+      const onlyWorker=[...actualByCode.keys()].filter(k=>!officialByCode.has(k));
+      const differing={};
+      const examples=[];
+      for(const [code,row] of actualByCode){
+        const expected=officialByCode.get(code);if(!expected)continue;
+        const changed=fields.filter(k=>!Object.is(normalize(k,row[k]),normalize(k,expected[k])));
+        for(const k of changed)differing[k]=(differing[k]||0)+1;
+        if(changed.length&&examples.length<12)examples.push({code,fields:changed.map(k=>({k,worker:row[k],official:expected[k]}))});
+      }
+      console.error('SNAPSHOT_DIAGNOSTIC='+JSON.stringify({strategy,date,expectedHash:calendar.sourceSnapshotHash,actualHash:result.snapshotHash,workerResponseCaptured:!!actual,workerRows:actual?.rows.length,officialRows:officialMarket.rows.length,onlyOfficial:onlyOfficial.length,onlyWorker:onlyWorker.length,onlyOfficialSample:onlyOfficial.slice(0,12),onlyWorkerSample:onlyWorker.slice(0,12),differing,examples}));
+    }
     assert.equal(result.snapshotHash, calendar.sourceSnapshotHash, 'Scan did not identify the official snapshot');
     assert.equal(result.total, manifest.data.universe, 'Scan universe');
     assert.equal(result.deferred, 0, 'Scan excluded an unscanned queue');
