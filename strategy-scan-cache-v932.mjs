@@ -23,3 +23,67 @@ export function createStrategyScanCache(storage) {
     remove(meta){try{storage.removeItem(key(meta));return true;}catch{return false;}}
   };
 }
+
+// IndexedDB persistence for large full-market results. Reuse the exact same
+// identity/validation rules as the synchronous adapter. Storage failures never
+// block scanning. Keep at most one finalized identity per strategy and scope.
+export function createIndexedStrategyScanCache(indexedDB) {
+  let opening;
+  function db() {
+    if (!opening) opening=new Promise((resolve,reject)=>{
+      const request=indexedDB.open('shito-strategy-scan-v932',1);
+      request.onupgradeneeded=()=>request.result.createObjectStore('scans');
+      request.onsuccess=()=>resolve(request.result);
+      request.onerror=()=>reject(request.error);
+      request.onblocked=()=>reject(Error('IndexedDB blocked'));
+    }).catch(e=>{opening=undefined;throw e;});
+    return opening;
+  }
+  function keyOf(meta) {
+    let key;
+    createStrategyScanCache({getItem:k=>{key=k;return null;}}).read(meta);
+    if(!key)throw Error('Invalid cache identity');
+    return key;
+  }
+  async function tx(mode,action){
+    const database=await db();
+    return new Promise((resolve,reject)=>{
+      const t=database.transaction('scans',mode);
+      let result;
+      t.oncomplete=()=>resolve(result);
+      t.onabort=t.onerror=()=>reject(t.error||Error('IndexedDB transaction failed'));
+      try { action(t.objectStore('scans'),v=>{result=v;}); }
+      catch(e){try{t.abort();}catch(_){}reject(e);}
+    });
+  }
+  return {
+    async read(meta,{force=false}={}){
+      if(force)return null;
+      try{
+        const key=keyOf(meta);
+        const raw=await tx('readonly',(s,done)=>{const r=s.get(key);r.onsuccess=()=>done(r.result??null);});
+        return createStrategyScanCache({getItem:()=>raw}).read(meta);
+      }catch{return null;}
+    },
+    async write(meta,entry){
+      try{
+        const key=keyOf(meta);let raw;
+        if(!createStrategyScanCache({setItem:(_k,v)=>{raw=v;}}).write(meta,entry)||raw.length>15*1024*1024)return false;
+        await tx('readwrite',(s)=>{
+          s.put(raw,key);
+          const c=s.openKeyCursor();
+          c.onsuccess=()=>{const cursor=c.result;if(!cursor)return;
+            if(typeof cursor.key==='string'&&cursor.key!==key&&cursor.key.startsWith('shito:strategy-scan:v1:')){
+              try{const old=JSON.parse(cursor.key.slice('shito:strategy-scan:v1:'.length));if(old.strategy===meta.strategy&&old.scope===meta.scope)s.delete(cursor.key);}catch{}
+            }
+            cursor.continue();
+          };
+        });
+        return true;
+      }catch{return false;}
+    },
+    async remove(meta){
+      try{const key=keyOf(meta);await tx('readwrite',s=>s.delete(key));return true;}catch{return false;}
+    }
+  };
+}
