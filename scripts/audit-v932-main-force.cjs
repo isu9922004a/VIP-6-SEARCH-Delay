@@ -31,8 +31,13 @@ async function main(output) {
   assert.equal(result.completed, true);
   assert.equal(result.counts.parsed, manifest.universe);
   assert.equal(result.counts.serviceFailed, 0);
-  const top8 = result.top8.map(({code, name, close, score, grade, distancePct}) =>
-    ({code, name, close, score, grade, distancePct}));
+  const row = ({code, name, close, score, grade, distancePct}) =>
+    ({code, name, close, score, grade, distancePct});
+  const top8 = result.top8.map(row);
+  const candidates = result.newborn.filter(r=>r.formalCandidate)
+    .sort((a,b)=>b.score-a.score||a.distancePct-b.distancePct||a.code.localeCompare(b.code)).map(row);
+  assert.equal(candidates.length,result.counts.formal);
+  assert.deepEqual(candidates.slice(0,8),top8);
   const archive = {
     schema: 'MAIN_FORCE_LIFELINE_RANK_ARCHIVE_V1',
     strategy: result.strategy,
@@ -43,6 +48,7 @@ async function main(output) {
     formal: result.counts.formal,
     unavailable: result.counts.insufficient,
     complete: result.fullMarketCertified,
+    candidates,
     top8
   };
   await fs.mkdir(path.dirname(output), {recursive: true});
