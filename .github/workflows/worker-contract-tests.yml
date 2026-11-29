@@ -143,6 +143,12 @@ jobs:
           PLAYWRIGHT_MODULE: /tmp/research-browser/node_modules/playwright-core
           CHROME_BIN: /usr/bin/google-chrome
         run: node scripts/tests/strong-all-memory-browser.cjs /tmp/research-evidence/strong-memory
+      - name: Verify current MACD Top 8 PNG and LINE file handoff
+        if: matrix.fallback == '0'
+        env:
+          PLAYWRIGHT_MODULE: /tmp/research-browser/node_modules/playwright-core
+          CHROME_BIN: /usr/bin/google-chrome
+        run: node scripts/tests/macd-plus-export-browser.cjs
       - name: Verify V9.23 MACD scan, stop, incomplete data and mobile PNG exports
         if: matrix.fallback == '0'
         env:

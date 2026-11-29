@@ -22,7 +22,7 @@ permissions:
   contents: read
 concurrency:
   group: v930-restored-reports-${{ github.event.pull_request.number || github.ref }}
-  cancel-in-progress: true
+  cancel-in-progress: false
 jobs:
   reports:
     runs-on: ubuntu-24.04
