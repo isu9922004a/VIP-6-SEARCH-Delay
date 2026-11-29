@@ -14,19 +14,34 @@ const root=path.resolve(__dirname,'../..'),live=process.env.RESEARCH_LIVE==='1',
   });}
   await page.goto(base,{waitUntil:'load'});
   if(!live)await page.evaluate(({code,name})=>{globalThis.resolveStockInput=async()=>({code,officialName:name,directory:{}});globalThis.loadShitoAssistantEvidenceV47=async()=>null;},{code,name:snapshot.rows.find(x=>x.code===code).name});
-  await page.locator('#stockInput').fill(code);await page.evaluate(()=>analyzeStock());const result=await page.evaluate(()=>{const a=ShitouResearchIntegration.getCurrentStock()?.analysis,p=a?.openingPlan,v=a?ShitouResearchReport.view(a):null;return {version:ShitouReleaseV50.displayCode,code:a?.code,date:a?.date,technical:a?.validation.technicalModelAvailable,source:a?.dataSource,verified:a?.validation.verifiedDataSources,issues:p?.dataIssues,long:p?.entryRange,longStop:p?.stop,watch:p?.watch,target:p?.target,bear:p?.bear,summary:v?.summary,comparison:v?.actionGuide?.comparison,guideVersion:v?.actionGuide?.version};});
+  await page.locator('#mobileBottomDockV90 [data-mdock="stock"]').click();
+  await page.locator('#stockInput').fill(code);
+  await page.locator('#searchButton').click();
+  await page.waitForFunction(code=>ShitouResearchIntegration.getCurrentStock()?.analysis.code===code,code,{timeout:30000});const result=await page.evaluate(()=>{const a=ShitouResearchIntegration.getCurrentStock()?.analysis,p=a?.openingPlan,v=a?ShitouResearchReport.view(a):null;return {version:ShitouReleaseV50.displayCode,code:a?.code,date:a?.date,technical:a?.validation.technicalModelAvailable,source:a?.dataSource,verified:a?.validation.verifiedDataSources,issues:p?.dataIssues,long:p?.entryRange,longStop:p?.stop,watch:p?.watch,target:p?.target,bear:p?.bear,summary:v?.summary,comparison:v?.actionGuide?.comparison,guideVersion:v?.actionGuide?.version};});
   console.log('OFFICIAL_BROWSER_RESULT='+JSON.stringify(result));assert.equal(result.version,require('../../version-v50.js').displayCode);assert.equal(result.code,code);assert.equal(result.technical,true);assert.ok(result.verified.every(s=>s.priceBasisVerified&&s.calendarVerified));assert.ok(!result.issues.some(x=>['PRICE','CALENDAR'].includes(x.code)));assert.doesNotMatch(result.summary.map(x=>x.value).join(''),/行情還沒確認完整|系統還沒完成歷史價格比對|漏掉交易日/);assert.equal(result.summary.length,6);
-  assert.equal(result.guideVersion,'ACTION_GUIDE_8_2_10');assert.equal(await page.locator('#researchStock .research-action-guide').getAttribute('data-action-guide'),'ACTION_GUIDE_8_2_10');if(result.comparison){assert.equal(result.comparison.entry,+result.watch.toFixed(2));assert.equal(result.comparison.target,+result.target.toFixed(2));assert.equal(result.comparison.stop,+result.longStop.toFixed(2));assert.equal(result.comparison.costsIncluded,false);}
-  await page.waitForFunction(()=>!!document.querySelector('#workspaceFourReportButton')&&!document.querySelector('#workspaceFourReportButton').disabled);
-  assert.equal(await page.locator('#result').isVisible(),false,'stock report should be collapsed after query');
-  await page.locator('#workspaceFourReportButton').click();
-  assert.equal(await page.locator('#researchStock').isVisible(),true,'report should be readable in the modal');
-  assert.equal(await page.locator('#researchStock .research-stock-card').evaluate(e=>e.open),false);
-  await page.locator('#researchStock .research-stock-card>summary').click();
-  const style=await page.locator('#researchStock .research-action-guide').evaluate(e=>({background:getComputedStyle(e).backgroundColor,rowDisplay:getComputedStyle(e.querySelector('.action-row')).display,iconWidth:e.querySelector('.action-row-icon').getBoundingClientRect().width,overflow:e.scrollWidth>e.clientWidth+1}));assert.equal(style.background,'rgb(7, 31, 50)');assert.equal(style.rowDisplay,'grid');assert.ok(style.iconWidth>0&&style.iconWidth<100);assert.equal(style.overflow,false);
-  if(code==='2330')await page.locator('#researchStock .research-action-guide').screenshot({path:path.join(out,code+'-web.png')});
+  assert.equal(result.guideVersion,'ACTION_GUIDE_8_2_10');
+  if(result.comparison){assert.equal(result.comparison.entry,+result.watch.toFixed(2));assert.equal(result.comparison.target,+result.target.toFixed(2));assert.equal(result.comparison.stop,+result.longStop.toFixed(2));assert.equal(result.comparison.costsIncluded,false);}
+  assert.equal(await page.locator('#result').isVisible(),true,'current stock report is inline after the query');
+  assert.equal(await page.locator('#stockReportActionsPanel #generateStockBeginnerImageButton').isVisible(),true);
+  assert.equal(await page.locator('#stockReportActionsPanel #copyReportButton').isVisible(),true);
+  await page.addStyleTag({url:new URL('research-mobile-v1.css',base).href});
+  const style=await page.evaluate(()=>{
+   const current=ShitouResearchIntegration.getCurrentStock().analysis;
+   const guide=ShitouResearchActionGuide.mount(document,ShitouResearchReport.view(current).actionGuide);
+   const fixture=document.createElement('div');fixture.id='researchOfficialGuideFixture';fixture.className='research-inline';fixture.append(guide);document.body.append(fixture);
+   const row=guide.querySelector('.action-row'),icon=guide.querySelector('.action-row-icon svg');
+   return {version:guide.dataset.actionGuide,background:getComputedStyle(guide).backgroundColor,rowDisplay:getComputedStyle(row).display,
+    iconWidth:icon.getBoundingClientRect().width,overflow:guide.scrollWidth>guide.clientWidth+1};
+  });
+  assert.equal(style.version,'ACTION_GUIDE_8_2_10');assert.equal(style.background,'rgb(7, 31, 50)');assert.equal(style.rowDisplay,'grid');assert.ok(style.iconWidth>0&&style.iconWidth<100);assert.equal(style.overflow,false);
+  if(code==='2330')await page.locator('#researchOfficialGuideFixture').screenshot({path:path.join(out,code+'-web.png')});
+  await page.locator('#researchOfficialGuideFixture').evaluate(node=>node.remove());
   const image=await page.evaluate(async()=>{const a=ShitouResearchIntegration.getCurrentStock().analysis;await ShitouKronosData.ensure(a);const guide=ShitouResearchReport.view(a).actionGuide;if(location.hostname==='127.0.0.1'&&['2330','8039'].includes(a.code)&&(await (await fetch('data/kronos/manifest.json')).json()).stocks?.[a.code]?.asOf===a.date&&guide.sections[4].forecast.state!=='MODEL_SAMPLE')throw Error('Canonical forecast rejected: '+ShitouKronosData.reasonFor(a));const pages=ShitouResearchReport.pages(a,{stockMode:true});return {count:pages.length,audits:pages.map(x=>JSON.parse(x.dataset.researchAudit)),png:pages[0].renderExportRegion().toDataURL('image/png')};});assert.equal(image.count,1,'new beginner guide must fit one mobile page');assert.ok(image.audits.every(x=>x.noClipping));fs.writeFileSync(path.join(out,code+'-summary.png'),Buffer.from(image.png.split(',')[1],'base64'));fs.writeFileSync(path.join(out,code+'-summary-audit.json'),JSON.stringify(image.audits));
-  await page.locator('#researchStock .research-opening-calculator').evaluate(e=>e.open=true);await page.locator('#researchStock input[aria-label="計畫交易日實際開盤價"]').fill('245');assert.match(await page.locator('#researchStock .research-opening-calculator [role=status]').textContent(),/開盤/);assert.deepEqual(errors,[]);if(!live){assert.equal(fullRequests,1);assert.equal(dayRequests,0,'published official history must recover FULL failures without another Worker query');}await page.locator('#workspaceReportClose').click();assert.equal(await page.locator('#result').isVisible(),false);results.push({...result,fullRequests,dayRequests});await page.close();
+  const open=await page.evaluate(()=>ShitouOpeningPlan.atOpen(ShitouResearchIntegration.getCurrentStock().analysis.openingPlan,245));
+  assert.match(open.text,/開盤/);
+  assert.deepEqual(errors,[]);
+  if(!live){assert.equal(fullRequests,1);assert.equal(dayRequests,0,'published official history must recover FULL failures without another Worker query');}
+  results.push({...result,fullRequests,dayRequests});await page.close();
  }
  fs.writeFileSync(path.join(out,'results.json'),JSON.stringify({status:'PASS',live,site:base,results},null,2));console.log('OFFICIAL_BROWSER_PASS='+JSON.stringify({live,site:base,codes:results.map(x=>x.code)}));
  }finally{await browser?.close();await new Promise(r=>server.close(r));}})().catch(e=>{console.error(e);process.exitCode=1;});

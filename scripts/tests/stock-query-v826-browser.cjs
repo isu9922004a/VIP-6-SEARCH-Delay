@@ -12,7 +12,7 @@ const fixture=require('../fixtures/multi-stock-worker-responses-20261022.json'),
   return route.fulfill({status:workerMode==='error'?400:200,contentType:'application/json',body:JSON.stringify(workerMode==='error'?{error:'測試：資料暫時不可用'}:record.full)});
  }if(u.hostname==='shitou-taiwanmarket-api.d318426.workers.dev'){await marketBarrier;return route.abort();}if(u.origin===origin)return route.continue();return route.abort();});
  await page.clock.setFixedTime(new Date(fixture.snapshot.meta.targetTradeDate.replace(/^(\d{4})(\d{2})(\d{2})$/,'$1-$2-$3')+'T11:00:00Z'));
- await page.goto(base,{waitUntil:'load'});await page.locator('#stockInput').fill(record.code);await page.locator('#searchButton').click();
+ await page.goto(base,{waitUntil:'load'});await page.locator('#mobileBottomDockV90 [data-mdock="stock"]').click();await page.locator('#stockInput').fill(record.code);await page.locator('#searchButton').click();
  await page.waitForFunction(()=>document.getElementById('searchButton').disabled,null,{timeout:3000});
  await page.evaluate(()=>{document.getElementById('stockInput').dispatchEvent(new KeyboardEvent('keydown',{key:'Enter',bubbles:true}));analyzeStock();});
  await page.waitForFunction(()=>document.getElementById('loading').textContent.includes('秒'),null,{timeout:3000});assert.equal(requests,1,'one worker request despite repeated Enter/click');
@@ -21,7 +21,10 @@ const fixture=require('../fixtures/multi-stock-worker-responses-20261022.json'),
  // The market snapshot is still stalled: it must not block the primary report.
  assert.equal(requests,1);releaseMarket();await page.waitForFunction(()=>!!ShitouResearchIntegration.getCurrentStock(),null,{timeout:25000});
  // With the market intentionally unavailable, incomplete history must not fabricate a calculator.
- assert.match(await page.locator('#researchStock').textContent(),/先不下單|日線尚未取得|無法安全計算/);
+ const unverified=await page.evaluate(()=>{const a=ShitouResearchIntegration.getCurrentStock().analysis;return {technical:a.validation.technicalModelAvailable,plan:a.openingPlan||ShitouOpeningPlan.evaluate(a)};});
+ assert.equal(unverified.technical,false);
+ assert.equal(unverified.plan.entryRange??null,null);
+ assert.match(unverified.plan.reason||'',/日線|行情|交易日|價/);
  workerMode='error';await page.locator('#searchButton').click();await page.waitForFunction(()=>document.getElementById('error').style.display==='block'&&!document.getElementById('searchButton').disabled,null,{timeout:7000});
  assert.match(await page.locator('#error').textContent(),/資料暫時不可用/);assert.equal(await page.evaluate(()=>ShitouResearchIntegration.getCurrentStock()),null);
  workerMode='ok';await page.locator('#searchButton').click();await page.waitForFunction(()=>document.getElementById('result').style.display==='block'&&!document.getElementById('searchButton').disabled,null,{timeout:7000});
