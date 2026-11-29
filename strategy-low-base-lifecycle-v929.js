@@ -83,7 +83,7 @@ function replay(report,{code,quote,asOf,archive,C,K}={}){
   if(!signal.eligible)continue;
   const state=track(signal,v.bars,asOf);
   if(state.state==='UNAVAILABLE'){skip(state.reason);checked--;continue;}
-  entries.push({...state,code:String(code),name:q.name||String(code),signalScore:signal.quality.score,signalGrade:signal.quality.grade,close:v.bars.at(-1).close,lifeLine:Math.max(state.breakoutLow,state.ma20),sourceFingerprint:s.fingerprint,historyFingerprint:signal.historyFingerprint});
+  entries.push({...state,code:String(code),name:q.name||String(code),signalVolumeRatio:signal.features.volumeRatioPrev,signalAmount:signal.features.amount,close:v.bars.at(-1).close,lifeLine:Math.max(state.breakoutLow,state.ma20),sourceFingerprint:s.fingerprint,historyFingerprint:signal.historyFingerprint});
  }
  return {state:missing?'PARTIAL':'READY',checked,unavailable:missing,entries,reasons,scope:'當前已核實歷史日K重建前5日訊號；不等同當時已保存訊號或可成交績效'};
 }
