@@ -6,7 +6,31 @@ const fs = require('node:fs/promises');
 const path = require('node:path');
 const {chromium} = require('playwright-core');
 
-const site = 'https://isu9922004a.github.io/VIP-6-SEARCH-Delay/';
+const productionSite = 'https://isu9922004a.github.io/VIP-6-SEARCH-Delay/';
+let site=productionSite;
+const candidate=process.env.RANK_AUDIT_MODE==='candidate';
+const version=require('../version-v50.js').displayCode;
+async function startCandidate(){
+  const http=require('node:http'),root=path.resolve(__dirname,'..');
+  // Use the same extraction/build implementation as Pages, retaining all
+  // checked-out archive files. No production HTML is modified.
+  const {build}=require('./build-frontend-v924.cjs');
+  const staged=build(await fs.readFile(path.join(root,'index.html'),'utf8'));
+  const assets=new Map([['index.html',staged.html],...staged.files.map(x=>[x.name,x.content])]);
+  const mime={'.html':'text/html; charset=utf-8','.js':'application/javascript','.mjs':'application/javascript','.css':'text/css','.json':'application/json','.png':'image/png','.svg':'image/svg+xml'};
+  const server=http.createServer(async(req,res)=>{
+    try{
+      const name=decodeURIComponent(new URL(req.url,'http://localhost').pathname).replace(/^\/+/, '')||'index.html';
+      const file=path.resolve(root,name);
+      if(!file.startsWith(root+path.sep)){res.writeHead(403);res.end();return;}
+      const bytes=assets.has(name)?assets.get(name):await fs.readFile(file);
+      res.writeHead(200,{'content-type':mime[path.extname(name)]||'application/octet-stream','cache-control':'no-store'});res.end(bytes);
+    }catch(_){res.writeHead(404);res.end();}
+  });
+  await new Promise((resolve,reject)=>{server.once('error',reject);server.listen(0,'127.0.0.1',resolve);});
+  site='http://127.0.0.1:'+server.address().port+'/';
+  return server;
+}
 const targets = {
   1: {filter: 'momentum', button: 'momentumScanButton', error: 'momentumError'},
   2: {filter: 'daytrade', button: 'dayTradeScanButton', error: 'dayTradeError'},
@@ -47,8 +71,15 @@ async function main(strategy, output) {
       if(!response.ok())return;
       pending.push(response.json().then(x=>{if(Array.isArray(x.rows))marketInputs.push({...x,observedEndpoint:u.origin});}).catch(()=>{}));
     });
+    // Candidate-only replay is pinned to the completed archive session.
+    // Production mode uses the actual current clock and deployed assets.
+    if(candidate)await page.clock.setFixedTime(new Date(date+'T11:00:00Z'));
     await page.goto(site, {waitUntil: 'load', timeout: 60000});
-    assert.equal(await page.evaluate(() => ShitouReleaseV50.displayCode), 'V9.31');
+    assert.equal(await page.evaluate(() => ShitouReleaseV50.displayCode), version);
+    if(candidate){
+      const wrapped=await page.evaluate(()=>['loadMomentumMarketBundleV377737','loadDayTradeMarketBundleV377736'].every(name=>globalThis[name]?.__officialV932===true));
+      assert.equal(wrapped,true,'candidate official scanner source wrapper missing');
+    }
     await page.evaluate(filter => ShitouWorkspaceV831.select('filters', filter), target.filter);
     const button = page.locator('#' + target.button);
     await button.click();
@@ -131,7 +162,7 @@ async function main(strategy, output) {
     }
     const current = await readSource('data/research/manifest.json');
     assert.equal(current.hash, manifest.hash, 'Official manifest changed during scan');
-    const archive = {...result, schema: 'WEB_STRATEGY_RANK_ARCHIVE_V1', strategy, date, historyManifestHash: manifest.hash};
+    const archive = {...result, schema: 'WEB_STRATEGY_RANK_ARCHIVE_V1', strategy, date, historyManifestHash: manifest.hash, auditMode:candidate?'candidate-pages-replay':'production',testedVersion:version};
     await fs.mkdir(path.dirname(output), {recursive: true});
     await fs.writeFile(output, JSON.stringify(archive) + '\n');
     console.log(JSON.stringify(archive));
@@ -140,7 +171,12 @@ async function main(strategy, output) {
   }
 }
 
-main(Number(process.argv[2]), process.argv[3]).catch(error => {
-  console.error(error);
-  process.exitCode = 1;
-});
+(async()=>{
+  let server;
+  try{
+    if(candidate)server=await startCandidate();
+    await main(Number(process.argv[2]),process.argv[3]);
+  }finally{
+    if(server){server.closeAllConnections?.();await new Promise(resolve=>server.close(resolve));}
+  }
+})().catch(error=>{console.error(error);process.exitCode=1;});
