@@ -7,8 +7,8 @@ const root=path.resolve(__dirname,'../..'),live=process.env.RESEARCH_LIVE==='1',
  for(const code of ['2330','8039','7704']){const page=await browser.newPage({viewport:{width:428,height:926},isMobile:true,hasTouch:true}),errors=[];page.on('pageerror',e=>errors.push(e.message));let fullRequests=0,dayRequests=0;
   if(!live){await page.clock.setFixedTime(new Date(date+'T11:00:00Z'));await page.route('**/*',route=>{const u=new URL(route.request().url()),reply=x=>route.fulfill({contentType:'application/json',body:JSON.stringify(x)});
    if(u.pathname.includes('/data/research/')){const file=path.join(root,'data/research',u.pathname.split('/data/research/')[1]);return route.fulfill({contentType:'application/json',body:fs.readFileSync(file)});}
-   if(u.hostname==='shitou-agent-fib-api.d318426.workers.dev'){if(u.searchParams.has('assistant'))return route.abort();if(u.searchParams.get('mode')==='DAILY_ONLY')dayRequests++;else fullRequests++;return route.fulfill({status:503,contentType:'application/json',body:JSON.stringify({error_code:1102,title:'Worker exceeded resource limits'})});}
-   if(u.hostname==='shitou-taiwanmarket-api.d318426.workers.dev'){if(u.searchParams.get('market')==='ALL_STOCKS')return reply(market);return route.abort();}
+   if(u.hostname==='shitou-stock-analysis-v932.d318426.workers.dev'){if(u.searchParams.has('assistant'))return route.abort();if(u.searchParams.get('mode')==='DAILY_ONLY')dayRequests++;else fullRequests++;return route.fulfill({status:503,contentType:'application/json',body:JSON.stringify({error_code:1102,title:'Worker exceeded resource limits'})});}
+   if(u.hostname==='shitou-market-analysis-v932.d318426.workers.dev'){if(u.searchParams.get('market')==='ALL_STOCKS')return reply(market);return route.abort();}
    if(u.hostname==='raw.githubusercontent.com'&&u.pathname.endsWith('/research-calendar.json'))return reply(require('../../data/market/research-calendar.json'));
    if(u.hostname==='127.0.0.1')return route.continue();return route.abort();
   });}

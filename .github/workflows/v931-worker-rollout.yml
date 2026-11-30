@@ -1,0 +1,32 @@
+name: Verify the V9.31 market Worker hotfix
+on:
+  pull_request:
+    branches: [main]
+  workflow_run:
+    workflows: ['Deploy verified frontend release']
+    types: [completed]
+    branches: [main]
+permissions:
+  contents: read
+jobs:
+  worker-rollout:
+    if: >-
+      (github.event_name == 'pull_request' && github.head_ref == 'fix/v931-verified-worker-endpoints') ||
+      (github.event_name == 'workflow_run' && github.event.workflow_run.conclusion == 'success' &&
+       github.event.workflow_run.head_repository.full_name == github.repository)
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+        with: {ref: '${{ github.event.workflow_run.head_sha || github.sha }}'}
+      - uses: actions/setup-node@v4
+        with: {node-version: '24'}
+      - name: Check original V9.31 features and protected inputs
+        if: github.event_name == 'pull_request'
+        run: node scripts/validate-v930.cjs
+      - run: npm ci
+      - name: Verify dates, entire snapshot, CORS and proxy and direct profiles
+        env:
+          CHROME_BIN: /usr/bin/google-chrome
+          VERIFY_LIVE_WORKERS: ${{ github.event_name == 'workflow_run' && '1' || '0' }}
+        run: node scripts/tests/v931-worker-rollout.cjs

@@ -75,7 +75,7 @@ async function main(){
     await page.route('**/*',route=>new URL(route.request().url()).origin===origin?route.continue():route.abort());
     await page.goto(origin,{waitUntil:'load',timeout:60000});
     assert.deepEqual(await page.evaluate(()=>[API_BASE_URL,MARKET_API_BASE_URL]),[
-     'https://shitou-agent-fib-api.d318426.workers.dev','https://shitou-taiwanmarket-api.d318426.workers.dev'
+     'https://shitou-stock-analysis-v932.d318426.workers.dev','https://shitou-market-analysis-v932.d318426.workers.dev'
     ],'Pages replay must select the Pages-compatible Worker pair');
     for(const [filter,run,refresh] of strategies){
      await page.evaluate(key=>ShitouWorkspaceV831.select('filters',key),filter);

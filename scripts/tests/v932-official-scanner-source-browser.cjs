@@ -25,7 +25,7 @@ async function main(){
   await page.route('**/*',route=>{
    const u=new URL(route.request().url());
    if(u.origin===origin)return route.continue();
-   if(compareCore&&['shitou-taiwanmarket-api.d318426.workers.dev','shitou-agent-fib-api.d318426.workers.dev'].includes(u.hostname)&&u.searchParams.get('profile')==='CORE')return route.continue();
+   if(compareCore&&['shitou-market-analysis-v932.d318426.workers.dev','shitou-stock-analysis-v932.d318426.workers.dev'].includes(u.hostname)&&u.searchParams.get('profile')==='CORE')return route.continue();
    if(u.hostname.endsWith('.workers.dev')&&u.searchParams.get('market')==='ALL_STOCKS')workerCalls++;
    return route.abort();
   });

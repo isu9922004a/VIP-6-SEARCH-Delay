@@ -7,10 +7,10 @@ const fixture=require('../fixtures/multi-stock-worker-responses-20261022.json'),
  try{browser=await chromium.launch({executablePath:process.env.CHROME_BIN||'/usr/bin/google-chrome',headless:true,args:['--no-sandbox']});const page=await browser.newPage({viewport:{width:428,height:926},isMobile:true,hasTouch:true}),errors=[];page.on('pageerror',e=>errors.push(e.message));
  let requests=0,workerMode='hold',releaseWorker,releaseMarket;const mainBarrier=new Promise(r=>releaseWorker=r),marketBarrier=new Promise(r=>releaseMarket=r);
  const base=process.env.RESEARCH_BROWSER_ORIGIN||'http://127.0.0.1:'+server.address().port,origin=new URL(base).origin;
- await page.route('**/*',async route=>{const u=new URL(route.request().url());if(u.hostname==='shitou-agent-fib-api.d318426.workers.dev'){
+ await page.route('**/*',async route=>{const u=new URL(route.request().url());if(u.hostname==='shitou-stock-analysis-v932.d318426.workers.dev'){
   if(u.searchParams.get('assistant')==='1')return route.abort();requests++;if(workerMode==='hold')await mainBarrier;
   return route.fulfill({status:workerMode==='error'?400:200,contentType:'application/json',body:JSON.stringify(workerMode==='error'?{error:'測試：資料暫時不可用'}:record.full)});
- }if(u.hostname==='shitou-taiwanmarket-api.d318426.workers.dev'){await marketBarrier;return route.abort();}if(u.origin===origin)return route.continue();return route.abort();});
+ }if(u.hostname==='shitou-market-analysis-v932.d318426.workers.dev'){await marketBarrier;return route.abort();}if(u.origin===origin)return route.continue();return route.abort();});
  await page.clock.setFixedTime(new Date(fixture.snapshot.meta.targetTradeDate.replace(/^(\d{4})(\d{2})(\d{2})$/,'$1-$2-$3')+'T11:00:00Z'));
  await page.goto(base,{waitUntil:'load'});await page.locator('#mobileBottomDockV90 [data-mdock="stock"]').click();await page.locator('#stockInput').fill(record.code);await page.locator('#searchButton').click();
  await page.waitForFunction(()=>document.getElementById('searchButton').disabled,null,{timeout:3000});

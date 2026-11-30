@@ -20,17 +20,7 @@ async function startCandidate(){
   // Use the same extraction/build implementation as Pages, retaining all
   // checked-out archive files. No production HTML is modified.
   const {build}=require('./build-frontend-v924.cjs');
-  let source=await fs.readFile(path.join(root,'index.html'),'utf8');
-  if(durableCandidate){
-    const origins=[
-      ['https://shitou-agent-fib-api.d318426.workers.dev',candidateWorkers.stock],
-      ['https://shitou-taiwanmarket-api.d318426.workers.dev',candidateWorkers.market]
-    ];
-    for(const [original,replacement] of origins){
-      assert.ok(source.includes(original),'Cannot select the staged Worker for '+original);
-      source=source.replaceAll(original,replacement);
-    }
-  }
+  const source=await fs.readFile(path.join(root,'index.html'),'utf8');
   const staged=build(source);
   const assets=new Map([['index.html',staged.html],...staged.files.map(x=>[x.name,x.content])]);
   const mime={'.html':'text/html; charset=utf-8','.js':'application/javascript','.mjs':'application/javascript','.css':'text/css','.json':'application/json','.png':'image/png','.svg':'image/svg+xml'};
