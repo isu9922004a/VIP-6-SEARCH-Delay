@@ -4,9 +4,37 @@ export class StockAnalysis {
   constructor(state, env) {
     this.state = state;
     this.env = env;
+    this.pending = new Map();
   }
 
   async fetch(request) {
+    const url = new URL(request.url);
+    const parameters = url.searchParams;
+    const mergeable = request.method === 'GET' &&
+      ['nocache', 'debug', 'replay', 'assistant'].every(key => parameters.get(key) !== '1');
+    if (!mergeable) return this.compute(request);
+
+    // Service Binding and the same-stock direct fallback can refer to the same
+    // FULL invocation. Keep the original computation running for both callers.
+    parameters.sort();
+    const taipei = new Date(Date.now() + 8 * 60 * 60 * 1000).toISOString();
+    const session = taipei.slice(0, 10) + (taipei.slice(11, 16) >= '14:30' ? ' post-close' : ' pre-close');
+    const key = session + ' ' + url.pathname + url.search;
+    let execution = this.pending.get(key);
+    if (!execution) {
+      execution = this.compute(request).then(async response => ({
+        body: response.body ? await response.arrayBuffer() : null,
+        status: response.status,
+        headers: response.headers
+      })).finally(() => this.pending.delete(key));
+      this.pending.set(key, execution);
+      this.state.waitUntil?.(execution.catch(() => {}));
+    }
+    const result = await execution;
+    return new Response(result.body, { status: result.status, headers: result.headers });
+  }
+
+  async compute(request) {
     const response = await stockWorker.fetch(request, this.env, this.state);
     const headers = new Headers(response.headers);
     headers.set('X-Shitou-Compute', 'sqlite-durable-object');

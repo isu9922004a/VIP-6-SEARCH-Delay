@@ -28763,7 +28763,10 @@ async function enrichDayTradeFullBySourceV933(candidates){
       if(error&&dayTradeRetryableV377739(error))await sleepMomentumV3763(900+Math.floor(Math.random()*300));
       if(dayTradeScanAbortV1||Date.now()>=deadline)return;
       try{
-        row=await fetchDayTradeDirectFallbackV40(item,Math.min(14000,deadline-Date.now()));
+        // For a timed-out FULL request, let the same-stock computation finish
+        // within the original scan deadline and the normal stock-query budget.
+        const directBudget=dayTradeTransportFailureV933(error)==="NETWORK_TIMEOUT"?STOCK_ANALYSIS_TIMEOUT_MS_V40:14000;
+        row=await fetchDayTradeDirectFallbackV40(item,Math.min(directBudget,deadline-Date.now()));
         if(!isCompleteFullAnalysisV40(row.data,code))throw new Error("單檔個股資料欄位不完整");
         direct.observe(null);recovered=true;
       }catch(e){error=e;direct.observe(e);row=null;}

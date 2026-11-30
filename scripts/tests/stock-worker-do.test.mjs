@@ -34,3 +34,26 @@ test('the existing stock handler retains its validation and CORS through the Dur
   assert.equal(missing.status, 503);
   assert.equal((await missing.json()).failureCode, 'SOURCE_UNAVAILABLE');
 });
+
+test('simultaneous proxy and direct requests share FULL computation but keep CORE independent', async () => {
+  const wait = [];
+  const object = new StockAnalysis({ waitUntil: promise => wait.push(promise) }, {});
+  const requests = [];
+  let release;
+  const blocked = new Promise(resolve => { release = resolve; });
+  object.compute = async request => {
+    requests.push(request.url);
+    await blocked;
+    return Response.json({ mode: new URL(request.url).searchParams.get('mode') || 'FULL' });
+  };
+  const fullProxy = object.fetch(new Request('https://proxy.example/?stock=4916'));
+  const fullDirect = object.fetch(new Request('https://stock.example/?stock=4916'));
+  const core = object.fetch(new Request('https://stock.example/?profile=CORE&mode=SCAN_LITE&stock=4916'));
+  assert.equal(requests.length, 2);
+  release();
+  assert.deepEqual(await (await fullProxy).json(), { mode: 'FULL' });
+  assert.deepEqual(await (await fullDirect).json(), { mode: 'FULL' });
+  assert.deepEqual(await (await core).json(), { mode: 'SCAN_LITE' });
+  await Promise.all(wait);
+  assert.equal(object.pending.size, 0);
+});
