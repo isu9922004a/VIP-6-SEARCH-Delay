@@ -41,3 +41,5 @@ test('batch cancellation never returns completed archive',async()=>{
  await assert.rejects(scanNextDay(x),/取消/);
 });
 test('duplicate universe rejected',async()=>{const x=scanFixture();x.quotes.push(x.quotes[0]);await assert.rejects(scanNextDay(x),/母體/);});
+
+test('cancellation on final progress cannot publish archive',async()=>{const x=scanFixture();const c=new AbortController();x.signal=c.signal;x.onProgress=()=>c.abort();await assert.rejects(scanNextDay(x),/取消/);});
