@@ -1,8 +1,10 @@
-import {allowed,parse,response,getMarket,getStrategy,taipei,mainKeyboard,keyboardFor,callbackCommand,commands} from './core.mjs';
+import {allowed,parse,response,getMarket,getWebStrategyRank,taipei,mainKeyboard,keyboardFor,callbackCommand,commands} from './core.mjs';
 import {cachedFetcher,constantTimeEqual,htmlChunks} from './transport-v930.mjs';
 import {buildDailyParts,deliverDailyParts} from './daily-delivery-v932.mjs';
-export async function collectDailyPush({date,now,fetcher,loadMarket=getMarket,loadStrategy=getStrategy}){
- if(taipei(now).date!==date||taipei(now).minute<18*60||taipei(now).minute>=23*60)return null;
+const loadPublishedStrategy=(n,date,fetcher)=>getWebStrategyRank(n,date,fetcher,{requireManifest:true});
+export async function collectDailyPush({date,now,fetcher,loadMarket=getMarket,loadStrategy=loadPublishedStrategy}){
+ const session=taipei(now);
+ if(session.date!==date||session.minute<18*60)return null;
  try{
   const market=await loadMarket(fetcher,now,{includeDailyContext:true});
   if(market.date!==date)return null;
@@ -25,7 +27,7 @@ export function authorizedUpdate(update,env){if(!Number.isSafeInteger(update?.up
 export async function preferenceReply(cmd,s,env,id){if(cmd.type==='myid')return '你的 Telegram Chat ID：'+id;if(cmd.type==='subscribe'){await s.put('subscribed',true);return env.ALLOW_FULL_PUSH==='1'?'已登記每日盤後完整日報；六套資料核驗就緒才發送。':'已登記推播意願；目前自動推播尚未啟用，啟用後才會收到。';}if(cmd.type==='unsubscribe'){await s.put('subscribed',false);return '已取消每日盤後推播。你仍可手動查詢。';}return null;}
 export class TelegramState{constructor(ctx,env){this.ctx=ctx;this.env=env;}async fetch(req){const x=await req.json(),id=String(x.id);if(!configured(this.env)||!allowed(this.env.TELEGRAM_CHAT_IDS,id))return denied();const s=this.ctx.storage;if(x.kind==='update'){if(!Number.isSafeInteger(x.update)||x.update<0)return denied();const key='update:'+x.update;const accepted=await s.transaction(async t=>{if(await t.get(key))return false;await t.put(key,Date.now());return true;});if(!accepted)return ok();const cmd=parse(x.text);if(x.callbackId)await telegram(this.env,'answerCallbackQuery',{callback_query_id:x.callbackId}).catch(()=>{});const preference=await preferenceReply(cmd,s,this.env,id);const text=preference??await response(cmd,cachedFetcher(this.env,{bypassCache:cmd.bypassCache===true}));await send(this.env,id,text,keyboardFor(cmd));const menuVersion='V932-1';if(await s.get('menuVersion')!==menuVersion||cmd.type==='start'){try{await telegram(this.env,'setMyCommands',{scope:{type:'chat',chat_id:Number(id)},commands});await s.put('menuVersion',menuVersion);}catch{/* retry on next authorized update */}}await s.setAlarm(Date.now()+86400000);return ok();}if(x.kind==='push'){
  const now=new Date(),t=taipei(now);
- if(this.env.ALLOW_FULL_PUSH!=='1'||t.minute<18*60||t.minute>=23*60||await s.get('subscribed')!==true)return ok();
+ if(this.env.ALLOW_FULL_PUSH!=='1'||t.minute<18*60||await s.get('subscribed')!==true)return ok();
  const parts=await collectDailyPush({date:t.date,now,fetcher:cachedFetcher(this.env,{preferExternal:true})});
  if(!parts)return ok();
  await deliverDailyParts({storage:s,date:t.date,parts,send:async(part)=>{

@@ -1,7 +1,7 @@
 'use strict';
 const assert=require('node:assert/strict'),http=require('node:http'),fs=require('node:fs/promises'),path=require('node:path');
 const {createHash}=require('node:crypto');
-const {chromium}=require('playwright-core');
+const {chromium,webkit}=require('playwright-core');
 const root=path.resolve(__dirname,'../..');
 const compareCore=process.env.V932_COMPARE_DIRECT_CORE==='1';
 async function main(){
@@ -18,8 +18,15 @@ async function main(){
  await new Promise(resolve=>server.listen(0,'127.0.0.1',resolve));
  let browser;
  try{
-  browser=await chromium.launch({executablePath:process.env.CHROME_BIN||'/usr/bin/google-chrome',headless:true});
-  const page=await browser.newPage({viewport:{width:428,height:926},deviceScaleFactor:3});
+  const useWebKit=process.env.RANK_BROWSER==='webkit';
+  browser=await (useWebKit?webkit.launch({headless:true}):chromium.launch({executablePath:process.env.CHROME_BIN||'/usr/bin/google-chrome',headless:true}));
+  const context=await browser.newContext({viewport:{width:428,height:926},deviceScaleFactor:3,hasTouch:true,isMobile:true,acceptDownloads:true});
+  await context.addInitScript(()=>{
+   globalThis.rootShare=[];
+   Object.defineProperty(navigator,'canShare',{configurable:true,value:()=>true});
+   Object.defineProperty(navigator,'share',{configurable:true,value:async r=>globalThis.rootShare.push(r.files.map(f=>({type:f.type,size:f.size})))});
+  });
+  const page=await context.newPage();
   const origin='http://127.0.0.1:'+server.address().port;
   let workerCalls=0;
   await page.route('**/*',route=>{
@@ -56,25 +63,85 @@ async function main(){
    auditMode:'production',testedVersion:version,complete:false,planned:2,scanned:2,deferred:0,unavailable:1,formal:1,
    coverage:{data:1,failed:0,pending:0,deferred:0,unparsed:0},rows:[row],top8:[row],observations:[]};
   let rankMode='production';
-  await page.route('**/data/web-strategy-ranks/*/*.json',route=>{
-   const strategy=Number(new URL(route.request().url()).pathname.match(/strategy-(\d)\.json$/)?.[1]);
-   return route.fulfill({json:{...rank,strategy,auditMode:rankMode}});
-  });
-  for(const [i,filter] of ['momentum','daytrade','strong'].entries()){
+  const {webStrategyNames,webStrategyRules}=await import('../../web-strategy-rank-archive-v932.mjs');
+  const archive=strategy=>{
+   const candidate={...row,...({4:{score:80,grade:'A',distancePct:2},5:{volumeRatioPrev:3,tradeValue:600000000,ma20:close-1,ma20Prev:close-2,closePrev:close-2},6:{score:80}}[strategy])};
+   const total=strategy===6?rank.total+44:rank.total;
+   const plan=strategy>=4?total:rank.planned;
+   return JSON.stringify({...rank,total,scanned:plan,planned:plan,officialUniverse:rank.total,strategy,auditMode:rankMode,
+    strategyName:webStrategyNames[strategy],ruleVersion:webStrategyRules[strategy],generatedAt:date+'T11:00:00Z',rows:[candidate],top8:[candidate]});
+  };
+  const fixture=route=>{
+   const path=new URL(route.request().url()).pathname;
+   if(path.endsWith('/manifest.json'))return route.fulfill({json:{schema:'WEB_STRATEGY_RANK_MANIFEST_V1',date,version,
+    snapshotHash:rank.snapshotHash,historyManifestHash:manifestHash,
+    ranks:Object.fromEntries([1,2,3,4,5,6].map(n=>[n,createHash('sha256').update(archive(n)).digest('hex')]))}});
+   const strategy=Number(path.match(/strategy-(\d)\.json$/)?.[1]);
+   return route.fulfill({contentType:'application/json',body:archive(strategy)});
+  };
+  await page.route('**/data/web-strategy-ranks/*/*.json',fixture);
+  const filters=['momentum','daytrade','strong','mainforce','lowbase','macdplus'];
+  for(const [i,filter] of filters.entries()){
    await page.evaluate(key=>ShitouWorkspaceV831.select('filters',key),filter);
    const detail=page.locator('#officialStrategyRank'+(i+1));
    await detail.locator('summary').click();
    await detail.locator('li').waitFor({state:'visible'});
    assert.match(await detail.textContent(),/正式候選 1 檔｜資料不足 1 檔｜部分市場核驗/);
    assert.match(await detail.locator('li').textContent(),/^2330 /);
+   if(!compareCore){
+    await detail.getByRole('button',{name:'榜單圖片與分享'}).click();
+    await page.waitForFunction(()=>{
+     const img=document.getElementById('imagePreviewImg'),share=document.getElementById('imageShareButton');
+     return img?.naturalWidth===1284&&img.naturalHeight===2778&&share&&!share.disabled;
+    });
+    const download=page.waitForEvent('download');
+    await page.locator('#imageDownloadLink').click();
+    assert.match((await download).suggestedFilename(),/正式榜單\.png$/);
+    const count=await page.evaluate(()=>globalThis.rootShare.length);
+    await page.locator('#imageShareButton').click();
+    await page.waitForFunction(n=>globalThis.rootShare.length>n,count);
+    const files=await page.evaluate(()=>globalThis.rootShare.at(-1));
+    assert.ok(files.some(f=>f.size>0&&f.type==='image/jpeg'));
+    await page.evaluate(()=>closeInfographicPreviewV3328());
+   }
    await detail.locator('summary').click();
   }
+  if(!compareCore){
+   await page.waitForFunction(()=>new Promise(resolve=>{
+    const request=indexedDB.open('shito-strategy-scan-v932',1);
+    request.onsuccess=()=>{
+     const db=request.result,tx=db.transaction('scans','readonly'),keys=tx.objectStore('scans').getAllKeys();
+     tx.oncomplete=()=>{db.close();resolve(keys.result.filter(k=>k.includes('published-archive')).length===6);};
+    };
+    request.onerror=()=>resolve(false);
+   }));
+   const reopened=await context.newPage();
+   let downloadedRanks=0;
+   reopened.on('request',req=>{if(/\/web-strategy-ranks\/.*\/strategy-[1-6]\.json$/.test(new URL(req.url()).pathname))downloadedRanks++;});
+   try{
+    await reopened.route('**/*',route=>new URL(route.request().url()).origin===origin?route.continue():route.abort());
+    await reopened.route('**/data/web-strategy-ranks/*/*.json',fixture);
+    await reopened.clock.setFixedTime(new Date(date+'T11:00:00Z'));
+    await reopened.goto(origin,{waitUntil:'load',timeout:60000});
+    for(const [i,filter] of filters.entries()){
+     await reopened.evaluate(key=>ShitouWorkspaceV831.select('filters',key),filter);
+     const detail=reopened.locator('#officialStrategyRank'+(i+1));
+     await detail.locator('summary').click();
+     await detail.getByText('已核對同日快取',{exact:false}).waitFor({state:'visible'});
+     assert.match(await detail.locator('li').textContent(),/^2330 /);
+     await detail.locator('summary').click();
+    }
+    assert.equal(downloadedRanks,0,'the same manifest restores all six archives without downloading the rank files again');
+   }finally{await reopened.close();}
+  }
   rankMode='candidate-pages-replay';
+  await page.evaluate(()=>ShitouWorkspaceV831.select('filters','strong'));
   const detail=page.locator('#officialStrategyRank3');
   await detail.locator('summary').click();
   await detail.getByText('盤後正式榜單尚未核驗。',{exact:false}).waitFor({state:'visible'});
   assert.equal(await detail.locator('li').count(),0);
-  console.log('PASS: original three website strategies render verified production rank envelopes and reject candidate replay data');
+  console.log('PASS: six active strategies render verified archive fixtures and reject candidate replay data');
+  if(!compareCore)console.log('PASS: six archive fixtures persist across pages, produce PNG previews and downloads and hand JPEG files to native sharing');
   if(compareCore){
    const pairs=await page.evaluate(async codes=>{
     const bundle=await loadDayTradeMarketBundleV377736();

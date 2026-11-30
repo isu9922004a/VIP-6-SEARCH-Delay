@@ -138,9 +138,50 @@ async function loadBundle({verifiedScan=false,signal,bind=true}={}){
    wrapped.__primaryCacheV932=true;root[def.run]=()=>wrapped(false);root[def.run].__primaryCacheV932=true;refresh.onclick=()=>wrapped(true);
   }
  }
+ function archiveImagePages(rank,mod){
+  const width=1284,height=2778,margin=76,font='40px "Noto Sans TC", sans-serif';
+  const probe=d.createElement('canvas').getContext('2d');probe.font=font;
+  const lines=[];
+  for(const [label,rows] of [['正式候選',rank.rows],['觀察名單',rank.observations]]){
+   if(!rows.length)continue;
+   lines.push(label);
+   rows.forEach((row,i)=>{
+    let line='';
+    for(const character of (i+1)+'. '+mod.webStrategyRowText(row,rank.strategy)){
+     if(probe.measureText(line+character).width>width-2*margin){lines.push(line);line='';}
+     line+=character;
+    }
+    if(line)lines.push(line);
+   });
+  }
+  if(!rank.formal)lines.unshift(rank.complete?'本日無符合條件股票。':'已核對範圍無正式候選。');
+  const pages=[];
+  for(let offset=0;offset<lines.length;offset+=38){
+   const rows=lines.slice(offset,offset+38),index=pages.length+1;
+   const title=mod.webStrategyNames[rank.strategy]+'｜'+rank.date;
+   const filename='石頭少爺_'+mod.webStrategyNames[rank.strategy]+'_'+rank.date+'_P'+String(index).padStart(2,'0')+'_正式榜單.png';
+   const render=({top=0,height:region=height,scale=1}={})=>{
+    const c=d.createElement('canvas');c.width=Math.round(width*scale);c.height=Math.round(region*scale);
+    const ctx=c.getContext('2d');ctx.setTransform(scale,0,0,scale,0,-top*scale);
+    ctx.fillStyle='#fff';ctx.fillRect(0,0,width,height);ctx.fillStyle='#132b4a';ctx.font='bold 57px "Noto Sans TC", sans-serif';
+    ctx.fillText(mod.webStrategyNames[rank.strategy]+'｜盤後正式榜單',margin,116);
+    ctx.font=font;ctx.fillText(rank.date+'｜'+(rank.complete?'完整市場核驗':'部分市場核驗'),margin,198);
+    ctx.fillText('已查 '+rank.scanned+'／'+rank.planned+'｜正式 '+rank.formal+'｜資料不足 '+rank.unavailable,margin,258);
+    rows.forEach((line,i)=>ctx.fillText(line,margin,361+i*58));
+    ctx.fillText('石頭少爺 AGENT｜第 '+index+' 頁',margin,2660);
+    return c;
+   };
+   pages.push({width,height,title,filename,reportLabel:'盤後正式榜單',dataset:{strategyRankAudit:true},renderExportRegion:render,toBlob(cb,type){
+    const c=render();c.toBlob(blob=>{c.width=c.height=1;cb(blob);},type||'image/png');
+   }});
+  }
+  return pages;
+ }
+
  function installOfficialRanks(){
-  const entries=['momentumScanButton','dayTradeScanButton','strongStockScanButton'];
+  const entries=['momentumScanButton','dayTradeScanButton','strongStockScanButton','mainForceLifelineRun','lowBaseRun','macdPlusScanButton'];
   for(const [i,id] of entries.entries()){
+   if(d.getElementById('officialStrategyRank'+(i+1)))continue;
    const action=d.getElementById(id)?.parentElement;
    if(!action)continue;
    const strategy=i+1,details=d.createElement('details'),toggle=d.createElement('summary'),body=d.createElement('div');
@@ -156,24 +197,55 @@ async function loadBundle({verifiedScan=false,signal,bind=true}={}){
      const signal=AbortSignal.timeout(12000);
      const bundle=await loadBundle({verifiedScan:true,bind:false,signal});
      const date=bundle.meta.completedTradeDate;
-     const [r,mod]=await Promise.all([
-      fetch(new URL('data/web-strategy-ranks/'+date+'/strategy-'+strategy+'.json',d.baseURI),{cache:'no-store',signal}),
+     const archivePath='data/web-strategy-ranks/'+date+'/';
+     const [manifestResponse,mod]=await Promise.all([
+      fetch(new URL(archivePath+'manifest.json',d.baseURI),{cache:'no-cache',signal}),
       import(new URL('web-strategy-rank-archive-v932.mjs?v='+root.ShitouReleaseV50.displayCode,d.baseURI).href)
      ]);
-     const rank=r.ok?await r.json():null;
-     const valid=mod.validateWebStrategyRank(rank,{strategy,date,universe:bundle.snapshotRows,snapshotHash:bundle.meta.snapshotContentSha256,historyManifestHash:bundle.meta.historyManifestFingerprint,version:root.ShitouReleaseV50.displayCode});
+     const identity={strategy,date,universe:bundle.snapshotRows,snapshotHash:bundle.meta.snapshotContentSha256,historyManifestHash:bundle.meta.historyManifestFingerprint,version:root.ShitouReleaseV50.displayCode};
+     let receipt,cache,key,raw,cacheHit=false;
+     if(manifestResponse.ok){
+      receipt=mod.webStrategyArchiveDigest(await manifestResponse.json(),identity);
+      if(!receipt)throw Error('榜單指紋未核驗');
+      if(root.indexedDB&&root.crypto?.subtle){
+       const {createIndexedStrategyScanCache}=await import(new URL('strategy-scan-cache-v932.mjs?v=V932-1',d.baseURI).href);
+       cache=createIndexedStrategyScanCache(root.indexedDB);
+       key={date,strategy,ruleVersion:mod.webStrategyRules[strategy],scope:'published-archive',
+        snapshotVersion:[identity.version,identity.snapshotHash,identity.historyManifestHash,receipt].join(':'),params:{}};
+       const saved=(await cache.read(key))?.result?.raw;
+       if(typeof saved==='string'&&await root.ShitouOfficialResearchHistory.digest(saved)===receipt){raw=saved;cacheHit=true;}
+      }
+     }else if(manifestResponse.status!==404)throw Error('無法核對榜單指紋');
+     if(!raw){
+      const response=await fetch(new URL(archivePath+'strategy-'+strategy+'.json',d.baseURI),{cache:'no-store',signal});
+      if(response.ok)raw=await response.text();
+      if(receipt&&(!raw||await root.ShitouOfficialResearchHistory.digest(raw)!==receipt))throw Error('正式榜單指紋不符');
+     }
+     const rank=raw?JSON.parse(raw):null;
+     const valid=Boolean(receipt||(strategy<=3&&rank?.ruleVersion===undefined))&&mod.validateWebStrategyRank(rank,identity);
      if(generation!==request)return;
      if(!valid){body.textContent=date+' 盤後正式榜單尚未核驗。';return;}
      const status=d.createElement('p');
-     status.textContent=date+'｜正式候選 '+rank.formal+' 檔｜資料不足 '+rank.unavailable+' 檔｜'+(rank.complete?'完整市場核驗':'部分市場核驗');
+     const headline=date+'｜已查 '+rank.scanned+'／'+rank.planned+'｜正式候選 '+rank.formal+' 檔｜資料不足 '+rank.unavailable+' 檔｜'+(rank.complete?'完整市場核驗':'部分市場核驗');
+     status.textContent=headline+(cacheHit?'｜已核對同日快取':'');
      body.replaceChildren(status);
+     if(rank.generatedAt){const time=d.createElement('p');time.textContent='榜單更新 '+new Date(rank.generatedAt).toLocaleString('zh-TW',{timeZone:'Asia/Taipei'});body.append(time);}
+     const picture=d.createElement('button');picture.type='button';picture.className='mini-btn';picture.textContent='榜單圖片與分享';
+     picture.onclick=async()=>{
+      picture.disabled=true;
+      try{await d.fonts.ready;await root.ShitouLifeViewer94.show(archiveImagePages(rank,mod));}
+      catch(_){status.textContent=headline+'｜圖片暫時無法產生';}
+      finally{picture.disabled=false;}
+     };
+     body.append(picture);
      if(!rank.formal){const empty=d.createElement('p');empty.textContent=rank.complete?'本日無符合條件股票。':'已核對範圍無候選。';body.append(empty);}
      for(const [label,rows] of [['正式候選',rank.rows],['觀察名單',rank.observations]]){
       if(!rows.length)continue;
       const heading=d.createElement('p'),list=d.createElement('ol');heading.textContent=label;
-      for(const row of rows){const li=d.createElement('li');li.textContent=row.code+' '+row.name+'｜'+row.close.toLocaleString('zh-TW')+' 元';list.append(li);}
+      for(const row of rows){const li=d.createElement('li');li.textContent=mod.webStrategyRowText(row,strategy);list.append(li);}
       body.append(heading,list);
      }
+     if(cache&&!cacheHit)await cache.write(key,{status:rank.complete?'complete':'partial-finalized',verified:true,result:{raw}});
     }catch(_){if(generation===request)body.textContent='盤後正式榜單尚未核驗。';}
    });
   }
@@ -181,6 +253,7 @@ async function loadBundle({verifiedScan=false,signal,bind=true}={}){
  root.ShitouStrategyExtensionsV1=Object.freeze({loadBundle,getDayTradeCheckpoint:()=>liveDayTradeCheckpoint});
  function installStrategies(){installOfficialScannerSource();installPrimaryCache();installOfficialRanks();}
  if(d.readyState==='loading')d.addEventListener('DOMContentLoaded',installStrategies,{once:true});else installStrategies();
+ root.addEventListener?.('load',installOfficialRanks,{once:true});
 // The same historical preview API is used by stock, index and K-line reports.
 const shared=root.ShitouImageShareV1;
 if(shared?.show&&shared?.close){

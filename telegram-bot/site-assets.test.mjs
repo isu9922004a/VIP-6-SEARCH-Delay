@@ -25,6 +25,7 @@ test('Telegram static service forwards the exact official data path without inco
     gateway.fetch(new Request(internal + '/data/index/TAIEX.json?target=https://example.com')),
     gateway.fetch(new Request(internal + '/data/index/TAIEX.json', {method: 'POST'})),
     gateway.fetch(new Request(internal + '/data/index/OTHER.json')),
+    gateway.fetch(new Request(internal + '/data/web-strategy-ranks/2026-11-27/strategy-7.json')),
     gateway.fetch(new Request('https://example.com/data/index/TAIEX.json')),
   ]);
   assert.ok(denied.every(result => result.status === 404));
@@ -35,6 +36,10 @@ test('Telegram static service distinguishes a missing archive from a redirect or
   const mock = t.mock.method(globalThis, 'fetch', async () => new Response(null, {status: 404}));
   const request = new Request(internal + '/data/web-strategy-ranks/2026-11-27/strategy-2.json');
   assert.equal((await gateway.fetch(request)).status, 404);
+  for (const id of [4,5,6]) {
+    assert.equal((await gateway.fetch(new Request(internal + `/data/web-strategy-ranks/2026-11-27/strategy-${id}.json`))).status, 404);
+  }
+  assert.equal(mock.mock.callCount(),4,'forward all numbered rank paths to Pages');
   mock.mock.mockImplementation(async () => new Response(null, {status: 302, headers: {location: 'https://example.com'}}));
   assert.equal((await gateway.fetch(request)).status, 502);
   mock.mock.mockImplementation(async () => new Response('<html>error</html>', {headers: {'content-type': 'text/html'}}));

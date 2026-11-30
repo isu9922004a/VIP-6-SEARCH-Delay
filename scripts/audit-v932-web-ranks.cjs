@@ -40,8 +40,61 @@ async function startCandidate(){
 const targets = {
   1: {filter: 'momentum', button: 'momentumScanButton', error: 'momentumError'},
   2: {filter: 'daytrade', button: 'dayTradeScanButton', error: 'dayTradeError'},
-  3: {filter: 'strong', button: 'strongStockScanButton', error: 'strongStockError'}
+  3: {filter: 'strong', button: 'strongStockScanButton', error: 'strongStockError'},
+  4: {filter: 'mainforce', button: 'mainForceLifelineRun', error: 'cost97Status'},
+  5: {filter: 'lowbase', button: 'lowBaseRun', error: 'lowBaseError'},
+  6: {filter: 'macdplus', button: 'macdPlusScanButton', error: 'macdPlusProgressText'}
 };
+
+async function readSecondaryRank(page, strategy, target) {
+  return page.evaluate(({strategy, error}) => {
+    const problem = () => ({error: document.getElementById(error)?.textContent || 'Scan result missing'});
+    const emptyCoverage = {data:0,failed:0,pending:0,deferred:0,unparsed:0};
+    let date, snapshotHash, total, scanned, planned, complete, rows, observations = [], coverage;
+    if (strategy === 4) {
+      const scan = ShitouMainForceUI97.getSnapshot();
+      if (!scan?.completed || scan.stopped) return problem();
+      date = scan.date;
+      snapshotHash = scan.snapshotId.split('|')[1];
+      total = planned = scan.counts.total;
+      scanned = scan.counts.parsed;
+      complete = scan.fullMarketCertified;
+      const sort = (a,b) => b.score-a.score || a.distancePct-b.distancePct || a.code.localeCompare(b.code);
+      const pick = ({code,name,close,date,score,grade,distancePct}) => ({code,name,close,date,score,grade,distancePct});
+      rows = scan.newborn.filter(r=>r.formalCandidate).sort(sort).map(pick);
+      observations = scan.groups.C.map(pick);
+      coverage = {...emptyCoverage,data:scan.counts.insufficient,failed:scan.counts.serviceFailed,
+        pending:scan.counts.unfinished,excluded:scan.counts.excluded};
+    } else if (strategy === 5) {
+      const scan = ShitouLowBaseUIV929.getLast();
+      if (!scan || scan.stopped) return problem();
+      date = scan.date;
+      snapshotHash = scan.marketSnapshotFingerprint;
+      total = scan.marketTotal;
+      planned = scan.planned;
+      scanned = scan.processed;
+      complete = scan.fullMarketCertified;
+      rows = scan.candidates.map(({code,name,date,features}) => ({code,name,date,close:features.close,
+        volumeRatioPrev:features.volumeRatioPrev,tradeValue:features.amount,ma20:features.ma20,ma20Prev:features.ma20Prev,closePrev:features.closePrev}));
+      coverage = {...emptyCoverage,data:scan.results.filter(row=>row.status==='INSUFFICIENT_DATA').length,
+        failed:scan.results.filter(row=>row.status==='DATA_ERROR').length,pending:scan.pending,deferred:scan.deferred,
+        unparsed:scan.identityErrors,excluded:scan.excluded};
+    } else {
+      const scan = ShitouMacdPlusUiV1.getLastReport();
+      if (!scan?.published || !scan.complete || !scan.marketSnapshotFingerprint) return problem();
+      date = scan.tradeDate;
+      snapshotHash = scan.marketSnapshotFingerprint;
+      total = planned = scanned = scan.totalUniverse;
+      complete = true;
+      rows = scan.all.map(({code,name,close,tradeDate,totalScore,volRatio5,paidInCapitalNtd}) =>
+        ({code,name,close,date:tradeDate,score:totalScore,volumeRatio:volRatio5,capital:paidInCapitalNtd}));
+      coverage = emptyCoverage;
+    }
+    return {date,snapshotHash,total,scanned,planned,deferred:coverage.deferred,complete,
+      unavailable:coverage.data+coverage.failed+coverage.pending+coverage.deferred,coverage,
+      formal:rows.length,rows,observations,top8:rows.slice(0,8)};
+  }, {strategy, ...target});
+}
 
 async function readSource(file) {
   const response = await fetch(new URL(file, site), {cache: 'no-store', signal: AbortSignal.timeout(30000)});
@@ -109,7 +162,7 @@ async function saveCheckpoint(page){
 
 async function main(strategy, output) {
   const target = targets[strategy];
-  assert.ok(target && output, 'Expected strategy 1, 2 or 3 and an output file');
+  assert.ok(target && output, 'Expected strategy 1–6 and an output file');
   const [{data: calendar}, manifest, {data: officialMarket}] = await Promise.all([
     readSource('data/market/research-calendar.json'), readSource('data/research/manifest.json'), readSource('data/market/latest.json')
   ]);
@@ -165,6 +218,7 @@ async function main(strategy, output) {
       scanState().then(state=>console.log('SCAN_PROGRESS='+JSON.stringify(state))).catch(()=>{});
     },60000);
     try{await page.waitForFunction(({strategy, button, error}) => {
+      if (strategy >= 4) return !document.getElementById(button)?.disabled;
       const scan = strategy === 1 ? lastMomentumScanDataV3762 :
         strategy === 2 ? lastDayTradeScanDataV1 : STRONG_STOCK_TEST_API_V47.getLast();
       const message = document.getElementById(error);
@@ -174,7 +228,7 @@ async function main(strategy, output) {
       throw error;
     }
     clearInterval(progressTimer);
-    const result = await page.evaluate(({strategy, error}) => {
+    const result = strategy >= 4 ? await readSecondaryRank(page, strategy, target) : await page.evaluate(({strategy, error}) => {
       const scan = strategy === 1 ? lastMomentumScanDataV3762 :
         strategy === 2 ? lastDayTradeScanDataV1 : STRONG_STOCK_TEST_API_V47.getLast();
       if (!scan) return {error: document.getElementById(error)?.textContent};
@@ -234,7 +288,9 @@ async function main(strategy, output) {
       console.error('SNAPSHOT_DIAGNOSTIC='+JSON.stringify({strategy,date,expectedHash:calendar.sourceSnapshotHash,actualHash:result.snapshotHash,workerResponseCaptured:!!actual,workerEndpoint:actual?.observedEndpoint,workerRows:actual?.rows.length,officialRows:officialMarket.rows.length,onlyOfficial:onlyOfficial.length,onlyWorker:onlyWorker.length,onlyOfficialSample:onlyOfficial.slice(0,12),onlyWorkerSample:onlyWorker.slice(0,12),differing,examples}));
     }
     assert.equal(result.snapshotHash, calendar.sourceSnapshotHash, 'Scan did not identify the official snapshot');
-    assert.equal(result.total, manifest.data.universe, 'Scan universe');
+    if (strategy === 6) assert.ok(Number.isSafeInteger(result.total) && result.total >= manifest.data.universe, 'Official MACD universe');
+    else assert.equal(result.total, manifest.data.universe, 'Scan universe');
+    if (strategy >= 4) assert.equal(result.planned, result.total, 'All native pool entries must be processed');
     assert.equal(result.deferred, 0, 'Scan excluded an unscanned queue');
     assert.ok(Number.isSafeInteger(result.planned) && result.planned >= 0);
     assert.equal(result.scanned, result.planned, 'Scan did not finish its queue');
@@ -254,7 +310,17 @@ async function main(strategy, output) {
     }
     const current = await readSource('data/research/manifest.json');
     assert.equal(current.hash, manifest.hash, 'Official manifest changed during scan');
-    const archive = {...result, schema: 'WEB_STRATEGY_RANK_ARCHIVE_V1', strategy, date, historyManifestHash: manifest.hash, auditMode:candidate?'candidate-pages-replay':'production',testedVersion:version};
+    const {webStrategyNames,webStrategyRules} = await import('../web-strategy-rank-archive-v932.mjs');
+    const archive = {...result, schema: 'WEB_STRATEGY_RANK_ARCHIVE_V1', strategy, date, historyManifestHash: manifest.hash,
+      auditMode:candidate?'candidate-pages-replay':'production',testedVersion:version,officialUniverse:manifest.data.universe,
+      strategyId:strategy,strategyName:webStrategyNames[strategy],ruleVersion:webStrategyRules[strategy],tradingDate:date,
+      generatedAt:new Date().toISOString(),marketSnapshotFingerprint:result.snapshotHash,historyManifestFingerprint:manifest.hash,
+      universeCount:result.total,scannedCount:result.scanned,eligibleCount:result.formal,
+      excludedCount:result.coverage.excluded??null,insufficientDataCount:result.coverage.data,
+      failedCount:result.coverage.failed,pendingCount:result.coverage.pending,
+      verificationStatus:result.complete?'complete':'partial',
+      sourceMetadata:{market:'data/market/latest.json',history:'data/research/manifest.json',
+        ...(strategy===4?{officialTurnover:'lifeline-liquidity-v97.json'}:strategy===6?{macdEvidence:'data/enhanced-macd/latest.json'}:{})}};
     await fs.mkdir(path.dirname(output), {recursive: true});
     await fs.writeFile(output, JSON.stringify(archive) + '\n');
     console.log(JSON.stringify(archive));

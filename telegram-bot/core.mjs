@@ -1,5 +1,6 @@
 import {pickChineseCompanyName} from './transport-v930.mjs';
-import {validateWebStrategyRank} from '../web-strategy-rank-archive-v932.mjs';
+import {validateWebStrategyRank,webStrategyArchiveDigest,webStrategyNames,webStrategyRowText} from '../web-strategy-rank-archive-v932.mjs';
+import release from '../version-v50.js';
 import lowBaseArchive from '../strategy-low-base-archive-v929.js';
 import forecastEngine from '../research-v83/forecast-engine.js';
 import futureForecast from '../kronos-future-core-v1.js';
@@ -166,21 +167,29 @@ export async function getMainForce(date,fetcher=runtimeFetch){
  }
 }
 
-const primaryNames={1:'主動式主升',2:'明日當沖盤前適配',3:'強勢飆股'};
-export async function getPrimaryRank(n,date,fetcher=runtimeFetch){
- const name=primaryNames[n],unavailableText=()=>({ready:false,complete:false,text:(name||'策略 '+n)+'：尚未取得與網站相同的正式排名封存，請至原網站執行。\n'+SITE});
+export async function getWebStrategyRank(n,date,fetcher=runtimeFetch,{requireManifest=false}={}){
+ const name=webStrategyNames[n],unavailableText=()=>({ready:false,complete:false,text:(name||'策略 '+n)+'：尚未取得與網站相同的正式排名封存，請至原網站執行。\n'+SITE});
  if(!name||!dateRx.test(date))return unavailableText();
  try{
   const {universe,snapshotHash,historyManifestHash}=await sameSessionRankSources(date,fetcher);
-  const {data:r}=await read('data/web-strategy-ranks/'+date+'/strategy-'+n+'.json',fetcher);
-  if(!validateWebStrategyRank(r,{strategy:n,date,universe,snapshotHash,historyManifestHash}))fail('PRIMARY_RANK_INVALID');
-  const rowText=x=>x.code+' '+x.name+'｜'+fmt(x.close)+' 元';
+  const path='data/web-strategy-ranks/'+date+'/';
+  const {data:r,bytes}=await read(path+'strategy-'+n+'.json',fetcher);
+  const identity={strategy:n,date,universe,snapshotHash,historyManifestHash,version:requireManifest?release.displayCode:undefined};
+  if(!validateWebStrategyRank(r,identity))fail('WEB_RANK_INVALID');
+  if(requireManifest){
+   const {data}=await read(path+'manifest.json',fetcher);
+   if(webStrategyArchiveDigest(data,identity)!==await sha256(bytes))fail('WEB_RANK_DIGEST_INVALID');
+  }
+  const rowText=x=>webStrategyRowText(x,n);
   const dailyRank={strategy:n,date,verified:true,name,complete:r.complete,formal:r.formal,unavailable:r.unavailable,rows:r.rows.map(rowText),observations:r.observations.map(rowText)};
-  const lines=[name+'｜'+date+' 盤後','市場母體 '+universe+' 檔｜深入核對 '+r.scanned+' 檔｜正式候選 '+r.formal+' 檔｜資料待核對 '+r.unavailable+' 檔',r.complete?'完整市場核驗':'部分市場核驗，非完整市場排名',...dailyRank.rows.map((x,i)=>(i+1)+'. '+x)];
+  const lines=[name+'｜'+date+' 盤後','策略母體 '+r.total+' 檔｜深入核對 '+r.scanned+' 檔｜正式候選 '+r.formal+' 檔｜資料待核對 '+r.unavailable+' 檔',r.complete?'完整市場核驗':'部分市場核驗，非完整市場排名',...dailyRank.rows.map((x,i)=>(i+1)+'. '+x)];
   if(!r.formal)lines.push(r.complete?'本日無符合條件股票。':'已核對範圍無候選，不代表全市場零入選。');
   if(r.observations.length)lines.push('觀察名單（不列正式候選）',...dailyRank.observations);
   return {ready:true,complete:r.complete,dailyRank,text:lines.concat(SITE).join('\n')};
  }catch(_){return unavailableText();}
+}
+export async function getPrimaryRank(n,date,fetcher=runtimeFetch){
+ return getWebStrategyRank(n>=1&&n<=3?n:0,date,fetcher);
 }
 export async function getStrategy(n,date,fetcher=runtimeFetch){if(n===4)return getMainForce(date,fetcher);if(n===5)return getLowBase(date,fetcher);if(n!==6)return getPrimaryRank(n,date,fetcher);const {data:m}=await read('data/enhanced-macd/latest.json',fetcher);const {data:cal}=await read('data/market/research-calendar.json',fetcher);const r=m.result;if(m.schema!=='ENHANCED_MACD_SCAN_V2'||m.version!=='V9.23'||m.date!==date||r?.date!==date||r.complete!==true||cal.verified!==true||cal.sourceSnapshotDate!==date||m.snapshotHash!==cal.sourceSnapshotHash||!Array.isArray(r.top8)||r.top8.length>8||!Array.isArray(r.qualified)||r.top8.length!==Math.min(8,r.qualified.length)||r.top8.some(x=>x.date!==date||!codeRx.test(x.code)||!positive(x.close)||!r.qualified.some(q=>q.code===x.code&&q.score?.total===x.score?.total)))throw Error('第六套正式排名尚未核驗');const ids=new Set();const fullValid=r.qualified.every(x=>{if(x.date!==date||typeof x.code!=='string'||!codeRx.test(x.code)||ids.has(x.code)||typeof x.name!=='string'||!x.name.trim()||!positive(x.close)||!Number.isFinite(x.score?.total)||x.status!=='QUALIFIED')return false;ids.add(x.code);return true;})&&r.top8.every((x,i)=>x.code===r.qualified[i].code&&x.score.total===r.qualified[i].score.total)&&Array.isArray(r.errors)&&r.errors.length===0&&Array.isArray(r.incomplete)&&r.incomplete.length===0&&Number.isSafeInteger(r.total)&&r.total>=r.qualified.length;
 const dailyRank=fullValid?{strategy:6,date,verified:true,name:'強化 MACD+',complete:true,formal:r.qualified.length,unavailable:0,rows:r.qualified.map(x=>x.code+' '+x.name+'｜'+fmt(x.close)+'元｜'+fmt(x.score.total)+'分'+(Number.isFinite(x.volumeRatio)?'｜量比 '+fmt(x.volumeRatio)+'倍':'')+(positive(x.capital)?'｜股本 '+fmt(x.capital/1e8)+'億':'')),observations:[]}:null;return {ready:true,dailyRank,text:'⑥ 強化 MACD+｜'+date+'｜Top '+r.top8.length+'（依原排名）\n'+(r.top8.map((x,i)=>(i+1)+'. '+x.code+' '+x.name+' '+fmt(x.close)).join('\n')||'無符合標的')+'\n'+SITE};}
@@ -188,21 +197,21 @@ export const strategyMenu='六套策略｜點選指令查詢\n/s1 主升段（�
 // Manual daily/status must use the same verified same-date rank objects as
 // automated delivery. Missing or partial archives stay explicitly labeled.
 export async function manualDailyRanks(date,fetcher=runtimeFetch){
- const names=[primaryNames[1],primaryNames[2],primaryNames[3],'主力生命線成本','帶量突破20日均線','強化 MACD+'];
+ const names=webStrategyNames;
  const ranks=[];
  for(let n=1;n<=6;n++){
   let r=null;
-  try{r=await getStrategy(n,date,fetcher);}catch(_){}
+  try{r=await getWebStrategyRank(n,date,fetcher,{requireManifest:true});}catch(_){}
   const rank=r?.dailyRank;
   const ready=r?.ready===true&&rank?.verified===true&&rank.strategy===n&&rank.date===date&&typeof rank.complete==='boolean'&&Array.isArray(rank.rows)&&rank.rows.length===rank.formal&&Array.isArray(rank.observations);
-  const heading=n+'｜'+names[n-1]+'｜'+date;
+  const heading=n+'｜'+names[n]+'｜'+date;
   const lines=[heading];
   if(ready){
    lines.push('正式候選 '+rank.formal+' 檔｜資料不足 '+rank.unavailable+' 檔',rank.complete?'完整市場核驗':'部分市場核驗，非完整市場排名',...rank.rows.map((x,i)=>(i+1)+'. '+x));
    if(!rank.formal)lines.push(rank.complete?'本日無符合條件股票。':'已核對範圍無候選，不代表全市場零入選。');
    if(rank.observations.length)lines.push('觀察名單（不列正式候選）',...rank.observations.map((x,i)=>(i+1)+'. '+x));
   }else lines.push('正式榜單尚未核驗，不使用舊資料。');
-  ranks.push({strategy:n,name:names[n-1],ready,complete:ready&&rank.complete,text:lines.join('\n')});
+  ranks.push({strategy:n,name:names[n],ready,complete:ready&&rank.complete,text:lines.join('\n')});
  }
  return ranks;
 }
@@ -224,7 +233,7 @@ export async function response(cmd,fetcher=runtimeFetch,now=new Date()){
   }
   if(cmd.type==='stock')return await getStock(cmd.code,market.date,fetcher);
   if(cmd.type==='stock_name')return await getStockByName(cmd.name,market.date,fetcher);
-  if(cmd.type==='strategy')return (await getStrategy(cmd.number,market.date,fetcher)).text;
+  if(cmd.type==='strategy')return (await getWebStrategyRank(cmd.number,market.date,fetcher,{requireManifest:true})).text;
  }catch(e){
   return '盤後資料尚未核驗或服務暫不可用；不以舊資料代替最新交易日。\n診斷：'+(e instanceof DataError?e.code:'VALIDATION_FAILED')+'\n'+SITE;
  }

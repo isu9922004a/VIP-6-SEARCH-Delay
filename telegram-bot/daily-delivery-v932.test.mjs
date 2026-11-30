@@ -64,7 +64,8 @@ test('full-only scheduled collector waits until 18:00 Taipei and all six verifie
  const opts={date,now,fetcher:()=>{throw Error('unexpected fetch')},loadMarket:async()=>market,loadStrategy:async n=>({ready:true,dailyRank:strategies[n-1]})};
  assert.ok((await collectDailyPush(opts)).length>=8);
  assert.equal(await collectDailyPush({...opts,now:new Date('2026-11-27T09:59:00Z')}),null);
- assert.equal(await collectDailyPush({...opts,now:new Date('2026-11-27T15:00:00Z')}),null);
+ assert.ok((await collectDailyPush({...opts,now:new Date('2026-11-27T15:30:00Z')})).length>=8);
+ assert.equal(await collectDailyPush({...opts,now:new Date('2026-11-27T16:00:00Z')}),null);
  assert.equal(await collectDailyPush({...opts,loadMarket:async()=>({...market,date:'2026-11-26'})}),null);
  assert.equal(await collectDailyPush({...opts,loadStrategy:async n=>n===3?{ready:false}:({ready:true,dailyRank:strategies[n-1]})}),null);
  assert.equal(await collectDailyPush({...opts,loadStrategy:async n=>n===4?{ready:true}:({ready:true,dailyRank:strategies[n-1]})}),null);

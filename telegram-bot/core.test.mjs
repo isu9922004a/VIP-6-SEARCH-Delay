@@ -112,6 +112,31 @@ test('strategy four uses signed same-session sources and preserves website ranki
  }
 });
 
+test('numbered Telegram reports require the same manifest digest as the website',async()=>{
+ const {getWebStrategyRank,sha256}=await import('./core.mjs');
+ const {webStrategyNames,webStrategyRules}=await import('../web-strategy-rank-archive-v932.mjs');
+ const version=(await import('../version-v50.js')).default.displayCode,snapshotHash='a'.repeat(64),universe=10;
+ const history=JSON.stringify({schema:'OFFICIAL_RESEARCH_MANIFEST_V1',verified:true,date,snapshotContentSha256:snapshotHash,universe});
+ const historyManifestHash=await sha256(new TextEncoder().encode(history));
+ const strategy=5,row={code:'2330',name:'台積電',date,close:103,volumeRatioPrev:3,tradeValue:600000000,ma20:102,ma20Prev:100,closePrev:100};
+ const archive={schema:'WEB_STRATEGY_RANK_ARCHIVE_V1',strategy,date,snapshotHash,historyManifestHash,total:universe,scanned:universe,
+  planned:universe,deferred:0,unavailable:0,formal:1,complete:true,rows:[row],top8:[row],observations:[],coverage:{data:0,failed:0,pending:0,deferred:0,unparsed:0},
+  testedVersion:version,auditMode:'production',strategyName:webStrategyNames[strategy],ruleVersion:webStrategyRules[strategy],generatedAt:date+'T11:00:00Z'};
+ const digest=await sha256(new TextEncoder().encode(JSON.stringify(archive)));
+ const manifest={schema:'WEB_STRATEGY_RANK_MANIFEST_V1',date,version,snapshotHash,historyManifestHash,ranks:{1:digest,2:digest,3:digest,4:digest,5:digest,6:digest}};
+ const fetcher=(rankManifest)=>async url=>{
+  const path=new URL(url).pathname;
+  if(path.endsWith('/research-calendar.json'))return Response.json({verified:true,sourceSnapshotDate:date,sourceSnapshotHash:snapshotHash,dates:[date]});
+  if(path.endsWith('/research/manifest.json'))return new Response(history);
+  if(path.endsWith('/strategy-5.json'))return Response.json(archive);
+  return rankManifest?Response.json(rankManifest):new Response(null,{status:404});
+ };
+ const read=manifest=>getWebStrategyRank(strategy,date,fetcher(manifest),{requireManifest:true});
+ assert.match((await read(manifest)).dailyRank.rows[0],/2330 .*3 倍.*6 億/);
+ assert.equal((await read(null)).ready,false);
+ assert.equal((await read({...manifest,ranks:{...manifest.ranks,5:'b'.repeat(64)}})).ready,false);
+});
+
 test('V9.32 primary ranks only accept production archive with explicit same-day coverage and complete rows',async()=>{
  const {getPrimaryRank,sha256}=await import('./core.mjs');
  const snapshotHash='a'.repeat(64),manifest=JSON.stringify({schema:'OFFICIAL_RESEARCH_MANIFEST_V1',verified:true,date,snapshotContentSha256:snapshotHash,universe:20});

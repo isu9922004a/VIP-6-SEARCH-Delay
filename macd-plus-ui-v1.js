@@ -273,7 +273,7 @@
         }
         const industries = new Map(currentSnapshot.rows.map(x => [x.code,x.industryName || x.industry || '']));
         const all = r.qualified.map(x => Engine.convertEnhancedCandidate(x,industries.get(x.code),published.sessions.at(-2)));
-        const report = {schema:Engine.SCHEMA,complete:true,published:true,tradeDate:date,prevTradeDate:published.sessions.at(-2),capitalSourceDate:date,totalUniverse:r.total,preFiltered:'3 項',deepScanned:'完整',totalQualified:all.length,rejectCounts:{},top:all.slice(0,8),all,sources:feeds,comparison:r.comparison};
+        const report = {schema:Engine.SCHEMA,complete:true,published:true,tradeDate:date,marketSnapshotFingerprint:currentSnapshot.contentSha256,prevTradeDate:published.sessions.at(-2),capitalSourceDate:date,totalUniverse:r.total,preFiltered:'3 項',deepScanned:'完整',totalQualified:all.length,rejectCounts:{},top:all.slice(0,8),all,sources:feeds,comparison:r.comparison};
         await saveReport(cached,report,identity);if(state.abortRequested)return;
         state.lastReport=report;renderResult(report);setProgress(100,'新版完整核驗完成｜全市場 '+r.total+' 檔｜符合 '+all.length+' 檔｜顯示 Top '+report.top.length);return;
       }

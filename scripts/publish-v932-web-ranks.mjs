@@ -1,16 +1,18 @@
 import assert from 'node:assert/strict';
+import {createHash} from 'node:crypto';
 import { appendFile, mkdir, readFile, writeFile } from 'node:fs/promises';
 import { basename, join } from 'node:path';
 import { setTimeout as delay } from 'node:timers/promises';
-import { expectedSession, getPrimaryRank, taipei } from '../telegram-bot/core.mjs';
+import { expectedSession, getWebStrategyRank, taipei } from '../telegram-bot/core.mjs';
 import release from '../version-v50.js';
 
-const strategies = [1, 2, 3];
+const strategies = [1, 2, 3, 4, 5, 6];
 const filename = (strategy) => `strategy-${strategy}.json`;
 const root = 'data/web-strategy-ranks';
 const site = 'https://isu9922004a.github.io/VIP-6-SEARCH-Delay/';
 const archivePath = (date, strategy) => `${root}/${date}/${filename(strategy)}`;
-const archivePattern = /^data\/web-strategy-ranks\/\d{4}-\d{2}-\d{2}\/strategy-[123]\.json$/;
+const manifestPath = (date) => `${root}/${date}/manifest.json`;
+const archivePattern = /^data\/web-strategy-ranks\/\d{4}-\d{2}-\d{2}\/strategy-[1-6]\.json$/;
 
 async function localFetch(url, archiveDirectory) {
   const path = new URL(url).pathname.replace(/^\/VIP-6-SEARCH-Delay\//, '');
@@ -32,16 +34,25 @@ async function verifiedArchives(date, directory) {
     const report = JSON.parse(raw);
     if (report.testedVersion !== release.displayCode || report.coverage?.failed !== 0 || report.coverage?.pending !== 0 || report.coverage?.unparsed !== 0) return null;
     if (strategy === 2 && report.coverage.fullDataReady !== true) return null;
-    const rank = await getPrimaryRank(strategy, date, (url) => localFetch(url, directory));
+    const rank = await getWebStrategyRank(strategy, date, (url) => localFetch(url, directory));
     if (!rank.ready) return null;
     verified.push(raw);
   }
-  return verified;
+  const first=JSON.parse(verified[0]);
+  const manifest=JSON.stringify({schema:'WEB_STRATEGY_RANK_MANIFEST_V1',date,version:release.displayCode,
+    snapshotHash:first.snapshotHash,historyManifestHash:first.historyManifestHash,
+    ranks:Object.fromEntries(strategies.map((strategy,i)=>[strategy,createHash('sha256').update(verified[i]).digest('hex')]))})+'\n';
+  if (!directory) {
+    const response=await localFetch(new URL(manifestPath(date),site));
+    if (!response.ok || await response.text()!==manifest) return null;
+  }
+  return [...verified,manifest];
 }
 
 async function publishedMatches(date, archives) {
-  const checks = await Promise.all(strategies.map(async (strategy, index) => {
-    const url = new URL(archivePath(date, strategy), site);
+  const paths=[...strategies.map(strategy=>archivePath(date,strategy)),manifestPath(date)];
+  const checks = await Promise.all(paths.map(async (path, index) => {
+    const url = new URL(path, site);
     url.searchParams.set('verify', String(Date.now()));
     try {
       const response = await fetch(url, {cache: 'no-store', signal: AbortSignal.timeout(10000)});
@@ -64,6 +75,13 @@ async function plan(event) {
   const calendar = JSON.parse(await readFile('data/market/research-calendar.json', 'utf8'));
   assert.equal(calendar.sourceSnapshotDate, date, 'Market snapshot has not reached the target session');
   const archives = await verifiedArchives(date);
+  if (!archives) {
+    const macd = JSON.parse(await readFile('data/enhanced-macd/latest.json', 'utf8'));
+    if (macd.date !== date || macd.snapshotHash !== calendar.sourceSnapshotHash || macd.result?.complete !== true) {
+      console.log('Waiting for the verified current-session MACD archive', date);
+      return {mode:'production',scan:false,republish:false,date};
+    }
+  }
   return {mode: 'production', scan: !archives, republish: Boolean(archives && !(await publishedMatches(date, archives))), date};
 }
 
@@ -77,11 +95,12 @@ if (command === 'plan') {
   assert.match(date, /^\d{4}-\d{2}-\d{2}$/);
   assert.ok(directory, 'Missing verified artifact directory');
   const archives = await verifiedArchives(date, directory);
-  assert.ok(archives, 'Three production archives with verified same-session sources and no failed, pending or unparsed rows are required');
+  assert.ok(archives, 'Six production archives with verified same-session sources and no failed, pending or unparsed rows are required');
   await mkdir(`${root}/${date}`, {recursive: true});
   for (const [index, strategy] of strategies.entries()) {
     await writeFile(archivePath(date, strategy), archives[index]);
   }
+  await writeFile(manifestPath(date),archives.at(-1));
 } else if (command === 'verify-live') {
   const date = first;
   assert.match(date, /^\d{4}-\d{2}-\d{2}$/);
@@ -93,7 +112,7 @@ if (command === 'plan') {
     if (matched) break;
     await delay(5000);
   }
-  assert.ok(matched, 'Production Pages did not serve all three verified rank files');
+  assert.ok(matched, 'Production Pages did not serve all six verified rank files');
   console.log('Verified production Pages strategy archives for', date);
 } else {
   throw new Error('Expected plan, publish or verify-live');

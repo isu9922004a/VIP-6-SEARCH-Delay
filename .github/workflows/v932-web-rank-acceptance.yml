@@ -8,10 +8,13 @@ on:
       - 'scripts/publish-v932-web-ranks.mjs'
       - '.github/workflows/v932-web-rank-acceptance.yml'
       - 'strategy-extensions-v1.js'
+      - 'web-strategy-rank-archive-v932.mjs'
+      - 'macd-plus-ui-v1.js'
   schedule:
     - cron: '15 10,12 * * 1-5'
+    - cron: '45 14 * * 1-5'
   workflow_run:
-    workflows: ['Deploy verified frontend release']
+    workflows: ['Deploy verified frontend release', 'Collect Enhanced MACD official evidence']
     types: [completed]
     branches: [main]
   workflow_dispatch:
@@ -55,7 +58,7 @@ jobs:
       fail-fast: false
       max-parallel: 1
       matrix:
-        strategy: [1, 2, 3]
+        strategy: [1, 2, 3, 4, 5, 6]
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
