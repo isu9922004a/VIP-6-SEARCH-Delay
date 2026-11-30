@@ -43,3 +43,14 @@ test('batch cancellation never returns completed archive',async()=>{
 test('duplicate universe rejected',async()=>{const x=scanFixture();x.quotes.push(x.quotes[0]);await assert.rejects(scanNextDay(x),/母體/);});
 
 test('cancellation on final progress cannot publish archive',async()=>{const x=scanFixture();const c=new AbortController();x.signal=c.signal;x.onProgress=()=>c.abort();await assert.rejects(scanNextDay(x),/取消/);});
+
+import {normalizeNextDayArchive} from '../../nextday-daytrade-archive-v1.mjs';
+test('archive normalization preserves official units and fails closed',async()=>{
+ const row={code:'1234',market:'TWSE',quoteDate:'20261130',volume:600000,volumeUnit:'shares',officialTradeValue:50000000,tradeValueSource:'OFFICIAL_REPORTED'};
+ const archive={tradeDateIso:date,marketCoverageReady:true,counts:{totalRows:1},rows:[row]};
+ const x={archive,date,verifyArchive:async()=>true};
+ const [q]=await normalizeNextDayArchive(x);assert.equal(q.quoteDate,date);assert.equal(q.volume,600000);assert.equal(q.tradeValue,50000000);
+ await assert.rejects(normalizeNextDayArchive({...x,verifyArchive:async()=>false}),/未核驗/);
+ row.volumeUnit='lots';row.tradeValueSource='ESTIMATED';const [bad]=await normalizeNextDayArchive(x);assert.equal(bad.volume,undefined);assert.equal(bad.tradeValue,undefined);
+ archive.rows.push(row);archive.counts.totalRows=2;await assert.rejects(normalizeNextDayArchive(x),/異常/);
+});
