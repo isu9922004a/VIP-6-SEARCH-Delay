@@ -25,6 +25,7 @@ export async function scanNextDay({date,quotes,loadVerifiedBars,eligibility,sign
   const row={...r,code:q.code,name:q.name,date,ruleVersion:RULE_VERSION};
   auditRows.push(row);if(row.status==='CANDIDATE')candidates.push(row);
   onProgress(auditRows.length,quotes.length);
+  if(signal?.aborted)throw Error('掃描已取消');
  }
  candidates.sort((a,b)=>b.netRR-a.netRR||a.netRisk-b.netRisk||b.turnover-a.turnover||String(a.code).localeCompare(String(b.code)));
  const unavailable=auditRows.filter(x=>x.status==='INSUFFICIENT_DATA').length;
