@@ -1,0 +1,95 @@
+'use strict';
+
+const assert = require('node:assert/strict');
+const {readFile} = require('node:fs/promises');
+const {chromium} = require('playwright-core');
+const release = require('../../version-v50.js');
+
+const site = new URL('https://isu9922004a.github.io/VIP-6-SEARCH-Delay/');
+const stock = 'https://shitou-stock-analysis-v932.d318426.workers.dev';
+const market = 'https://shitou-market-analysis-v932.d318426.workers.dev';
+
+async function main() {
+  const html = await readFile('index.html');
+  const browser = await chromium.launch({executablePath: process.env.CHROME_BIN || '/usr/bin/chromium'});
+  try {
+    const page = await browser.newPage({viewport: {width: 428, height: 926}, isMobile: true, hasTouch: true});
+    if (process.env.VERIFY_LIVE_WORKERS !== '1') {
+      // Serve the checked-out index at the real Pages origin. All data and
+      // CORS handling still go to the published Pages and Worker services.
+      await page.route(url => url.origin === site.origin && url.pathname === site.pathname && url.searchParams.has('workerRollout'),
+        route => route.fulfill({contentType: 'text/html; charset=utf-8', body: html}));
+    }
+    const entry = new URL(site);
+    entry.searchParams.set('workerRollout', String(Date.now()));
+    assert.ok((await page.goto(entry.href, {waitUntil: 'load', timeout: 45000})).ok());
+    await page.waitForFunction(() => typeof ShitouReleaseV50 !== 'undefined' && typeof isCompleteFullAnalysisV40 === 'function');
+    assert.deepEqual(await page.evaluate(() => ({version: ShitouReleaseV50.displayCode, stock: API_BASE_URL, market: MARKET_API_BASE_URL})),
+      {version: release.displayCode, stock, market});
+    const evidence = await page.evaluate(async () => {
+      async function read(url) {
+        const response = await fetch(url, {cache: 'no-store', signal: AbortSignal.timeout(45000)});
+        if (!response.ok) throw Error(`${url} returned HTTP ${response.status}`);
+        const data = await response.json();
+        if (data.error) throw Error(`${url} returned ${data.error}`);
+        return {data, compute: response.headers.get('X-Shitou-Compute')};
+      }
+      const [official, {data: snapshot}] = await Promise.all([
+        read('./data/market/latest.json').then(x => x.data),
+        read(MARKET_API_BASE_URL + '/?market=ALL_STOCKS')
+      ]);
+      const quotes = new Map(snapshot.rows.map(row => [String(row.code), row]));
+      const fields = ['market', 'quoteDate', 'open', 'high', 'low', 'close', 'volume', 'tradeValue', 'industryCode', 'volumeSource', 'volumeScope', 'tradeValueScope'];
+      const differences = [];
+      const dateKey = day => String(day).replaceAll('-', '');
+      const fieldValue = (row, key) => key === 'quoteDate' ? dateKey(row?.[key]) :
+        key === 'market' ? String(row?.[key] || '').toUpperCase() : row?.[key];
+      for (const row of official.rows) {
+        const other = quotes.get(String(row.code));
+        const mismatch = fields.filter(key => fieldValue(row, key) !== fieldValue(other, key));
+        if (mismatch.length) differences.push({code: row.code, fields: mismatch});
+      }
+      const analyses = [];
+      for (const code of ['2330', '5347']) {
+        for (const profile of ['CORE', 'FULL']) {
+          const proxy = MARKET_API_BASE_URL + '/?market=DEEP_SCAN&codes=' + code + '&profile=' + profile;
+          const direct = API_BASE_URL + '/?stock=' + code + (profile === 'CORE' ? '&mode=SCAN_LITE&profile=CORE' : '');
+          const [p, d] = await Promise.all([read(proxy), read(direct)]);
+          const row = p.data.results?.[0];
+          if (row?.ok !== true) throw Error(`Proxy ${code} ${profile} reported ${row?.error || 'an invalid response'}`);
+          const valid = data => String(data.stock || data.code) === code && dateKey(data.closeDate) === dateKey(official.tradeDateIso) &&
+            (profile === 'CORE' ? data.scanLiteProfile?.profile === 'CORE' : isCompleteFullAnalysisV40(data, code));
+          const bars = data => data.dailySeries.map(x => [dateKey(x.date), x.open, x.high, x.low, x.close, x.volume]);
+          analyses.push({code, profile, date: d.data.closeDate, compute: d.compute,
+            valid: valid(row.data) && valid(d.data) && d.data.dailySeries.length > 0,
+            sameBars: JSON.stringify(bars(row.data)) === JSON.stringify(bars(d.data))});
+        }
+      }
+      return {tradeDate: official.tradeDateIso, marketDate: snapshot.meta?.completedTradeDate, officialHash: official.contentSha256,
+        workerHash: snapshot.meta?.snapshotContentSha256, officialRows: official.rows.length, workerRows: snapshot.rows.length,
+        uniqueWorkerRows: quotes.size, coverage: snapshot.meta?.marketCoverageReady,
+        differingRows: differences.length, differences: differences.slice(0, 20), analyses};
+    });
+    console.log('WORKER_ROLLOUT_EVIDENCE=' + JSON.stringify(evidence));
+    assert.equal(evidence.marketDate, evidence.tradeDate.replaceAll('-', ''));
+    assert.match(evidence.officialHash, /^[a-f0-9]{64}$/);
+    assert.equal(evidence.workerHash, evidence.officialHash);
+    assert.ok(evidence.officialRows > 0 && evidence.coverage === true);
+    assert.equal(evidence.workerRows, evidence.officialRows);
+    assert.equal(evidence.uniqueWorkerRows, evidence.workerRows);
+    assert.equal(evidence.differingRows, 0, JSON.stringify(evidence.differences));
+    assert.equal(evidence.analyses.length, 4);
+    for (const result of evidence.analyses) {
+      assert.equal(result.valid, true, `${result.code} ${result.profile} identity, date and fields`);
+      assert.equal(result.sameBars, true, `${result.code} ${result.profile} proxy and direct daily history`);
+      assert.equal(result.compute, 'sqlite-durable-object');
+    }
+  } finally {
+    await browser.close();
+  }
+}
+
+main().catch(error => {
+  console.error(error);
+  process.exitCode = 1;
+});
