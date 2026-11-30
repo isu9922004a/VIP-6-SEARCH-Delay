@@ -10,3 +10,18 @@ export async function normalizeNextDayArchive({archive,date,verifyArchive}){
   return {...q,quoteDate:date,volume:q.volumeUnit==='shares'?q.volume:undefined,tradeValue:q.tradeValueSource==='OFFICIAL_REPORTED'&&Number.isFinite(q.officialTradeValue)?q.officialTradeValue:undefined};
  });
 }
+
+// The manifest must be tied to the independently verified market archive.
+export function makeNextDayHistoryLoader({manifest,archive,date,readText,digest}){
+ if(manifest?.verified!==true||manifest.date!==date||manifest.snapshotContentSha256!==archive.contentSha256||manifest.universe!==archive.rows.length||!Array.isArray(manifest.researchSessions)||manifest.researchSessions.at(-1)!==date)throw Error('歷史清單未對齊');
+ const sessions=manifest.researchSessions.slice(-21);
+ return async(q,signal)=>{
+  const m=manifest.stocks?.[q.code];
+  if(!m||m.code!==q.code||m.market!==q.market||m.path!==date+'/'+q.code+'.json'||!/^[a-f0-9]{64}$/.test(m.sha256))throw Error('歷史清單缺少有效來源');
+  const raw=await readText('data/research/'+m.path,signal);
+  if(await digest(raw)!==m.sha256)throw Error('歷史檔案雜湊不符');
+  const h=JSON.parse(raw),bars=h.canonicalBars?.slice(-21);
+  if(h.stock!==q.code||h.market!==q.market||h.closeDate!==date||h.completed!==true||h.securityType!=='COMMON'||h.tickRuleVerified!==true||h.volumeUnit!=='shares'||h.dailySeriesMeta?.onlyCompletedBars!==true||h.officialArchiveEvidence?.date!==date||h.officialArchiveEvidence?.stock!==q.code||sessions.length!==21||bars?.length!==21||bars.some((b,i)=>b.date!==sessions[i]))throw Error('歷史日K或普通股資格未核驗');
+  return {verified:true,code:q.code,date,bars};
+ };
+}
