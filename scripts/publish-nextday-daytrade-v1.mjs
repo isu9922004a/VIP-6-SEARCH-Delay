@@ -19,18 +19,28 @@ const [manifest, exclusions] = await Promise.all([
 const quotes = await normalizeNextDayArchive({
   archive, date, verifyArchive: async (...args) => Boolean(await lifecycle.verifyArchive(...args)),
 });
+async function fetchOfficial(market, url) {
+  const failures = [];
+  for (let attempt = 0; attempt < 3; attempt++) {
+    try {
+      const response = await fetch(url, {signal: AbortSignal.timeout(30_000)});
+      if (!response.ok) throw Error('HTTP ' + response.status);
+      return await response.text();
+    } catch (error) {
+      failures.push(error.cause?.code || error.message);
+    }
+    await new Promise(resolve => setTimeout(resolve, 2000 * (attempt + 1)));
+  }
+  throw Error(market + ' 官方資格：' + failures.join('、'));
+}
+
 const urls = officialEligibilityUrls(date);
 // Offline replay accepts unmodified inputs downloaded from the Actions artifact.
 const replay = process.argv[2];
 const sources = {};
 const receipts = {TWSE: null, TPEX: null};
 await Promise.all(Object.entries(urls).map(async ([market, url]) => {
-  const text = await (async () => {
-    if (replay) return readText(resolve(replay, market.toLowerCase() + '.txt'));
-    const response = await fetch(url, {signal: AbortSignal.timeout(35_000)});
-    if (!response.ok) throw Error(market + ' 官方資格 HTTP ' + response.status);
-    return response.text();
-  })();
+  const text = replay ? await readText(resolve(replay, market.toLowerCase() + '.txt')) : await fetchOfficial(market, url);
   sources[market] = JSON.parse(text);
   receipts[market] = {url, sha256: digest(text)};
 }));

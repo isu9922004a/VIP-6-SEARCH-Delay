@@ -29,12 +29,13 @@ function readTable(market, payload, date) {
   const tables = payload?.tables?.filter(table => title.test(table.title)) ?? [];
   const table = tables[0];
   const total = twse ? table?.total : table?.totalCount;
+  const roc = typeof table?.date === 'string' && /^(\d{3})\/(\d{1,2})\/(\d{1,2})$/.exec(table.date);
+  const localDateMatches = roc && Number(roc[1]) === y - 1911 && Number(roc[2]) === m && Number(roc[3]) === d;
   const codeIndex = table?.fields?.indexOf('證券代號') ?? -1;
   const nameIndex = table?.fields?.indexOf('證券名稱') ?? -1;
   if (payload?.date !== date.replaceAll('-', '') ||
       (twse ? payload.stat !== 'OK' || payload.selectType !== 'All' :
-        payload.stat !== 'ok' || ![y - 1911 + '/' + m + '/' + d, y - 1911 + '/' +
-          String(m).padStart(2, '0') + '/' + String(d).padStart(2, '0')].includes(table?.date)) ||
+        payload.stat !== 'ok' || !localDateMatches) ||
       tables.length !== 1 || !Array.isArray(table?.data) || total !== table.data.length ||
       codeIndex < 0 || nameIndex < 0 || total < (twse ? 800 : 600) ||
       (!twse && !Array.isArray(table.disposalData))) {

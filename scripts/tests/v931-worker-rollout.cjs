@@ -19,6 +19,9 @@ async function main() {
       // CORS handling still go to the published Pages and Worker services.
       await page.route(url => url.origin === site.origin && url.pathname === site.pathname && url.searchParams.has('workerRollout'),
         route => route.fulfill({contentType: 'text/html; charset=utf-8', body: html}));
+      const versionCode = await readFile('version-v50.js');
+      await page.route(url => url.origin === site.origin && url.pathname === site.pathname + 'version-v50.js',
+        route => route.fulfill({contentType: 'text/javascript; charset=utf-8', body: versionCode}));
     }
     const entry = new URL(site);
     entry.searchParams.set('workerRollout', String(Date.now()));

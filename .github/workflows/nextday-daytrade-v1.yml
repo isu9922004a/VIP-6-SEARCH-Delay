@@ -19,22 +19,6 @@ jobs:
         with:
           node-version: '22'
       - run: node --test scripts/tests/nextday-daytrade-v1.test.mjs
-  eligibility-source:
-    runs-on: ubuntu-latest
-    timeout-minutes: 5
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
-        with:
-          node-version: '24'
-      - name: Probe official same-session eligibility feeds
-        run: node scripts/probe-nextday-daytrade-sources.mjs
-      - uses: actions/upload-artifact@v4
-        if: always()
-        with:
-          name: official-nextday-eligibility-source
-          path: /tmp/nextday-daytrade-source
-          if-no-files-found: ignore
   archive-and-browser:
     runs-on: ubuntu-latest
     timeout-minutes: 10
@@ -44,7 +28,14 @@ jobs:
         with:
           node-version: '24'
       - run: npm ci
-      - run: node scripts/verify-nextday-daytrade-v1.mjs
+      - name: Replay archived exchange receipts against the official closing universe
+        run: |
+          date=$(node -p "require('./data/market/latest.json').tradeDateIso")
+          if [[ -d "evidence/nextday-daytrade/$date" ]]; then
+            node scripts/publish-nextday-daytrade-v1.mjs "evidence/nextday-daytrade/$date"
+            git diff --exit-code -- data/nextday-daytrade
+          fi
+          node scripts/verify-nextday-daytrade-v1.mjs
       - run: node scripts/tests/nextday-daytrade-browser.cjs
         env:
           CHROME_BIN: /usr/bin/google-chrome

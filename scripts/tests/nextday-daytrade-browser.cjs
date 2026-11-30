@@ -1,6 +1,7 @@
 'use strict';
 const assert = require('node:assert/strict');
 const fs = require('node:fs/promises');
+const {createHash} = require('node:crypto');
 const {createServer} = require('node:http');
 const {resolve, sep, extname} = require('node:path');
 const {chromium} = require(process.env.PLAYWRIGHT_MODULE || 'playwright-core');
@@ -11,6 +12,7 @@ async function main() {
   const read = name => fs.readFile(resolve(root, name));
   const release = JSON.parse(await read('data/nextday-daytrade/latest.json'));
   const official = JSON.parse(await read(release.path));
+  const officialCandidates = official.scan.candidates.length;
   const built = build(await read('index.html').then(buffer => buffer.toString('utf8')), {deferFuture: true});
   const artifacts = new Map([['index.html', built.html], ...built.files.map(file => [file.name, file.content])]);
   const types = {'.html': 'text/html', '.js': 'text/javascript', '.mjs': 'text/javascript',
@@ -29,7 +31,7 @@ async function main() {
   try {
     browser = await chromium.launch({executablePath: process.env.CHROME_BIN || '/usr/bin/google-chrome',
       args: ['--no-sandbox']});
-    const context = await browser.newContext({viewport: {width: 390, height: 844}, isMobile: true,
+    const context = await browser.newContext({acceptDownloads: true, viewport: {width: 390, height: 844}, isMobile: true,
       hasTouch: true, permissions: ['clipboard-read', 'clipboard-write']});
     const page = await context.newPage();
     page.setDefaultTimeout(8_000);
@@ -40,10 +42,19 @@ async function main() {
     const errors = [];
     page.on('pageerror', error => errors.push(error.message));
     await page.goto(base, {waitUntil: 'load'});
-    await page.locator('[data-mdock="strategies"]').click();
-    await page.locator('[data-msheet-filter="daytrade"]').click();
+    const version = require('../../version-v50.js').displayCode;
+    assert.equal(await page.evaluate(() => ShitouReleaseV50.displayCode), version);
+    for (const [filter, control] of Object.entries({
+      momentum: 'momentumScanButton', strong: 'strongStockScanButton', mainforce: 'mainForceLifelineRun',
+      lowbase: 'lowBaseRun', macdplus: 'macdPlusScanButton', daytrade: 'dayTradeScanButton',
+    })) {
+      await page.locator('[data-mdock="strategies"]').click();
+      await page.locator('[data-msheet-filter="' + filter + '"]').click();
+      await page.locator('#' + control).waitFor({state: 'visible'});
+    }
     const button = page.locator('#dayTradeScanButton');
     assert.match(await button.innerText(), /隔日當沖/);
+    assert.equal(await page.evaluate(() => typeof window.runDayTradeScanV1), 'undefined');
     let archiveRequests = 0;
     const onRequest = request => { if (new URL(request.url()).pathname.endsWith('/' + release.path)) archiveRequests++; };
     page.on('request', onRequest);
@@ -70,16 +81,95 @@ async function main() {
     await scan('#nextDayRefresh');
     assert.equal(archiveRequests, 2);
     if (!process.env.NEXTDAY_LIVE_URL) {
-      await page.route('**/data/nextday-daytrade/archive/*.json', route =>
+      const pattern = '**/data/nextday-daytrade/archive/*.json';
+      let waiting;
+      const arrived = new Promise(resolve => { waiting = resolve; });
+      let releaseRequest;
+      const blocked = new Promise(resolve => { releaseRequest = resolve; });
+      await page.route(pattern, async route => {
+        waiting();
+        await blocked;
+        await route.abort().catch(() => {});
+      });
+      await page.locator('#nextDayRefresh').click();
+      await arrived;
+      assert.equal(await button.isDisabled(), true);
+      await page.locator('#dayTradeStopButton').click();
+      await page.waitForFunction(() => document.querySelector('#dayTradeError').textContent.includes('已停止') &&
+        !document.querySelector('#dayTradeScanButton').disabled);
+      assert.equal(await button.isEnabled(), true);
+      assert.equal(await page.locator('#dayTradeResult').isVisible(), false);
+      releaseRequest();
+      await page.unroute(pattern);
+
+      await page.route(pattern, route =>
         route.fulfill({contentType: 'application/json', body: JSON.stringify(official)}));
       await page.locator('#nextDayRefresh').click();
       await page.waitForFunction(() => document.querySelector('#dayTradeError').textContent.includes('指紋'));
       assert.equal(await page.locator('#dayTradeResult').isVisible(), false);
       assert.equal(await page.locator('#copyDayTradeReportButton').isDisabled(), true);
+      await page.unroute(pattern);
+
+      // The verified real session has zero candidates. Replay one engine-
+      // generated candidate to verify both rendered PNG variants and share.
+      const {evaluateNextDay} = await import('../../nextday-daytrade-v1.mjs');
+      const point = official.scan.auditRows.find(row => row.status === 'FAIL');
+      const month = release.date.slice(0, 7);
+      const bars = Array.from({length: 21}, (_, i) => ({
+        date: i === 20 ? release.date : month + '-' + String(i + 1).padStart(2, '0'),
+        open: 99, high: 105, low: 99, close: 100, volume: 1_200_000, turnover: 120_000_000,
+      }));
+      bars[20] = {...bars[20], open: 100, high: 101.2, low: 99.8, close: 101, volume: 1_800_000};
+      const evaluated = evaluateNextDay({bars, date: release.date, eligible: true, restricted: false});
+      assert.equal(evaluated.status, 'CANDIDATE');
+      Object.assign(point, evaluated);
+      official.scan.candidates.push(point);
+      const raw = JSON.stringify(official);
+      const digest = createHash('sha256').update(raw).digest('hex');
+      const path = release.path.replace(release.contentSha256, digest);
+      await page.route('**/data/nextday-daytrade/latest.json', route =>
+        route.fulfill({json: {...release, contentSha256: digest, path}}));
+      await page.route(pattern, route => route.fulfill({contentType: 'application/json', body: raw}));
+      await page.evaluate(() => {
+        window.nextdayShares = [];
+        Object.defineProperty(navigator, 'canShare', {configurable: true, value: () => true});
+        Object.defineProperty(navigator, 'share', {configurable: true, value: async payload =>
+          window.nextdayShares.push(payload.files.map(file => ({name: file.name, type: file.type, size: file.size})))});
+      });
+      await scan('#nextDayRefresh');
+      assert.match(await page.locator('#dayTradeList').innerText(), /淨賺賠比/);
+      assert.match(await page.locator('#dayTradeList').innerText(), /開盤後確認券商/);
+      let lastPng;
+      for (const [id, watermark] of [['generateDayTradeImageButton', false], ['generateDayTradeWatermarkImageButton', true]]) {
+        await page.locator('#' + id).click();
+        await page.waitForFunction(() => {
+          const image = document.getElementById('imagePreviewImg');
+          return image?.complete && image.naturalWidth === 1284 &&
+            !!document.getElementById('imageDownloadLink').download;
+        }, null, {timeout: 15_000});
+        const pending = page.waitForEvent('download');
+        await page.locator('#imageDownloadLink').click();
+        const downloaded = await pending;
+        const png = await fs.readFile(await downloaded.path());
+        assert.equal(png.readUInt32BE(0), 0x89504e47);
+        assert.equal(png.readUInt32BE(16), 1284);
+        if (watermark) {
+          assert.equal(png.equals(lastPng), false);
+          assert.match(await page.locator('#imageDownloadLink').getAttribute('download'), /浮水印/);
+        }
+        lastPng = png;
+        const before = await page.evaluate(() => window.nextdayShares.length);
+        await page.locator('#imageShareButton').click();
+        await page.waitForFunction(before => window.nextdayShares.length === before + 1, before);
+        const [file] = await page.evaluate(() => window.nextdayShares.at(-1));
+        assert.equal(file.type, 'image/jpeg');
+        assert.ok(file.size > 1000);
+        await page.locator('.image-modal-close').click();
+      }
     }
     assert.deepEqual(errors, []);
     console.log(JSON.stringify({date: release.date, stocks: official.scan.total,
-      candidates: official.scan.candidates.length, insufficientHistory: official.scan.insufficientHistory,
+      candidates: officialCandidates, insufficientHistory: official.scan.insufficientHistory,
       certificate: release.contentSha256, browser: 'Chromium', origin}));
   } finally {
     await browser?.close();
