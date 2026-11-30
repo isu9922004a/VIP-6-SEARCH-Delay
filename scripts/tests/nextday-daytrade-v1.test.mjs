@@ -1,0 +1,43 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {evaluateNextDay,RULE_VERSION,roundStockPrice} from '../../nextday-daytrade-v1.mjs';
+const date='2026-11-30';
+function fixture(){
+ const bars=Array.from({length:21},(_,i)=>({date:i===20?date:'2026-11-'+String(i+1).padStart(2,'0'),open:99,high:103,low:99,close:100,volume:1200000,turnover:120000000}));
+ bars[20]={...bars[20],open:100,high:101.2,low:99.8,close:101,volume:1800000,turnover:181800000};
+ return {bars,date,eligible:true,restricted:false};
+}
+test('verified eligibility required',()=>{assert.equal(evaluateNextDay({...fixture(),eligible:undefined}).status,'INSUFFICIENT_DATA');assert.equal(evaluateNextDay({...fixture(),restricted:true}).status,'EXCLUDED');});
+test('future or stale bars rejected',()=>{const x=fixture();x.bars[20].date='2026-12-01';assert.equal(evaluateNextDay(x).status,'INSUFFICIENT_DATA');});
+test('missing turnover rejected',()=>{const x=fixture();delete x.bars[20].turnover;assert.equal(evaluateNextDay(x).status,'INSUFFICIENT_DATA');});
+test('insufficient liquidity rejected',()=>{const x=fixture();x.bars[20].volume=100;assert.equal(evaluateNextDay(x).status,'FAIL');});
+test('invalid costs rejected',()=>assert.equal(evaluateNextDay({...fixture(),feeRate:-1}).status,'INSUFFICIENT_DATA'));
+test('duplicate dates rejected',()=>{const x=fixture();x.bars[1].date=x.bars[0].date;assert.equal(evaluateNextDay(x).status,'INSUFFICIENT_DATA');});
+test('no invented target or guaranteed entry',()=>{const x=fixture();x.bars.slice(0,-1).forEach(b=>b.high=100.5);const r=evaluateNextDay(x);assert.equal(r.status,'FAIL');assert.equal(r.ruleVersion,RULE_VERSION);});
+
+test('ordinary stock tick boundaries',()=>{for(const [p,down,up] of [[9.999,9.99,10],[49.99,49.95,50],[99.99,99.9,100],[499.99,499.5,500],[999.99,999,1000],[1001,1000,1005]]){assert.equal(roundStockPrice(p,'down'),down);assert.equal(roundStockPrice(p,'up'),up);}});
+test('valid candidate with conservative net reward',()=>{const x=fixture();x.bars.slice(0,-1).forEach(b=>b.high=105);const r=evaluateNextDay(x);assert.equal(r.status,'CANDIDATE');assert.ok(r.netRR>=1.5);assert.ok(r.netReward>=.01);assert.ok(r.stop<r.entry&&r.entry<r.target);});
+
+import {scanNextDay} from '../../nextday-daytrade-scan-v1.mjs';
+function scanFixture(){
+ const {bars}=fixture();bars.slice(0,-1).forEach(b=>b.high=105);
+ const q={...bars.at(-1),code:'1234',name:'測試',quoteDate:date,tradeValue:181800000};
+ return {date,quotes:[q],eligibility:new Map([[q.code,{date,verified:true,eligible:true,restricted:false}]]),loadVerifiedBars:async()=>({code:q.code,date,verified:true,bars})};
+}
+test('batch accounts for candidate, exclusion and missing eligibility',async()=>{
+ const x=scanFixture();x.quotes.push({...x.quotes[0],code:'2345'},{...x.quotes[0],code:'3456'});
+ x.eligibility.set('2345',{date,verified:true,eligible:false,restricted:false});
+ const r=await scanNextDay(x);assert.equal(r.done,3);assert.equal(r.candidates.length,1);assert.equal(r.unavailable,1);assert.equal(r.complete,false);assert.deepEqual(r.auditRows.map(a=>a.status),['CANDIDATE','EXCLUDED','INSUFFICIENT_DATA']);
+});
+test('batch rejects mismatched history and stale eligibility',async()=>{
+ const x=scanFixture();const load=x.loadVerifiedBars;x.loadVerifiedBars=async()=>({...await load(),code:'9999'});
+ assert.equal((await scanNextDay(x)).unavailable,1);
+ x.eligibility.get('1234').date='2026-11-27';assert.equal((await scanNextDay(x)).unavailable,1);
+});
+test('batch cancellation never returns completed archive',async()=>{
+ const x=scanFixture();const c=new AbortController();x.signal=c.signal;x.onProgress=()=>c.abort();
+ // Cancellation during acquisition must reject rather than publish a partial result.
+ const load=x.loadVerifiedBars;x.loadVerifiedBars=async()=>{c.abort();return load();};
+ await assert.rejects(scanNextDay(x),/取消/);
+});
+test('duplicate universe rejected',async()=>{const x=scanFixture();x.quotes.push(x.quotes[0]);await assert.rejects(scanNextDay(x),/母體/);});
