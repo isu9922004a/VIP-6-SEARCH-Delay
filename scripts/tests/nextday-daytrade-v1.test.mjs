@@ -54,3 +54,17 @@ test('archive normalization preserves official units and fails closed',async()=>
  row.volumeUnit='lots';row.tradeValueSource='ESTIMATED';const [bad]=await normalizeNextDayArchive(x);assert.equal(bad.volume,undefined);assert.equal(bad.tradeValue,undefined);
  archive.rows.push(row);archive.counts.totalRows=2;await assert.rejects(normalizeNextDayArchive(x),/異常/);
 });
+
+import {makeNextDayHistoryLoader} from '../../nextday-daytrade-archive-v1.mjs';
+import {createHash} from 'node:crypto';
+test('official history loader rejects tampering and noncontiguous sessions',async()=>{
+ const {bars}=fixture(),q={code:'1234',market:'TWSE'},digest=s=>createHash('sha256').update(s).digest('hex');
+ const h={stock:q.code,market:q.market,closeDate:date,completed:true,securityType:'COMMON',tickRuleVerified:true,volumeUnit:'shares',dailySeriesMeta:{onlyCompletedBars:true},officialArchiveEvidence:{date,stock:q.code},canonicalBars:bars};
+ let raw=JSON.stringify(h);
+ const manifest={verified:true,date,snapshotContentSha256:'snapshot',universe:1,researchSessions:bars.map(b=>b.date),stocks:{'1234':{code:q.code,market:q.market,path:date+'/1234.json',sha256:digest(raw)}}};
+ const archive={contentSha256:'snapshot',rows:[q]};
+ const load=makeNextDayHistoryLoader({manifest,archive,date,readText:async()=>raw,digest});
+ assert.equal((await load(q)).bars.length,21);
+ raw+=' ';await assert.rejects(load(q),/雜湊/);
+ h.canonicalBars=h.canonicalBars.slice(1);raw=JSON.stringify(h);manifest.stocks['1234'].sha256=digest(raw);await assert.rejects(load(q),/未核驗/);
+});
