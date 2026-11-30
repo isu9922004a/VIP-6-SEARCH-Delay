@@ -249,7 +249,7 @@
   "futureSessionPolicy": "官方年度API已更新下一年度；本年度沿用有來源指紋的既有核驗交易日曆，並核對當期實際交易日",
   "sourceSha256": "fb3c71ce62aa4819e58d422fa08be383161a830230f84e9a50560e019eee577c",
   "historicalSource": "https://www.twse.com.tw/exchangeReport/FMTQIK",
-  "historicalSnapshotHash": "3e5a40d6c3311666207463452225ea4e86bb04b1b77f2a7a54d8ab8ee1d039e6",
+  "historicalSnapshotHash": "8c0946427c10ca4f1e4d982d2f5aacfe3af615ecf336aa719a6ab8815726b6f5",
   "annualSourceStatus": "VERIFIED_SAME_YEAR_CACHE",
   "officialEndpointCoverageYear": "2027"
 }

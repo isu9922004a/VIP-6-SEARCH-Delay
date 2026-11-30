@@ -1,11 +1,11 @@
 {
   "schema": "KRONOS_AUTOMATION_V1",
-  "identity": "878e0cea6a3b1c6016262c01e48f60950d49f68c27e8cea454129056f21d6d1c",
-  "asOf": "2026-11-27",
-  "targetDate": "2026-11-30",
-  "generatedAt": "2026-11-27T11:32:33.970Z",
-  "successCount": 1714,
+  "identity": "946550ea7df869ef37927be386c4578627310b8dd4bd6a32ab4ef345e25d40f0",
+  "asOf": "2026-11-30",
+  "targetDate": "2026-12-01",
+  "generatedAt": "2026-11-30T19:13:40.161Z",
+  "successCount": 1713,
   "unavailable": {
-    "6669": "2026-09-02 價格基準斷點後只有58根日線，尚需5根；不混用斷點前價格"
+    "6669": "2026-09-02 價格基準斷點後只有59根日線，尚需4根；不混用斷點前價格"
   }
 }
