@@ -1,0 +1,18 @@
+name: Next-day daytrade evaluator
+on:
+  push:
+    branches: [feat/v933-nextday-daytrade]
+  pull_request:
+    paths:
+      - nextday-daytrade-v1.mjs
+      - scripts/tests/nextday-daytrade-v1.test.mjs
+      - .github/workflows/nextday-daytrade-v1.yml
+jobs:
+  evaluator:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: node --test scripts/tests/nextday-daytrade-v1.test.mjs
