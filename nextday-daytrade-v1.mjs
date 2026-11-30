@@ -2,6 +2,13 @@
 // volume in shares, turnover in TWD; eligibility verified by caller for session.
 // No live quotes, orders or future bars. Thresholds are provisional.
 export const RULE_VERSION = 'nextday-daytrade-v1';
+// TWSE ordinary stock tick schedule; other instrument types must be excluded upstream.
+export function roundStockPrice(price, direction) {
+  if(!Number.isFinite(price)||price<=0||!['up','down'].includes(direction)) return NaN;
+  const tick=price<10?.01:price<50?.05:price<100?.1:price<500?.5:price<1000?1:5;
+  const units=price/tick;
+  return Number(((direction==='up'?Math.ceil(units-1e-9):Math.floor(units+1e-9))*tick).toFixed(2));
+}
 export function evaluateNextDay({bars, date, eligible, restricted, feeRate=.001425, taxRate=.0015, slippageRate=.0005}) {
   const out=(status,reason,extra={})=>({status,reason,ruleVersion:RULE_VERSION,date,...extra});
   if(eligible!==true || restricted!==false) return out(eligible===false||restricted===true?'EXCLUDED':'INSUFFICIENT_DATA','當沖資格或交易限制');
@@ -25,13 +32,14 @@ export function evaluateNextDay({bars, date, eligible, restricted, feeRate=.0014
   if(t.high>t.close&&t.high/t.close-1<=.02) setups.push({type:'近端突破',entry:t.high,stop:Math.max(t.low,t.close-atr*.35)});
   const plans=[];
   for(const s of setups){
-    const {entry,stop}=s;
-    const target=levels.find(x=>x>entry);
-    if(!target||stop>=entry||1-stop/entry>.015||entry/t.close-1>.02) continue;
+    const entry=roundStockPrice(s.entry,'up'), stop=roundStockPrice(s.stop,'down');
+    const rawTarget=levels.find(x=>x>entry);
+    const target=roundStockPrice(rawTarget,'down');
+    if(!Number.isFinite(target)||!Number.isFinite(stop)||stop<=0||target<=entry||stop>=entry||1-stop/entry>.015||entry/t.close-1>.02) continue;
     const buy=entry*(1+feeRate+slippageRate), sell=x=>x*(1-feeRate-taxRate-slippageRate);
     const reward=(sell(target)-buy)/buy, risk=(buy-sell(stop))/buy;
     if(reward<.01||risk<=0||reward/risk<1.5) continue;
-    plans.push({...s,target,netReward:reward,netRisk:risk,netRR:reward/risk,noChase:entry});
+    plans.push({...s,entry,stop,target,netReward:reward,netRisk:risk,netRR:reward/risk,noChase:entry});
   }
   plans.sort((a,z)=>z.netRR-a.netRR||a.netRisk-z.netRisk);
   return plans.length?out('CANDIDATE','隔日人工確認，非進場指令',{...plans[0],atrPct,ratio,turnover:t.turnover}):out('FAIL','無符合成本及停損條件的近端計畫');
