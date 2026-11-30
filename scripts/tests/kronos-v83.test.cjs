@@ -11,6 +11,15 @@ test('real Kronos samples match each independent input and reject demo, other ti
  }
 });
 test('production entry points use real loader, independent index page, and no preview generator',()=>{
- const html=fs.readFileSync(path.join(root,'index.html'),'utf8');assert.doesNotMatch(html,/\.\/preview\/|allStocks:true/);assert.match(html,/research-v83\/kronos-data.js/);assert.match(html,/market-outlook.html/);assert.match(html,/id="stockSimpleAnalysisButton"/);
+ const html=fs.readFileSync(path.join(root,'index.html'),'utf8');
+ const market=fs.readFileSync(path.join(root,'market-outlook.html'),'utf8');
+ assert.doesNotMatch(html,/\.\/preview\/|allStocks:true/);
+ assert.match(html,/research-v83\/kronos-data\.js/);
+ assert.match(html,/id="marketOutlookNative"/);
+ assert.match(html,/id="generateStockBeginnerImageButton"[^>]*onclick="generateStockBeginnerInfographicV51\(false\)"/);
+ for(const page of [html,market]){
+  assert.match(page,/id="market-type" value="TAIEX"/);
+  assert.match(page,/research-v83\/market\.js\?v=/);
+ }
  const js=fs.readFileSync(path.join(root,'research-v83/market.js'),'utf8');assert.doesNotMatch(js,/function demo\(|market-demo|data\/research\//);assert.match(js,/data\/index\/TAIEX.json/);
 });

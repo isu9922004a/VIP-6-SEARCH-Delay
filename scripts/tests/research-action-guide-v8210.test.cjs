@@ -48,7 +48,20 @@ test('web and export share the action schema without mutating model results',()=
  const a=actual(),before=JSON.stringify(a),v=R.view(a);assert.equal(v.presentation,'ACTION_GUIDE_8_2_10');assert.deepEqual(v.summary,v.actionGuide.summary);assert.equal(JSON.stringify(a),before);
  const document={createElement:()=>({getContext:()=>({font:'',measureText:s=>({width:[...s].length*34})})})},pages=R.pages(a,{document,stockMode:true});assert.equal(pages.length,1);const audit=JSON.parse(pages[0].dataset.researchAudit);assert.deepEqual(audit.fields,v.summary);assert.ok(audit.noClipping);assert.ok(audit.bodyBottom<=audit.height-150);assert.equal(JSON.stringify(a),before);
 });
-test('V8.3 production loads the shared guide and independent stock report',()=>{
- const version=require('../../version-v50.js'),html=fs.readFileSync(require('node:path').join(__dirname,'../../index.html'),'utf8'),verifier=fs.readFileSync(require('node:path').join(__dirname,'../verify-deployed-frontend.py'),'utf8');assert.equal(version.displayCode,'V9.29');assert.equal(version.fileVersion,'V9.29');assert.equal(require('../../research-v83/stock-simple-report.js').VERSION,'V9.29');assert.equal(require('../../research-v83/market-simple-report.js').VERSION,'V9.29');assert.ok(html.indexOf('research-action-guide-v1.js?')<html.indexOf('research-report-v1.js?'));assert.ok(html.includes('stock-simple-report.js'));assert.ok(html.includes('id="stockSimpleAnalysisButton"'));assert.ok(verifier.includes('research-action-guide-v1.js'));assert.ok(verifier.includes('research-mobile-v1.css'));
+test('production loads the shared guide and keeps current report entries on the release version',()=>{
+ const version=require('../../version-v50.js');
+ const html=fs.readFileSync(require('node:path').join(__dirname,'../../index.html'),'utf8');
+ const verifier=fs.readFileSync(require('node:path').join(__dirname,'../verify-deployed-frontend.py'),'utf8');
+ assert.equal(version.displayCode,version.fileVersion);
+ assert.equal(require('../../research-v83/stock-simple-report.js').VERSION,version.displayCode);
+ assert.equal(require('../../research-v83/market-simple-report.js').VERSION,version.displayCode);
+ const guide=html.indexOf('research-action-guide-v1.js?');
+ assert.ok(guide>=0&&guide<html.indexOf('research-report-v1.js?'));
+ assert.match(html,/research-v83\/stock-simple-report\.js\?v=/);
+ assert.match(html,/id="generateStockBeginnerImageButton"/);
+ assert.match(html,/id="generateStockBeginnerWatermarkImageButton"/);
+ assert.match(html,/research-mobile-v1\.css\?v=/);
+ assert.ok(verifier.includes('research-action-guide-v1.js'));
+ assert.ok(verifier.includes('research-mobile-v1.css'));
 });
 
