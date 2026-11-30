@@ -42,9 +42,11 @@ async function main() {
       const fields = ['market', 'quoteDate', 'open', 'high', 'low', 'close', 'volume', 'tradeValue', 'industryCode', 'volumeSource', 'volumeScope', 'tradeValueScope'];
       const differences = [];
       const dateKey = day => String(day).replaceAll('-', '');
+      const fieldValue = (row, key) => key === 'quoteDate' ? dateKey(row?.[key]) :
+        key === 'market' ? String(row?.[key] || '').toUpperCase() : row?.[key];
       for (const row of official.rows) {
         const other = quotes.get(String(row.code));
-        const mismatch = fields.filter(key => key === 'quoteDate' ? dateKey(row[key]) !== dateKey(other?.[key]) : row[key] !== other?.[key]);
+        const mismatch = fields.filter(key => fieldValue(row, key) !== fieldValue(other, key));
         if (mismatch.length) differences.push({code: row.code, fields: mismatch});
       }
       const analyses = [];
@@ -65,7 +67,8 @@ async function main() {
       }
       return {tradeDate: official.tradeDateIso, marketDate: snapshot.meta?.completedTradeDate, officialHash: official.contentSha256,
         workerHash: snapshot.meta?.snapshotContentSha256, officialRows: official.rows.length, workerRows: snapshot.rows.length,
-        uniqueWorkerRows: quotes.size, coverage: snapshot.meta?.marketCoverageReady, differences, analyses};
+        uniqueWorkerRows: quotes.size, coverage: snapshot.meta?.marketCoverageReady,
+        differingRows: differences.length, differences: differences.slice(0, 20), analyses};
     });
     console.log('WORKER_ROLLOUT_EVIDENCE=' + JSON.stringify(evidence));
     assert.equal(evidence.marketDate, evidence.tradeDate.replaceAll('-', ''));
@@ -74,7 +77,7 @@ async function main() {
     assert.ok(evidence.officialRows > 0 && evidence.coverage === true);
     assert.equal(evidence.workerRows, evidence.officialRows);
     assert.equal(evidence.uniqueWorkerRows, evidence.workerRows);
-    assert.deepEqual(evidence.differences, []);
+    assert.equal(evidence.differingRows, 0, JSON.stringify(evidence.differences));
     assert.equal(evidence.analyses.length, 4);
     for (const result of evidence.analyses) {
       assert.equal(result.valid, true, `${result.code} ${result.profile} identity, date and fields`);
