@@ -20,8 +20,15 @@ export function makeNextDayHistoryLoader({manifest,archive,date,readText,digest}
   if(!m||m.code!==q.code||m.market!==q.market||m.path!==date+'/'+q.code+'.json'||!/^[a-f0-9]{64}$/.test(m.sha256))throw Error('歷史清單缺少有效來源');
   const raw=await readText('data/research/'+m.path,signal);
   if(await digest(raw)!==m.sha256)throw Error('歷史檔案雜湊不符');
-  const h=JSON.parse(raw),bars=h.canonicalBars?.slice(-21);
-  if(h.stock!==q.code||h.market!==q.market||h.closeDate!==date||h.completed!==true||h.securityType!=='COMMON'||h.tickRuleVerified!==true||h.volumeUnit!=='shares'||h.dailySeriesMeta?.onlyCompletedBars!==true||h.officialArchiveEvidence?.date!==date||h.officialArchiveEvidence?.stock!==q.code||sessions.length!==21||bars?.length!==21||bars.some((b,i)=>b.date!==sessions[i]))throw Error('歷史日K或普通股資格未核驗');
-  return {verified:true,code:q.code,date,bars};
+  const h=JSON.parse(raw), bars=h.canonicalBars?.slice(-21);
+  if(h.stock!==q.code||h.market!==q.market||h.closeDate!==date||h.completed!==true||
+     h.volumeUnit!=='shares'||h.dailySeriesMeta?.onlyCompletedBars!==true||
+     h.officialArchiveEvidence?.date!==date||h.officialArchiveEvidence?.stock!==q.code||
+     sessions.length!==21||!Array.isArray(bars)||bars.length!==Math.min(m.bars,21)||
+     !bars.length||bars.some((b,i)=>b.date!==sessions[21-bars.length+i]))throw Error('歷史日K未核驗');
+  const identity={verified:true,code:q.code,date,bars};
+  if(h.securityType==='DR')return {...identity,excludedReason:'存託憑證'};
+  if(h.securityType!=='COMMON'||h.tickRuleVerified!==true)throw Error('普通股資格未核驗');
+  return bars.length<21?{...identity,shortHistory:true}:identity;
  };
 }

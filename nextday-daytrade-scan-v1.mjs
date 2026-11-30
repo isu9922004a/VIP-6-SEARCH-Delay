@@ -18,7 +18,9 @@ export async function scanNextDay({date,quotes,loadVerifiedBars,eligibility,sign
     if(h?.verified!==true||h.date!==date||h.code!==q.code)throw Error('歷史來源未核驗');
     const last=h.bars?.at(-1);
     if(!last||['open','high','low','close','volume'].some(k=>last[k]!==q[k]))throw Error('歷史末日與官方行情不符');
-    r=evaluateNextDay({date,eligible:true,restricted:false,bars:[...h.bars.slice(0,-1),{...last,turnover:q.tradeValue}]});
+    if(h.excludedReason)r={status:'EXCLUDED',reason:h.excludedReason};
+    else if(h.shortHistory===true)r={status:'INSUFFICIENT_HISTORY',reason:'已核驗的連續有效日K少於21根'};
+    else r=evaluateNextDay({date,eligible:true,restricted:false,bars:[...h.bars.slice(0,-1),{...last,turnover:q.tradeValue}]});
    }
   }catch(e){r={status:'INSUFFICIENT_DATA',reason:String(e?.message||e)};}
   if(signal?.aborted)throw Error('掃描已取消');
@@ -29,5 +31,6 @@ export async function scanNextDay({date,quotes,loadVerifiedBars,eligibility,sign
  }
  candidates.sort((a,b)=>b.netRR-a.netRR||a.netRisk-b.netRisk||b.turnover-a.turnover||String(a.code).localeCompare(String(b.code)));
  const unavailable=auditRows.filter(x=>x.status==='INSUFFICIENT_DATA').length;
- return {date,ruleVersion:RULE_VERSION,total:quotes.length,done:auditRows.length,completed:true,complete:unavailable===0,unavailable,auditRows,candidates};
+ const insufficientHistory=auditRows.filter(x=>x.status==='INSUFFICIENT_HISTORY').length;
+ return {date,ruleVersion:RULE_VERSION,total:quotes.length,done:auditRows.length,completed:true,complete:unavailable===0,unavailable,insufficientHistory,auditRows,candidates};
 }

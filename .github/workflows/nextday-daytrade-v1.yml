@@ -4,7 +4,10 @@ on:
     branches: [hotfix/v9311-nextday-daytrade]
   pull_request:
     paths:
-      - 'nextday-daytrade-*.mjs'
+      - 'nextday-daytrade-*'
+      - 'data/nextday-daytrade/**'
+      - 'scripts/*nextday-daytrade*'
+      - 'scripts/tests/nextday-daytrade-browser.cjs'
       - scripts/tests/nextday-daytrade-v1.test.mjs
       - .github/workflows/nextday-daytrade-v1.yml
 jobs:
@@ -32,3 +35,16 @@ jobs:
           name: official-nextday-eligibility-source
           path: /tmp/nextday-daytrade-source
           if-no-files-found: ignore
+  archive-and-browser:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - run: npm ci
+      - run: node scripts/verify-nextday-daytrade-v1.mjs
+      - run: node scripts/tests/nextday-daytrade-browser.cjs
+        env:
+          CHROME_BIN: /usr/bin/google-chrome

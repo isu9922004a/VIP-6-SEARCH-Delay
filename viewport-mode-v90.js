@@ -161,7 +161,7 @@
       </div>
       <div class="mobile-sheet-grid">
         <button type="button" data-msheet-filter="momentum"><strong>🚀 主升段</strong><small>主動式主升掃描</small></button>
-        <button type="button" data-msheet-filter="daytrade"><strong>⚡ 當沖標的</strong><small>明日當沖盤前適配</small></button>
+        <button type="button" data-msheet-filter="daytrade"><strong>⚡ 當沖標的</strong><small>隔日做多現股當沖</small></button>
         <button type="button" data-msheet-filter="strong"><strong>🔥 強勢飆股</strong><small>強勢飆股篩選</small></button>
         <button type="button" data-msheet-filter="mainforce"><strong>📐 主力生命線成本</strong><small>盤後新生 K0 與生命線研究</small></button>
         <button type="button" data-msheet-filter="lowbase"><strong>🌟 帶量突破20日均線</strong><small>量比＞2、成交額＞5億元、突破月線</small></button>
