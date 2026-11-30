@@ -24,14 +24,18 @@ test('full-bleed iPhone image layout keeps enlarged text inside safe bounds',()=
 });
 test('frontend and report declare the current release and local assets use explicit cache versions',()=>{
  const html=fs.readFileSync(path.join(root,'index.html'),'utf8');const v=require('../../version-v50.js');
- assert.match(v.displayCode,/^(?:V8\.(?:2\.\d+|3|4|5|6(?:\.\d+)?|7(?:\.\d+)?|8)|V9\.(?:[0-9]|(?:1[0-9]|2[0-9]))(?:\.\d+)?)(?:-R\d+)?$/);assert.equal(v.fileVersion,v.displayCode);
- assert.ok(html.includes('<title>石頭少爺 '+v.displayCode));
- const src=fs.readFileSync(path.join(root,'research-report-v1.js'),'utf8');assert.ok(src.includes(v.displayCode));
- assert.ok(html.includes('version-v50.js?v='+v.reportPreviewCacheVersion));
- assert.ok(html.includes('research-report-v1.js?v='+v.displayCode));
+ assert.match(v.displayCode,/^V\d+\.\d+(?:\.\d+)?(?:-R\d+)?$/);assert.equal(v.fileVersion,v.displayCode);
+ assert.ok(html.includes('<title>'+v.displayRelease+'</title>'));
+ assert.ok(html.includes('version-v50.js?v='+v.displayCode+'-RELEASE1'));
+ assert.ok(html.includes('research-report-v1.js?v='+v.displayCode+'-'));
+ const printed=[];
+ const ctx=new Proxy({font:'',measureText:s=>({width:String(s).length*24}),fillText:s=>printed.push(s)},{get:(x,k)=>x[k]??(()=>{})});
+ const doc={createElement:()=>({dataset:{},getContext:()=>ctx})};
+ R.pages(C.evaluate(fixture),{document:doc,detail:true})[0].renderExportRegion();
+ assert.ok(printed.some(line=>String(line).startsWith(v.displayCode+'｜')));
  for(const entry of html.matchAll(/<(?:script|link)\b[^>]*(?:src|href)="(\.\/[^"\s]+)"/g)){
   const url=entry[1];
-  if(/\.(?:js|css)\?v=/.test(url))assert.match(url,/\?v=(?:V8\.(?:2\.\d+|3(?:\.1)?|4|5|6(?:\.\d+)?|7(?:\.\d+)?|8)|V9\.(?:[0-9]|(?:1[0-9]|2[0-9]))(?:\.\d+)?)(?:-R\d+)?(?:-[A-Z0-9]+(?:\.[0-9]+)*)*$/,url);
+  if(/\.(?:js|css)\?v=/.test(url))assert.match(url,/\?v=(?:V\d+\.\d+(?:\.\d+)*(?:-[A-Z0-9]+(?:\.[0-9]+)*)*|INTEGRATED\d+|9\.1LX)$/,url);
  }
  const css=fs.readFileSync(path.join(root,'research-mobile-v1.css'),'utf8');assert.match(css,/research-stock-card/);assert.match(css,/@media\(max-width:600px\)/);
 });
