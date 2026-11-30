@@ -1,0 +1,25 @@
+name: V9.31.1 pinned baseline research comparison
+on:
+  pull_request:
+    branches: [main]
+permissions:
+  contents: read
+jobs:
+  compare:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        revision: [baseline, candidate]
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ matrix.revision == 'baseline' && github.event.pull_request.base.sha || github.event.pull_request.head.sha }}
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - run: npm ci
+      - name: Run identical protected research tests
+        run: |
+          git rev-parse HEAD
+          node --test scripts/tests/research-v921.test.cjs scripts/tests/research-v93-plain.test.cjs
