@@ -97,6 +97,7 @@ jobs:
           console.log(JSON.stringify(report));
           function verify(r) {
             assert.equal(r.workerHash,official.contentSha256,'Source identity mismatch: '+r.workerEndpoint);
+            assert.equal(String(r.workerDate).replaceAll('-',''),r.officialDate.replaceAll('-',''),'Worker session differs');
             assert.equal(r.browserStatus,200,'Pages browser cannot load '+r.workerEndpoint);
             assert.equal(r.browserHash,r.workerHash,'Browser and direct response fingerprints differ');
             assert.deepEqual(r.onlyOfficial,[]);
