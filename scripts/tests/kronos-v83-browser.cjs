@@ -8,9 +8,11 @@ const root=path.resolve(__dirname,'../..'),out=process.argv[2]||path.join(root,'
 (async()=>{const server=http.createServer((req,res)=>{const u=decodeURIComponent(new URL(req.url,'http://localhost').pathname),f=path.resolve(root,'.'+(u==='/'?'/index.html':u));if(!f.startsWith(root+path.sep)){res.writeHead(403);return res.end();}fs.readFile(f,(e,b)=>{if(e){res.writeHead(404);return res.end();}res.setHeader('Content-Type',({'.html':'text/html; charset=utf-8','.js':'text/javascript; charset=utf-8','.css':'text/css; charset=utf-8','.json':'application/json'})[path.extname(f)]||'application/octet-stream');res.end(b);});});await new Promise(r=>server.listen(0,'127.0.0.1',r));let browser;
 try{browser=await chromium.launch({executablePath:process.env.CHROME_BIN||'/usr/bin/google-chrome',headless:true});const p=await browser.newPage({viewport:{width:428,height:926},deviceScaleFactor:1,isMobile:true}),errors=[];p.on('pageerror',e=>errors.push(e.message));await p.route('**/*',r=>{const u=new URL(r.request().url());if(u.hostname!=='127.0.0.1')return r.abort();if(u.pathname.endsWith('/data/kronos/manifest.json'))return r.fulfill({contentType:'application/json',body:JSON.stringify(replayCatalog)});return r.continue();});const base='http://127.0.0.1:'+server.address().port;await p.clock.setFixedTime(new Date(require('../../data/kronos/TAIEX.json').asOf+'T11:00:00Z'));await p.goto(base+'/',{waitUntil:'networkidle'});assert.equal(await p.evaluate(()=>ShitouReleaseV50.displayCode),RELEASE);await p.waitForFunction(()=>!!globalThis.ShitouResearchIntegration&&!!globalThis.ShitouSimpleStockReport);
 const checks=[];for(const code of ['3466','1569','2330','5013','5386','8039']){const raw=JSON.parse(fs.readFileSync(path.join(root,'data/research',require('../../data/kronos/stocks/'+code+'.json').asOf,code+'.json'),'utf8'));await p.clock.setFixedTime(new Date(raw.closeDate+'T11:00:00Z'));await p.evaluate(()=>{ShitouWorkspaceV831.closeReport();ShitouWorkspaceV831.select('stock');});await p.locator('#stockInput').waitFor({state:'visible'});await p.locator('#stockInput').fill(code);const audit=await p.evaluate(async raw=>{ShitouResearchIntegration.captureStockQuery(raw,{activate:true});const a=ShitouResearchIntegration.getCurrentStock().analysis;const card=document.querySelector('.research-stock-card[data-code="'+a.code+'"]'),guide=card?.querySelector('.research-action-guide'),open=card?.querySelector('.research-opening-calculator input');if(open)open.value='123';await ShitouKronosData.ensure(a);if(card&&!card.isConnected||guide&&!guide.isConnected||open&&open.value!=='123')throw Error('Model refresh discarded existing card or opening input');await document.fonts.ready;const simple=ShitouSimpleStockReport.page(a),four=ShitouResearchReport.pages(a)[0];return {simple:JSON.parse(simple.dataset.researchAudit),four:JSON.parse(four.dataset.researchAudit),reason:ShitouKronosData.reasonFor(a),signature:a.sourceSnapshotId};},raw);assert.equal(audit.simple.sourceState,'MODEL_SAMPLE',JSON.stringify(audit));assert.equal(audit.simple.noClipping,true);assert.equal(audit.four.firstFourPreserved,true);assert.equal(audit.four.noClipping,true);checks.push({code,...audit});}
-assert.equal(await p.locator('#stockSimpleAnalysisButton').count(),1);
-assert.equal(await p.locator('#stockSimpleAnalysisWatermarkButton').count(),1);
-await p.click('#stockSimpleAnalysisButton');await p.waitForFunction(()=>document.querySelector('#simpleStockReportDialog')?.open);
+// V9.31 production exposes beginner/professional actions inline; the compact renderer remains a separate legacy API.
+// Verify the public entry points independently, then exercise the legacy renderer's real dialog and share controls without injecting retired UI.
+for(const id of ['generateStockBeginnerImageButton','generateStockProfessionalImageButton']) assert.equal(await p.locator('#'+id).count(),1,'current stock image entry missing: '+id);
+assert.equal(await p.evaluate(()=>typeof ShitouSimpleStockReport.open),'function');
+await p.evaluate(()=>ShitouSimpleStockReport.open(false));await p.waitForFunction(()=>document.querySelector('#simpleStockReportDialog')?.open);
 const stockClean=await p.evaluate(()=>{const d=document.querySelector('#simpleStockReportDialog'),a=JSON.parse(d.dataset.reportAudit);return {...a,filename:d.querySelector('a[download]')?.download};});
 assert.equal(stockClean.title,'個股精簡分析');assert.equal(stockClean.watermarked,false);assert.equal(stockClean.version,RELEASE);
 assert.ok(stockClean.filename.startsWith(RELEASE+'_個股精簡分析_無浮水印_'));assert.match(stockClean.filename,/_8039_.*\.png$/);
@@ -38,7 +40,7 @@ const clipboardAudit=await p.evaluate(()=>window.__compactLineClipboard);
 assert.ok(clipboardAudit.types.includes('image/png'),'desktop copy should preserve PNG');
 await p.screenshot({path:path.join(out,'stock-mobile.png'),fullPage:false});
 await p.evaluate(()=>ShitouSimpleStockReport.close());
-await p.click('#stockSimpleAnalysisWatermarkButton');
+await p.evaluate(()=>ShitouSimpleStockReport.open(true));
 await p.waitForFunction(()=>document.querySelector('#simpleStockReportDialog')?.open&&JSON.parse(document.querySelector('#simpleStockReportDialog').dataset.reportAudit).watermarked);
 const stockMarked=await p.evaluate(()=>{const d=document.querySelector('#simpleStockReportDialog'),a=JSON.parse(d.dataset.reportAudit);return {...a,filename:d.querySelector('a[download]')?.download};});
 assert.equal(stockMarked.title,'個股精簡分析');
@@ -55,7 +57,7 @@ await p.waitForFunction(()=>!document.querySelector('#simpleStockLineShareButton
 await p.evaluate(()=>ShitouSimpleStockReport.close());
 await p.clock.setFixedTime(new Date(require('../../data/index/TAIEX.json').closeDate+'T11:00:00Z'));await p.goto(base+'/market-outlook.html',{waitUntil:'networkidle'});await p.waitForFunction(()=>independentMarketState()?.state==='AVAILABLE');assert.match(await p.locator('#market-next').textContent(),/Kronos(?:實跑收據已核對|歷史輸出)/);assert.equal(await p.locator('#market-chart svg').count(),1);assert.ok(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));await p.screenshot({path:path.join(out,'market-mobile.png'),fullPage:true});
 assert.equal(await p.locator('#marketSimpleAnalysisButton').count(),1,'independent market image action missing');
-assert.equal(await p.locator('#marketSimpleAnalysisWatermarkButton').count(),1,'independent market watermark action missing');
+assert.equal(await p.evaluate(()=>typeof ShitouMarketSimpleReport.open),'function','independent market watermark renderer missing');
 await p.click('#marketSimpleAnalysisButton');
 await p.waitForFunction(()=>document.querySelector('#simpleMarketReportDialog')?.open);
 const marketAudit=await p.evaluate(()=>{
@@ -87,7 +89,7 @@ await p.waitForFunction(()=>Array.isArray(window.__marketClipboardAudit));
 assert.ok((await p.evaluate(()=>window.__marketClipboardAudit)).includes('image/png'));
 await p.screenshot({path:path.join(out,'market-compact-mobile.png'),fullPage:false});
 await p.evaluate(()=>ShitouMarketSimpleReport.close());
-await p.click('#marketSimpleAnalysisWatermarkButton');
+await p.evaluate(()=>ShitouMarketSimpleReport.open(true));
 await p.waitForFunction(()=>document.querySelector('#simpleMarketReportDialog')?.open&&JSON.parse(document.querySelector('#simpleMarketReportDialog').dataset.reportAudit).watermarked);
 const marketMarked=await p.evaluate(()=>{const d=document.querySelector('#simpleMarketReportDialog'),a=JSON.parse(d.dataset.reportAudit);return {...a,filename:d.querySelector('a[download]')?.download};});
 assert.equal(marketMarked.title,'大盤精簡分析');
