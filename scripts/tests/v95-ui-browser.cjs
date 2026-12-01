@@ -1,62 +1,117 @@
 'use strict';
 const fs=require('node:fs'),path=require('node:path'),assert=require('node:assert/strict'),{chromium}=require('playwright-core');
 const root=path.resolve(__dirname,'../..'),out=path.resolve(process.argv[2]||'/tmp/v95-ui');fs.mkdirSync(out,{recursive:true});
-const raws=Object.fromEntries(['8039','4939','6176'].map(c=>[c,JSON.parse(fs.readFileSync(path.join(root,'data/research/2026-11-13',c+'.json')))]));
-// Freeze the UI-only scanner failure fixture to the matching archived trade date.
-const marketSnapshot=JSON.parse(fs.readFileSync(path.join(root,'data/market/archive/2026-11-13.json')));
-// Deliberately undersized UI fixture: one unchanged official quote, never selection evidence.
-const unavailable={type:'MARKET_SCAN_SNAPSHOT',mode:'ALL_STOCKS',rows:marketSnapshot.rows.slice(0,1),exclusionStatus:marketSnapshot.exclusionStatus,meta:{total:1,targetTradeDate:'2026-11-13',completedTradeDate:'2026-11-13',expectedTradeDate:'2026-11-13',twseQuoteDate:'2026-11-13',tpexQuoteDate:'2026-11-13',snapshotTimelinessReady:true,marketCoverageReady:true,industryCoverageReady:true,quoteSourcesReady:{twse:false,tpex:false}}};
-const keys=['momentum','daytrade','strong','tower','restaurant','structure'],ids=['momentumScanButton','dayTradeScanButton','strongStockScanButton','towerRun','restaurantRun','structureRun'];
+const read=name=>JSON.parse(fs.readFileSync(path.join(root,name)));
+const release=read('data/nextday-daytrade/latest.json');
+const raw=read('data/research/2026-11-17/5013.json');
+// Use the released strategy set rather than resurrecting retired V9.5 panels.
+// Scanner calculations and dedicated acceptance workflows remain unchanged.
+const strategies=[
+ ['momentum','momentumScanButton',/主升段/],['daytrade','dayTradeScanButton',/當沖標的/],
+ ['strong','strongStockScanButton',/強勢飆股/],['mainforce','mainForceLifelineRun',/主力生命線成本/],
+ ['lowbase','lowBaseRun',/低位階帶量突破/],['macdplus','macdPlusScanButton',/MACD\+/]
+];
 (async()=>{const browser=await chromium.launch({executablePath:process.env.CHROME_BIN||'/usr/bin/chromium',headless:true,args:['--no-sandbox']});const checks=[],errors=[];try{
- const page=await browser.newPage({viewport:{width:428,height:926},isMobile:true,hasTouch:true,acceptDownloads:true});page.on('pageerror',e=>errors.push(e.message));page.on('console',m=>{if(m.type()==='error')console.log('UI_BROWSER_ERROR '+m.text().slice(0,200));});const base='https://v95-ui.test';let held=[],holdMarket=false,marketRequests=0;
- await page.clock.setFixedTime(new Date('2026-11-13T11:00:00Z'));await page.route('**/*',r=>{const u=new URL(r.request().url());if(u.origin===base){const archive=u.pathname==='/data/market/latest.json'?'/data/market/archive/2026-11-13.json':u.pathname==='/data/research/manifest.json'?'/scripts/fixtures/official-research-manifest-2026-11-13.json':u.pathname;const f=path.resolve(root,'.'+(archive==='/'?'/index.html':archive));if(!f.startsWith(root+path.sep)||!fs.existsSync(f))return r.fulfill({status:404,body:''});return r.fulfill({contentType:f.endsWith('.js')?'text/javascript':f.endsWith('.css')?'text/css':f.endsWith('.html')?'text/html':'application/json',body:fs.readFileSync(f)});}if(u.searchParams.get('market')==='ALL_STOCKS'){marketRequests++;if(holdMarket)return new Promise(resolve=>held.push(async()=>{await r.fulfill({contentType:'application/json',body:JSON.stringify(unavailable)});resolve();}));return r.fulfill({contentType:'application/json',body:JSON.stringify(unavailable)});}if(u.searchParams.get('stock')&&raws[u.searchParams.get('stock')])return r.fulfill({contentType:'application/json',body:JSON.stringify(raws[u.searchParams.get('stock')])});return r.abort();});
- const open=async()=>{await page.goto(base,{waitUntil:'load'});await page.waitForFunction(()=>document.documentElement.dataset.uiSimplifyV95==='ready');};await open();
- assert.equal(await page.locator('.filter-navigation,.up-nav').count(),0);assert.equal(await page.locator('#workspaceV831').count(),1);assert.equal(await page.evaluate(()=>ShitouWorkspaceV831.getState().tab),'stock');checks.push('one workspace; duplicate navigation removed; original default preserved');
- if(await page.evaluate(()=>['V9.25','V9.26'].includes(ShitouReleaseV50.displayCode))){
-  await page.waitForFunction(()=>document.documentElement.dataset.uiMinimalV925==='ready');
-  assert.equal(await page.locator('.workspace-v831-version,#workspaceTabIntroduction,.market-outlook-entry-copy small').count(),0);
-  assert.equal(await page.locator('#workspaceSearchPanel>.v925-toolbar button').count(),3);
-  assert.equal(await page.locator('#workspaceSearchPanel>.v925-export-actions button').count(),2);
-  const groups=await page.evaluate(()=>['.search-row','.v925-toolbar','.v925-export-actions'].map(sel=>{const r=document.querySelector('#workspaceSearchPanel>'+sel).getBoundingClientRect();return {y:r.y,bottom:r.bottom};}));
-  assert.ok(groups[0].bottom<groups[1].y&&groups[1].bottom<groups[2].y,'distinct query, tools and export groups');
-  await page.locator('#workspaceTabmarket').click();assert.equal(await page.locator('.v925-toolbar').isVisible(),false);assert.equal(await page.locator('.v925-export-actions').isVisible(),false);
-  await page.locator('#workspaceTabfilters').click();await page.locator('[data-filter="tower"]').click();assert.equal(await page.locator('#cost971Date').isVisible(),false);assert.equal(await page.locator('#cost97Status').isVisible(),false);
-  await page.locator('[data-filter="structure"]').click();assert.equal(await page.locator('#structureMessage').isVisible(),false);
-  await page.locator('#workspaceTabstock').click();
+ const base='https://v95-ui.test';
+ async function open(width){
+  const mobile=width<1000;
+  const page=await browser.newPage({viewport:{width,height:mobile?926:1000},isMobile:mobile,hasTouch:mobile,acceptDownloads:true});
+  page.on('pageerror',e=>errors.push(e.message));
+  await page.clock.setFixedTime(new Date(release.date+'T12:30:00Z'));
+  await page.route('**/*',r=>{
+   const u=new URL(r.request().url());if(u.origin!==base)return r.abort();
+   const file=path.resolve(root,'.'+(u.pathname==='/'?'/index.html':u.pathname));
+   if(!file.startsWith(root+path.sep)||!fs.existsSync(file))return r.fulfill({status:404,body:''});
+   return r.fulfill({contentType:({'.js':'text/javascript','.mjs':'text/javascript','.css':'text/css','.html':'text/html','.json':'application/json','.png':'image/png','.jpg':'image/jpeg','.svg':'image/svg+xml','.woff2':'font/woff2'})[path.extname(file)]||'application/octet-stream',body:fs.readFileSync(file)});
+  });
+  await page.goto(base,{waitUntil:'load'});
+  await page.waitForFunction(()=>!!globalThis.ShitouWorkspaceV831&&!!document.getElementById('stockLifeReportButton')&&!!document.getElementById('mobileBottomDockV90'));
+  assert.equal(await page.evaluate(()=>ShitouReleaseV50.displayCode),require('../../version-v50.js').displayCode);
+  assert.equal(await page.evaluate(()=>document.documentElement.dataset.viewportMode),mobile?'mobile':'desktop');
+  return page;
  }
- await page.screenshot({path:path.join(out,'phone-home.png')});
- for(let i=0;i<6;i++){
-  console.log('UI_SCAN '+keys[i]);if(i)await open();await page.locator('#workspaceTabfilters').click();await page.locator('[data-filter="'+keys[i]+'"]').click();assert.equal(await page.locator('#'+ids[i]).isVisible(),true);for(let j=0;j<6;j++)if(j!==i)assert.equal(await page.locator('#'+ids[j]).isVisible(),false);
-  if(keys[i]==='tower'){
-   await page.locator('#towerRun').click();await page.waitForFunction(()=>ShitouMainForceScanner97.isRunning());assert.equal(await page.locator('#towerRun').isDisabled(),true);await page.locator('#cost97Stop').click();await page.waitForFunction(()=>!document.getElementById('towerRun').disabled);assert.match(await page.locator('#cost97Status').innerText(),/停止|未完成/);assert.equal(await page.locator('#towerRun').innerText(),'開始盤後掃描');checks.push('tower: V9.7 new K0 scan, stop and recovery');continue;
-  }
-  holdMarket=true;held=[];const previous=marketRequests;await page.locator('#'+ids[i]).click();await page.waitForFunction(id=>document.getElementById(id).getAttribute('aria-busy')==='true',ids[i],{timeout:10000}).catch(async e=>{console.log('BUSY_DIAGNOSTIC '+await page.locator('#'+ids[i]).evaluate(b=>b.outerHTML)+' held='+held.length);throw e;});console.log('UI_BUSY '+keys[i]);assert.equal(await page.locator('#'+ids[i]).isDisabled(),true);assert.equal(await page.locator('#'+ids[i]).innerText(),'處理中…');await page.locator('#'+ids[i]).evaluate(b=>{b.click();b.click();});await page.waitForFunction(()=>document.querySelector('[aria-busy="true"]'));assert.equal(marketRequests,previous+1,'disabled scan must not issue duplicate requests');
-  holdMarket=false;await Promise.all(held.map(f=>f()));console.log('UI_RELEASED '+keys[i]+' held='+held.length);await page.waitForFunction(id=>!document.getElementById(id).disabled,ids[i],{timeout:10000}).catch(async e=>{console.log('FINISH_DIAGNOSTIC '+await page.locator('#workspaceSearchPanel').innerText()+' requests='+marketRequests);throw e;});const error=await page.locator(keys[i]==='structure'?'#structureMessage':'#workspaceSearchPanel').innerText();assert.match(error,/失敗|未完成|服務|無法|不足|未通過|不完整|待確認|未驗證/);assert.equal(await page.locator('#'+ids[i]).innerText(),'開始掃描');checks.push(keys[i]+': switch, actual scan click, busy, no duplicate, explicit error and recovery');
+ async function choose(page,width,key,label){
+  if(width<1000){
+   await page.locator('[data-mdock="strategies"]').click();
+   await page.locator('[data-msheet-filter="'+key+'"]').click();
+  }else await page.locator('.up-nav a').filter({hasText:label}).click();
+  await page.waitForFunction(key=>ShitouWorkspaceV831.getState().tab==='filters'&&ShitouWorkspaceV831.getState().filter===key,key);
  }
- // Explicit UI state fixtures (not real market conclusions): zero != missing data.
- await page.locator('[data-filter="restaurant"]').click();
- for(const status of ['FAIL','INSUFFICIENT_DATA']){
-  const newMode=await page.evaluate(status=>{const result={code:'9001',name:'介面狀態測試',date:'2026-11-13',status,eligible:false,reasons:['僅供介面狀態測試']};if(globalThis.ShitouLowBaseScannerV929){const S=ShitouLowBaseScannerV929;const scan=S.finish({date:result.date,items:[{code:result.code}],marketTotal:1,marketCoverageReady:false},[result],false);ShitouLowBaseUIV929.render(scan);return true;}const S=ShitouStrategy2560Scanner,C=ShitouStrategy2560;result.label=C.LABELS[status];const s={date:result.date,sessionOffset:0,requestedMode:'100',results:[result],planned:1,attempted:1,parsed:1,universe:1,deferred:0,excluded:[],issues:[],exclusionCounts:{},stopped:false,marketCoverageReady:false};ShitouStrategy2560UI.render(S.snapshot(S.finish(s)));return false;},status);
-  const metrics=await page.locator('#restaurantResult .momentum-summary-card').allTextContents();assert.ok(metrics.some(x=>(newMode?/必要條件通過\s*0/:/四條全部通過\s*0/).test(x)));assert.ok(metrics.some(x=>new RegExp((newMode?'資料待核對':'行情不足')+'\\s*'+(status==='FAIL'?'0':'1')).test(x)));assert.match(await page.locator('#restaurantResult').innerText(),/沒有|未符合|不足/);
-  checks.push(status==='FAIL'?'zero candidates: 0 matches and no missing-data count':'insufficient data: 0 matches plus explicit missing-data count');
+ async function bind(page){
+  await page.evaluate(raw=>{
+   ShitouWorkspaceV831.select('stock');ShitouResearchIntegration.clearStockQuery();
+   globalThis.shitouGetLastReportV82=()=>raw;
+   document.getElementById('stockInput').value=String(raw.stock||raw.code);
+   ShitouResearchIntegration.captureStockQuery(raw);ShitouResearchIntegration.mountStock(raw);
+   document.getElementById('result').style.display='block';ShitouWorkspaceV831.renderSummary();
+  },raw);
  }
- // Inject archived reports through the same existing research mounting API used by scanner sidecars.
- const mount=async code=>page.evaluate(raw=>{ShitouWorkspaceV831.select('stock');ShitouResearchIntegration.clearStockQuery();globalThis.shitouGetLastReportV82=()=>raw;document.getElementById('stockInput').value=raw.stock;ShitouResearchIntegration.captureStockQuery(raw);ShitouResearchIntegration.mountStock(raw);document.getElementById('result').style.display='block';ShitouWorkspaceV831.renderSummary();},raws[code]);
- await mount('8039');assert.equal(await page.locator('#workspaceStockSummary button').count(),1);assert.equal(await page.locator('#workspaceFourReportButton').innerText(),'查看個股研究');assert.match(await page.locator('#workspaceStockSummary').innerText(),/8039[\s\S]*2026-11-13[\s\S]*收盤/);assert.doesNotMatch(await page.locator('#workspaceStockSummary').innerText(),/按鈕只開啟|研究報告已備妥|查看四策略研究報告/);assert.equal(await page.locator('#stockReportActionsPanel').isVisible(),false);
- await page.locator('#workspaceStockSummary').screenshot({path:path.join(out,'phone-stock-card.png')});
  for(const width of [428,390,360,1440]){
-  await page.setViewportSize({width,height:width===1440?1000:926});await page.locator('#workspaceTabfilters').click();for(const key of keys){await page.locator('[data-filter="'+key+'"]').click();assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),key+' horizontal overflow at '+width);const size=await page.locator('#'+ids[keys.indexOf(key)]).boundingBox();assert.ok(size.height>=44);const small=await page.evaluate(()=>[...document.querySelectorAll('button')].filter(b=>b.getClientRects().length&&b.getBoundingClientRect().height<43.9).map(b=>({id:b.id,text:b.textContent,height:b.getBoundingClientRect().height})));assert.deepEqual(small,[],key+' touch targets at '+width);}
-  await page.locator('#workspaceTabstock').click();await page.locator('#workspaceFourReportButton').click();assert.equal(await page.locator('#researchStock').isVisible(),true);assert.equal(await page.locator('#workspaceFullReportButton').innerText(),'查看完整技術依據');assert.equal(await page.locator('#workspaceLifeReportButton').innerText(),'查看生命線圖片');assert.equal(await page.locator('#stockReportActionsPanel').isVisible(),true);const toolbar=await page.locator('#workspaceReportToolbar').boundingBox(),report=await page.locator('#result').boundingBox();assert.ok(toolbar.y+toolbar.height<=report.y+1,'toolbar overlays report at '+width);assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));
-  await page.locator('#workspaceFullReportButton').click();assert.equal(await page.evaluate(()=>ShitouWorkspaceV831.getState().modal),'full');assert.equal(await page.locator('#workspaceFullReportButton').isVisible(),false);assert.equal(await page.locator('#result').isVisible(),true);await page.locator('#workspaceReportClose').click();assert.equal(await page.locator('#result').isVisible(),false);assert.equal(await page.locator('#workspaceStockSummary').isVisible(),true);checks.push(width+': six panes, touch size, no overflow, research/full content, return and unobstructed toolbar');
+  const page=await open(width),mobile=width<1000;
+  assert.equal(await page.locator('.up-nav').isVisible(),!mobile);
+  assert.equal(await page.locator('#mobileBottomDockV90').isVisible(),mobile);
+  if(mobile){
+   assert.deepEqual(await page.locator('#mobileBottomDockV90 [data-mdock]').evaluateAll(nodes=>nodes.map(n=>n.dataset.mdock)),['market','stock','chips','strategies']);
+   await page.locator('[data-mdock="market"]').click();assert.equal(await page.evaluate(()=>ShitouWorkspaceV831.getState().tab),'market');
+   await page.locator('[data-mdock="chips"]').click();assert.equal(await page.evaluate(()=>ShitouWorkspaceV831.getState().filter),'chips');
+   await page.locator('[data-mdock="stock"]').click();assert.equal(await page.evaluate(()=>ShitouWorkspaceV831.getState().tab),'stock');
+  }
+  for(const [key,id,label] of strategies){
+   await choose(page,width,key,label);
+   const button=page.locator('#'+id);await button.waitFor({state:'visible'});
+   const size=await button.boundingBox();assert.ok(size.height>=44,key+' scan touch target at '+width);
+   for(const [other,otherId] of strategies)if(other!==key)assert.equal(await page.locator('#'+otherId).isVisible(),false,other+' panel leaked into '+key);
+   assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),key+' horizontal overflow at '+width);
+  }
+  await bind(page);
+  for(const id of ['stockLifeReportButton','stockMagicKlineReportButton','stockSimpleAnalysisButton','stockMultiResearchCsv','stockMultiResearchTxt']){
+   const b=page.locator('#'+id);assert.equal(await b.count(),1,id);assert.ok(await b.isVisible(),id+' at '+width);
+  }
+  assert.ok(await page.locator('#stockReportActionsPanel').evaluate(e=>e.scrollWidth<=e.clientWidth+1));
+  assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));
+  await page.screenshot({path:path.join(out,'stock-'+width+'.png')});
+  checks.push(width+': mobile/desktop navigation, six isolated strategy panes and stock research actions');
+  if(width===428){
+   const status=page.locator('#restoredStockImageStatus'),button=page.locator('#stockLifeReportButton');
+   await button.click();
+   await page.waitForFunction(()=>{const i=document.getElementById('imagePreviewImg');return i?.complete&&i.naturalWidth===1284&&i.naturalHeight===2778&&ShitouLifeViewer94.getState()?.pages?.length===4&&ShitouImageShareV1.getState()?.files?.length>0;},null,{timeout:60000});
+   assert.match(await status.textContent(),/5013｜2026-11-17/);
+   assert.equal(await page.evaluate(()=>JSON.parse(ShitouLifeViewer94.getState().pages[0].dataset.life98Audit).model.code),'5013');
+   const pending=page.waitForEvent('download');await page.locator('#imageDownloadLink').click();const png=await pending;
+   await png.saveAs(path.join(out,'5013-life.png'));const bytes=fs.readFileSync(path.join(out,'5013-life.png'));
+   assert.equal(bytes.readUInt32BE(0),0x89504e47);assert.equal(bytes.readUInt32BE(16),1284);assert.equal(bytes.readUInt32BE(20),2778);
+   await page.locator('#imagePreviewModal .image-modal-close').click();
+   assert.equal(await page.evaluate(()=>ShitouImageShareV1.getState()),null);
+   await page.locator('#stockInput').fill('2330');await button.click();
+   await page.waitForFunction(()=>/輸入已變更|請先完成/.test(document.getElementById('restoredStockImageStatus').textContent));
+   assert.equal(await page.evaluate(()=>document.getElementById('imagePreviewModal').classList.contains('show')),false);
+   assert.equal(await page.evaluate(()=>ShitouImageShareV1.getState()),null);
+   await page.evaluate(()=>ShitouResearchIntegration.clearStockQuery());
+   await button.click();await page.waitForFunction(()=>/請先完成/.test(document.getElementById('restoredStockImageStatus').textContent));
+   checks.push('verified original PNG, changed input and absent data cannot reuse previous report');
+   // Hold the real scanner request; verify cancellation, mutual exclusion,
+   // duplicate-click protection and fail-closed behavior without fabricating data.
+   await choose(page,width,'daytrade',/當沖標的/);
+   let requests=0,releaseHeld,arrive;
+   const arrived=new Promise(r=>arrive=r),held=new Promise(r=>releaseHeld=r);
+   const pattern='**/data/market/latest.json*';
+   await page.route(pattern,async r=>{requests++;arrive();await held;await r.abort().catch(()=>{});});
+   const scan=page.locator('#dayTradeScanButton');await scan.click();await arrived;
+   assert.equal(await scan.isDisabled(),true);assert.equal(await scan.getAttribute('aria-busy'),'true');
+   await scan.evaluate(b=>{b.click();b.click();});assert.equal(requests,1);
+   for(const [key,id] of strategies)if(key!=='daytrade')assert.equal(await page.locator('#'+id).isDisabled(),true);
+   await page.locator('#dayTradeStopButton').click();releaseHeld();
+   await page.waitForFunction(()=>!document.getElementById('dayTradeScanButton').disabled&&document.getElementById('dayTradeError').textContent.includes('已停止'));
+   assert.equal(await page.locator('#dayTradeResult').isVisible(),false);
+   assert.equal(await page.locator('#copyDayTradeReportButton').isDisabled(),true);
+   await page.unroute(pattern);await page.route(pattern,r=>r.fulfill({status:503,body:''}));
+   await scan.click();await page.waitForFunction(()=>!document.getElementById('dayTradeScanButton').disabled&&document.getElementById('dayTradeError').textContent.includes('資料尚未發布'));
+   assert.equal(await page.locator('#dayTradeResult').isVisible(),false);
+   assert.equal(await page.locator('#copyDayTradeReportButton').isDisabled(),true);
+   checks.push('daytrade real scan, busy, duplicate protection, stop, unavailable data and recovery');
+  }
+  await page.close();
  }
- await page.setViewportSize({width:428,height:926});await page.locator('#workspaceFourReportButton').click();await page.locator('#workspaceLifeReportButton').click();await page.waitForFunction(()=>document.getElementById('imagePreviewImg').naturalWidth===1284&&document.getElementById('imagePreviewImg').naturalHeight===2778);assert.match(await page.locator('#imagePreviewTitle').innerText(),/生命線/);const download=page.waitForEvent('download');await page.locator('#imageDownloadLink').click();const png=await download;assert.match(png.suggestedFilename(),/8039.*P01/);await png.saveAs(path.join(out,'8039-life-P01.png'));checks.push('actual research→life image→original-resolution PNG download');
- // A failed image must be visible without replacing the stock's existing risk.
- const originalRisk=await page.locator('#workspaceStockRisk').innerText();
- await page.evaluate(()=>{closeInfographicPreviewV3328();globalThis.__v95OriginalIntegration=ShitouResearchIntegration;globalThis.ShitouResearchIntegration={...ShitouResearchIntegration,preview:async()=>{throw Error('UI_TEST_PNG_FAILURE');}};});await page.locator('#workspaceLifeReportButton').click();await page.waitForFunction(()=>document.getElementById('workspaceStockActionsIdentity').textContent.includes('UI_TEST_PNG_FAILURE'));assert.ok((await page.locator('#workspaceStockRisk').innerText()).startsWith(originalRisk));assert.match(await page.locator('#workspaceStockActionsIdentity').innerText(),/圖片還沒完成/);await page.evaluate(()=>{globalThis.ShitouResearchIntegration=__v95OriginalIntegration;});checks.push('image failure remains visible while the stock risk is retained');
- await mount('4939');assert.equal(await page.evaluate(()=>ShitouLifeViewer94.getState()),null);assert.match(await page.locator('#workspaceStockSummary').innerText(),/4939/);assert.doesNotMatch(await page.locator('#workspaceStockSummary').innerText(),/8039/);await page.locator('#workspaceFourReportButton').click();assert.match(await page.locator('#researchStock').innerText(),/4939/);assert.equal(await page.locator('#workspaceLifeReportButton').getAttribute('data-code'),'4939');await page.locator('#workspaceReportClose').click();checks.push('stock switch clears prior research, PNG and sharing snapshot');
- // UI fixtures exercise absence states; they are not recorded as real selection outputs.
- await page.evaluate(()=>{const raw={stock:'9001',code:'9001',name:'介面測試：資料不足',closeDate:'2026-11-13',close:12};globalThis.shitouGetLastReportV82=()=>raw;ShitouResearchIntegration.clearStockQuery();ShitouResearchIntegration.captureStockQuery(raw);ShitouResearchIntegration.mountStock(raw);document.getElementById('result').style.display='block';ShitouWorkspaceV831.renderSummary();});assert.match(await page.locator('#workspaceStockRisk').innerText(),/不足|未齊全|待核對/);await page.locator('#workspaceFourReportButton').click();assert.match(await page.locator('#researchStock').innerText(),/不足|待核對|不可|未取得/);await page.locator('#workspaceReportClose').click();checks.push('insufficient research stays explicit and opens existing evidence');
- // The new candidate's research entry opens the original stock lookup in the visible pane.
- await page.locator('#workspaceTabfilters').click();await page.locator('[data-filter="tower"]').click();await page.evaluate(({raw,market,liquidity})=>{const x=ShitouMainForceLife97.classify({raw,quote:market.rows.find(r=>r.code===raw.stock),targetDate:raw.closeDate,sessions:raw.expectedTradingDates,exclusions:market.exclusionStatus,liquidity:liquidity.records[raw.stock]});x.proof={snapshotId:'UI_RESEARCH_ENTRY_TEST',sha256:'a'.repeat(64)};ShitouMainForceUI97.render(ShitouMainForceLife97.summarize([x],{date:x.date,snapshotId:x.proof.snapshotId}));ShitouMainForceUI97.research(x);},{raw:raws['6176'],market:marketSnapshot,liquidity:JSON.parse(fs.readFileSync(path.join(root,'lifeline-liquidity-v97.json')))});await page.locator('#cost97Research').getByText('開啟既有個股研究',{exact:true}).click();await page.waitForFunction(()=>document.body.dataset.workspaceV831==='stock');await page.waitForFunction(()=>!document.getElementById('searchButton').disabled,{timeout:60000});assert.match(await page.locator('#stockInput').inputValue(),/6176/);checks.push('V9.7 candidate research queries the existing stock content in the visible pane');
- fs.writeFileSync(path.join(out,'results.json'),JSON.stringify({status:'PASS',checks,errors,physicalIPhone:false,realLINEApp:false},null,2));assert.deepEqual(errors,[]);console.log('V95_UI_PASS '+JSON.stringify(checks));
+ fs.writeFileSync(path.join(out,'results.json'),JSON.stringify({status:'PASS',checks,errors,physicalIPhone:false,realLINEApp:false},null,2));
+ assert.deepEqual(errors,[]);console.log('V95_UI_PASS '+JSON.stringify(checks));
 }finally{await browser.close();}})().catch(e=>{console.error(e);process.exitCode=1;});
