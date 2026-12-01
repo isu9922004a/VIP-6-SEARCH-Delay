@@ -98,10 +98,10 @@ function bind(snapshot){if(snapshot?.identity!==identity){identity=snapshot?.ide
 function isOfficialFinancial(q){return String(q?.industryCode||'').padStart(2,'0')==='17'||/金融|銀行|保險|證券|金控/.test(String(q?.industryName||''));}
 function verifiedFinancialDaily(report,q,code,date){
  const archive=root.ShitouOfficialResearchHistory,bar=report?.dailySeries?.at(-1);
- if(!archive?.proof?.(report)||!isOfficialFinancial(q)||!q||!bar)return false;
+ if(!archive?.proof?.(report)||!isOfficialFinancial(q)||!q||!bar||!date||root.ShitouSelectionDataV2?.getSnapshot()?.date!==date)return false;
  if(String(report.stock)!==code||report.closeDate!==date||report.marketDate!==date||report.market!==q.market||
     String(q.code)!==code||String(q.quoteDate||'').replaceAll('-','')!==date.replaceAll('-','')||
-    report.completed!==true||report.isComplete!==true||report.volumeUnit!=='shares'||
+    report.completed!==true||report.isComplete!==true||report.suspended===true||report.corporateActionUnresolved===true||report.priceAdjustmentConsistent===false||report.volumeUnit!=='shares'||
     report.priceAdjustment?.verified!==true||report.priceAdjustment?.basis!=='UNADJUSTED_OFFICIAL_OHLC'||
     report.dataContract?.sourceMode!=='DAILY_ONLY'||bar.date!==date)return false;
  return ['open','high','low','close'].every(k=>Number.isFinite(q[k])&&Number.isFinite(bar[k])&&Math.abs(q[k]-bar[k])<=.011)&&
@@ -115,6 +115,7 @@ function source(input){const raw=U.normalizeInput(input),r={...raw};
  const trustedObservation=r.officialObservationOnly===true&&safely(()=>root.ShitouOfficialResearchHistory?.availability(r,{quote:D.context(code).q}));
  const trustedFinancialDaily=r.financialOfficialDailyOnly===true&&D?.getSnapshot()?.date===sourceDate&&
    safely(()=>verifiedFinancialDaily(r,D.context(code).q,code,sourceDate));
+ if(r.financialOfficialDailyOnly===true&&!trustedFinancialDaily){const reason='金融股官方日K與目前同日市場快照未能重新核對，暫停技術研究';return {...r,completed:false,researchAcquisitionError:reason,researchInputErrors:[...new Set([...(r.researchInputErrors||[]),reason])]};}
  if(!trustedObservation&&!trustedFinancialDaily&&D?.get(code)&&D.getSnapshot()?.date===sourceDate){
   const canonical=D.get(code);
   // A failed canonical acquisition belongs to the shared snapshot, regardless
@@ -164,12 +165,14 @@ async function prepareStockQueryUncached(input){
   // Retain strictly verified official facts when the trading pipeline rejects
   // a short history or a volume-scope conflict. No scanner cache is upgraded.
   const archive=root.ShitouOfficialResearchHistory;let q=null;try{q=D.context(code).q;}catch(_){}
+  if(D.getSnapshot()?.date!==date||!q||(raw.market&&raw.market!==q.market))return {...raw,researchAcquisitionError:reason,researchInputErrors:[...new Set([...(raw.researchInputErrors||[]),reason])]};
   let official=archive?.get(code,date)||null;
   // Do not confuse an uncached verified archive with missing market data.
   // A manual financial lookup may load it; the scanner and its error cache are unchanged.
   if(!official&&q&&isOfficialFinancial(q)&&D.getSnapshot()?.date===date){
    try{official=await archive?.load(code,{date,market:q.market});}catch(e){console.warn('金融股官方日線備援無法核驗：'+String(e.message||e));}
   }
+  if(D.getSnapshot()?.date!==date||D.context(code).q!==q)return {...raw,researchAcquisitionError:'市場快照已更新，請重新查詢',researchInputErrors:[...new Set([...(raw.researchInputErrors||[]),'市場快照已更新，請重新查詢'])]};
   if(official&&q&&archive?.availability(official,{quote:q}))return {...official,code,officialObservationOnly:true,quoteEvidence:D.quoteEvidence?.(code,date),officialObservationReason:reason};
   if(official&&verifiedFinancialDaily(official,q,code,date))return {...official,code,financialOfficialDailyOnly:true,
    officialMonthlyUnavailable:true,officialMonthlyUnavailableReason:'僅有已驗證官方日K，月K與策略資格不判讀',
