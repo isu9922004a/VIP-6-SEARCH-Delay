@@ -4,14 +4,28 @@ const B=require('../fixtures/v95-interface-baseline.json'),sha=s=>crypto.createH
 test('V9.5 preserves exact scanner, strategy, life report/share dependencies and Worker bytes',()=>{
  for(const [name,expected]of Object.entries(B.sources)){if(['strategy-2560-v1.js','strategy-2560-config-v90.js','strategy-2560-scanner-v1.js','strategy-2560-ui-v1.js','strategy-2560-report-v1.js'].includes(name))continue;
   let source=fs.readFileSync(name);
+  // Pinned production e8cc5f5: unchanged third strategy UI, not a new scanner change.
+  if(name==='strong-stock-ui-v47.js'){assert.equal(sha(source),'6b25f64e2dae0b82059e9ac9ddebf93c1c5b1252373d00041f8c2c82f63bb5e5',name);continue;}
+  if(name==='four-models-research-v1.js'){
+   const addition=" // Read-only K-line evidence uses the original completed, verified price series; never changes scanner eligibility, score or ranking.\n const attack=typeof module==='object'&&module.exports?require('./kline-attack-v90.js'):globalThis.ShitouKlineAttack;\n if(attack?.evaluate)result.klineAttack=attack.evaluate(r,{type:'stock',code,asOf:date});\n";
+   const current=source.toString('utf8');assert.equal(current.split(addition).length,2);source=Buffer.from(current.replace(addition,''),'utf8');
+  }
   // V9.7 adds a dedicated, opt-in page plan. Compare every byte of the original default path.
   if(name==='kline-life-03-pages-v94.js')source=Buffer.from(source.toString().replace(/ \/\/ The fourth strategy opts[\s\S]*? \}else\{\n(?= \/\/ Page 1:)/,'').replace(' }\n const count=pages.length;',' const count=pages.length;'));
   if(name==='kline-life-03-report-v1.js')source=Buffer.from(source.toString().replace(/if\(options\.visual\)\{const v=typeof module==='object'&&module\.exports\?require\('\.\/life-line-visual-v(?:972|98)\.js'\):globalThis\.ShitouLifeVisual(?:972|98);return v\.build\(x,\{\.\.\.options,display:\{fields:fields\(x\),teaching:teaching\(\)\}\}\);\}/,''));
   assert.equal(sha(source),require('../fixtures/v926-approved-preview-hashes.cjs').expected(name,expected),name);
  }
 });
-test('research workbench navigation, tools and state handling match the V9.25 baseline',()=>{
- const s=fs.readFileSync('research-v83/workspace-v831.js','utf8').replace('前往主力生命線成本','前往寶塔線點金術');const parts=[s.slice(s.indexOf('function select('),s.indexOf('function heading(')),s.slice(s.indexOf(" const nav=el('section');nav.id='workspaceV831'"),s.indexOf(' main.insertBefore(nav,first);'))];assert.equal(sha(JSON.stringify(parts)),'a3dc7d3cdd64e6d0be14bea113acc02521f474e34deba32b751cff322f98d82d');
+test('released workbench preserves its exact state handler and active mobile/desktop navigation',()=>{
+ const bytes=fs.readFileSync('research-v83/workspace-v831.js'),blob=crypto.createHash('sha1').update(Buffer.from('blob '+bytes.length+'\0')).update(bytes).digest('hex');
+ assert.equal(blob,'fe0bfef4a1f1548ee4da24480e794ee85e17c8ae','unchanged pinned production workspace');
+ const html=fs.readFileSync('index.html','utf8'),mobile=fs.readFileSync('viewport-mode-v90.js','utf8'),desktop=fs.readFileSync('ui-polish-v85.js','utf8');
+ for(const dep of ['research-v83/workspace-v831.js','viewport-mode-v90.js','ui-polish-v85.js'])assert.ok(html.includes(dep),dep);
+ assert.deepEqual([...mobile.matchAll(/data-mdock="([^"]+)"[^>]*><i>/g)].map(m=>m[1]),['market','stock','chips','strategies']);
+ assert.deepEqual([...mobile.matchAll(/data-msheet-filter="([^"]+)"[^>]*><strong>/g)].map(m=>m[1]),['momentum','daytrade','strong','mainforce','lowbase','macdplus']);
+ for(const filter of ['chips','momentum','daytrade','strong','mainforce','lowbase','macdplus'])assert.ok(desktop.includes("filter:'"+filter+"'"),'desktop '+filter);
+ assert.match(mobile,/root\.ShitouWorkspaceV831\?\.select\?\.\(tab, filter\)/);
+ assert.match(desktop,/ShitouWorkspaceV831\?\.select\?\.\(entry\.tab,entry\.filter\)/);
 });
 test('V9.5 entry module is idempotent and cannot replace data, scanner or analysis functions',()=>{
  const s=fs.readFileSync('ui-simplify-v95.js','utf8');assert.match(s,/if\(doc.documentElement.dataset.uiSimplifyV95\)return/);assert.doesNotMatch(s,/(?:root|globalThis|window)\.(?:analyzeStock|run\w*Scan\w*|Shitou\w+)\s*=/);assert.doesNotMatch(s,/innerHTML\s*=|\.replaceAll\(/);
