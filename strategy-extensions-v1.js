@@ -79,6 +79,15 @@ function installReports(){
   }
   box.append(status);(host.querySelector('.copy-actions')||host).append(box);
  }
+ // Restore the existing independent Kronos stock report entry, without altering
+ // the normal stock analysis or the four-page life-line viewer.
+ if(host&&root.ShitouSimpleStockReport?.init&&!by('stockSimpleAnalysisButton')&&!by('stockSimpleAnalysisWatermarkButton')){
+  const box=d.createElement('div');box.className='stock-image-generator-actions';
+  for(const [id,title] of [['stockSimpleAnalysisButton','個股精簡研究（Kronos）'],['stockSimpleAnalysisWatermarkButton','個股精簡研究（Kronos）浮水印版']]){
+   const button=d.createElement('button');button.id=id;button.className='copy-btn image-btn';button.type='button';button.textContent=title;box.append(button);
+  }
+  (host.querySelector('.copy-actions')||host).append(box);root.ShitouSimpleStockReport.init();
+ }
 
 }
 if(d.readyState==='loading')d.addEventListener('DOMContentLoaded',installReports,{once:true});else installReports();
