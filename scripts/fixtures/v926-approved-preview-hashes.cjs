@@ -19,6 +19,9 @@ const revisions = Object.freeze({
 });
 function expected(name, hash) {
   const revision = revisions[name];
+  // V9.31.1 independent daytrade replacement: exact inline digest recorded by CI 46588502634.
+  // Reviewed index blob a6c034cb41478dc60179f020d009358a03264d47; retain the historical mapping above.
+  if(name==='index.html inline scripts'&&(hash===revisions[name].before||hash===revisions[name].after))return 'f00d5d766a51901e6a9e731fce8825141d57dcd5326e81ab7c5045e5d22777b1';
   return revision && hash === revision.before ? revision.after : worker.expected(name, hash);
 }
 module.exports = Object.freeze({expected});
