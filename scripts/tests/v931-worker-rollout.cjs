@@ -2,6 +2,7 @@
 
 const assert = require('node:assert/strict');
 const {readFile} = require('node:fs/promises');
+const path = require('node:path');
 const {chromium} = require('playwright-core');
 const release = require('../../version-v50.js');
 
@@ -14,14 +15,26 @@ async function main() {
   const browser = await chromium.launch({executablePath: process.env.CHROME_BIN || '/usr/bin/chromium'});
   try {
     const page = await browser.newPage({viewport: {width: 428, height: 926}, isMobile: true, hasTouch: true});
+    const candidateAssetErrors = [];
     if (process.env.VERIFY_LIVE_WORKERS !== '1') {
-      // Serve the checked-out index at the real Pages origin. All data and
-      // CORS handling still go to the published Pages and Worker services.
-      await page.route(url => url.origin === site.origin && url.pathname === site.pathname && url.searchParams.has('workerRollout'),
-        route => route.fulfill({contentType: 'text/html; charset=utf-8', body: html}));
-      const versionCode = await readFile('version-v50.js');
-      await page.route(url => url.origin === site.origin && url.pathname === site.pathname + 'version-v50.js',
-        route => route.fulfill({contentType: 'text/javascript; charset=utf-8', body: versionCode}));
+      // Keep the real Pages origin and live JSON/Worker requests for CORS and
+      // quote verification, but serve ALL candidate HTML/JS/CSS from checkout.
+      // Otherwise the new index can silently run old published scripts.
+      await page.route(url => url.origin === site.origin && url.pathname.startsWith(site.pathname) &&
+        (url.pathname === site.pathname || /\.(?:html|m?js|css)$/i.test(url.pathname)),
+        async route => {
+          const url = new URL(route.request().url());
+          const relative = decodeURIComponent(url.pathname.slice(site.pathname.length)) || 'index.html';
+          const local = path.resolve(relative);
+          if (!local.startsWith(path.resolve('.') + path.sep)) return route.fulfill({status: 403, body: 'Invalid candidate asset path'});
+          const contentType = relative.endsWith('.css') ? 'text/css; charset=utf-8' :
+            relative.endsWith('.html') ? 'text/html; charset=utf-8' : 'text/javascript; charset=utf-8';
+          try { await route.fulfill({contentType, body: relative === 'index.html' ? html : await readFile(local)}); }
+          catch (error) {
+            candidateAssetErrors.push({file: relative, reason: String(error.message || error)});
+            await route.fulfill({status: 404, body: 'Candidate asset unavailable'});
+          }
+        });
     }
     const entry = new URL(site);
     entry.searchParams.set('workerRollout', String(Date.now()));
@@ -73,6 +86,7 @@ async function main() {
         uniqueWorkerRows: quotes.size, coverage: snapshot.meta?.marketCoverageReady,
         differingRows: differences.length, differences: differences.slice(0, 20), analyses};
     });
+    assert.deepEqual(candidateAssetErrors, [], 'candidate frontend assets must not fall back to production');
     console.log('WORKER_ROLLOUT_EVIDENCE=' + JSON.stringify(evidence));
     assert.equal(evidence.marketDate, evidence.tradeDate.replaceAll('-', ''));
     assert.match(evidence.officialHash, /^[a-f0-9]{64}$/);
