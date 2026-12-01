@@ -48,7 +48,10 @@ async function openStock(kind,button,status){
   await d.fonts?.ready;
   let pages;
   for(const [name,file] of [['ShitouLifeIntelligence913','life-line-intelligence-v913.js'],['ShitouTransparency916','life-risk-transparency-v916.js'],['ShitouHeikinAshi920','heikin-ashi-life-v920.js'],['ShitouLifeVisual913','life-line-visual-v913.js']])await dependency(name,file);
-  const report=root.ShitouKlineLife03Report,study=report.inspect(s.analysis);
+  const report=root.ShitouKlineLife03Report;
+  const analysis=s.source.financialOfficialDailyOnly===true?root.ShitouKlineLife03.withSource(s.analysis,s.source):s.analysis;
+  if(analysis.sourceBindingError===true)throw Error('金融股圖片報告的日K來源與分析結果不一致，請重新查詢。');
+  const study=report.inspect(analysis);
   const display={fields:report.fields(study),teaching:report.teaching()};
   await root.ShitouLifeVisual913.ready(d);
   pages=root.ShitouLifeVisual913.build(study,{document:d,v916:true,source:s.source,display});
