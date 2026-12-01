@@ -3,6 +3,25 @@ const fs=require('fs'),path=require('path'),http=require('http'),assert=require(
 const {chromium}=require(process.env.PLAYWRIGHT_MODULE||'playwright-core');
 const root=path.resolve(__dirname,'../..'),out=path.resolve(process.argv[2]||path.join(root,'evidence/v84'));
 const fixture=require('../fixtures/multi-stock-worker-responses-20261022.json'),records=new Map(fixture.records.map(r=>[r.code,r]));
+const crypto=require('node:crypto'),manifest=require('../../data/research/manifest.json'),market=require('../../data/market/latest.json');
+assert.equal(manifest.date,market.tradeDateIso,'official history and market must describe the same completed session');
+assert.equal(manifest.snapshotContentSha256,market.contentSha256,'official archive market identity');
+function verifiedOracle(record,date){
+ if(date===manifest.date){
+  const entry=manifest.stocks[record.code];assert.ok(entry&&entry.code===record.code&&entry.ready===true);
+  assert.equal(entry.path,date+'/'+record.code+'.json');
+  const bytes=fs.readFileSync(path.join(root,'data/research',entry.path));
+  assert.equal(crypto.createHash('sha256').update(bytes).digest('hex'),entry.sha256,'exact official history bytes');
+  const official=JSON.parse(bytes),quote=market.rows.find(q=>q.code===record.code);
+  assert.equal(official.stock,record.code);assert.equal(official.closeDate,date);assert.equal(official.market,entry.market);
+  assert.equal(quote.market,entry.market);assert.equal(quote.quoteDate.replaceAll('-',''),date.replaceAll('-',''));
+  assert.equal(official.close,quote.close);
+  return {source:'verified official archive',report:official};
+ }
+ // A recorded Worker response is a historical replay, not current-market evidence.
+ assert.equal(date,record.full.closeDate,'unexpected report date: neither official archive nor recorded fixture');
+ return {source:'recorded Worker replay',report:record.full};
+}
 fs.mkdirSync(out,{recursive:true});
 (async()=>{
  const server=http.createServer((req,res)=>{const f=path.resolve(root,'.'+new URL(req.url,'http://localhost').pathname.replace(/\/$/,'/index.html'));if(!f.startsWith(root+path.sep)){res.writeHead(403);return res.end();}fs.readFile(f,(e,b)=>{if(e){res.writeHead(404);return res.end();}res.setHeader('Content-Type',({'.js':'text/javascript; charset=utf-8','.mjs':'text/javascript; charset=utf-8','.css':'text/css; charset=utf-8','.html':'text/html; charset=utf-8','.json':'application/json'})[path.extname(f)]||'application/octet-stream');res.end(b);});});
@@ -63,7 +82,7 @@ fs.mkdirSync(out,{recursive:true});
   const result=await page.evaluate(async()=>{
    await document.fonts.ready;const raw=shitouGetLastReportV82(),before=JSON.stringify(raw),base=renderStockProfessionalBaseV51(raw),current=renderStockProfessionalInfographicV51(raw);
    const clean=current.toDataURL('image/png');applyAntiTheftWatermarkV3761(current,'stock');const marked=current.toDataURL('image/png');
-   return {code:raw.code,name:raw.name,date:raw.closeDate,close:raw.close,width:current.width,height:current.height,audit:current.dataset.layoutAudit,base:base.toDataURL('image/png'),clean,marked,unchanged:before===JSON.stringify(raw)};
+   return {code:raw.code,name:raw.name,date:raw.closeDate,close:raw.close,lastBars:raw.dailySeries?.slice(-6),width:current.width,height:current.height,audit:current.dataset.layoutAudit,base:base.toDataURL('image/png'),clean,marked,unchanged:before===JSON.stringify(raw)};
   });
   assert.ok(result.unchanged);assert.notEqual(result.clean,result.marked,'watermark must change real pixels');
   const audit=JSON.parse(decodeURIComponent(result.audit));
@@ -73,11 +92,19 @@ fs.mkdirSync(out,{recursive:true});
   assert.equal(audit.noOverlap,true,'professional report section geometry must remain intact');
   assert.equal(audit.shortTrend?.verified,true,'completed OHLCV bars should yield a short-term state for '+record.code);
   assert.ok(!/待確認/.test(audit.shortTrend.label),'short trend must be a real condition rather than a generic placeholder');
-  const lastBars=record.full.dailySeries.slice(-5),prior=record.full.dailySeries.at(-2);
-  const ma5=lastBars.reduce((sum,bar)=>sum+bar.close,0)/5,change=(record.full.close/prior.close-1)*100;
+  assert.equal(result.code,record.code);
+  const oracle=verifiedOracle(record,result.date),expected=oracle.report,series=expected.dailySeries.slice(-6);
+  assert.equal(result.close,expected.close,'report must match same-date closing price');
+  assert.equal(series.length,6);assert.equal(series.at(-1).date,result.date);
+  assert.ok(series.every((bar,i)=>bar.date<=result.date&&(!i||bar.date>series[i-1].date)));
+  assert.deepEqual(result.lastBars.map(b=>[b.date,b.open,b.high,b.low,b.close,b.volume]),series.map(b=>[b.date,b.open,b.high,b.low,b.close,b.volume]),'six completed OHLCV bars must match independent same-date source');
+  const lastBars=series.slice(-5),prior=series.at(-2);
+  const ma5=lastBars.reduce((sum,bar)=>sum+bar.close,0)/5,change=(expected.close/prior.close-1)*100;
+  result.oracle={source:oracle.source,date:result.date,close:expected.close,ma5,change};
+  console.log('SHORT_MA_SOURCE',record.code,JSON.stringify(result.oracle));
   assert.ok(Math.abs(audit.shortTrend.ma5-ma5)<.02,'short MA5 must match completed OHLCV for '+record.code);
   assert.ok(Math.abs(audit.shortTrend.changePct-change)<.02,'short daily change must match completed OHLCV for '+record.code);
-  if(change<=-5&&record.full.close<ma5)assert.equal(audit.shortTrend.label,'急跌轉弱','sharp drop below MA5 should be prominent');
+  if(change<=-5&&expected.close<ma5)assert.equal(audit.shortTrend.label,'急跌轉弱','sharp drop below MA5 should be prominent');
   assert.ok(decodeURIComponent(result.audit).includes('shortTrend'));
   result.trend=audit.trend;result.shortTrend=audit.shortTrend;
   for(const key of ['base','clean','marked']){const bytes=Buffer.from(result[key].split(',')[1],'base64');fs.writeFileSync(path.join(out,record.code+'-'+key+'.png'),bytes);delete result[key];}
