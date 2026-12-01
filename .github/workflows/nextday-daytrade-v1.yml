@@ -88,7 +88,10 @@ jobs:
   # One-shot recovery of independently verified 2026-12-01 exchange receipts.
   # Never run on main, forks, or ordinary pushes; remove after successful recovery.
   recover-pinned-receipts:
-    if: github.event_name == 'push' && github.ref == 'refs/heads/hotfix/v9311-nextday-daytrade' && github.event.head_commit.message == 'ci: recover pinned verified December 1 daytrade artifact'
+    if: >-
+      github.event_name == 'push' &&
+      github.ref == 'refs/heads/hotfix/v9311-nextday-daytrade' &&
+      github.event.head_commit.message == 'ci: repair YAML condition for pinned December 1 receipt recovery'
     runs-on: ubuntu-latest
     timeout-minutes: 5
     permissions:
