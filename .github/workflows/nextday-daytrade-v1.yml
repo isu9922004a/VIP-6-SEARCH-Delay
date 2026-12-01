@@ -30,12 +30,57 @@ jobs:
       - run: npm ci
       - name: Replay archived exchange receipts against the official closing universe
         run: |
+          set -euo pipefail
           date=$(node -p "require('./data/market/latest.json').tradeDateIso")
-          if [[ -d "evidence/nextday-daytrade/$date" ]]; then
-            node scripts/publish-nextday-daytrade-v1.mjs "evidence/nextday-daytrade/$date"
-            git diff --exit-code -- data/nextday-daytrade
+          receipts="evidence/nextday-daytrade/$date"
+          # A PR merge checkout may contain a newer completed-market snapshot
+          # than the branch's last verified daytrade archive. Obtain actual
+          # same-day eligibility receipts rather than weaken the date guard.
+          if [[ ! -s "$receipts/twse.txt" || ! -s "$receipts/tpex.txt" ]]; then
+            mkdir -p "$receipts"
+            RECEIPT_DIR="$receipts" SESSION_DATE="$date" node --input-type=module <<'NODE'
+          import {writeFile} from 'node:fs/promises';
+          import {join} from 'node:path';
+          import {officialEligibilityUrls} from './nextday-daytrade-eligibility-v1.mjs';
+          const urls=officialEligibilityUrls(process.env.SESSION_DATE);
+          await Promise.all(Object.entries(urls).map(async ([exchange,url])=>{
+            let last;
+            for(let attempt=0;attempt<3;attempt++){
+              try{
+                const response=await fetch(url,{signal:AbortSignal.timeout(30000)});
+                if(!response.ok)throw Error('HTTP '+response.status);
+                const raw=await response.text();
+                JSON.parse(raw);
+                await writeFile(join(process.env.RECEIPT_DIR,exchange.toLowerCase()+'.txt'),raw);
+                return;
+              }catch(error){last=error;await new Promise(r=>setTimeout(r,2000*(attempt+1)));}
+            }
+            throw Error(exchange+' official eligibility receipt unavailable: '+last?.message);
+          }));
+          NODE
           fi
+          node scripts/publish-nextday-daytrade-v1.mjs "$receipts"
           node scripts/verify-nextday-daytrade-v1.mjs
+          # Preserve independently verified receipts and exact archive bytes
+          # for a subsequent candidate-branch commit. Uncommitted data cannot
+          # satisfy the deployment gate, even if this replay succeeded.
+          mkdir -p /tmp/verified-nextday/data/nextday-daytrade/archive
+          mkdir -p "/tmp/verified-nextday/$receipts"
+          cp "$receipts/twse.txt" "$receipts/tpex.txt" "/tmp/verified-nextday/$receipts/"
+          cp data/nextday-daytrade/latest.json /tmp/verified-nextday/data/nextday-daytrade/
+          archive=$(node -p "require('./data/nextday-daytrade/latest.json').path")
+          cp "$archive" "/tmp/verified-nextday/$archive"
+          if [[ -n "$(git status --porcelain -- data/nextday-daytrade evidence/nextday-daytrade)" ]]; then
+            echo "::error::Verified same-day archive generated but not committed. Recover verified-nextday artifact and commit its exact receipts and archive before merge."
+            exit 1
+          fi
+      - name: Preserve verified current-session archive and official receipts
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: verified-nextday
+          path: /tmp/verified-nextday
+          if-no-files-found: ignore
       - run: node scripts/tests/nextday-daytrade-browser.cjs
         env:
           CHROME_BIN: /usr/bin/google-chrome
