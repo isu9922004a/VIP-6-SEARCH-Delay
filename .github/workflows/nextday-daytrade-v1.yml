@@ -89,29 +89,52 @@ jobs:
   # Never run on main, forks, or ordinary pushes; remove after successful recovery.
   recover-pinned-receipts:
     if: >-
-      github.event_name == 'push' &&
-      github.ref == 'refs/heads/hotfix/v9311-nextday-daytrade' &&
-      github.event.head_commit.message == 'ci: repair YAML condition for pinned December 1 receipt recovery'
+      (github.event_name == 'push' && github.ref == 'refs/heads/hotfix/v9311-nextday-daytrade') ||
+      (github.event_name == 'pull_request' && github.event.number == 157 &&
+       github.event.pull_request.head.repo.full_name == github.repository &&
+       github.event.pull_request.head.ref == 'hotfix/v9311-nextday-daytrade' &&
+       github.event.pull_request.base.ref == 'main')
     runs-on: ubuntu-latest
     timeout-minutes: 5
     permissions:
       contents: write
       actions: read
+    concurrency:
+      group: pinned-nextday-recovery-157
+      cancel-in-progress: false
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: hotfix/v9311-nextday-daytrade
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+      - id: trigger
+        name: Confirm the one-shot recovery commit and branch identity
+        shell: bash
+        env:
+          EXPECTED_HEAD: ${{ github.event.pull_request.head.sha || github.sha }}
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$EXPECTED_HEAD"
+          if [[ "$(git log -1 --format=%s)" != 'ci: recover exact December 1 receipts on same-repository PR event' ]]; then
+            echo 'run=false' >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          test "$(git ls-remote origin refs/heads/hotfix/v9311-nextday-daytrade | cut -f1)" = "$EXPECTED_HEAD"
+          echo 'run=true' >> "$GITHUB_OUTPUT"
       - uses: actions/download-artifact@v4
+        if: steps.trigger.outputs.run == 'true'
         with:
           name: verified-nextday
           run-id: 46670049221
           github-token: ${{ github.token }}
           path: /tmp/pinned-nextday
       - name: Validate exact bytes and commit only the four recovered files
+        if: steps.trigger.outputs.run == 'true'
         shell: bash
+        env:
+          EXPECTED_HEAD: ${{ github.event.pull_request.head.sha || github.sha }}
         run: |
           set -euo pipefail
-          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          test "$(git rev-parse HEAD)" = "$EXPECTED_HEAD"
           cd /tmp/pinned-nextday
           sha256sum -c <<'SHA'
           a541d0cb46d150ba6963de4e040e679a8c23f2b00840c8bdef3ca936fa715c21  data/nextday-daytrade/archive/2026-12-01-a541d0cb46d150ba6963de4e040e679a8c23f2b00840c8bdef3ca936fa715c21.json
