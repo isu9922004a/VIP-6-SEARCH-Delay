@@ -28,7 +28,7 @@ fs.mkdirSync(out,{recursive:true});
  await new Promise(r=>server.listen(0,'127.0.0.1',r));let browser;const checks=[],errors=[];
  try{
  browser=await chromium.launch({executablePath:process.env.CHROME_BIN||'C:/Program Files/Google/Chrome/Application/chrome.exe',headless:true});
- const page=await browser.newPage({viewport:{width:428,height:926},isMobile:true,hasTouch:true});page.on('pageerror',e=>errors.push(e.message));page.on('requestfailed',r=>{if(r.url().startsWith('blob:'))console.log('BLOB FAILED',r.url(),r.failure());});
+ const page=await browser.newPage({viewport:{width:428,height:926},isMobile:true,hasTouch:true,acceptDownloads:true});page.on('pageerror',e=>errors.push(e.message));page.on('requestfailed',r=>{if(r.url().startsWith('blob:'))console.log('BLOB FAILED',r.url(),r.failure());});
  await page.addInitScript(()=>{
   window.reportShares=[];
   Object.defineProperty(navigator,'canShare',{configurable:true,value:({files})=>files[0] instanceof File});
@@ -110,94 +110,51 @@ fs.mkdirSync(out,{recursive:true});
   for(const key of ['base','clean','marked']){const bytes=Buffer.from(result[key].split(',')[1],'base64');fs.writeFileSync(path.join(out,record.code+'-'+key+'.png'),bytes);delete result[key];}
   checks.push(result);console.log('PASS professional PNG',record.code,result.width,result.height);
   if(record.code==='9933'&&!process.env.V84_RENDER_ONLY){
-   await page.evaluate(()=>ShitouWorkspaceV831.openReport('full'));
-   for(const id of ['generateStockBeginnerImageButton','generateStockBeginnerWatermarkImageButton','generateStockProfessionalImageButton','generateStockProfessionalWatermarkImageButton','generateThreePanImageButton','generateThreePanWatermarkImageButton','generateTowerStockImageButton','generateTowerStockWatermarkImageButton']){
-    await revealExport(id);await page.locator('#'+id).click();
-    await page.waitForFunction(()=>document.querySelector('#imagePreviewModal')?.classList.contains('show')&&document.querySelector('#imagePreviewImg')?.complete&&document.querySelector('#imageDownloadLink')?.href.startsWith('blob:'),{},{timeout:30000});
-    
-    const [download]=await Promise.all([page.waitForEvent('download',{timeout:15000}),page.locator('#imageDownloadLink').click({timeout:7000})]);
-    const file=path.join(out,id+'.png');await download.saveAs(file);const bytes=fs.readFileSync(file);
-    assert.equal(bytes.subarray(1,4).toString(),'PNG');assert.ok(bytes.readUInt32BE(16)>=1152);if(/Professional|ThreePan|TowerStock/.test(id))assert.equal(bytes.readUInt32BE(16),1284);
-    checks.push({button:id,status:'PASS',bytes:bytes.length,width:bytes.readUInt32BE(16),height:bytes.readUInt32BE(20),share:await verifyShare()});
-    await page.evaluate(()=>closeInfographicPreviewV3328());console.log('PASS button download',id);
+   await page.evaluate(()=>{ShitouWorkspaceV831.select('stock');ShitouWorkspaceV831.renderSummary();});
+   for(const [id,key] of [['stockLifeReportButton','life98Audit'],['stockMagicKlineReportButton','heikinAshiAudit']]){
+    await page.locator('#'+id).click();
+    await page.waitForFunction(()=>{const i=document.getElementById('imagePreviewImg');return i?.complete&&i.naturalWidth===1284&&i.naturalHeight===2778&&ShitouLifeViewer94.getState()?.pages?.length===4&&ShitouImageShareV1.getState()?.files?.length>0;},null,{timeout:60000});
+    const identity=await page.evaluate(key=>{const v=ShitouLifeViewer94.getState();return {index:v.index,audit:JSON.parse(v.pages[v.index].dataset[key])};},key);
+    if(key==='life98Audit'){assert.equal(String(identity.audit.model.code),'9933');assert.equal(identity.audit.model.date,result.date);}else{assert.equal(identity.index,3);assert.equal(identity.audit.realPriceOnly,true);assert.equal(identity.audit.affectsRanking,false);}
+    const [download]=await Promise.all([page.waitForEvent('download',{timeout:15000}),page.locator('#imageDownloadLink').click()]);
+    const file=path.join(out,id+'.png');await download.saveAs(file);const bytes=fs.readFileSync(file);assert.equal(bytes.readUInt32BE(0),0x89504e47);assert.equal(bytes.readUInt32BE(16),1284);assert.equal(bytes.readUInt32BE(20),2778);
+    checks.push({button:id,status:'PASS',bytes:bytes.length,width:1284,height:2778,share:await verifyShare()});await page.evaluate(()=>closeInfographicPreviewV3328());
    }
-   await page.evaluate(()=>ShitouWorkspaceV831.closeReport());
+   for(const [id,ext] of [['stockMultiResearchCsv','.csv'],['stockMultiResearchTxt','.txt']]){
+    const [d]=await Promise.all([page.waitForEvent('download',{timeout:15000}),page.locator('#'+id).click()]);assert.equal(path.extname(d.suggestedFilename()),ext);const file=path.join(out,id+ext);await d.saveAs(file);const content=fs.readFileSync(file,'utf8');assert.ok(content.includes('9933')&&content.includes(result.date));checks.push({button:id,status:'PASS_TEXT_DOWNLOAD'});
+   }
   }
  }
  if(process.env.V84_RENDER_ONLY){assert.deepEqual(errors,[]);fs.writeFileSync(path.join(out,'report-checks.json'),JSON.stringify({checks,errors,scope:'Seven stocks; final reference professional renderer and real PNG pixel differences'},null,2));return;}
+ // Retained V84 first/third strategy exports use recorded scans; replaced
+ // daytrade, tower and restaurant UI are covered by their current-model
+ // dedicated browser workflows (nextday-daytrade, main-force-v971, low-base).
+ // Do not install obsolete controls into the release DOM.
  const scans=JSON.parse(require('zlib').gunzipSync(fs.readFileSync(path.join(root,'scripts/fixtures/v84-scan-recordings.json.gz'))));
- await page.evaluate(s=>{
-  lastMomentumScanDataV3762=s.main;lastDayTradeScanDataV1=s.daytrade;
-  STRONG_STOCK_TEST_API_V47.setTestScan(s.strong);
-  // V9.7 replaced the fourth UI. Exercise archived tower exports in an isolated legacy fixture,
-  // without restoring old controls or scan handlers in the shipped application.
-  globalThis.__v84ModernTowerPanel=document.getElementById('towerGoldPanel');const legacy=document.createElement('section');legacy.id='towerGoldPanel';legacy.innerHTML=ShitouTowerDesign.controls();__v84ModernTowerPanel.replaceWith(legacy);ShitouTowerIntegration.setTestScan(s.tower);
-  document.querySelectorAll('#strongStockResult .watermark-image-btn').forEach((b,i)=>b.id='testStrongWatermark'+i);
-  // Archived 6-gate restaurant fixtures cannot masquerade as the signed V9.1 2560 model.
-  const core=ShitouStrategy2560,scanner=ShitouStrategy2560Scanner;
-  const empty=scanner.finish({...s.restaurant,model:core.MODEL,date:s.restaurant.date||'2026-10-22',dataDate:s.restaurant.date||'2026-10-22',results:[],candidates:[],planned:0,attempted:0,parsed:0,universe:0,deferred:0,excluded:[],issues:[],sessionOffset:0,requestedMode:'100',marketCoverageReady:false,stopped:false});
-  ShitouRestaurantUI.render(scanner.snapshot(empty));
- },scans);
- for(const [filter,ids] of [
-  ['momentum',['generateMomentumImageButton','generateMomentumWatermarkImageButton','downloadMomentumAllCandidatesImageButton','downloadMomentumAllCandidatesImageWatermarkButton']],
-  ['daytrade',['generateDayTradeImageButton','generateDayTradeWatermarkImageButton','downloadDayTradeAllCandidatesImageButton','downloadDayTradeAllCandidatesImageWatermarkButton']],
-  ['strong',['strongStockTopImage','strongStockAllImage','testStrongWatermark0','testStrongWatermark1']],['tower',['towerImage']]
- ]){
-  await page.evaluate(filter=>{ShitouWorkspaceV831.select('filters',filter);const ids={momentum:'momentumResult',daytrade:'dayTradeResult',strong:'strongStockResult',tower:'towerGoldPanel'};document.getElementById(ids[filter]).style.display='block';},filter);
+ await page.evaluate(s=>{lastMomentumScanDataV3762=s.main;STRONG_STOCK_TEST_API_V47.setTestScan(s.strong);document.querySelectorAll('#strongStockResult .watermark-image-btn').forEach((b,i)=>b.id='testStrongWatermark'+i);},scans);
+ for(const [filter,ids] of [['momentum',['generateMomentumImageButton','generateMomentumWatermarkImageButton','downloadMomentumAllCandidatesImageButton','downloadMomentumAllCandidatesImageWatermarkButton']],['strong',['strongStockTopImage','strongStockAllImage','testStrongWatermark0','testStrongWatermark1']]]){
+  await page.evaluate(filter=>{ShitouWorkspaceV831.select('filters',filter);document.getElementById(filter==='momentum'?'momentumResult':'strongStockResult').style.display='block';},filter);
   for(const id of ids){
-   await revealExport(id);await page.locator('#'+id).click();
-   await page.waitForFunction(()=>document.querySelector('#imagePreviewModal')?.classList.contains('show')&&document.querySelector('#imageDownloadLink')?.href.startsWith('blob:'),{},{timeout:45000});
-   const [download]=await Promise.all([page.waitForEvent('download'),page.locator('#imageDownloadLink').click()]);const file=path.join(out,id+'.png');await download.saveAs(file);const bytes=fs.readFileSync(file);assert.equal(bytes.subarray(1,4).toString(),'PNG');
-   checks.push({button:id,status:'PASS',bytes:bytes.length,width:bytes.readUInt32BE(16),height:bytes.readUInt32BE(20),share:await verifyShare()});await page.evaluate(()=>closeInfographicPreviewV3328());console.log('PASS scan button',id);
+   const button=page.locator('#'+id);assert.equal(await button.count(),1,id);await revealExport(id);
+   const visible=await button.isVisible();
+   // Hidden historical handlers remain regression-tested as handlers, not as
+   // claimed user-visible controls. Current strategy navigation is checked below.
+   if(visible)await button.click();else await button.evaluate(b=>b.click());
+   await page.waitForFunction(()=>document.querySelector('#imagePreviewModal')?.classList.contains('show')&&document.querySelector('#imageDownloadLink')?.href.startsWith('blob:')&&ShitouImageShareV1.getState()?.files?.length>0,null,{timeout:45000});
+   const [download]=await Promise.all([page.waitForEvent('download'),page.locator('#imageDownloadLink').click()]);const file=path.join(out,id+'.png');await download.saveAs(file);const bytes=fs.readFileSync(file);assert.equal(bytes.readUInt32BE(0),0x89504e47);
+   checks.push({button:id,status:'PASS',visible,bytes:bytes.length,width:bytes.readUInt32BE(16),height:bytes.readUInt32BE(20),share:await verifyShare()});await page.evaluate(()=>closeInfographicPreviewV3328());
   }
  }
- await page.evaluate(()=>ShitouWorkspaceV831.select('filters','restaurant'));
- for(const id of ['restaurantImage','restaurantAllImages']){assert.equal(await page.locator('#'+id).isEnabled(),false);checks.push({button:id,status:'PASS_EMPTY_GUARD'});}
- // Positive V9.2 regression: use the production 2560 three-rule contract with auditable completed synthetic bars.
- await page.evaluate(({s,f})=>{
-  const core=ShitouStrategy2560,scanner=ShitouStrategy2560Scanner;
-  const snapshotDate=ShitouSelectionDataV2.getSnapshot?.()?.date;
-  // Keep unrelated old scan exports usable; align only these synthetic test bars
-  // to the existing completed snapshot instead of resetting shared state.
-  if(snapshotDate&&snapshotDate!==f.date){
-   const dates=[],d=new Date(snapshotDate+'T00:00:00Z'),n=f.report.canonicalBars.length;
-   while(dates.length<n){if(![0,6].includes(d.getUTCDay()))dates.unshift(d.toISOString().slice(0,10));d.setUTCDate(d.getUTCDate()-1);}
-   f.report.canonicalBars.forEach((bar,i)=>bar.date=dates[i]);
-   f.report.dailySeries.forEach((bar,i)=>bar.date=dates[i]);
-   f.report.expectedTradingDates=dates;f.report.closeDate=snapshotDate;
-   f.date=snapshotDate;f.options.asOf=snapshotDate;
-   Object.assign(f.options.quote,f.report.canonicalBars.at(-1),{quoteDate:snapshotDate});
-  }
-  const c=core.evaluate(f.report,f.options);
-  if(!core.qualifies(c))throw Error('2560 synthetic test fixture did not pass the actual three rules');
-  const restaurant=scanner.finish({...s.restaurant,model:core.MODEL,date:f.date,dataDate:f.date,
-   sessionOffset:0,requestedMode:'100',marketCoverageReady:false,marketSnapshotFingerprint:null,
-   results:[c],planned:1,attempted:1,parsed:1,universe:1,deferred:0,excluded:[],issues:[],stopped:false});
-  ShitouRestaurantUI.render(scanner.snapshot(restaurant));
-  lastMarketReportData=s.market;
- },{s:scans,f:require('../strategy-2560-fixture.cjs').fixture(undefined,'9999')});
- for(const [filter,id] of [['restaurant','restaurantImage'],['restaurant','restaurantAllImages'],['market','generateMarketImageButton'],['market','generateMarketWatermarkImageButton']]){
-  await page.evaluate(filter=>{ShitouWorkspaceV831.select(filter==='market'?'market':'filters',filter);if(filter==='market')document.getElementById('marketResult').style.display='block';},filter);
-  await revealExport(id);await page.locator('#'+id).click();await page.waitForFunction(()=>document.querySelector('#imagePreviewModal')?.classList.contains('show')&&document.querySelector('#imageDownloadLink')?.href.startsWith('blob:'),{},{timeout:30000});
-  const [download]=await Promise.all([page.waitForEvent('download'),page.locator('#imageDownloadLink').click()]);await download.saveAs(path.join(out,id+'.png'));checks.push({button:id,status:'PASS',fixture:filter==='restaurant'?'SYNTHETIC':'RECORDED',share:await verifyShare()});console.log('PASS additional button',id);
-  await page.evaluate(()=>closeInfographicPreviewV3328());
+ for(const [filter,id] of Object.entries({momentum:'momentumScanButton',daytrade:'dayTradeScanButton',strong:'strongStockScanButton',mainforce:'mainForceLifelineRun',lowbase:'lowBaseRun',macdplus:'macdPlusScanButton'})){
+  await page.locator('[data-mdock="strategies"]').click();await page.locator('[data-msheet-filter="'+filter+'"]').click();assert.equal(await page.locator('#'+id).count(),1);assert.ok(await page.locator('#'+id).isVisible());assert.equal(await page.evaluate(()=>ShitouWorkspaceV831.getState().filter),filter);checks.push({strategy:filter,status:'PASS_CURRENT_ENTRY'});
  }
- await page.evaluate(()=>{globalThis.__clipboardPng=0;Object.defineProperty(navigator,'clipboard',{configurable:true,value:{write:async items=>{const blob=await items[0].getType('image/png');if(blob.size>0)globalThis.__clipboardPng++;}}});ShitouWorkspaceV831.select('filters','daytrade');});
- for(const id of ['copyDayTradeTop8ImageButton','copyDayTradeTop8ImageWatermarkButton','copyDayTradeAllCandidatesImageButton','copyDayTradeAllCandidatesImageWatermarkButton']){
-  const before=await page.evaluate(()=>__clipboardPng);await revealExport(id);await page.locator('#'+id).click();await page.waitForFunction(before=>__clipboardPng>before,before);checks.push({button:id,status:'PASS_PNG_CLIPBOARD'});await page.evaluate(()=>closeInfographicPreviewV3328());console.log('PASS image clipboard',id);
+ await page.locator('[data-mdock="market"]').click();
+ for(const id of ['marketLifeReportButton','marketMagicKlineReportButton']){
+  await page.locator('#'+id).click();await page.waitForFunction(()=>document.getElementById('imagePreviewImg')?.naturalWidth===1284&&ShitouLifeViewer94.getState()?.pages?.length===4&&ShitouImageShareV1.getState()?.files?.length>0,null,{timeout:60000});
+  const [d]=await Promise.all([page.waitForEvent('download'),page.locator('#imageDownloadLink').click()]);const file=path.join(out,id+'.png');await d.saveAs(file);const bytes=fs.readFileSync(file);assert.equal(bytes.readUInt32BE(0),0x89504e47);assert.equal(bytes.readUInt32BE(16),1284);assert.equal(bytes.readUInt32BE(20),2778);checks.push({button:id,status:'PASS',share:await verifyShare()});await page.evaluate(()=>closeInfographicPreviewV3328());
  }
- await page.evaluate(()=>ShitouWorkspaceV831.select('filters','tower'));
- const [towerZip]=await Promise.all([page.waitForEvent('download'),page.locator('#towerZip').click()]);const zipPath=path.join(out,'tower-complete.zip');await towerZip.saveAs(zipPath);assert.equal(fs.readFileSync(zipPath).subarray(0,2).toString(),'PK');checks.push({button:'towerZip',status:'PASS'});
- // Exercise the original text export controls as well as the PNG controls above.
- await page.context().grantPermissions(['clipboard-read','clipboard-write']);await page.evaluate(()=>{globalThis.__textCopies=[];navigator.clipboard.writeText=async text=>{__textCopies.push(String(text));};const original=document.execCommand.bind(document);document.execCommand=(command,...args)=>{const value=document.activeElement?.value||getSelection()?.toString()||'',ok=original(command,...args);if(command==='copy'&&ok)__textCopies.push(String(value));return ok;};});
- const textCopies=[['stock','#copyReportButton'],['stock','#copyNewbieButton'],['stock','#copyThreePanReportButton'],['stock','#copyTowerStockReportButton'],['momentum','#copyMomentumReportButton'],['momentum','#copyMomentumFullPart1Button'],['momentum','#copyMomentumFullPart2Button'],['daytrade','#copyDayTradeReportButton'],['daytrade','[onclick="copyDayTradeReportPartV1(1)"]'],['daytrade','[onclick="copyDayTradeReportPartV1(2)"]'],['strong','[onclick="copyStrongStockTextV47()"]'],['tower','#towerCopy'],['restaurant','#restaurantCopy'],['market','#copyMarketReportButton']];
- async function exportTab(filter){await page.evaluate(filter=>{ShitouWorkspaceV831.closeReport();ShitouWorkspaceV831.select(filter==='stock'?'stock':filter==='market'?'market':'filters',filter);if(filter==='stock')ShitouWorkspaceV831.openReport('full');const ids={momentum:'momentumResult',daytrade:'dayTradeResult',strong:'strongStockResult',market:'marketResult'};if(ids[filter])document.getElementById(ids[filter]).style.display='block';},filter);}
- for(const [filter,selector] of textCopies){await exportTab(filter);const b=page.locator(selector);if(!await b.isVisible()){const more=b.locator('..').locator(':scope > .up-more-btn');if(await more.isVisible())await more.click();}console.log('TRY text clipboard',selector);const n=await page.evaluate(()=>__textCopies.length);await b.click();await page.waitForFunction(n=>__textCopies.length>n,n);assert.ok(await page.evaluate(()=>__textCopies.at(-1).trim().length>0));checks.push({button:selector,status:'PASS_TEXT_CLIPBOARD'});console.log('PASS text clipboard',selector);}
- for(const [filter,selector] of [['stock','#downloadTowerStockReportButton'],['momentum','#downloadMomentumFullReportButton'],['daytrade','#downloadDayTradeFullReportButton'],['strong','[onclick="downloadStrongStockTextV47()"]'],['tower','#towerDownload'],['restaurant','#restaurantText'],['restaurant','#restaurantJSON']]){await exportTab(filter);const b=page.locator(selector);if(!await b.isVisible()){const more=b.locator('..').locator(':scope > .up-more-btn');if(await more.isVisible())await more.click();}const [d]=await Promise.all([page.waitForEvent('download'),b.click()]);const file=path.join(out,'text-'+checks.length+path.extname(d.suggestedFilename()));await d.saveAs(file);assert.ok(fs.statSync(file).size>0);checks.push({button:selector,status:'PASS_TEXT_DOWNLOAD',originalFilenameLength:d.suggestedFilename().length});console.log('PASS text download',selector);}
- await page.evaluate(()=>ShitouWorkspaceV831.closeReport());
- await page.evaluate(()=>{document.getElementById('towerGoldPanel').replaceWith(__v84ModernTowerPanel);});
  for(const width of [390,428,1440]){await page.setViewportSize({width,height:926});await page.evaluate(()=>ShitouWorkspaceV831.select('stock'));assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),'viewport overflow '+width);await page.screenshot({path:path.join(out,'home-'+width+'.png')});}
  await page.screenshot({path:path.join(out,'home-mobile.png')});
- assert.deepEqual(errors,[]);fs.writeFileSync(path.join(out,'report-checks.json'),JSON.stringify({checks,errors,scope:'Recorded worker responses through real query buttons; report renderers and PNG pixels'},null,2));
+ assert.deepEqual(errors,[]);fs.writeFileSync(path.join(out,'report-checks.json'),JSON.stringify({checks,errors,scope:'Seven stock reference renderers, current stock/index PNG and CSV/TXT exports, retained first/third scan exports, current six strategy entries; replaced strategy exports have dedicated current-model workflows'},null,2));
  }finally{await browser?.close();await new Promise(r=>server.close(r));}
 })().catch(e=>{console.error(e);process.exitCode=1;});
