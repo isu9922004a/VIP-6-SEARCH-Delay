@@ -30,15 +30,21 @@ const normalize=s=>String(s).replace(/[\s｜]/g,'');
   if(process.env.RESEARCH_FALLBACK==='1')assert.equal(await page.evaluate(()=>ShitouResearchIntegration.getFlags().unifiedResearchEnabled),false);
   const version=await page.evaluate(()=>({display:ShitouReleaseV50.displayCode,badge:document.querySelector('.version-pill').textContent,title:document.title,chart:ShitouResearchChart.VERSION,context:ShitouStructureContext.VERSION}));
   assert.equal(version.display,currentVersion);assert.ok(version.badge.includes(currentVersion));assert.ok(version.title.includes(currentVersion));
-  const controls=await page.evaluate(()=>['momentumScanButton','dayTradeScanButton','strongStockScanButton','towerRun','restaurantRun','structureRun'].map(id=>!!document.getElementById(id)));assert.ok(controls.every(Boolean));
-  assert.equal(await page.locator('#workspaceV831').count(),1);
-  assert.equal(await page.evaluate(()=>document.body.dataset.workspaceV831),'stock');
+  // The released mobile workspace uses the four-item bottom dock, not the retired top navigation.
+  const activeControls={momentum:'momentumScanButton',daytrade:'dayTradeScanButton',strong:'strongStockScanButton',mainforce:'mainForceLifelineRun',lowbase:'lowBaseRun',macdplus:'macdPlusScanButton'};
+  for(const [filter,id] of Object.entries(activeControls)){
+   await page.locator('[data-mdock="strategies"]').click();
+   await page.locator('[data-msheet-filter="'+filter+'"]').click();
+   await page.locator('#'+id).waitFor({state:'visible'});
+   assert.equal(await page.locator('#'+id).count(),1,'duplicate active strategy control: '+id);
+   assert.equal(await page.evaluate(()=>document.body.dataset.workspaceFilterV831),filter);
+  }
   assert.equal(await page.locator('#result').isVisible(),false,'stock report must start collapsed');
-  await page.locator('#workspaceTabmarket').click();assert.equal(await page.locator('#marketAnalyzeButton').isVisible(),true);
-  await page.locator('#workspaceTabfilters').click();assert.equal(await page.locator('#momentumScanButton').isVisible(),true);
-  await page.locator('[data-filter="restaurant"]').click();assert.equal(await page.locator('#restaurantRun').isVisible(),true);
-  await page.locator('[data-filter="structure"]').click();assert.equal(await page.locator('#structureRun').isVisible(),true);
-  await page.locator('#workspaceTabstock').click();
+  await page.locator('[data-mdock="market"]').click();
+  assert.equal(await page.evaluate(()=>document.body.dataset.workspaceV831),'market');
+  await page.locator('#marketAnalyzeButton').waitFor({state:'visible'});
+  await page.locator('[data-mdock="stock"]').click();
+  assert.equal(await page.evaluate(()=>document.body.dataset.workspaceV831),'stock');
   await page.evaluate(names=>{globalThis.__names=names;globalThis.resolveStockInput=async()=>{const code=document.getElementById('stockInput').value;return {code,officialName:__names[code],directory:{}};};globalThis.loadShitoAssistantEvidenceV47=async()=>null;},Object.fromEntries(fixture.snapshot.rows.map(x=>[x.code,x.name])));
   const results=[];let openingChecks=0;
   for(const record of fixture.records){
