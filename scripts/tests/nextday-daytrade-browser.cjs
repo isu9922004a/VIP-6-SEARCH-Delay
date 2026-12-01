@@ -114,14 +114,25 @@ async function main() {
       // generated candidate to verify both rendered PNG variants and share.
       const {evaluateNextDay} = await import('../../nextday-daytrade-v1.mjs');
       const point = official.scan.auditRows.find(row => row.status === 'FAIL');
-      const month = release.date.slice(0, 7);
-      const bars = Array.from({length: 21}, (_, i) => ({
-        date: i === 20 ? release.date : month + '-' + String(i + 1).padStart(2, '0'),
-        open: 99, high: 105, low: 99, close: 100, volume: 1_200_000, turnover: 120_000_000,
+      // Synthetic prices are used only in this intercepted browser fixture.
+      // Take dates from the preceding completed trading sessions, not the
+      // current month: on December 1 the old fixture created future bars.
+      const manifest = JSON.parse(await read('data/research/manifest.json'));
+      assert.equal(manifest.date, release.date, 'fixture manifest must match the verified session');
+      const sessions = manifest.researchSessions.slice(-21);
+      assert.equal(sessions.length, 21);
+      assert.equal(sessions.at(-1), release.date);
+      assert.ok(sessions.every((date, i) => date <= release.date && (!i || date > sessions[i-1])));
+      assert.ok(point, 'verified archive must contain a FAIL row for synthetic UI replay');
+      const bars = sessions.map(date => ({
+        date, open: 99, high: 105, low: 99, close: 100, volume: 1_200_000, turnover: 120_000_000,
       }));
       bars[20] = {...bars[20], open: 100, high: 101.2, low: 99.8, close: 101, volume: 1_800_000};
       const evaluated = evaluateNextDay({bars, date: release.date, eligible: true, restricted: false});
-      assert.equal(evaluated.status, 'CANDIDATE');
+      assert.equal(evaluated.status, 'CANDIDATE', evaluated.reason);
+      const invalid = bars.map(b => ({...b}));
+      invalid[0].date = invalid[1].date;
+      assert.equal(evaluateNextDay({bars:invalid,date:release.date,eligible:true,restricted:false}).status,'INSUFFICIENT_DATA');
       Object.assign(point, evaluated);
       official.scan.candidates.push(point);
       const raw = JSON.stringify(official);
