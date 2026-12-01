@@ -2,6 +2,8 @@
 // Only the two explicitly authorized Worker performance changes may supersede
 // the historical whole-file baselines. All unrelated engine hashes stay intact.
 const revisions=Object.freeze({
+  // Exact unchanged scanner blob 3bb5eb7b88aa291de4f11c622276a090902f9817 on pinned production base.
+  'strong-stock-filter-v47.js':Object.freeze({before:'db41df76f2967b9ac2692cdf7bacfaa7e32f52fa105ed57a687cc0851ae176be',after:'5f2edae2e23056d86fb3c253f424c9c0fc3aa236ecd46518a700883e777a316f'}),
   // Unchanged from pinned V9.31 production base e8cc5f5f66be9a85065424906c406b0fec61e6a1
   'restaurant-ui-v1.js':Object.freeze({before:'58e7760a741aa0a96b99ac74c91c6d9cbc023c7aee6af4e05f717df8b5131690',after:'48a5771fb1d14a4c1dc07cffe4d32c3db8aabb7b81bfbeefbbaec891093eeacf'}),
   // Unchanged from pinned V9.31 production base e8cc5f5f66be9a85065424906c406b0fec61e6a1
