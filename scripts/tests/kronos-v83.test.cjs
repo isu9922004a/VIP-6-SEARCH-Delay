@@ -11,6 +11,13 @@ test('real Kronos samples match each independent input and reject demo, other ti
  }
 });
 test('production entry points use real loader, independent index page, and no preview generator',()=>{
- const html=fs.readFileSync(path.join(root,'index.html'),'utf8');assert.doesNotMatch(html,/\.\/preview\/|allStocks:true/);assert.match(html,/research-v83\/kronos-data.js/);assert.match(html,/market-outlook.html/);assert.match(html,/id="stockSimpleAnalysisButton"/);
+ const html=fs.readFileSync(path.join(root,'index.html'),'utf8');assert.doesNotMatch(html,/\.\/preview\/|allStocks:true/);assert.match(html,/research-v83\/kronos-data.js/);assert.match(html,/market-outlook.html/);assert.match(html,/href="\.\/market-outlook\.html"/);
+ const host=fs.readFileSync(path.join(root,'strategy-extensions-v1.js'),'utf8'),stock=fs.readFileSync(path.join(root,'research-v83/stock-simple-report.js'),'utf8');
+ assert.ok(html.indexOf('research-v83/kronos-data.js')<html.indexOf('research-v83/stock-simple-report.js'));
+ assert.ok(html.indexOf('research-v83/stock-simple-report.js')<html.indexOf('strategy-extensions-v1.js'));
+ for(const id of ['stockSimpleAnalysisButton','stockSimpleAnalysisWatermarkButton']){assert.ok(host.includes(id));assert.ok(stock.includes(id));}
+ assert.match(host,/root\.ShitouSimpleStockReport\.init\(\)/);
+ assert.match(stock,/ShitouKronosData\?\.ensure\(a\)/);
+ assert.match(stock,/current\(\)\.sourceSnapshotId!==a\.sourceSnapshotId/);
  const js=fs.readFileSync(path.join(root,'research-v83/market.js'),'utf8');assert.doesNotMatch(js,/function demo\(|market-demo|data\/research\//);assert.match(js,/data\/index\/TAIEX.json/);
 });
