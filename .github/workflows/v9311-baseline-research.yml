@@ -19,7 +19,70 @@ jobs:
         with:
           node-version: '24'
       - run: npm ci
-      - name: Run identical protected research tests
+      - name: Run candidate protected research tests
+        if: matrix.revision == 'candidate'
         run: |
           git rev-parse HEAD
           node --test scripts/tests/research-v921.test.cjs scripts/tests/research-v93-plain.test.cjs
+      - name: Check out exact candidate for direct comparison
+        if: matrix.revision == 'baseline'
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          path: .pinned-candidate
+      - name: Compare immutable main and candidate
+        if: matrix.revision == 'baseline'
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$BASE_SHA"
+          test "$(git -C .pinned-candidate rev-parse HEAD)" = "$HEAD_SHA"
+          # Historical baseline hashes and retired CSS marker already fail on main.
+          # Require the original plain-language suite and direct byte/result comparison.
+          node --test scripts/tests/research-v93-plain.test.cjs
+          node <<'NODE'
+          const assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path'),cp=require('node:child_process'),crypto=require('node:crypto');
+          const base=process.cwd(),candidate=path.join(base,'.pinned-candidate');
+          const read=(root,file)=>fs.readFileSync(path.join(root,file)),sha=x=>crypto.createHash('sha256').update(x).digest('hex');
+          const baseline=JSON.parse(read(base,'scripts/fixtures/v921-protected-baseline.json'));
+          assert.deepEqual(read(base,'scripts/fixtures/v921-protected-baseline.json'),read(candidate,'scripts/fixtures/v921-protected-baseline.json'));
+          const sidecar=" // Read-only K-line evidence uses the original completed, verified price series; never changes scanner eligibility, score or ranking.\n const attack=typeof module==='object'&&module.exports?require('./kline-attack-v90.js'):globalThis.ShitouKlineAttack;\n if(attack?.evaluate)result.klineAttack=attack.evaluate(r,{type:'stock',code,asOf:date});\n";
+          const files=new Set([...Object.keys(baseline.sources),'stock-worker.mjs','main-force-lifeline-core-v97.js','main-force-lifeline-scanner-v97.js','main-force-lifeline-ranking-v971.js','strategy-low-base-breakout-v929.js','strategy-low-base-lifecycle-v929.js','strategy-low-base-scanner-v929.js','macd-plus-filter-v1.js','enhanced-macd-v923.js','strong-stock-ui-v47.js','research-chart-layout-v921.js','kline-life-03-report-v1.js','life-line-visual-v913.js','life-risk-transparency-v916.js','heikin-ashi-life-v920.js','mobile-image-share-v1.js']);
+          for(const file of files){
+            const a=read(base,file),b=read(candidate,file);
+            if(file==='four-models-research-v1.js'){
+              const s=b.toString('utf8');assert.equal(s.split(sidecar).length,2);
+              assert.deepEqual(Buffer.from(s.replace(sidecar,'')),a,file);
+              assert.equal(sha(a.toString('utf8').replaceAll('\r\n','\n')),'7a732069912a75dd2c7e903f3fd8c9f7530bd5e9f9e120f9960038f31018c3db');
+            }else assert.deepEqual(b,a,file);
+            console.log('PROTECTED_SOURCE',file,sha(a),sha(b));
+          }
+          const run=(root,file)=>JSON.parse(cp.execFileSync(process.execPath,['-e',
+            "const fs=require('node:fs'),C=require('./four-models-research-v1.js'),Core=require('./kline-life-03-core-v1.js');const raw=JSON.parse(fs.readFileSync(process.argv[1]));const a=C.evaluate(raw,{generatedAt:process.argv[2]});console.log(JSON.stringify({a,life:Core.evaluate(a)}));",
+            file,baseline.generatedAt],{cwd:root,encoding:'utf8',maxBuffer:16*1024*1024}));
+          for(const code of ['4939','2330','8039']){
+            const file='data/research/2026-11-13/'+code+'.json';
+            assert.deepEqual(read(base,file),read(candidate,file),code+' input');
+            const a=run(base,file),b=run(candidate,file),{klineAttack,...preserved}=b.a;
+            assert.equal(a.a.code,code);assert.equal(b.a.code,code);assert.equal(a.a.date,'2026-11-13');
+            assert.ok(klineAttack);assert.equal(klineAttack.researchOnly,true);assert.equal(klineAttack.affectsOriginalEligibility,false);assert.equal(klineAttack.affectsOriginalScore,false);assert.equal(klineAttack.affectsOriginalRanking,false);
+            assert.deepEqual(preserved,a.a,code+' complete original research');
+            assert.deepEqual(b.life,a.life,code+' complete life-line result');
+            if(code==='4939'){
+              assert.equal(sha(read(base,file)),baseline.inputSha256);
+              assert.equal(sha(JSON.stringify(a.a)),'e6eb6699de92df4bd58e7ce4612e9b43d224c4b25bd0c776af793515fca56e95');
+              assert.equal(a.a.sourceBars.at(-1).close,61.9);
+              assert.equal(sha(JSON.stringify(a.life)),JSON.parse(read(base,'scripts/fixtures/v932-life-baseline.json')).lifeSha256);
+            }
+            console.log('RESEARCH_RESULT_IDENTICAL',code,sha(JSON.stringify(a.a)),sha(JSON.stringify(a.life)));
+          }
+          for(const root of [base,candidate]){
+            const chart=read(root,'research-chart-v1.js').toString(),life=read(root,'kline-life-03-report-v1.js').toString(),html=read(root,'index.html').toString();
+            assert.doesNotMatch(chart,/ShitouKlineLife03|lifeAnchor/);assert.doesNotMatch(life,/nContinuation|unifiedResearch|projection\.price/);
+            assert.ok(html.indexOf('research-chart-layout-v921.js?')>=0);
+            assert.ok(html.indexOf('research-chart-layout-v921.js?')<html.indexOf('kline-life-03-report-v1.js?'));
+          }
+          console.log('PINNED_BASELINE_COMPARISON_PASS',process.env.BASE_SHA,process.env.HEAD_SHA,files.size,3);
+          NODE
