@@ -36,8 +36,7 @@ async function published(p){
   // PR checks the currently published base; main release must match the new release exactly.
   const expectedRelease=await require('./expected-live-release.cjs')();
   assert.equal(await page.evaluate(()=>ShitouReleaseV50.displayCode),expectedRelease);
-  assert.equal(await page.evaluate(()=>ShitouLifeVisual98.RELEASE),'V9.8');
-  await page.evaluate(()=>ShitouLifeVisual98.ready(document));
+  await page.waitForFunction(()=>!!document.getElementById('stockLifeReportButton'));
   for(const {code,raw} of inputs){
    await page.evaluate(raw=>{
     ShitouWorkspaceV831.select('stock');ShitouResearchIntegration.clearStockQuery();
@@ -46,9 +45,12 @@ async function published(p){
     ShitouResearchIntegration.captureStockQuery(raw);ShitouResearchIntegration.mountStock(raw);
     document.getElementById('result').style.display='block';ShitouWorkspaceV831.renderSummary();
    },raw);
-   await page.locator('#workspaceFourReportButton').click();
-   await page.locator('#workspaceLifeReportButton').click();
-   await page.waitForFunction(()=>document.getElementById('imagePreviewModal').classList.contains('show')&&document.getElementById('life94Status')?.textContent.includes('備妥'));
+   const button=page.locator('#stockLifeReportButton');
+   assert.equal(await button.count(),1);
+   assert.ok(await button.isVisible(),code+' must have its current independent report entry');
+   await button.click();
+   await page.waitForFunction(()=>{const i=document.getElementById('imagePreviewImg');return i?.complete&&i.naturalWidth===1284&&document.getElementById('imagePreviewModal')?.classList.contains('show')&&ShitouLifeViewer94.getState()?.pages?.length===4&&ShitouImageShareV1.getState()?.files?.length>0;},null,{timeout:60000});
+   assert.match(await page.locator('#restoredStockImageStatus').textContent(),new RegExp(code+'｜'+manifest.date));
    const pages=await page.evaluate(async()=>{
     const out=[];
     for(const item of ShitouLifeViewer94.getState().pages){
@@ -62,7 +64,7 @@ async function published(p){
     return out;
    });
    // V9.20 retains the original two pages, at least one risk appendix and one separate Heikin-Ashi page.
-   assert.ok(pages.length>=4,code+' requires original life pages, risk explanation and Heikin-Ashi');
+   assert.equal(pages.length,4,code+' requires original life pages, risk explanation and Heikin-Ashi');
    let riskPages=0,heikinPages=0;
    for(const [index,p] of pages.entries()){
     if(index<2){
