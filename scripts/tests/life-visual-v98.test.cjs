@@ -21,7 +21,11 @@ test('historical reference, absent K0, and insufficient-source volume do not pro
  const uncertain=JSON.parse(JSON.stringify(study));uncertain.sourceVolumeAudit={uncertain:true};assert.equal(inspect(uncertain)[0].model.volume.verified,false);
 });
 test('visual routing now chooses V9.13, but original full legacy pages and event core remain available',()=>{
- const code=fs.readFileSync('research-integration-v1.js','utf8');assert.match(code,/ShitouLifeVisual913\.build/);
+ const html=fs.readFileSync('index.html','utf8'),code=fs.readFileSync('strategy-extensions-v1.js','utf8');
+ assert.match(html,/strategy-extensions-v1\.js\?/);
+ assert.match(code,/ShitouLifeVisual913\.build/);
+ assert.match(code,/stockLifeReportButton/);assert.match(code,/stockMagicKlineReportButton/);
+ assert.match(code,/heikinAshiAudit/);assert.match(code,/ShitouLifeViewer94\.show\(pages/);
  assert.equal(V.build(study,{document:mock}).length,2);
  assert.ok(fs.readFileSync('life-line-visual-v972.js','utf8').includes('V9.7.2'));
 });
