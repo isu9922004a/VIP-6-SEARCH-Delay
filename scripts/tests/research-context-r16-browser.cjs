@@ -42,7 +42,7 @@ const normalize=s=>String(s).replace(/[\s｜]/g,'');
   assert.equal(await page.locator('#result').isVisible(),false,'stock report must start collapsed');
   await page.locator('[data-mdock="market"]').click();
   assert.equal(await page.evaluate(()=>document.body.dataset.workspaceV831),'market');
-  await page.locator('#marketAnalyzeButton').waitFor({state:'visible'});
+  await page.locator('#marketLifeReportButton').waitFor({state:'visible'});await page.locator('#marketMagicKlineReportButton').waitFor({state:'visible'});
   await page.locator('[data-mdock="stock"]').click();
   assert.equal(await page.evaluate(()=>document.body.dataset.workspaceV831),'stock');
   await page.evaluate(names=>{globalThis.__names=names;globalThis.resolveStockInput=async()=>{const code=document.getElementById('stockInput').value;return {code,officialName:__names[code],directory:{}};};globalThis.loadShitoAssistantEvidenceV47=async()=>null;},Object.fromEntries(fixture.snapshot.rows.map(x=>[x.code,x.name])));
@@ -92,7 +92,7 @@ const normalize=s=>String(s).replace(/[\s｜]/g,'');
    assert.equal(await page.evaluate(()=>ShitouResearchIntegration.getCurrentStock().analysis.code),record.code);
    if(result.chart){
     assert.equal(result.chart.date,result.date);assert.equal(result.chart.lastDate,result.date);assert.ok(result.chart.barCount>=60&&result.chart.barCount<=120);
-    const selected=await page.evaluate(()=>{const a=ShitouResearchIntegration.getCurrentStock().analysis,p=ShitouResearchReport.candlePage(a),c=p.renderExportRegion();const audit=JSON.parse(c.dataset.researchAudit);const dims=[c.width,c.height];c.width=c.height=1;return {audit,dims};});
+    const selected=await page.evaluate(()=>{const a=ShitouResearchIntegration.getCurrentStock().analysis,p=ShitouResearchReport.candlePage(a),c=p.renderExportRegion();const audit=JSON.parse(p.dataset.researchAudit);const dims=[c.width,c.height];c.width=c.height=1;return {audit,dims};});
     assert.deepEqual(selected.audit,result.chart);assert.equal(selected.dims[0],1284);assert.ok(selected.dims[1]>=2778);
     if(['2059','9933','8039'].includes(record.code)){
      const images=await page.evaluate(()=>{const a=ShitouResearchIntegration.getCurrentStock().analysis,R=ShitouResearchReport;const full=R.pages(a,{stockMode:true,detail:true}),levels=full.find(p=>JSON.parse(p.dataset.researchAudit).fields.some(f=>f.title==='原策略價位'));const nPages=full.filter(p=>JSON.parse(p.dataset.researchAudit).fields.some(f=>f.title.replace('（續）','')==='N字三種進場比較'));return {...Object.fromEntries(nPages.map((p,i)=>['n-comparison-'+(i+1),p.renderExportRegion().toDataURL('image/png')])),chart:R.candlePage(a).renderExportRegion().toDataURL('image/png'),summary:R.pages(a,{stockMode:true})[0].renderExportRegion().toDataURL('image/png'),...(levels?{'strategy-levels':levels.renderExportRegion().toDataURL('image/png')}:{})};});
