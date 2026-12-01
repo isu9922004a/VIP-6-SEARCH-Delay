@@ -49,6 +49,21 @@ test('web and export share the action schema without mutating model results',()=
  const document={createElement:()=>({getContext:()=>({font:'',measureText:s=>({width:[...s].length*34})})})},pages=R.pages(a,{document,stockMode:true});assert.equal(pages.length,1);const audit=JSON.parse(pages[0].dataset.researchAudit);assert.deepEqual(audit.fields,v.summary);assert.ok(audit.noClipping);assert.ok(audit.bodyBottom<=audit.height-150);assert.equal(JSON.stringify(a),before);
 });
 test('V8.3 production loads the shared guide and independent stock report',()=>{
- const version=require('../../version-v50.js'),html=fs.readFileSync(require('node:path').join(__dirname,'../../index.html'),'utf8'),verifier=fs.readFileSync(require('node:path').join(__dirname,'../verify-deployed-frontend.py'),'utf8');assert.equal(version.displayCode,'V9.31.1');assert.equal(version.fileVersion,'V9.31.1');assert.equal(require('../../research-v83/stock-simple-report.js').VERSION,'V9.31.1');assert.equal(require('../../research-v83/market-simple-report.js').VERSION,'V9.31.1');assert.ok(html.indexOf('research-action-guide-v1.js?')<html.indexOf('research-report-v1.js?'));assert.ok(html.includes('stock-simple-report.js'));assert.ok(html.includes('id="stockSimpleAnalysisButton"'));assert.ok(verifier.includes('research-action-guide-v1.js'));assert.ok(verifier.includes('research-mobile-v1.css'));
+ const version=require('../../version-v50.js'),html=fs.readFileSync(require('node:path').join(__dirname,'../../index.html'),'utf8'),verifier=fs.readFileSync(require('node:path').join(__dirname,'../verify-deployed-frontend.py'),'utf8');assert.equal(version.displayCode,'V9.31.1');assert.equal(version.fileVersion,'V9.31.1');assert.equal(require('../../research-v83/stock-simple-report.js').VERSION,'V9.31.1');assert.equal(require('../../research-v83/market-simple-report.js').VERSION,'V9.31.1');assert.ok(html.indexOf('research-action-guide-v1.js?')<html.indexOf('research-report-v1.js?'));assert.ok(html.includes('stock-simple-report.js'));assert.ok(html.indexOf('stock-simple-report.js?')<html.indexOf('strategy-extensions-v1.js?'));assert.ok(html.includes('id="stockReportActionsPanel"'));assert.ok(verifier.includes('research-action-guide-v1.js'));assert.ok(verifier.includes('research-mobile-v1.css'));
 });
 
+
+test('production dynamic stock report entries mount exactly once and bind both Kronos report variants',()=>{
+ const vm=require('node:vm');
+ const create=tag=>({tag,children:[],dataset:{},append(...nodes){this.children.push(...nodes);},setAttribute(){},querySelector(selector){return selector==='.copy-actions'?actions:null;}});
+ const main=create('main'),host=create('section'),actions=create('div'),head=create('head');host.id='stockReportActionsPanel';host.append(actions);
+ const find=(n,id)=>n.id===id?n:n.children.map(c=>find(c,id)).find(Boolean);
+ const listeners=[],bound=[];
+ const document={baseURI:'https://example.com/',readyState:'loading',head,createElement:create,querySelector:s=>s==='main.container'?main:null,querySelectorAll:()=>[],getElementById:id=>find(host,id)||find(main,id),addEventListener:(name,fn)=>{if(name==='DOMContentLoaded')listeners.push(fn);}};
+ const root={document,URL,ShitouReleaseV50:{reportPreviewCacheVersion:'V9.31-LIFE-COPY1'},ShitouSimpleStockReport:{init(){for(const id of ['stockSimpleAnalysisButton','stockSimpleAnalysisWatermarkButton']){const button=document.getElementById(id);assert.ok(button,id);bound.push(id);button.dataset.simpleBound='true';}}}};
+ const script=fs.readFileSync(require('node:path').join(__dirname,'../../strategy-extensions-v1.js'),'utf8');
+ vm.runInNewContext(script,root);vm.runInNewContext(script,root);
+ assert.equal(listeners.length,1);listeners[0]();listeners[0]();
+ assert.deepEqual(bound,['stockSimpleAnalysisButton','stockSimpleAnalysisWatermarkButton']);
+ for(const id of bound){const button=document.getElementById(id);assert.equal(button.type,'button');assert.equal(button.dataset.simpleBound,'true');assert.equal(actions.children.flatMap(n=>n.children).filter(n=>n.id===id).length,1);}
+});
