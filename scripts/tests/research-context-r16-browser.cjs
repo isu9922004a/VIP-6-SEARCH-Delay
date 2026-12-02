@@ -77,7 +77,7 @@ const normalize=s=>String(s).replace(/[\s｜]/g,'');
     }
     const textReport=R.text(a);
     const summary=R.pages(a,{stockMode:true}),full=R.pages(a,{stockMode:true,detail:true}),chart=R.candlePage(a),pages=[...summary,...full,...(chart?[chart]:[])],printed=[],overflow=[];
-    let activeHeight=2778;const proto=CanvasRenderingContext2D.prototype,old=proto.fillText;proto.fillText=function(text,x,y,...rest){const w=this.measureText(String(text)).width;if(x<0||x+w>1284.5||y<0||y>activeHeight)overflow.push({text:String(text),x,y,width:w});printed.push(String(text));return old.call(this,text,x,y,...rest);};
+    let activeHeight=2778;const proto=CanvasRenderingContext2D.prototype,old=proto.fillText;proto.fillText=function(text,x,y,...rest){const m=this.measureText(String(text)),w=m.width,left=x-m.actualBoundingBoxLeft,right=x+m.actualBoundingBoxRight;if(left<0||right>1284.5||y<0||y>activeHeight)overflow.push({text:String(text),x,y,width:w});printed.push(String(text));return old.call(this,text,x,y,...rest);};
     try{for(const p of pages){activeHeight=p.height;const c=p.renderExportRegion();c.width=c.height=1;}}finally{proto.fillText=old;}
     return {modelStatus:ShitouKronosData?.statusFor(a).status,guideEvidence:R.guideContext(a),code:a.code,date:a.date,state:a.state,priceBasis:a.unifiedResearch?.chart?.basisVerified,calendarVerified:a.unifiedResearch?.chart?.calendarVerified,entry:a.unifiedResearch?.entryDecision,entries,textReport,expected:[...v.summary,...v.details],summaryExpected:v.summary,summary:summary.map(x=>JSON.parse(x.dataset.researchAudit)),full:full.map(x=>JSON.parse(x.dataset.researchAudit)),chart:chart?JSON.parse(chart.dataset.researchAudit):null,overflow,unchanged:before===JSON.stringify(a),summaryCount:summary.length};
    });
