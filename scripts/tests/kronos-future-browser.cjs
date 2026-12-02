@@ -31,6 +31,7 @@ fs.mkdirSync(out,{recursive:true});
  const toolbar=page.locator('#marketReportActionsPanel');assert.equal(await page.locator('#marketResult > :first-child').getAttribute('id'),'marketReportActionsPanel');
  for(const id of ['generateMarketImageButton','generateMarketWatermarkImageButton','waveMarketCleanButton','waveMarketMarkedButton','futureMarketCleanButton'])assert.equal(await toolbar.locator('#'+id).count(),1,id+' must be in market toolbar; actual controls: '+JSON.stringify(await toolbar.locator('button').evaluateAll(bs=>bs.map(b=>b.id))));
  await page.evaluate(async()=>{const r=await ShitouMarketReportRefresh.refresh();if(!r.ready)throw Error(r.error||'Fixture market refresh failed');});
+ await page.locator('#mobileBottomDockV90 [data-mdock="market"]').click();await page.waitForFunction(()=>document.body.dataset.workspaceV831==='market');await page.locator('#generateMarketImageButton').waitFor({state:'visible'});
  for(const id of ['generateMarketImageButton','generateMarketWatermarkImageButton','waveMarketCleanButton','waveMarketMarkedButton']){
   await page.locator('#'+id).click();await page.waitForFunction(()=>document.getElementById('imagePreviewModal').classList.contains('show')&&document.getElementById('imagePreviewImg').hasAttribute('src'));await page.locator('#imagePreviewImg').evaluate(i=>i.decode());assert.deepEqual(await page.locator('#imagePreviewImg').evaluate(i=>[i.naturalWidth,i.naturalHeight]),[1284,2778]);await page.evaluate(()=>closeInfographicPreviewV3328());
  }
