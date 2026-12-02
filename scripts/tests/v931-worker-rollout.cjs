@@ -65,6 +65,8 @@ async function main() {
         const mismatch = fields.filter(key => fieldValue(row, key) !== fieldValue(other, key));
         if (mismatch.length) differences.push({code: row.code, fields: mismatch});
       }
+      const completedDate = dateKey(official.tradeDateIso);
+      const today = dateKey(new Intl.DateTimeFormat('sv-SE', {timeZone: 'Asia/Taipei'}).format(new Date()));
       const analyses = [];
       for (const code of ['2330', '5347']) {
         for (const profile of ['CORE', 'FULL']) {
@@ -73,8 +75,20 @@ async function main() {
           const [p, d] = await Promise.all([read(proxy), read(direct)]);
           const row = p.data.results?.[0];
           if (row?.ok !== true) throw Error(`Proxy ${code} ${profile} reported ${row?.error || 'an invalid response'}`);
-          const valid = data => String(data.stock || data.code) === code && dateKey(data.closeDate) === dateKey(official.tradeDateIso) &&
-            (profile === 'CORE' ? data.scanLiteProfile?.profile === 'CORE' : isCompleteFullAnalysisV40(data, code));
+          const quote = quotes.get(code);
+          const valid = data => {
+            const closeDate = dateKey(data.closeDate);
+            if (String(data.stock || data.code) !== code || !Array.isArray(data.dailySeries) ||
+                (profile === 'CORE' ? data.scanLiteProfile?.profile !== 'CORE' : !isCompleteFullAnalysisV40(data, code)) ||
+                dateKey(data.dailySeries.at(-1)?.date) !== closeDate) return false;
+            if (closeDate === completedDate) return true;
+            // Direct analysis can advance to today's bar before the evening market
+            // archive completes. It must still include the latest archived close.
+            const archived = data.dailySeries.find(bar => dateKey(bar.date) === completedDate);
+            return closeDate === today && closeDate > completedDate && !!archived &&
+              Number.isFinite(quote?.close) && Math.abs(archived.close - quote.close) <= 0.011 &&
+              data.dailySeries.filter(bar => dateKey(bar.date) > completedDate).length === 1;
+          };
           const bars = data => data.dailySeries.map(x => [dateKey(x.date), x.open, x.high, x.low, x.close, x.volume]);
           analyses.push({code, profile, date: d.data.closeDate, compute: d.compute,
             valid: valid(row.data) && valid(d.data) && d.data.dailySeries.length > 0,
