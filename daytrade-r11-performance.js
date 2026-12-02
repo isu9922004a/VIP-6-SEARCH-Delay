@@ -160,7 +160,7 @@
       failedCodes:failures.map(x=>x.code),failures,cooldowns:0,policy:POLICY.version};
   }
   // This function is called only by scanner #2's first / second scan phases.
-  dayTradeEnrichFinalCandidatesV39B12=enrich;
+  if(typeof dayTradeEnrichFinalCandidatesV39B12==="function")dayTradeEnrichFinalCandidatesV39B12=enrich;
   root.DAYTRADE_R11_POLICY=POLICY;
   root.dayTradeR11EnrichForTest=enrich;
 })(window);

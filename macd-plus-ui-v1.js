@@ -193,7 +193,36 @@
     });
   }
 
-  async function runMacdPlusScanV1() {
+  // Preserve the existing two scan paths and their eligibility rules.
+  // Cache only results with an exact identity for every input document.
+  async function cacheFor(date,snapshot,documents,mode){
+    try{
+      if(!root.indexedDB||!root.crypto?.subtle||!root.ShitouOfficialResearchHistory?.digest||!date||!(/^[a-f0-9]{64}$/.test(snapshot||'')))return null;
+      const hashes=await Promise.all(documents.map(x=>root.ShitouOfficialResearchHistory.digest(JSON.stringify(x))));
+      if(hashes.some(x=>!/^[a-f0-9]{64}$/.test(x||'')))return null;
+      const mod=await import(new URL('strategy-scan-cache-v932.mjs?v=V932-1',doc.baseURI).href);
+      return {cache:mod.createIndexedStrategyScanCache(root.indexedDB),meta:{date,strategy:6,ruleVersion:'V9.23-MACDPLUS-cache1',scope:mode,snapshotVersion:[snapshot,...hashes].join(':'),params:{}}};
+    }catch(_){return null;}
+  }
+  function validCacheReport(report,{date,Engine,total,published}){
+    if(!report||report.schema!==Engine.SCHEMA||report.complete!==true||report.aborted===true||report.tradeDate!==date||report.totalUniverse!==total||Boolean(report.published)!==published||!Array.isArray(report.all)||!Array.isArray(report.top)||report.totalQualified!==report.all.length||report.top.length!==Math.min(8,report.all.length))return false;
+    const codes=new Set();
+    return report.all.every(x=>typeof x?.code==='string'&&/^[1-9]\d{3}$/.test(x.code)&&!codes.has(x.code)&&typeof x.name==='string'&&x.name.trim()&&Number.isFinite(x.close)&&x.close>0&&(codes.add(x.code),true))&&JSON.stringify(report.top)===JSON.stringify(report.all.slice(0,8));
+  }
+  async function readReport(c,identity,force){
+    if(!c||force)return null;
+    const hit=await c.cache.read(c.meta);
+    return hit?.status==='complete'&&validCacheReport(hit.result,identity)?hit.result:null;
+  }
+  async function saveReport(c,report,identity){
+    if(c&&!state.abortRequested&&validCacheReport(report,identity))await c.cache.write(c.meta,{status:'complete',verified:true,result:JSON.parse(JSON.stringify(report))});
+  }
+  function mountRefresh(){
+    const scan=$('macdPlusScanButton');
+    if(!scan||$('macdPlusRefresh'))return;
+    const b=doc.createElement('button');b.type='button';b.className='mini-btn';b.id='macdPlusRefresh';b.textContent='強制重掃';b.onclick=()=>runMacdPlusScanV1({force:true});scan.after(b);
+  }
+  async function runMacdPlusScanV1({force=false}={}) {
     if (state.running) return;
     const Engine = root.ShitouMacdPlusFilterV1;
     if (!Engine) {
@@ -214,6 +243,7 @@
       scanBtn.setAttribute('aria-busy', 'true');
     }
     if (stopBtn) stopBtn.disabled = false;
+    if ($('macdPlusRefresh')) $('macdPlusRefresh').disabled=true;
 
     try {
       setProgress(4, '核對新版完整官方篩選資料…');
@@ -230,128 +260,33 @@
         published.volumeUnit === 'shares' && published.capitalUnit === 'NTD' && published.priceBasis === 'UNADJUSTED_OFFICIAL_OHLC' &&
         Array.isArray(published.sessions) && published.sessions.length >= core.WINDOW && published.sessions.length <= core.HISTORY_SESSIONS && published.sessions.at(-1) === date &&
         published.sessions.every((day,i) => core.validDate(day) && (!i || day > published.sessions[i-1])) && published.historySources?.length === published.sessions.length*2 &&
-        feeds.length === 6 && new Set(feeds.map(x => x.market+':'+x.dataset)).size === 6 && feeds.every(x => ['TWSE','TPEX'].includes(x.market) && ['quotes','companies','status'].includes(x.dataset) && x.date === date && x.source.startsWith('https://') && (new URL(x.source).hostname.endsWith('.twse.com.tw') || new URL(x.source).hostname === 'www.tpex.org.tw')) &&
+        feeds.length === 6 && new Set(feeds.map(x => x.market+':'+x.dataset)).size === 6 && feeds.every(x => ['TWSE','TPEX'].includes(x.market) && ['quotes','companies','status'].includes(x.dataset) && (x.date === date || (x.dataset === 'companies' && x.date === published.sessions.at(-2))) && x.source.startsWith('https://') && (new URL(x.source).hostname.endsWith('.twse.com.tw') || new URL(x.source).hostname === 'www.tpex.org.tw')) &&
         r?.date === date && r.complete === true && r.errors?.length === 0 && r.incomplete?.length === 0 && r.total >= currentSnapshot.rows.length && rowsValid && new Set(r.qualified.map(x => x.code)).size === r.qualified.length && JSON.stringify(sorted) === JSON.stringify(r.qualified) && JSON.stringify(r.top8) === JSON.stringify(r.qualified.slice(0,8));
       if (publishedReady && !state.abortRequested) {
+        const identity={date,Engine,total:r.total,published:true};
+        const cached=await cacheFor(date,currentSnapshot.contentSha256,[published,currentSnapshot],'published');
+        const hit=await readReport(cached,identity,force);
+        if(state.abortRequested)return;
+        // Compare the cached identities against the just-validated source rows.
+        if(hit&&JSON.stringify(hit.all.map(x=>x.code))===JSON.stringify(r.qualified.map(x=>x.code))){
+          state.lastReport=hit;renderResult(hit);setProgress(100,'已讀取 '+date+' 同日完整快取｜符合 '+hit.totalQualified+' 檔');return;
+        }
         const industries = new Map(currentSnapshot.rows.map(x => [x.code,x.industryName || x.industry || '']));
         const all = r.qualified.map(x => Engine.convertEnhancedCandidate(x,industries.get(x.code),published.sessions.at(-2)));
-        const report = {schema:Engine.SCHEMA,complete:true,published:true,tradeDate:date,prevTradeDate:published.sessions.at(-2),capitalSourceDate:date,totalUniverse:r.total,preFiltered:'3 項',deepScanned:'完整',totalQualified:all.length,rejectCounts:{},top:all.slice(0,8),all,sources:feeds,comparison:r.comparison};
+        const report = {schema:Engine.SCHEMA,complete:true,published:true,tradeDate:date,marketSnapshotFingerprint:currentSnapshot.contentSha256,prevTradeDate:published.sessions.at(-2),capitalSourceDate:feeds.filter(x=>x.dataset==='companies').map(x=>x.market+' '+x.date).join('／'),totalUniverse:r.total,preFiltered:'3 項',deepScanned:'完整',totalQualified:all.length,rejectCounts:{},top:all.slice(0,8),all,sources:feeds,comparison:r.comparison};
+        await saveReport(cached,report,identity);if(state.abortRequested)return;
         state.lastReport=report;renderResult(report);setProgress(100,'新版完整核驗完成｜全市場 '+r.total+' 檔｜符合 '+all.length+' 檔｜顯示 Top '+report.top.length);return;
       }
-      setProgress(8, '正在載入最新盤後行情、官方實收資本額與交易日曆…');
-      const [latest, excl, capitalDoc, calendarDoc, manifest, liquidityDoc] = await Promise.all([
-        fetchJsonNoStore('./data/market/latest.json'),
-        fetchJsonNoStore('./data/market/scan-exclusions.json'),
-        fetchJsonNoStore('./data/market/company-capital.json'),
-        fetchJsonNoStore('./data/market/research-calendar.json'),
-        fetchJsonNoStore('./data/research/manifest.json'),
-        fetchJsonNoStore('./lifeline-liquidity-v97.json'),
-      ]);
-
-      const tradeDate = latest?.tradeDateIso;
-      if (!tradeDate || manifest?.date !== tradeDate || manifest?.snapshotContentSha256 !== latest.contentSha256 || calendarDoc?.verified !== true || calendarDoc?.sourceSnapshotHash !== latest.contentSha256 || liquidityDoc?.verified !== true || liquidityDoc?.date !== tradeDate || liquidityDoc?.snapshotContentSha256 !== latest.contentSha256) {
-        throw new Error(`行情日期（${tradeDate || '—'}）與官方日 K 檔案日期（${manifest?.date || '—'}）尚未一致，已停止計算。`);
+      if (state.abortRequested) {
+        state.lastReport = {schema:Engine.SCHEMA,tradeDate:date,complete:false,aborted:true,
+          totalUniverse:currentSnapshot.rows.length,preFiltered:0,deepScanned:0,totalQualified:0,
+          all:[],top:[],rejectCounts:{}};
+        renderResult(state.lastReport);
+        setProgress(0,'已停止掃描。');
+        return;
       }
-
-      const marketCalendarDates = Array.isArray(calendarDoc?.dates) ? calendarDoc.dates : [];
-      if (marketCalendarDates.length < 2 || marketCalendarDates.at(-1) !== tradeDate) {
-        throw new Error('官方交易日曆與最新完成交易日尚未對齊，已停止計算。');
-      }
-
-      const fullSet = new Set([...(excl?.twseCodes || []), ...(excl?.tpexCodes || [])]);
-      const specSet = new Set([...(excl?.specialCodes || [])]);
-      const rows = Array.isArray(latest?.rows) ? latest.rows : [];
-      const rejectCounts = {};
-      const prePassed = [];
-
-      for (const q of rows) {
-        const code = String(q.code || '').trim();
-        const security = liquidityDoc.records?.[code]?.security;
-        const securityReady = security?.code === code && security?.market === q.market && security?.asOf >= tradeDate && liquidityDoc.securitySources?.some(src => src.market === q.market && src.asOf === security.asOf && /^[a-f0-9]{64}$/.test(src.sha256));
-        const enriched = {
-          ...q,
-          securityProduct: securityReady ? security.type : null,
-          fullDelivery: fullSet.has(code),
-          isSpecialProduct: q.isSpecialProduct === true || specSet.has(code),
-        };
-        const originalCap = capitalDoc?.companies?.[code];
-        const capEntry = originalCap ? { ...originalCap, companyDate: capitalDoc.sourceDates?.[q.market === 'TPEX' ? 'tpex' : 'twse'] } : null;
-        const pre = Engine.checkCapitalAndVolumePreFilter(enriched, capEntry);
-        if (!pre.pass) {
-          rejectCounts[pre.reason] = (rejectCounts[pre.reason] || 0) + 1;
-          continue;
-        }
-        const entry = manifest?.stocks?.[code];
-        if (!entry?.ready || !entry?.path) {
-          rejectCounts.MISSING_RESEARCH_HISTORY = (rejectCounts.MISSING_RESEARCH_HISTORY || 0) + 1;
-          continue;
-        }
-        prePassed.push({ code, quote: enriched, capital: capEntry, path: entry.path });
-      }
-
-      setProgress(22, `初篩通過 ${prePassed.length} 檔（股本 < 50 億且量 2,000～10,000 張），正在逐檔核對 MACD(12,26,9) 黃金交叉…`);
-
-      const qualified = [];
-      let done = 0;
-      const BATCH = 18;
-      for (let i = 0; i < prePassed.length; i += BATCH) {
-        if (state.abortRequested) break;
-        const slice = prePassed.slice(i, i + BATCH);
-        const batchResults = await Promise.all(
-          slice.map(async (item) => {
-            try {
-              const response = await fetch(`./data/research/${item.path}?revision=${manifest.stocks[item.code].sha256}`, { cache: 'no-store' });
-              if (!response.ok) throw Error('歷史檔未取得');
-              const sourceText = await response.text();
-              if (await root.ShitouOfficialResearchHistory.digest(sourceText) !== manifest.stocks[item.code].sha256) throw Error('歷史檔指紋不符');
-              const src = JSON.parse(sourceText);
-              root.ShitouOfficialResearchHistory.inspectReport(src, manifest, item.code);
-              return Engine.evaluateMacdPlus({
-                quote: item.quote,
-                capital: item.capital,
-                dailySeries: src?.dailySeries || [],
-                historyGaps: src?.historyGaps || [],
-                marketCalendarDates,
-              });
-            } catch {
-              return { eligible: false, rejectReason: 'MISSING_RESEARCH_HISTORY' };
-            }
-          })
-        );
-        for (const res of batchResults) {
-          if (res.eligible) qualified.push(res);
-          else rejectCounts[res.rejectReason] = (rejectCounts[res.rejectReason] || 0) + 1;
-        }
-        done += slice.length;
-        const pct = 22 + Math.round((done / Math.max(1, prePassed.length)) * 76);
-        setProgress(pct, `已核對 ${done} / ${prePassed.length} 檔（目前符合 MACD 剛金叉：${qualified.length} 檔）…`);
-      }
-
-      const ranked = Engine.rankMacdPlusCandidates(qualified, 8);
-      const incomplete = state.abortRequested || ['PRODUCT_UNVERIFIED','DATA_UNAVAILABLE','CAPITAL_UNAVAILABLE','VOLUME_UNAVAILABLE','MISSING_RESEARCH_HISTORY'].some(key => (rejectCounts[key] || 0) > 0);
-      const report = {
-        complete: !incomplete,
-        schema: Engine.SCHEMA,
-        tradeDate,
-        prevTradeDate: marketCalendarDates[marketCalendarDates.length - 2],
-        capitalSourceDate: capitalDoc?.sourceDates?.twse || capitalDoc?.sourceDates?.tpex || tradeDate,
-        totalUniverse: rows.length,
-        preFiltered: prePassed.length,
-        deepScanned: done,
-        totalQualified: ranked.all.length,
-        aborted: state.abortRequested,
-        rejectCounts,
-        top: incomplete ? [] : ranked.top,
-        all: ranked.all,
-      };
-      state.lastReport = report;
-      renderResult(report);
-      setProgress(
-        100,
-        incomplete
-          ? `掃描未完整：已核對 ${done}/${prePassed.length} 檔，符合 ${ranked.all.length} 檔。`
-          : `掃描完成｜全市場 ${rows.length} 檔 → 初篩 ${prePassed.length} 檔 → 符合 MACD 剛金叉 ${ranked.all.length} 檔（顯示 Top ${ranked.top.length}）。`
-      );
+      const publicationDate = published?.date || '尚無封存';
+      throw Error(date+' 的完整官方榜單與行情尚未一致（最近封存：'+publicationDate+'）。');
     } catch (err) {
       showError(`強化 MACD+ 掃描失敗：${err?.message || err}`);
       setProgress(0, '掃描中斷，請確認資料狀態後重試。');
@@ -362,6 +297,7 @@
         scanBtn.removeAttribute('aria-busy');
       }
       if (stopBtn) stopBtn.disabled = true;
+      if ($('macdPlusRefresh')) $('macdPlusRefresh').disabled=false;
     }
   }
 
@@ -434,6 +370,7 @@
     }
   }
 
+  if(doc.readyState==='loading')doc.addEventListener('DOMContentLoaded',mountRefresh,{once:true});else mountRefresh();
   root.runMacdPlusScanV1 = runMacdPlusScanV1;
   root.stopMacdPlusScanV1 = stopMacdPlusScanV1;
   root.showMacdPlusImageV1 = showMacdPlusImageV1;

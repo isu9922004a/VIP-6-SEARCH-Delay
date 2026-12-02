@@ -19,6 +19,9 @@ const revisions = Object.freeze({
 });
 function expected(name, hash) {
   const revision = revisions[name];
+  // V9.32 allows a ranking page to supply its own preview title.
+  if(name==='kline-life-03-viewer-v94.js' && (hash===revision.before || hash===revision.after))
+    return '87d1458d34ec89e79e0826c767046eaa0e75a8b140da87ceec8560acdf756a1c';
   // Released main e8cc5f5 and the candidate have identical tower integration
   // blob 5723be7e93dddd45c3d687e2112060a6be042332. Preserve exact SHA-256.
   if(name==='tower-integration.js' && hash==='dcb8a58fc6876a2187ee4ab25fea07b46e65e2749d6b89779bbd9e6cae89cd40')return '357c410e812be10f452306727469aeefdc4e7c841340968b304d73604f87b5e5';

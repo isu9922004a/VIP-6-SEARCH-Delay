@@ -15,6 +15,8 @@ on:
       - 'data/chips/**'
       - 'macd-plus-*.js'
       - 'strategy-extensions-v1.*'
+      - 'strategy-scan-cache-v932.mjs'
+      - 'web-strategy-rank-archive-v932.mjs'
       - 'main-force-lifeline-*.js'
       - 'strategy-low-base-*-v929.js'
       - '.github/workflows/deploy-frontend.yml'

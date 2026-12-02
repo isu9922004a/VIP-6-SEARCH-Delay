@@ -28,7 +28,7 @@
     return node;
   };
 
-  let controller, result, identity;
+  let controller, result, identity, archiveCache;
   const exports = [...by('dayTradeResult').querySelectorAll('button[data-nextday-export]')];
 
   function show(scan) {
@@ -104,10 +104,29 @@
       const release = JSON.parse(await readText('data/nextday-daytrade/latest.json'));
       const current = release.date + '/' + release.rules + '/' + release.contentSha256;
       if (force || current !== identity) result = null;
+      const {createIndexedStrategyScanCache} = await import('./strategy-scan-cache-v932.mjs');
+      archiveCache ||= createIndexedStrategyScanCache(root.indexedDB);
+      const key = {strategy:2, scope:'all', date:release.date, ruleVersion:release.rules,
+        snapshotVersion:market.contentSha256, params:{archive:release.contentSha256}};
+      let rawArchive;
+      async function readArchive(path) {
+        const saved = await archiveCache.read(key,{force});
+        if (typeof saved?.result?.raw === 'string') {
+          const bytes = new TextEncoder().encode(saved.result.raw);
+          const hash = Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',bytes)),
+            value=>value.toString(16).padStart(2,'0')).join('');
+          if (hash === release.contentSha256) return saved.result.raw;
+        }
+        rawArchive = await readText(path);
+        return rawArchive;
+      }
       const scan = await readNextDayResult({
         market, release, verifyMarket: root.ShitouLowBaseLifecycleV929.verifyArchive,
-        readText, cached: result,
+        readText:readArchive, cached: result,
       });
+      if (scan.complete && rawArchive && !signal.aborted) {
+        await archiveCache.write(key,{verified:true,status:'complete',result:{raw:rawArchive}});
+      }
       signal.throwIfAborted();
       result = scan.complete ? scan : null;
       identity = result ? current : null;

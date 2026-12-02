@@ -1,8 +1,8 @@
 'use strict';
-// Fifth-filter browser regression: V9.29 replaces 2560; preserve mobile and PNG acceptance.
+// Exercise the active fifth strategy, its exact three rules and mobile PNG export.
 const fs=require('node:fs'),path=require('node:path'),http=require('node:http'),assert=require('node:assert/strict'),{chromium}=require(process.env.PLAYWRIGHT_MODULE||'playwright-core');
 const root=path.resolve(__dirname,'../..'),out=process.argv[2]||'/tmp/restaurant-strict-evidence';fs.mkdirSync(out,{recursive:true});
-(async()=>{const server=http.createServer((req,res)=>{const u=decodeURIComponent(new URL(req.url,'http://localhost').pathname),file=path.resolve(root,'.'+(u==='/'?'/index.html':u));if(!file.startsWith(root+path.sep)){res.writeHead(403);return res.end();}fs.readFile(file,(e,b)=>{if(e){res.writeHead(404);return res.end();}res.setHeader('Content-Type',({'.html':'text/html; charset=utf-8','.js':'text/javascript; charset=utf-8','.css':'text/css','.json':'application/json'})[path.extname(file)]||'application/octet-stream');res.end(b);});});await new Promise(r=>server.listen(0,'127.0.0.1',r));let browser;
+(async()=>{const server=http.createServer((req,res)=>{const u=decodeURIComponent(new URL(req.url,'http://localhost').pathname),file=path.resolve(root,'.'+(u==='/'?'/index.html':u));if(!file.startsWith(root+path.sep)){res.writeHead(403);return res.end();}fs.readFile(file,(e,b)=>{if(e){res.writeHead(404);return res.end();}res.setHeader('Content-Type',({'.html':'text/html; charset=utf-8','.js':'text/javascript; charset=utf-8','.mjs':'text/javascript; charset=utf-8','.css':'text/css','.json':'application/json'})[path.extname(file)]||'application/octet-stream');res.end(b);});});await new Promise(r=>server.listen(0,'127.0.0.1',r));let browser;
  try{
  browser=await chromium.launch({executablePath:process.env.CHROME_BIN||'/usr/bin/google-chrome',headless:true});
  const page=await browser.newPage({viewport:{width:428,height:926},deviceScaleFactor:1,isMobile:true}),errors=[];page.on('pageerror',e=>errors.push(e.message));
@@ -20,7 +20,7 @@ const root=path.resolve(__dirname,'../..'),out=process.argv[2]||'/tmp/restaurant
  const c={...C.compute(mode==='missing'?bars.slice(-20):bars,mode==='fail'?500000000:620000000),code,name:'合成測試',date};
  const scan=S.finish({date,items:[{code}],marketTotal:1,marketCoverageReady:false},[c],false);scan.testOnly=true;
  ShitouLowBaseUIV929.render(scan);globalThis.__strictScan=scan;
- return {status:c.status,checks:c.checks,candidates:scan.candidates.length,top8:scan.top8.length,errors:scan.errors,zeroConfirmed:scan.zeroConfirmed};
+ return {status:c.status,checks:c.checks,warnings:c.warnings,candidates:scan.candidates.length,top8:scan.top8.length,errors:scan.errors,zeroConfirmed:scan.zeroConfirmed};
  },mode);
  const passed=await render('pass');assert.equal(passed.status,'PASS');assert.equal(passed.candidates,1);assert.equal(passed.top8,1);assert.equal(passed.checks.length,3);assert.ok(passed.checks.every(x=>x.pass===true));
  assert.equal(await page.locator('#lowBaseImage').isEnabled(),true);

@@ -3,7 +3,7 @@ on:
   pull_request:
     paths: ['telegram-bot/**', '.github/workflows/v928-telegram-bot.yml', 'strategy-low-base-archive-v929.js']
   push:
-    branches: ['feat/v928-telegram-bot', 'feat/v929-low-base-volume-breakout']
+    branches: ['feat/v928-telegram-bot', 'feat/v929-low-base-volume-breakout', 'feat/v932-daily-delivery']
     paths: ['telegram-bot/**', '.github/workflows/v928-telegram-bot.yml']
 permissions:
   contents: read
@@ -16,5 +16,20 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '24'
-      - run: node --test telegram-bot/core.test.mjs
+      - run: node --test telegram-bot/core.test.mjs telegram-bot/transport-v930.test.mjs telegram-bot/daily-delivery-v932.test.mjs telegram-bot/site-assets.test.mjs
       - run: node --check telegram-bot/worker.mjs
+      - run: node --check telegram-bot/daily-delivery-v932.mjs
+      - name: Read published Telegram data through the manual query path
+        run: |
+          node --input-type=module <<'NODE'
+          import assert from 'node:assert/strict';
+          import {getMarket, getWebStrategyRank, parse, response} from './telegram-bot/core.mjs';
+          const market = await getMarket();
+          const stock = await response(parse('/stock 2330'));
+          assert.ok(stock.includes('2330') && stock.includes(market.date), stock);
+          const rank = await getWebStrategyRank(2, market.date, undefined, {requireManifest:true});
+          assert.ok(rank.ready && rank.dailyRank.verified && rank.dailyRank.date === market.date, rank.text);
+          console.log(market.text.split('\n').slice(0,2).join('\n'));
+          console.log(stock.split('\n').slice(0,2).join('\n'));
+          console.log(rank.text.split('\n').slice(0,2).join('\n'));
+          NODE

@@ -48,7 +48,7 @@ async function main() {
           return reply({verified: true, date, snapshotContentSha256: hash});
         }
         if (['/data/market/scan-exclusions.json', '/data/market/company-capital.json'].includes(url.pathname)) {
-          return reply({});
+          throw Error('Published MACD scan must not request legacy data: '+url.pathname);
         }
         const file = path.resolve(root, '.' + (url.pathname === '/' ? '/index.html' : decodeURIComponent(url.pathname)));
         if (!file.startsWith(root + path.sep) || !fs.existsSync(file) || !fs.statSync(file).isFile()) {
@@ -86,7 +86,7 @@ async function main() {
     assert.deepEqual(positive, { qualified: 9, top8: 8, complete: true, aborted: false });
     assert.match(await page.locator('#macdPlusProgressText').innerText(), /符合 9 檔｜顯示 Top 8/);
     assert.match(await page.locator('#macdPlusList strong').first().innerText(), /1200 測試普通股/);
-    await page.locator('#macdPlusShortcut summary').click();
+    await page.locator('#macdPlusShortcut summary').filter({hasText:'查看入選條件'}).click();
     assert.match(await page.locator('#macdPlusShortcut').innerText(), /供解讀與排名/);
     for (const width of [360, 390, 428, 1440]) {
       await page.setViewportSize({ width, height: 844 });

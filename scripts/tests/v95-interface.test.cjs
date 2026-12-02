@@ -5,7 +5,7 @@ test('V9.5 preserves exact scanner, strategy, life report/share dependencies and
  for(const [name,expected]of Object.entries(B.sources)){if(['strategy-2560-v1.js','strategy-2560-config-v90.js','strategy-2560-scanner-v1.js','strategy-2560-ui-v1.js','strategy-2560-report-v1.js'].includes(name))continue;
   let source=fs.readFileSync(name);
   // The existing strategy replays the original same-snapshot receipt on cache hits.
-  if(name==='strong-stock-ui-v47.js'){assert.equal(sha(source),'f07d13fe9e565bc0045c467a86f962507c91cbe4e4039bd40972e05964f7e40f',name);continue;}
+  if(name==='strong-stock-ui-v47.js'){assert.equal(sha(source),'3b508d4aafa264f616eea4e988e7027de42026712cff0e53dabb843486c543a0',name);continue;}
   if(name==='four-models-research-v1.js'){
    const addition=" // Read-only K-line evidence uses the original completed, verified price series; never changes scanner eligibility, score or ranking.\n const attack=typeof module==='object'&&module.exports?require('./kline-attack-v90.js'):globalThis.ShitouKlineAttack;\n if(attack?.evaluate)result.klineAttack=attack.evaluate(r,{type:'stock',code,asOf:date});\n";
    const current=source.toString('utf8');assert.equal(current.split(addition).length,2);source=Buffer.from(current.replace(addition,''),'utf8');
@@ -29,5 +29,5 @@ test('released workbench preserves its exact state handler and active mobile/des
 });
 test('V9.5 entry module is idempotent and cannot replace data, scanner or analysis functions',()=>{
  const s=fs.readFileSync('ui-simplify-v95.js','utf8');assert.match(s,/if\(doc.documentElement.dataset.uiSimplifyV95\)return/);assert.doesNotMatch(s,/(?:root|globalThis|window)\.(?:analyzeStock|run\w*Scan\w*|Shitou\w+)\s*=/);assert.doesNotMatch(s,/innerHTML\s*=|\.replaceAll\(/);
- const release=require('../../version-v50.js');assert.equal(release.displayCode,'V9.31.1');assert.equal(release.fileVersion,'V9.31.1');assert.match(release.cacheVersion,/^V9\.31\.1-/);assert.equal(release.life03Version,'KLINE_LIFE_03_V1');
+ const release=require('../../version-v50.js');assert.equal(release.displayCode,'V9.32');assert.equal(release.fileVersion,'V9.32');assert.match(release.cacheVersion,/^V9\.32-/);assert.equal(release.life03Version,'KLINE_LIFE_03_V1');
 });

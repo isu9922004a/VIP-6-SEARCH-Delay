@@ -351,6 +351,7 @@ export async function collect(root, fetcher = fetch, now = new Date(), {captureB
   })));
   const histories = await historyPromise;
   const universe = [];
+  const volumeRevisions = [];
   const quoteStates = captureBreadth ? new Map() : null;
   for (const market of markets) {
     try {
@@ -367,6 +368,9 @@ export async function collect(root, fetcher = fetch, now = new Date(), {captureB
       receipts.find(receipt => receipt.market === market && receipt.dataset === 'status').date = date;
       const listed = market === 'TWSE';
       const keys = [...new Set([...companies.keys(), ...quoteMap.keys()].filter(code => equityCode.test(code) || companies.has(code)))].sort();
+      // The exchanges can revise the session volume after the archived daily download.
+      // Confirm a volume-only revision with a fresh dated exchange receipt before using it.
+      let reread;
       for (const code of keys) {
         const raw = quoteMap.get(code);
         const company = companies.get(code);
@@ -382,6 +386,22 @@ export async function collect(root, fetcher = fetch, now = new Date(), {captureB
           bars[bars.length - 1] = latest;
         } else {
           bars[bars.length - 1] = null;
+        }
+        if (!bars.at(-1) && Core.validBar(latest,date) && Core.validBar(sameDay,date) &&
+            ['open','high','low','close'].every(field=>latest[field]===sameDay[field]) &&
+            latest.volume!==sameDay.volume) {
+          if (!reread) {
+            const checked=await readOfficial(archiveSource(market,date),fetcher);
+            reread=parseQuotes(checked.rows,market,date);
+            volumeRevisions.push({...checked.receipt,market,date,dataset:'volume-revision',revisions:[]});
+          }
+          const rawCheck=reread.get(code);
+          const checked=rawCheck && normalizeQuote(rawCheck,market,compact(date),new Map());
+          if (checked && ['open','high','low','close','volume'].every(field=>checked[field]===latest[field])) {
+            bars[bars.length-1]=latest;
+            volumeRevisions.at(-1).revisions.push({code,archivedVolume:sameDay.volume,confirmedVolume:latest.volume,
+              archivedSourceSha256:histories[market].get(date).sha256});
+          }
         }
         universe.push({ ...stock, name: stock.name || quoteName || code, suspended: halted.has(code) || volume === 0, quoteVolume: volume, bars });
         if (quoteStates) quoteStates.set(`${market}:${code}`,{...officialBreadthQuote(market,raw),halted:halted.has(code)});
@@ -448,7 +468,7 @@ export async function collect(root, fetcher = fetch, now = new Date(), {captureB
     snapshotHash: snapshot.contentSha256, calendarSource: calendar.source, sessions,
     priceBasis: 'UNADJUSTED_OFFICIAL_OHLC', volumeUnit: 'shares', capitalUnit: 'NTD',
     sources: receipts.sort((a, b) => a.market.localeCompare(b.market) || a.dataset.localeCompare(b.dataset)),
-    historySources, recoverySources, result
+    historySources, recoverySources, volumeRevisions, result
   };
   const breadth = quoteStates && result.complete ? buildPostmarketBreadth({date,snapshotHash:snapshot.contentSha256,
     sessions,receipts,universe,quoteStates}) : null;

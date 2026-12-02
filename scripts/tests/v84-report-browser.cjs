@@ -63,8 +63,8 @@ fs.mkdirSync(out,{recursive:true});
     return route.fulfill({status:200,contentType:'text/javascript; charset=utf-8',body:source});
    }return route.continue();
   }
-  if(u.hostname==='shitou-agent-fib-api.d318426.workers.dev'&&records.has(u.searchParams.get('stock')))return reply(records.get(u.searchParams.get('stock')).full);
-  if(u.hostname==='shitou-taiwanmarket-api.d318426.workers.dev'){
+  if(u.hostname==='shitou-stock-analysis-v932.d318426.workers.dev'&&records.has(u.searchParams.get('stock')))return reply(records.get(u.searchParams.get('stock')).full);
+  if(u.hostname==='shitou-market-analysis-v932.d318426.workers.dev'){
    if(u.searchParams.get('market')==='ALL_STOCKS')return reply(fixture.snapshot);
    if(u.searchParams.get('market')==='DEEP_SCAN')return reply({type:'MOMENTUM_DEEP_SCAN',results:(u.searchParams.get('codes')||'').split(',').map(code=>({ok:true,code,data:records.get(code)?.daily}))});
   }return route.abort();
