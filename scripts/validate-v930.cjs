@@ -3,7 +3,7 @@ const fs=require('node:fs'),path=require('node:path'),vm=require('node:vm'),cp=r
 const root=path.resolve(__dirname,'..');process.chdir(root);
 for(const page of ['index.html','market-outlook.html']){const html=fs.readFileSync(page,'utf8');let inline=0;for(const match of html.matchAll(/<script\b([^>]*)>([\s\S]*?)<\/script>/gi)){const src=match[1].match(/src=["']([^"']+)["']/i)?.[1];if(src){if(/^https?:/.test(src))continue;const file=src.split('?')[0].replace(/^\.\//,'');assert.ok(fs.existsSync(file),page+' missing '+file);new vm.Script(fs.readFileSync(file,'utf8'),{filename:file});}else if(match[2].trim()){new vm.Script(match[2],{filename:page+' inline '+(++inline)});}}for(const match of html.matchAll(/<link\b[^>]*href=["']([^"']+\.css)(?:\?[^"']*)?["']/gi))assert.ok(fs.existsSync(match[1]),match[1]);console.log(page+': all scripts and styles present; classic JavaScript parses');}
 const release=require('../version-v50.js');
-assert.equal(release.displayCode,'V9.32');
+assert.equal(release.displayCode,'V9.33');
 assert.equal(release.fileVersion,release.displayCode);
 for(const page of ['index.html','market-outlook.html']){
  const html=fs.readFileSync(page,'utf8');
