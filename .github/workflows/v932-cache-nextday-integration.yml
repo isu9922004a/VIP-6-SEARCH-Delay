@@ -1,0 +1,21 @@
+name: V9.32 cache and released next-day strategy integration
+on:
+  pull_request:
+    paths:
+      - 'strategy-scan-cache-v932.mjs'
+      - 'nextday-daytrade*.mjs'
+      - 'scripts/tests/v932-strategy-cache.test.mjs'
+      - 'scripts/tests/nextday-daytrade-v1.test.mjs'
+      - '.github/workflows/v932-cache-nextday-integration.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: node --test scripts/tests/v932-strategy-cache.test.mjs scripts/tests/nextday-daytrade-v1.test.mjs
