@@ -80,3 +80,6 @@ html[data-site-theme] body.ui-polish-v1.viewport-mobile nav.up-nav{display:none!
 html body.ui-polish-v1.viewport-mobile #mobileBottomDockV90{grid-template-columns:repeat(4,minmax(0,1fr))!important}
 /* The brand's offset shadow must not be inherited by the compact version badge. */
 html body.ui-polish-v1 .header .ui-release-short{text-shadow:none!important;-webkit-text-stroke:0!important;line-height:1.25!important;display:inline-flex!important;align-items:center;justify-content:center;white-space:nowrap;transform:none!important}
+
+/* Restore the dedicated K0 panel palette when leaving Mario mode. */
+html[data-site-theme="original"] body.ui-polish-v1 #mainForceLifelinePanel[data-cost97]{background:#0b2032!important;color:#edf6ff!important}
