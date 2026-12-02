@@ -1,13 +1,41 @@
-// Normalize only an archive already verified by the existing official archive verifier.
-// Eligibility remains a separate mandatory verified input; never infer it from quotes.
-export async function normalizeNextDayArchive({archive,date,verifyArchive}){
+const priceFields = ['open', 'high', 'low', 'close'];
+const positiveInteger = value => Number.isSafeInteger(value) && value > 0;
+
+export function verifiedTurnoverSource(source, market, date) {
+ const url = market === 'TPEX'
+  ? 'https://www.tpex.org.tw/www/zh-tw/afterTrading/dailyQuotes?date=' + date.replaceAll('-', '/') + '&type=EW&response=json'
+  : 'https://www.twse.com.tw/exchangeReport/MI_INDEX?response=json&date=' + date.replaceAll('-', '') + '&type=ALLBUT0999';
+ return ['TWSE', 'TPEX'].includes(market) && source?.market === market && source.date === date &&
+  source.url === url && /^[a-f0-9]{64}$/.test(source.sha256) && positiveInteger(source.count);
+}
+
+// Normalize a verified market archive. When the snapshot only has estimated
+// turnover, use both quantity and value from the same verified daily report.
+export async function normalizeNextDayArchive({archive,date,verifyArchive,liquidity}){
  if(typeof verifyArchive!=='function'||await verifyArchive(archive,date)!==true)throw Error('官方封存未核驗');
  if(archive.tradeDateIso!==date||archive.marketCoverageReady!==true||!Array.isArray(archive.rows)||archive.counts?.totalRows!==archive.rows.length)throw Error('行情母體或日期不符');
  const compact=date.replaceAll('-',''), seen=new Set();
+ const sources = new Map();
+ if(liquidity?.schema==='LIFELINE_OFFICIAL_TURNOVER_V97'&&liquidity.verified===true&&liquidity.date===date&&
+    liquidity.snapshotContentSha256===archive.contentSha256&&Array.isArray(liquidity.sources)){
+  for(const market of ['TWSE','TPEX']){
+   const matches=liquidity.sources.filter(source=>source?.market===market);
+   if(matches.length===1&&verifiedTurnoverSource(matches[0],market,date))sources.set(market,matches[0]);
+  }
+ }
  return archive.rows.map(q=>{
   if(typeof q.code!=='string'||!q.code||seen.has(q.code)||q.quoteDate!==compact||!['TWSE','TPEX'].includes(q.market))throw Error('行情代號、市場或日期異常');
   seen.add(q.code);
-  return {...q,quoteDate:date,volume:q.volumeUnit==='shares'?q.volume:undefined,tradeValue:q.tradeValueSource==='OFFICIAL_REPORTED'&&Number.isFinite(q.officialTradeValue)?q.officialTradeValue:undefined};
+  const volume=q.volumeUnit==='shares'?q.volume:undefined;
+  const tradeValue=q.tradeValueSource==='OFFICIAL_REPORTED'&&Number.isFinite(q.officialTradeValue)?q.officialTradeValue:undefined;
+  if(!Number.isFinite(volume)||tradeValue===undefined){
+   const turnoverSource=sources.get(q.market),fact=liquidity?.records?.[q.code];
+   if(turnoverSource&&fact?.verified===true&&fact.code===q.code&&fact.market===q.market&&fact.date===date&&
+      priceFields.every(key=>Number.isFinite(q[key])&&fact[key]===q[key])&&positiveInteger(fact.volume)&&positiveInteger(fact.tradeValue)){
+    return {...q,quoteDate:date,volume:fact.volume,tradeValue:fact.tradeValue,turnoverSource};
+   }
+  }
+  return {...q,quoteDate:date,volume,tradeValue};
  });
 }
 

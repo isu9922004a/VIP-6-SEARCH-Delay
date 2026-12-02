@@ -1,5 +1,6 @@
 import {RULE_VERSION} from './nextday-daytrade-v1.mjs';
 import {officialEligibilityUrls} from './nextday-daytrade-eligibility-v1.mjs';
+import {verifiedTurnoverSource} from './nextday-daytrade-archive-v1.mjs';
 
 const isHash = value => typeof value === 'string' && /^[a-f0-9]{64}$/.test(value);
 const archiveDirectory = 'data/nextday-daytrade/archive/';
@@ -20,11 +21,16 @@ export async function readNextDayResult({market, release, verifyMarket, readText
   const actual = Array.from(new Uint8Array(binary), byte => byte.toString(16).padStart(2, '0')).join('');
   if (actual !== release.contentSha256) throw Error('當沖封存指紋未通過核對');
 
-  const {marketSha256, sources, scan} = JSON.parse(raw);
+  const {marketSha256, sources, turnoverSources, scan} = JSON.parse(raw);
   const origin = officialEligibilityUrls(date);
   if (marketSha256 !== release.marketSha256 || !Object.keys(origin).every(exchange =>
     sources?.[exchange]?.url === origin[exchange] && isHash(sources[exchange].sha256))) {
     throw Error('當沖封存來源未通過核對');
+  }
+  if (turnoverSources !== undefined && (!turnoverSources || typeof turnoverSources !== 'object' ||
+      !Object.keys(turnoverSources).length || !Object.entries(turnoverSources).every(([exchange, source]) =>
+        verifiedTurnoverSource(source, exchange, date)))) {
+    throw Error('當沖成交量與成交金額來源未通過核對');
   }
   if (scan?.date !== date || scan.ruleVersion !== RULE_VERSION || scan.completed !== true ||
       scan.total !== market.rows.length || scan.done !== scan.total ||

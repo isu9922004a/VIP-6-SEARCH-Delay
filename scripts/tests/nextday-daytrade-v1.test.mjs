@@ -57,6 +57,38 @@ test('archive normalization preserves official units and fails closed',async()=>
 
 import {makeNextDayHistoryLoader} from '../../nextday-daytrade-archive-v1.mjs';
 import {createHash} from 'node:crypto';
+test('estimated turnover uses only matched same-session daily report quantity and value',async()=>{
+ const row={code:'5227',market:'TPEX',quoteDate:date.replaceAll('-',''),open:22.75,high:22.75,low:21,close:21.65,
+  volumeUnit:'shares',volume:95000,tradeValue:2056750,tradeValueSource:'ESTIMATED_CLOSE_X_VOLUME'};
+ const archive={tradeDateIso:date,marketCoverageReady:true,contentSha256:'a'.repeat(64),counts:{totalRows:1},rows:[row]};
+ const fact={...row,date,verified:true,volume:1099603,tradeValue:23796243};
+ const source={market:'TPEX',date,sha256:'b'.repeat(64),count:4712,
+  url:'https://www.tpex.org.tw/www/zh-tw/afterTrading/dailyQuotes?date='+date.replaceAll('-','/')+'&type=EW&response=json'};
+ const liquidity={schema:'LIFELINE_OFFICIAL_TURNOVER_V97',verified:true,date,snapshotContentSha256:archive.contentSha256,
+  sources:[source],records:{[row.code]:fact}};
+ const x={archive,date,liquidity,verifyArchive:async()=>true};
+ const [verified]=await normalizeNextDayArchive(x);
+ assert.equal(verified.volume,fact.volume);
+ assert.equal(verified.tradeValue,fact.tradeValue);
+ assert.deepEqual(verified.turnoverSource,source);
+ for(const invalid of [
+  {...liquidity,snapshotContentSha256:'c'.repeat(64)},
+  {...liquidity,sources:[{...source,sha256:'not-a-receipt'}]},
+  {...liquidity,sources:[source,source]},
+  {...liquidity,records:{[row.code]:{...fact,close:21.66}}},
+  {...liquidity,records:{[row.code]:{...fact,date:'2000-01-01'}}},
+ ]){
+  const [rejected]=await normalizeNextDayArchive({...x,liquidity:invalid});
+  assert.equal(rejected.tradeValue,undefined);
+  assert.equal(rejected.turnoverSource,undefined);
+ }
+ const [existing]=await normalizeNextDayArchive({...x,archive:{...archive,
+  rows:[{...row,tradeValueSource:'OFFICIAL_REPORTED',officialTradeValue:50000000}]}});
+ assert.equal(existing.volume,row.volume);
+ assert.equal(existing.tradeValue,50000000);
+ assert.equal(existing.turnoverSource,undefined);
+});
+
 test('official history loader rejects tampering and noncontiguous sessions',async()=>{
  const {bars}=fixture(),q={code:'1234',market:'TWSE'},digest=s=>createHash('sha256').update(s).digest('hex');
  const h={stock:q.code,market:q.market,closeDate:date,completed:true,securityType:'COMMON',tickRuleVerified:true,volumeUnit:'shares',dailySeriesMeta:{onlyCompletedBars:true},officialArchiveEvidence:{date,stock:q.code},canonicalBars:bars};

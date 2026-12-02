@@ -94,7 +94,7 @@
     };
     try {
       const [{readNextDayResult}, marketText, indexText] = await Promise.all([
-        import('./nextday-daytrade-result-v1.mjs?v=1'),
+        import('./nextday-daytrade-result-v1.mjs?v=2'),
         readText('data/market/latest.json'),
         readText('data/index/TAIEX.json'),
       ]);

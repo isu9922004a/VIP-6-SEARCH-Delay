@@ -12,12 +12,13 @@ const readText = path => readFile(path, 'utf8');
 const readJson = async path => JSON.parse(await readText(path));
 const archive = await readJson('data/market/latest.json');
 const date = archive.tradeDateIso;
-const [manifest, exclusions] = await Promise.all([
+const [manifest, exclusions, liquidity] = await Promise.all([
   readJson('data/research/manifest.json'),
   readJson('data/market/exclusions/' + date + '.json'),
+  readJson('lifeline-liquidity-v97.json'),
 ]);
 const quotes = await normalizeNextDayArchive({
-  archive, date, verifyArchive: async (...args) => Boolean(await lifecycle.verifyArchive(...args)),
+  archive, date, liquidity, verifyArchive: async (...args) => Boolean(await lifecycle.verifyArchive(...args)),
 });
 async function fetchOfficial(market, url) {
   const failures = [];
@@ -58,7 +59,10 @@ if (!scan.complete) {
   throw Error('全市場仍有無法確認的來源，保留既有封存');
 }
 
-const data = {marketSha256: archive.contentSha256, sources: receipts, eligibility: eligibility.counts, scan};
+const turnoverSources = Object.fromEntries(quotes.filter(q => q.turnoverSource)
+  .map(q => [q.market, q.turnoverSource]));
+const turnoverEvidence = Object.keys(turnoverSources).length ? {turnoverSources} : {};
+const data = {marketSha256: archive.contentSha256, sources: receipts, ...turnoverEvidence, eligibility: eligibility.counts, scan};
 const raw = JSON.stringify(data) + '\n';
 const contentSha256 = digest(raw);
 const directory = 'data/nextday-daytrade';
