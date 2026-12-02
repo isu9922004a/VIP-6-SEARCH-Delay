@@ -12,7 +12,7 @@ concurrency:
   cancel-in-progress: false
 jobs:
   collect:
-    if: github.ref == 'refs/heads/main'
+    if: github.ref == 'refs/heads/main' || github.event_name == 'workflow_dispatch'
     outputs:
       scan_sha256: ${{ steps.publish.outputs.scan_sha256 }}
     runs-on: ubuntu-latest
@@ -29,7 +29,7 @@ jobs:
           node scripts/collect-enhanced-macd-v923.mjs /tmp/enhanced-macd/latest.json /tmp/enhanced-macd/archive.json /tmp/enhanced-macd/breadth.json 2>&1 | tee /tmp/enhanced-macd/collect.log
       - name: Publish only the complete scan for the verified market snapshot
         id: publish
-        if: success()
+        if: success() && github.ref == 'refs/heads/main'
         shell: bash
         run: |
           set -euo pipefail
@@ -86,6 +86,7 @@ jobs:
           retention-days: 90
 
   deploy:
+    if: github.ref == 'refs/heads/main'
     needs: collect
     permissions:
       contents: read

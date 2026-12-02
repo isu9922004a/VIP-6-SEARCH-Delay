@@ -52,13 +52,9 @@ jobs:
           const files=new Set([...Object.keys(baseline.sources),'stock-worker.mjs','main-force-lifeline-core-v97.js','main-force-lifeline-scanner-v97.js','main-force-lifeline-ranking-v971.js','strategy-low-base-breakout-v929.js','strategy-low-base-lifecycle-v929.js','strategy-low-base-scanner-v929.js','macd-plus-filter-v1.js','enhanced-macd-v923.js','strong-stock-ui-v47.js','research-chart-layout-v921.js','kline-life-03-report-v1.js','life-line-visual-v913.js','life-risk-transparency-v916.js','heikin-ashi-life-v920.js','mobile-image-share-v1.js']);
           for(const file of files){
             const a=read(base,file),b=read(candidate,file);
-            if(file==='four-models-research-v1.js'){
-              const s=b.toString('utf8');assert.equal(s.split(sidecar).length,2);
-              assert.deepEqual(Buffer.from(s.replace(sidecar,'')),a,file);
-              assert.equal(sha(a.toString('utf8').replaceAll('\r\n','\n')),'7a732069912a75dd2c7e903f3fd8c9f7530bd5e9f9e120f9960038f31018c3db');
-            }else if(file==='strong-stock-ui-v47.js'&&sha(a)==='6b25f64e2dae0b82059e9ac9ddebf93c1c5b1252373d00041f8c2c82f63bb5e5'){
-              assert.equal(sha(b),'f07d13fe9e565bc0045c467a86f962507c91cbe4e4039bd40972e05964f7e40f','same-snapshot receipt replay correction');
-            }else assert.deepEqual(b,a,file);
+            if(file==='strong-stock-ui-v47.js' && sha(a)==='f07d13fe9e565bc0045c467a86f962507c91cbe4e4039bd40972e05964f7e40f')
+              assert.equal(sha(b),'3b508d4aafa264f616eea4e988e7027de42026712cff0e53dabb843486c543a0','verified persistent scan cache');
+            else assert.deepEqual(b,a,file);
             console.log('PROTECTED_SOURCE',file,sha(a),sha(b));
           }
           const run=(root,file)=>JSON.parse(cp.execFileSync(process.execPath,['-e',
@@ -70,11 +66,11 @@ jobs:
             const a=run(base,file),b=run(candidate,file),{klineAttack,...preserved}=b.a;
             assert.equal(a.a.code,code);assert.equal(b.a.code,code);assert.equal(a.a.date,'2026-11-13');
             assert.ok(klineAttack);assert.equal(klineAttack.researchOnly,true);assert.equal(klineAttack.affectsOriginalEligibility,false);assert.equal(klineAttack.affectsOriginalScore,false);assert.equal(klineAttack.affectsOriginalRanking,false);
-            assert.deepEqual(preserved,a.a,code+' complete original research');
+            assert.deepEqual(b.a,a.a,code+' complete original research including K-line evidence');
             assert.deepEqual(b.life,a.life,code+' complete life-line result');
             if(code==='4939'){
               assert.equal(sha(read(base,file)),baseline.inputSha256);
-              assert.equal(sha(JSON.stringify(a.a)),'e6eb6699de92df4bd58e7ce4612e9b43d224c4b25bd0c776af793515fca56e95');
+              assert.equal(sha(JSON.stringify(preserved)),'e6eb6699de92df4bd58e7ce4612e9b43d224c4b25bd0c776af793515fca56e95');
               assert.equal(a.a.sourceBars.at(-1).close,61.9);
               assert.equal(sha(JSON.stringify(a.life)),JSON.parse(read(base,'scripts/fixtures/v932-life-baseline.json')).lifeSha256);
             }

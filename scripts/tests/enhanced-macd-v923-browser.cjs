@@ -86,7 +86,7 @@ async function main() {
     assert.deepEqual(positive, { qualified: 9, top8: 8, complete: true, aborted: false });
     assert.match(await page.locator('#macdPlusProgressText').innerText(), /符合 9 檔｜顯示 Top 8/);
     assert.match(await page.locator('#macdPlusList strong').first().innerText(), /1200 測試普通股/);
-    await page.locator('#macdPlusShortcut summary').click();
+    await page.locator('#macdPlusShortcut > summary').click();
     assert.match(await page.locator('#macdPlusShortcut').innerText(), /供解讀與排名/);
     for (const width of [360, 390, 428, 1440]) {
       await page.setViewportSize({ width, height: 844 });
