@@ -259,7 +259,7 @@ async function loadBundle({verifiedScan=false,signal,bind=true}={}){
  }
  root.ShitouStrategyExtensionsV1=Object.freeze({loadBundle,getDayTradeCheckpoint:()=>liveDayTradeCheckpoint});
  function installStrategies(){installOfficialScannerSource();installPrimaryCache();installOfficialRanks();}
- if(d.readyState==='loading')d.addEventListener('DOMContentLoaded',installStrategies,{once:true});else installStrategies();
+
  root.addEventListener?.('load',installOfficialRanks,{once:true});
 // The same historical preview API is used by stock, index and K-line reports.
 const shared=root.ShitouImageShareV1;
@@ -361,5 +361,6 @@ function installReports(){
  }
 
 }
-if(d.readyState==='loading')d.addEventListener('DOMContentLoaded',installReports,{once:true});else installReports();
+function install(){installStrategies();installReports();}
+if(d.readyState==='loading')d.addEventListener('DOMContentLoaded',install,{once:true});else install();
 })(globalThis);

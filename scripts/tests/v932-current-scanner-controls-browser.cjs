@@ -86,7 +86,7 @@ async function main(){
      assert.equal(await force.count(),1,refresh);
      assert.equal(await button.isEnabled(),true,run);
      assert.equal(await force.isEnabled(),true,refresh);
-     assert.match(await force.textContent(),/強制重掃/);
+     assert.match(await force.textContent(),filter==='daytrade'?/重新核對/:/強制重掃/);
      assert.equal(await page.evaluate(()=>document.body.dataset.workspaceFilterV831),filter);
      for(const [other,otherRun] of strategies)if(other!==filter)assert.equal(await page.locator('#'+otherRun).isVisible(),false,otherRun+' visible in '+filter);
      console.log('PASS current scanner controls '+viewport.width+' '+filter);

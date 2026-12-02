@@ -11,8 +11,8 @@ const byCode=new Map(fixture.records.map(r=>[r.code,r]));fs.mkdirSync(out,{recur
   const page=await browser.newPage({viewport:{width:428,height:926},isMobile:true,hasTouch:true});page.on('pageerror',error=>errors.push(error.message));
   await page.route('**/*',route=>{
    const url=new URL(route.request().url());if(url.hostname==='127.0.0.1')return route.continue();const reply=data=>route.fulfill({status:200,contentType:'application/json',body:JSON.stringify(data)});
-   if(url.hostname==='shitou-stock-analysis-v932.d318426.workers.dev'&&byCode.has(url.searchParams.get('stock')))return reply(byCode.get(url.searchParams.get('stock')).full);
-   if(url.hostname==='shitou-market-analysis-v932.d318426.workers.dev'){
+   if(url.hostname==='shitou-agent-fib-api.d318426.workers.dev'&&byCode.has(url.searchParams.get('stock')))return reply(byCode.get(url.searchParams.get('stock')).full);
+   if(url.hostname==='shitou-taiwanmarket-api.d318426.workers.dev'){
     if(url.searchParams.get('market')==='ALL_STOCKS')return reply(fixture.snapshot);
     if(url.searchParams.get('market')==='DEEP_SCAN'&&url.searchParams.get('profile')==='DAILY_ONLY'){
      const codes=(url.searchParams.get('codes')||'').split(',');if(codes.every(code=>byCode.has(code)))return reply({type:'MOMENTUM_DEEP_SCAN',results:codes.map(code=>({ok:true,code,data:byCode.get(code).daily}))});

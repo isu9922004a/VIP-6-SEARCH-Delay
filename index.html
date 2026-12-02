@@ -25092,7 +25092,7 @@ function momentumSummaryLinesV377737(scan){
   const lines = [
     `市場有效行情 ${scan.phase1QuoteCount||0}｜主升快篩合格 ${scan.phase1Eligible||0}｜計畫深入分析 ${scan.total||0}`,
     `請求已結束 ${scan.done||0}｜有效分析 ${scan.successCount||0}｜失敗 ${scan.failed||0}｜尚未完成 ${scan.pending||0}（等待重試 ${scan.retryPending||0}）`,
-    `結果核對：候選 ${scan.candidates?.length||0}＋等待C ${scan.waitingC||0}＋硬條件淘汰 ${scan.hardGateSkipped||0}＋基本條件排除 ${scan.baseFilterSkipped||0}＋分數不足 ${scan.scoreSkipped||0}＋資料不足 ${scan.dataSkippedCount||0}＋失敗 ${scan.failed||0}＝完成 ${scan.done||0}`,
+    `結果核對：候選 ${scan.candidates?.length||0}＋等待C ${scan.waitingC||0}＋硬條件淘汰 ${scan.hardGateSkipped||0}＋分數不足 ${scan.scoreSkipped||0}＋資料不足 ${scan.dataSkippedCount||0}＋失敗 ${scan.failed||0}＝完成 ${scan.done||0}`,
     `有效分析 ${scan.successCount||0}/${scan.done||0}（${scan.done?fmt((scan.successRate||0)*100,1)+"%":"未執行"}）；這是資料可用率，不是勝率`,
     `本次範圍：${scan.completed===false?"掃描未完成；":""}${scan.deferredCount?"只分析快篩排序前 "+scan.total+" 檔，其餘未判定":"已納入全部快篩合格股票"}`
   ];
@@ -26186,7 +26186,7 @@ function momentumCandidateV3768(report){
     displayRRRatio,displayRRFormal
   };
 }
-async function fetchDeepBatchViaMarketWorkerV3768(items,profile="FULL",{maxAttempts=MOMENTUM_DEEP_PROXY_RETRIES_V3768,timeoutMs=MOMENTUM_DEEP_PROXY_TIMEOUT_MS_V3768}={}){
+async function fetchDeepBatchViaMarketWorkerV3768(items,profile="FULL"){
   const codes=items.map(x=>x.code).join(",");
   const markets=items.map(x=>String(x?.q?.market||x?.market||'').toUpperCase()==='TPEX'?'TPEX':'TWSE').join(',');
   const raw=String(profile||"FULL").toUpperCase();
@@ -26195,9 +26195,9 @@ async function fetchDeepBatchViaMarketWorkerV3768(items,profile="FULL",{maxAttem
   const marketArg=(p==="MOMENTUM_LITE"||p==="DAILY_ONLY")?`&markets=${encodeURIComponent(markets)}`:'';
   const url=`${MARKET_API_BASE_URL}/?market=DEEP_SCAN&codes=${encodeURIComponent(codes)}${profileArg}${marketArg}`;
   let lastErr=null;
-  for(let attempt=1;attempt<=maxAttempts;attempt++){
+  for(let attempt=1;attempt<=MOMENTUM_DEEP_PROXY_RETRIES_V3768;attempt++){
     const controller=registerScanControllerV39B12OPT(new AbortController());
-    const timer=setTimeout(()=>controller.abort(),timeoutMs);
+    const timer=setTimeout(()=>controller.abort(),MOMENTUM_DEEP_PROXY_TIMEOUT_MS_V3768);
     try{
       const res=await fetch(url,{headers:{Accept:"application/json"},cache:"no-store",signal:controller.signal});
       const text=await res.text();
@@ -26209,7 +26209,7 @@ async function fetchDeepBatchViaMarketWorkerV3768(items,profile="FULL",{maxAttem
       lastErr=e;
       const msg=String(e?.message||e);
       const deterministic=/HTTP (400|401|403|404|405|422)\b|格式錯誤|回傳非 JSON/.test(msg);
-      if(!scanAbortRequestedV39B12OPT()&&!deterministic&&attempt<maxAttempts){
+      if(!scanAbortRequestedV39B12OPT()&&!deterministic&&attempt<MOMENTUM_DEEP_PROXY_RETRIES_V3768){
         await sleepMomentumV3763(900*attempt+Math.floor(Math.random()*300));
       }else break;
     }
@@ -33074,7 +33074,7 @@ document.querySelectorAll(".version-pill,footer strong").forEach(el=>{if(/石頭
 <script src="./research-entry-direction-v1.js?v=V8.7.2"></script>
 <script src="./research-query-fallback-v1.js?v=V8.7.2"></script>
 <script src="./research-opening-plan-v1.js?v=V8.7.2"></script>
-<script src="./four-models-research-v1.js?v=V9.31.1-RESEARCH1"></script>
+<script src="./four-models-research-v1.js?v=V9.32-RESEARCH1"></script>
 <script src="./research-zh-tw-v1.js?v=V8.7.2"></script>
 <!-- V8.7.2: real, identity-checked Kronos results; missing results remain unavailable. -->
 <link rel="stylesheet" href="./research-v83/stock-fifth-module.css?v=V8.7.2">
@@ -33087,12 +33087,12 @@ document.querySelectorAll(".version-pill,footer strong").forEach(el=>{if(/石頭
 <script src="./research-v83/forecast-engine.js?v=V8.7.2-NETWORKRECOVERY1"></script>
 <script src="./research-v83/kronos-data.js?v=V8.7.2-NETWORKRECOVERY1"></script>
 <script src="./research-action-guide-v1.js?v=V8.7.2-ENGULFRANGE2"></script>
-<script src="./research-report-v1.js?v=V9.31.1-RESEARCH1"></script>
+<script src="./research-report-v1.js?v=V9.32-RESEARCH1"></script>
 <script src="./engulf-range-report-v1.js?v=V8.8-NATIVE1"></script>
 <script src="./drax-price-reminder-v1.js?v=V8.7.2"></script>
-<script src="./research-integration-v1.js?v=V9.31.1-RESEARCH1"></script>
-<script src="./research-v83/stock-simple-report.js?v=V9.31.1-RESEARCH1"></script>
-<script src="./stock-audit-alert-v82.js?v=V9.31.1-RESEARCH1"></script>
+<script src="./research-integration-v1.js?v=V9.32-RESEARCH1"></script>
+<script src="./research-v83/stock-simple-report.js?v=V9.32-RESEARCH1"></script>
+<script src="./stock-audit-alert-v82.js?v=V9.32-RESEARCH1"></script>
 <script src="./release-compact-v1.js?v=V9.32-RELEASE1"></script>
 <link rel="stylesheet" href="./research-v83/market-simple-report.css?v=V8.8-NATIVE1">
 <link rel="stylesheet" href="./ui-polish-v85.css?v=V8.7.2">
@@ -33121,8 +33121,8 @@ document.querySelectorAll(".version-pill,footer strong").forEach(el=>{if(/石頭
 <script src="./research-v83/market-freshness.js?v=V8.8-POSTCLOSE1"></script>
 <script src="./research-v86/market-regime.js?v=V8.7.2"></script>
 <script src="./research-v83/market-engine.js?v=V8.7.2-ELLIOTT1"></script>
-<script src="./research-v83/market-simple-report.js?v=V9.31.1-RESEARCH1"></script>
-<script src="./research-v83/market.js?v=V9.31.1-RESEARCH1"></script>
+<script src="./research-v83/market-simple-report.js?v=V9.32-RESEARCH1"></script>
+<script src="./research-v83/market.js?v=V9.32-RESEARCH1"></script>
 <script src="./market-report-comfort-v864.js?v=V9.31-LIFE-COPY1"></script>
 <script src="./market-report-refresh-v864.js?v=V9.31-LIFE-COPY1"></script>
 <script src="./stock-professional-v84.js?v=V9.31.1-PROFESSIONAL1"></script>

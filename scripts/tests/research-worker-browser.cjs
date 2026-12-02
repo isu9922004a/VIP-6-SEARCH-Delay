@@ -22,8 +22,8 @@ const out=path.resolve(process.argv[2]||path.join(root,'../worker-browser')),bef
    }
    requests.push(url.href);
    const respond=data=>route.fulfill({status:200,contentType:'application/json',body:JSON.stringify(data)});
-   if(url.hostname==='shitou-stock-analysis-v932.d318426.workers.dev'&&url.searchParams.get('stock')==='9933')return live?route.continue():respond(fixture.stock);
-   if(url.hostname==='shitou-market-analysis-v932.d318426.workers.dev'){
+   if(url.hostname==='shitou-agent-fib-api.d318426.workers.dev'&&url.searchParams.get('stock')==='9933')return live?route.continue():respond(fixture.stock);
+   if(url.hostname==='shitou-taiwanmarket-api.d318426.workers.dev'){
     if(url.searchParams.get('market')==='ALL_STOCKS')return live?route.continue():respond(fixture.snapshot);
     if(url.searchParams.get('market')==='DEEP_SCAN'&&url.searchParams.get('codes')==='9933'&&url.searchParams.get('profile')==='DAILY_ONLY')return live?route.continue():respond(fixture.daily);
    }return route.abort();
