@@ -48,3 +48,20 @@ test('real archive read with public fetch blocked',async()=>{
  assert.match(daily,/盤後日報/);
  assert.ok(external.every(p=>p.startsWith(`/VIP-6-SEARCH-Delay/data/web-strategy-ranks/${date}/`)),JSON.stringify(external));
 });
+
+
+test('manual rank aliases retry fresh official Pages data when the bound archive is missing',async()=>{
+ const index=JSON.parse(await readFile(new URL('../data/index/TAIEX.json',import.meta.url),'utf8'));
+ const date=index.closeDate,now=new Date(date+'T11:00:00Z');
+ const fresh=async u=>{try{return new Response(await readFile(new URL('..'+new URL(u).pathname.replace(/^\/VIP-6-SEARCH-Delay/,''),import.meta.url)));}catch{return new Response('',{status:404});}};
+ const stale=async u=>new URL(u).pathname.includes('/web-strategy-ranks/')?new Response('',{status:404}):fresh(u);
+ const manifest=await fresh(site+'data/web-strategy-ranks/'+date+'/manifest.json');
+ assert.ok(manifest.ok,'verified current-session manifest required for this regression');
+ for(const alias of ['/momentum','/s1','/strong','/s3','/mainforce','/s4']){
+  const cmd=parse(alias),expected=await response(cmd,fresh,now);
+  assert.match(expected,new RegExp(date));assert.doesNotMatch(expected,/尚未取得與網站相同/);
+  assert.equal(await response(cmd,stale,now,fresh),expected,alias);
+ }
+ const status=await response(parse('/status'),stale,now,fresh);
+ assert.match(status,/6\/6 套已核驗/);
+});
