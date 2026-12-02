@@ -89,6 +89,31 @@ test('estimated turnover uses only matched same-session daily report quantity an
  assert.equal(existing.turnoverSource,undefined);
 });
 
+test('TWSE eligibility-only receipt is accepted before the statistics table is published',async()=>{
+ const {readFile}=await import('node:fs/promises');
+ const {buildNextDayEligibility}=await import('../../nextday-daytrade-eligibility-v1.mjs');
+ const session='2026-12-02';
+ const receipt=async exchange=>JSON.parse(await readFile(new URL(
+  '../../evidence/nextday-daytrade/'+session+'/'+exchange+'.txt',import.meta.url),'utf8'));
+ const [TWSE,TPEX]=await Promise.all(['twse','tpex'].map(receipt));
+ const quotes=[{code:'2330',market:'TWSE'},{code:'5347',market:'TPEX'}];
+ const exclusions={ready:true,date:session,twseCodes:[],tpexCodes:[],specialCodes:[]};
+ const input={date:session,quotes,exclusions,sources:{TWSE,TPEX}};
+ const verified=buildNextDayEligibility(input);
+ assert.equal(verified.counts.TWSE.listed,1253);
+ assert.equal(verified.counts.TPEX.listed,858);
+ for(const quote of quotes)assert.equal(verified.membership.get(quote.code).eligible,true);
+ for(const change of [
+  value=>value.date='20261201',
+  value=>value.tables[1].total--,
+  value=>value.tables[1].fields[2]='資格不明',
+ ]){
+  const invalid=structuredClone(TWSE);
+  change(invalid);
+  assert.throws(()=>buildNextDayEligibility({...input,sources:{TWSE:invalid,TPEX}}),/TWSE 當沖標的清單/);
+ }
+});
+
 test('official history loader rejects tampering and noncontiguous sessions',async()=>{
  const {bars}=fixture(),q={code:'1234',market:'TWSE'},digest=s=>createHash('sha256').update(s).digest('hex');
  const h={stock:q.code,market:q.market,closeDate:date,completed:true,securityType:'COMMON',tickRuleVerified:true,volumeUnit:'shares',dailySeriesMeta:{onlyCompletedBars:true},officialArchiveEvidence:{date,stock:q.code},canonicalBars:bars};

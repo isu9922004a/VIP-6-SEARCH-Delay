@@ -25,7 +25,7 @@ function codes(rows, position, namePosition) {
 function readTable(market, payload, date) {
   const twse = market === 'TWSE';
   const [y, m, d] = date.split('-').map(Number);
-  const title = twse ? new RegExp('^' + (y - 1911) + '年0?' + m + '月0?' + d + '日\\s+當日沖銷交易標的及成交量值$') : /^現股當沖交易標的$/;
+  const title = twse ? new RegExp('^' + (y - 1911) + '年0?' + m + '月0?' + d + '日\\s+當日沖銷交易標的(?:及成交量值)?$') : /^現股當沖交易標的$/;
   const tables = payload?.tables?.filter(table => title.test(table.title)) ?? [];
   const table = tables[0];
   const total = twse ? table?.total : table?.totalCount;
@@ -33,11 +33,16 @@ function readTable(market, payload, date) {
   const localDateMatches = roc && Number(roc[1]) === y - 1911 && Number(roc[2]) === m && Number(roc[3]) === d;
   const codeIndex = table?.fields?.indexOf('證券代號') ?? -1;
   const nameIndex = table?.fields?.indexOf('證券名稱') ?? -1;
+  // TWSE publishes the same-day eligibility list ahead of its evening statistics.
+  // Both forms identify the suspension column; its flag applies to sell-first only.
+  const shortOnlyFlag = table?.fields?.some(field =>
+    typeof field === 'string' && field.replace(/\s+/g, '') === '暫停現股賣出後現款買進當沖註記');
+
   if (payload?.date !== date.replaceAll('-', '') ||
       (twse ? payload.stat !== 'OK' || payload.selectType !== 'All' :
         payload.stat !== 'ok' || !localDateMatches) ||
       tables.length !== 1 || !Array.isArray(table?.data) || total !== table.data.length ||
-      codeIndex < 0 || nameIndex < 0 || total < (twse ? 800 : 600) ||
+      codeIndex < 0 || nameIndex < 0 || (twse && !shortOnlyFlag) || total < (twse ? 800 : 600) ||
       (!twse && !Array.isArray(table.disposalData))) {
     throw Error(market + ' 當沖標的清單日期、範圍或欄位未核驗');
   }

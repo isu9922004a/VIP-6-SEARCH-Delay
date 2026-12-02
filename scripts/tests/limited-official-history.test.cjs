@@ -19,6 +19,24 @@ test('unsigned short histories and explicit identity/date/history conflicts cann
 });
 test('ordinary complete histories retain full model output',async()=>{setup();await D.prepareResearchEvidence();const {p}=await prepared('2330'),a=F.evaluate(p);assert.equal(a.limitedHistory,undefined);assert.equal(a.validation.technicalModelAvailable,true);assert.ok(a.models.A);});
 test('volume-scope conflicts retain the formal gate while verified facts can be displayed',async()=>{setup({scopeConflict:'2756'});const raw=await H.load('2756',{date});assert.throws(()=>D.remember(raw,'2756'),/統計範圍未確認/);const a=F.evaluate(raw);assert.equal(a.limitedHistory.restriction,'VOLUME_SCOPE');assert.equal(a.validation.technicalModelAvailable,false);assert.equal(F.candidate(a),false);});
+test('a different market share count allows only a verified price observation',async()=>{
+ setup();
+ const code='2330',raw=await H.load(code,{date});
+ const original=D.getSnapshot();
+ const map=new Map(original.map);
+ const official=raw.dailySeries.at(-1);
+ map.set(code,{...map.get(code),volume:Math.trunc(official.volume/2)});
+ D.bind({map,meta:original.meta,snapshotRows:map.size});
+ const resolved=await D.prepareResearchSource(raw,code);
+ assert.equal(resolved.officialObservationOnly,true);
+ assert.throws(()=>D.remember(raw,code),/成交量無法交叉驗證/);
+ const observation=F.evaluate(resolved);
+ assert.equal(observation.limitedHistory.restriction,'VOLUME_SCOPE');
+ assert.equal(observation.limitedHistory.volume,official.volume);
+ assert.match(observation.limitedHistory.explanation,/成交股數未對齊/);
+ assert.equal(observation.validation.technicalModelAvailable,false);
+ assert.equal(F.candidate(observation),false);
+});
 test('DR observations cannot inherit ordinary-share trading prices or model entries',async()=>{setup();const {p}=await prepared('9103'),a=F.evaluate(p);assert.equal(a.limitedHistory.restriction,'DR_RULES');assert.deepEqual(a.models,{});assert.equal(a.priceLevels,undefined);assert.equal(a.validation.modelInputAvailable,true);assert.equal(a.kronosInput.bars.length,160);assert.equal(F.candidate(a),false);});
 test('price reset histories use only post-event data and retain the signed original archive',async()=>{setup();await D.prepareResearchEvidence();for(const [code,date] of [['5314','2026-08-14'],['6669','2026-09-02']]){const {r,p}=await prepared(code),before=JSON.stringify(r),a=F.evaluate(p);assert.equal(a.limitedHistory.restriction,'PRICE_BASIS_RESET');assert.equal(a.limitedHistory.consecutiveBars,r.expectedTradingDates.filter(d=>d>=date).length);assert.equal(a.limitedHistory.firstDate,date);assert.equal(a.kronosInput,undefined);assert.equal(a.validation.technicalModelAvailable,false);assert.equal(JSON.stringify(r),before);assert.match(R.view(a).summary[0].value,/價格基準斷點/);}});
 test('5386 has a real matching post-reset model after the price reset without altering any source price',async()=>{setup();await D.prepareResearchEvidence();const {r,p}=await prepared('5386'),before=JSON.stringify(r),a=F.evaluate(p),K=require('../../research-v83/forecast-engine.js'),model=require('../../data/kronos/stocks/5386.json');assert.equal(a.validation.historyBarCount,r.expectedTradingDates.filter(d=>d>='2026-07-20').length);assert.equal(a.kronosInput.bars[0].date,'2026-07-20');if(model.asOf===a.kronosInput.asOf)assert.equal(K.evaluate(a.kronosInput,model).state,'MODEL_SAMPLE');else{assert.equal(K.evaluate(a.kronosInput,model).state,'UNAVAILABLE','a new session must reject the earlier model while updates run');const archived=JSON.parse(fs.readFileSync(path.join(root,'data/research',model.asOf,'5386.json'),'utf8')),bars=K.inputWindow(archived.dailySeries).bars;assert.equal(K.evaluate({symbol:'5386',market:archived.market,asOf:archived.closeDate,bars},model).state,'MODEL_SAMPLE','the real archived execution remains verifiable at its own date');}assert.equal(K.executionVerified(model),true);assert.equal(JSON.stringify(r),before);});
