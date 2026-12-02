@@ -56,6 +56,8 @@ jobs:
               const s=b.toString('utf8');assert.equal(s.split(sidecar).length,2);
               assert.deepEqual(Buffer.from(s.replace(sidecar,'')),a,file);
               assert.equal(sha(a.toString('utf8').replaceAll('\r\n','\n')),'7a732069912a75dd2c7e903f3fd8c9f7530bd5e9f9e120f9960038f31018c3db');
+            }else if(file==='strong-stock-ui-v47.js'&&sha(a)==='6b25f64e2dae0b82059e9ac9ddebf93c1c5b1252373d00041f8c2c82f63bb5e5'){
+              assert.equal(sha(b),'f07d13fe9e565bc0045c467a86f962507c91cbe4e4039bd40972e05964f7e40f','same-snapshot receipt replay correction');
             }else assert.deepEqual(b,a,file);
             console.log('PROTECTED_SOURCE',file,sha(a),sha(b));
           }

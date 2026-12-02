@@ -4,8 +4,8 @@ const B=require('../fixtures/v95-interface-baseline.json'),sha=s=>crypto.createH
 test('V9.5 preserves exact scanner, strategy, life report/share dependencies and Worker bytes',()=>{
  for(const [name,expected]of Object.entries(B.sources)){if(['strategy-2560-v1.js','strategy-2560-config-v90.js','strategy-2560-scanner-v1.js','strategy-2560-ui-v1.js','strategy-2560-report-v1.js'].includes(name))continue;
   let source=fs.readFileSync(name);
-  // Pinned production e8cc5f5: unchanged third strategy UI, not a new scanner change.
-  if(name==='strong-stock-ui-v47.js'){assert.equal(sha(source),'6b25f64e2dae0b82059e9ac9ddebf93c1c5b1252373d00041f8c2c82f63bb5e5',name);continue;}
+  // The existing strategy replays the original same-snapshot receipt on cache hits.
+  if(name==='strong-stock-ui-v47.js'){assert.equal(sha(source),'f07d13fe9e565bc0045c467a86f962507c91cbe4e4039bd40972e05964f7e40f',name);continue;}
   if(name==='four-models-research-v1.js'){
    const addition=" // Read-only K-line evidence uses the original completed, verified price series; never changes scanner eligibility, score or ranking.\n const attack=typeof module==='object'&&module.exports?require('./kline-attack-v90.js'):globalThis.ShitouKlineAttack;\n if(attack?.evaluate)result.klineAttack=attack.evaluate(r,{type:'stock',code,asOf:date});\n";
    const current=source.toString('utf8');assert.equal(current.split(addition).length,2);source=Buffer.from(current.replace(addition,''),'utf8');

@@ -29,10 +29,12 @@ jobs:
           node-version: '24'
       - run: npm ci
       - name: Replay archived exchange receipts against the official closing universe
+        id: replay
         run: |
           set -euo pipefail
           date=$(node -p "require('./data/market/latest.json').tradeDateIso")
           receipts="evidence/nextday-daytrade/$date"
+          echo "session=$date" >> "$GITHUB_OUTPUT"
           # A PR merge checkout may contain a newer completed-market snapshot
           # than the branch's last verified daytrade archive. Obtain actual
           # same-day eligibility receipts rather than weaken the date guard.
@@ -61,6 +63,7 @@ jobs:
           fi
           node scripts/publish-nextday-daytrade-v1.mjs "$receipts"
           node scripts/verify-nextday-daytrade-v1.mjs
+          echo "verified=true" >> "$GITHUB_OUTPUT"
           # Preserve independently verified receipts and exact archive bytes
           # for a subsequent candidate-branch commit. Uncommitted data cannot
           # satisfy the deployment gate, even if this replay succeeded.
@@ -74,6 +77,13 @@ jobs:
             echo "::error::Verified same-day archive generated but not committed. Recover verified-nextday artifact and commit its exact receipts and archive before merge."
             exit 1
           fi
+      - name: Preserve exchange responses rejected during verification
+        if: failure() && steps.replay.outputs.session != '' && steps.replay.outputs.verified != 'true'
+        uses: actions/upload-artifact@v4
+        with:
+          name: nextday-unverified-source-responses
+          path: evidence/nextday-daytrade/${{ steps.replay.outputs.session }}/*.txt
+          if-no-files-found: ignore
       - name: Preserve verified current-session archive and official receipts
         if: always()
         uses: actions/upload-artifact@v4

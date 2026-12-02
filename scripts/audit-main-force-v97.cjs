@@ -3,7 +3,9 @@ const fs=require('node:fs'),path=require('node:path'),crypto=require('node:crypt
 async function main(){
  const out=path.resolve(process.argv[2]||'/tmp/v97-audit');fs.mkdirSync(out,{recursive:true});
  const market=require('../data/market/latest.json'),manifest=require('../data/research/manifest.json'),calendar=require('../data/index/TAIEX.json').tradingCalendar,liquidity=require('../lifeline-liquidity-v97.json'),histories={},oracle=[];
- const result=await S.scan({market,manifest,calendar,liquidity,now:new Date(process.env.V97_AS_OF||Date.now()),concurrency:4,loadReport:async item=>{
+ // Replay the committed market session after the exchange cutoff regardless of runner time.
+ const now=new Date(process.env.V97_AS_OF||market.tradeDateIso+'T18:00:00+08:00');
+ const result=await S.scan({market,manifest,calendar,liquidity,now,concurrency:4,loadReport:async item=>{
   const text=fs.readFileSync(path.join(__dirname,'../data/research',item.path),'utf8');assert.equal(crypto.createHash('sha256').update(text).digest('hex'),item.sha256);const raw=JSON.parse(text);histories[item.code]=raw;
   const v=E.validateBars(raw,manifest.date,manifest.researchSessions);if(v.ok){const [a,b,c,z]=v.bars.slice(-4);if(a.high<b.high&&b.high<c.high&&!(a.low>b.low&&b.low>c.low)&&z.high<=c.high)oracle.push(item.code);}return raw;
  }});
