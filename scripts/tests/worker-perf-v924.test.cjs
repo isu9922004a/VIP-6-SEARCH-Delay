@@ -97,3 +97,43 @@ test('incomplete assistant responses are never cached; cache failures do not blo
   if(cacheDesc)Object.defineProperty(globalThis,'caches',cacheDesc);else delete globalThis.caches;
  }
 });
+test('stock CORE projections reuse a distinct cache entry without replacing SCAN_LITE FULL',async()=>{
+ const W=(await import('../../stock-worker.mjs')).default;
+ const C=require('../../worker-data-contract-v1.js');
+ const originalDate=globalThis.Date,originalFetch=globalThis.fetch;
+ const input=JSON.parse(read('scripts/fixtures/multi-stock-worker-responses-20261022.json')).records[0].full;
+ const payload={...input,dailySeriesMeta:{...input.dailySeriesMeta,volumeUnitSource:C.unitEvidence(['TWSE_STOCK_DAY','TWSE_MIS'])}};
+ const now=originalDate.parse(payload.closeDate+'T11:00:00Z');
+ const version=read('stock-worker.mjs').match(/^const VERSION = "([^"]+)";/m)[1];
+ const fullSchema='analysis-result-cache-v4-closed-session-guard';
+ const fullKey=fullSchema+':'+version+':'+payload.stock;
+ const entries=new Map([[fullKey,JSON.stringify({schema:fullSchema,version,payload,savedAt:now,expiresAt:now+60000})]]);
+ const env={STOCK_CACHE:{async get(key){return entries.get(key)||null;},async put(key,value){entries.set(key,value);}}};
+ const writes=[];
+ const ctx={waitUntil(p){writes.push(p);}};
+ const run=async profile=>{
+  const req=new Request('https://stock-test.invalid/?stock='+payload.stock+'&mode=SCAN_LITE&profile='+profile);
+  const res=await W.fetch(req,env,ctx);
+  await Promise.all(writes.splice(0));
+  const body=await res.json();
+  assert.equal(res.status,200,body.error);
+  assert.equal(C.verify(body).ok,true);
+  return {body,headers:res.headers};
+ };
+ try{
+  globalThis.Date=class extends originalDate{constructor(...args){super(...(args.length?args:[now]));}static now(){return now;}};
+  globalThis.fetch=async()=>{throw Error('unexpected upstream request for a cached stock');};
+  const first=await run('CORE');
+  assert.equal(first.body.scanLiteProfile.profile,'CORE');
+  assert.equal(first.body.decisionLayer,null);
+  assert.equal(first.headers.get('X-Shitou-Result-Cache'),'HIT');
+  const second=await run('CORE');
+  assert.equal(second.headers.get('X-Shitou-Scan-Lite-Cache'),'HIT');
+  assert.deepEqual(second.body.dailySeries,first.body.dailySeries);
+  assert.deepEqual(second.body.fib,first.body.fib);
+  const full=await run('FULL');
+  assert.notEqual(full.body.scanLiteProfile?.profile,'CORE');
+  assert.ok(full.body.decisionLayer);
+  assert.equal(full.headers.get('X-Shitou-Result-Cache'),'HIT');
+ }finally{globalThis.Date=originalDate;globalThis.fetch=originalFetch;}
+});

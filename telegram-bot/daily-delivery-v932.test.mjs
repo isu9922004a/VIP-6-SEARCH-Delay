@@ -1,0 +1,72 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {buildDailyParts,deliverDailyParts} from './daily-delivery-v932.mjs';
+import {htmlChunks} from './transport-v930.mjs';
+
+const date='2026-11-27';
+const clone=x=>x===undefined?undefined:JSON.parse(JSON.stringify(x));
+function makeStorage(){
+ const map=new Map();let lock=Promise.resolve();
+ return {map,get:async k=>clone(map.get(k)),transaction(fn){
+  const p=lock.then(async()=>{const draft=new Map(map);
+   const result=await fn({get:async k=>clone(draft.get(k)),put:async(k,v)=>{assert.ok(Buffer.byteLength(JSON.stringify(v))<=128*1024);draft.set(k,clone(v));},delete:async k=>draft.delete(k)});
+   map.clear();for(const [k,v] of draft)map.set(k,v);return result;
+  });lock=p.catch(()=>{});return p;
+ }};
+}
+const market={date,verified:true,text:'市場 & 大盤'};
+const strategies=Array.from({length:6},(_,i)=>({strategy:i+1,date,verified:true,complete:true,formal:1,unavailable:0,rows:['候選 '+i],observations:[],name:'策略 '+(i+1)}));
+test('six same-day complete lists required; top-only lists rejected',()=>{
+ const build=(s=strategies,m=market)=>buildDailyParts({date,market:m,strategies:s,chunk:htmlChunks});
+ assert.ok(build()?.join('').includes('市場 &amp; 大盤'));
+ assert.equal(build(strategies.slice(0,5)),null);
+ assert.equal(build(strategies,{...market,date:'2026-11-26'}),null);
+ assert.equal(build(strategies.map((x,i)=>i===2?{...x,formal:13}:x)),null);
+ assert.equal(build(strategies.map((x,i)=>i===2?{...x,verified:false}:x)),null);
+});
+test('all rows, escaped long segments, observed and partial zero separate',()=>{
+ const rows=Array.from({length:80},(_,i)=>'候選-'+i+' & < '+ '中'.repeat(150));
+ const s=strategies.map((x,i)=>i===0?{...x,rows,formal:rows.length,observations:['觀察甲']}:i===1?{...x,rows:[],formal:0,complete:false,unavailable:129}:x);
+ const parts=buildDailyParts({date,market,strategies:s,chunk:htmlChunks});
+ assert.ok(parts.every(p=>p.length<=4096));const all=parts.join('');
+ assert.ok(all.includes('候選-79'));assert.ok(all.includes('觀察甲'));
+ assert.ok(all.includes('不代表全市場零入選'));assert.ok(all.includes('&lt;'));
+});
+test('resume after failure, original report frozen, delivered segments removed',async()=>{
+ const storage=makeStorage(),sent=[];let n=0;const opts={storage,date,parts:['a','b','c'],makeId:()=>String(++n)};
+ const first=await deliverDailyParts({...opts,send:async x=>{if(x==='b')throw Error('offline');sent.push(x);}});
+ assert.equal(first.status,'retry');assert.equal(first.next,1);
+ assert.equal((await deliverDailyParts({...opts,parts:['replacement'],send:async x=>{sent.push(x)}})).status,'complete');
+ assert.deepEqual(sent,['a','b','c']);
+ assert.equal((await deliverDailyParts({...opts,send:async()=>assert.fail('duplicate')})).status,'complete');
+ assert.equal(storage.map.size,1);
+});
+test('large report stored in bounded values, resumable batches',async()=>{
+ const storage=makeStorage(),parts=Array.from({length:40},(_,i)=>String(i)+'中'.repeat(4090)),sent=[];
+ let n=0;const opts={storage,date,parts,maxParts:12,makeId:()=>String(++n),send:async x=>sent.push(x)};
+ for(let i=0;i<4;i++){const r=await deliverDailyParts(opts);assert.equal(r.status,i===3?'complete':'pending');}
+ assert.deepEqual(sent,parts);assert.equal(storage.map.size,1);
+});
+test('concurrent send claims only one active segment',async()=>{
+ const storage=makeStorage(),parts=['a'],sent=[];let n=0,release,started;
+ const ready=new Promise(r=>{started=r}),gate=new Promise(r=>{release=r});
+ const opts={storage,date,parts,makeId:()=>String(++n)};
+ const first=deliverDailyParts({...opts,send:async x=>{sent.push(x);started();await gate;}});
+ await ready;
+ const second=await deliverDailyParts({...opts,send:async()=>assert.fail('concurrent duplicate')});
+ assert.equal(second.status,'busy');release();
+ assert.equal((await first).status,'complete');assert.deepEqual(sent,['a']);
+});
+
+test('full-only scheduled collector waits until 18:00 Taipei and all six verified payloads',async()=>{
+ const {collectDailyPush}=await import('./worker.mjs');
+ const now=new Date('2026-11-27T10:00:00Z');
+ const opts={date,now,fetcher:()=>{throw Error('unexpected fetch')},loadMarket:async()=>market,loadStrategy:async n=>({ready:true,dailyRank:strategies[n-1]})};
+ assert.ok((await collectDailyPush(opts)).length>=8);
+ assert.equal(await collectDailyPush({...opts,now:new Date('2026-11-27T09:59:00Z')}),null);
+ assert.ok((await collectDailyPush({...opts,now:new Date('2026-11-27T15:30:00Z')})).length>=8);
+ assert.equal(await collectDailyPush({...opts,now:new Date('2026-11-27T16:00:00Z')}),null);
+ assert.equal(await collectDailyPush({...opts,loadMarket:async()=>({...market,date:'2026-11-26'})}),null);
+ assert.equal(await collectDailyPush({...opts,loadStrategy:async n=>n===3?{ready:false}:({ready:true,dailyRank:strategies[n-1]})}),null);
+ assert.equal(await collectDailyPush({...opts,loadStrategy:async n=>n===4?{ready:true}:({ready:true,dailyRank:strategies[n-1]})}),null);
+});

@@ -8,12 +8,12 @@
 
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 
-<title>石頭少爺Agent V9.31.1</title>
+<title>石頭少爺Agent V9.32</title>
 <script src="./scan-exclusions-rsi-v5328.js?v=V8.7.2"></script>
 <script src="./stock-query-runtime-v826.js?v=V8.7.2"></script>
 <script src="./report-watermark-v84.js?v=V8.7.2"></script>
 <link rel="stylesheet" href="./frontend-v84.css?v=V8.7.2">
-<script src="./version-v50.js?v=V9.31.1-RELEASE1"></script>
+<script src="./version-v50.js?v=V9.32-RELEASE1"></script>
 <script src="./report-beginner-copy-v88.js?v=V8.8-COPY1"></script>
 
 <style>
@@ -1183,7 +1183,7 @@ body.dark-mode .market-shortcut #marketAnalyzeButton.market-quick-analyze:hover{
 <link rel="stylesheet" href="./filter-unified-mobile-v1.css?v=V8.7.2">
 <link rel="stylesheet" href="./research-v83/workspace-v831.css?v=9.1LX">
 <link rel="stylesheet" href="./ui-polish-v1.css?v=V8.8-MARKETTOP1">
-<script src="./mario-theme-v930.js?v=V9.31.1-RELEASE1"></script>
+<script src="./mario-theme-v930.js?v=V9.32-RELEASE1"></script>
 <script src="./kachi-canvas-theme-v1.js?v=V9.30-1"></script>
 </head>
 
@@ -1199,7 +1199,7 @@ body.dark-mode .market-shortcut #marketAnalyzeButton.market-quick-analyze:hover{
         <span class="ui-brand-name">石頭少爺</span>
         <span class="ui-brand-accent">Agent</span>
         <span class="header-right-tools">
-          <span class="ui-release-short">V9.31.1</span>
+          <span class="ui-release-short">V9.32</span>
         </span>
       </h1>
     </div>
@@ -25092,7 +25092,7 @@ function momentumSummaryLinesV377737(scan){
   const lines = [
     `市場有效行情 ${scan.phase1QuoteCount||0}｜主升快篩合格 ${scan.phase1Eligible||0}｜計畫深入分析 ${scan.total||0}`,
     `請求已結束 ${scan.done||0}｜有效分析 ${scan.successCount||0}｜失敗 ${scan.failed||0}｜尚未完成 ${scan.pending||0}（等待重試 ${scan.retryPending||0}）`,
-    `結果核對：候選 ${scan.candidates?.length||0}＋等待C ${scan.waitingC||0}＋硬條件淘汰 ${scan.hardGateSkipped||0}＋分數不足 ${scan.scoreSkipped||0}＋資料不足 ${scan.dataSkippedCount||0}＋失敗 ${scan.failed||0}＝完成 ${scan.done||0}`,
+    `結果核對：候選 ${scan.candidates?.length||0}＋等待C ${scan.waitingC||0}＋硬條件淘汰 ${scan.hardGateSkipped||0}＋基本條件排除 ${scan.baseFilterSkipped||0}＋分數不足 ${scan.scoreSkipped||0}＋資料不足 ${scan.dataSkippedCount||0}＋失敗 ${scan.failed||0}＝完成 ${scan.done||0}`,
     `有效分析 ${scan.successCount||0}/${scan.done||0}（${scan.done?fmt((scan.successRate||0)*100,1)+"%":"未執行"}）；這是資料可用率，不是勝率`,
     `本次範圍：${scan.completed===false?"掃描未完成；":""}${scan.deferredCount?"只分析快篩排序前 "+scan.total+" 檔，其餘未判定":"已納入全部快篩合格股票"}`
   ];
@@ -26186,7 +26186,7 @@ function momentumCandidateV3768(report){
     displayRRRatio,displayRRFormal
   };
 }
-async function fetchDeepBatchViaMarketWorkerV3768(items,profile="FULL"){
+async function fetchDeepBatchViaMarketWorkerV3768(items,profile="FULL",{maxAttempts=MOMENTUM_DEEP_PROXY_RETRIES_V3768,timeoutMs=MOMENTUM_DEEP_PROXY_TIMEOUT_MS_V3768}={}){
   const codes=items.map(x=>x.code).join(",");
   const markets=items.map(x=>String(x?.q?.market||x?.market||'').toUpperCase()==='TPEX'?'TPEX':'TWSE').join(',');
   const raw=String(profile||"FULL").toUpperCase();
@@ -26195,9 +26195,9 @@ async function fetchDeepBatchViaMarketWorkerV3768(items,profile="FULL"){
   const marketArg=(p==="MOMENTUM_LITE"||p==="DAILY_ONLY")?`&markets=${encodeURIComponent(markets)}`:'';
   const url=`${MARKET_API_BASE_URL}/?market=DEEP_SCAN&codes=${encodeURIComponent(codes)}${profileArg}${marketArg}`;
   let lastErr=null;
-  for(let attempt=1;attempt<=MOMENTUM_DEEP_PROXY_RETRIES_V3768;attempt++){
+  for(let attempt=1;attempt<=maxAttempts;attempt++){
     const controller=registerScanControllerV39B12OPT(new AbortController());
-    const timer=setTimeout(()=>controller.abort(),MOMENTUM_DEEP_PROXY_TIMEOUT_MS_V3768);
+    const timer=setTimeout(()=>controller.abort(),timeoutMs);
     try{
       const res=await fetch(url,{headers:{Accept:"application/json"},cache:"no-store",signal:controller.signal});
       const text=await res.text();
@@ -26209,7 +26209,7 @@ async function fetchDeepBatchViaMarketWorkerV3768(items,profile="FULL"){
       lastErr=e;
       const msg=String(e?.message||e);
       const deterministic=/HTTP (400|401|403|404|405|422)\b|格式錯誤|回傳非 JSON/.test(msg);
-      if(!scanAbortRequestedV39B12OPT()&&!deterministic&&attempt<MOMENTUM_DEEP_PROXY_RETRIES_V3768){
+      if(!scanAbortRequestedV39B12OPT()&&!deterministic&&attempt<maxAttempts){
         await sleepMomentumV3763(900*attempt+Math.floor(Math.random()*300));
       }else break;
     }
@@ -33093,7 +33093,7 @@ document.querySelectorAll(".version-pill,footer strong").forEach(el=>{if(/石頭
 <script src="./research-integration-v1.js?v=V9.31.1-RESEARCH1"></script>
 <script src="./research-v83/stock-simple-report.js?v=V9.31.1-RESEARCH1"></script>
 <script src="./stock-audit-alert-v82.js?v=V9.31.1-RESEARCH1"></script>
-<script src="./release-compact-v1.js?v=V9.31.1-RELEASE1"></script>
+<script src="./release-compact-v1.js?v=V9.32-RELEASE1"></script>
 <link rel="stylesheet" href="./research-v83/market-simple-report.css?v=V8.8-NATIVE1">
 <link rel="stylesheet" href="./ui-polish-v85.css?v=V8.7.2">
 <link rel="stylesheet" href="./ux-enhance-v1.css?v=V9.30-IMAGE-HOTFIX1">
@@ -33103,11 +33103,11 @@ document.querySelectorAll(".version-pill,footer strong").forEach(el=>{if(/石頭
 <script src="./ux-enhance-v1.js?v=9.1LX" defer></script>
 <script src="./enhanced-macd-v923.js?v=INTEGRATED1"></script>
 <script src="./macd-plus-filter-v1.js?v=INTEGRATED1"></script>
-<script src="./macd-plus-ui-v1.js?v=INTEGRATED1"></script>
+<script src="./macd-plus-ui-v1.js?v=V9.32-SIX-RANK1"></script>
 <script src="./chips-flow-math-v930.js?v=V9.30-CHIPS-FINAL1"></script>
 <script src="./chips-sector-ui-v1.js?v=V9.30-CHIPS-OFFICIAL3"></script>
 <script src="./chips-share-v930.js?v=V9.30-CHIPS-FINAL1"></script>
-<script src="./nextday-daytrade-ui-v1.js?v=V9.31.1-TURNOVER1"></script>
+<script src="./nextday-daytrade-ui-v1.js?v=V9.32-NEXTDAY1"></script>
 </body>
 
 </html>
@@ -33137,20 +33137,20 @@ document.querySelectorAll(".version-pill,footer strong").forEach(el=>{if(/石頭
 <link rel="stylesheet" href="./research-ui-v921.css?v=V9.4-LIFE94-2">
 <link rel="stylesheet" href="./main-force-lifeline-v97.css?v=INTEGRATED1">
 <link rel="stylesheet" href="./strategy-extensions-v1.css?v=V9.30-IMAGE-HOTFIX1">
-<script src="./strategy-extensions-v1.js?v=V9.31.1-RESEARCH1"></script>
+<script src="./strategy-extensions-v1.js?v=V9.32-RESEARCH1"></script>
 <script src="./restaurant-filter-v1.js?v=INTEGRATED1"></script>
 <script src="./research-chart-layout-v921.js?v=INTEGRATED1"></script>
 <script src="./research-life-source-audit-v932.js?v=INTEGRATED1"></script>
 <script src="./kline-life-03-core-v1.js?v=INTEGRATED1"></script>
 <script src="./kline-life-03-report-v1.js?v=INTEGRATED1"></script>
 <script src="./kline-life-03-pages-v94.js?v=INTEGRATED1"></script>
-<script src="./kline-life-03-viewer-v94.js?v=V9.30-IMAGE-HOTFIX1"></script>
+<script src="./kline-life-03-viewer-v94.js?v=V9.32-SIX-RANK1"></script>
 <script src="./life-line-visual-v972.js?v=INTEGRATED1"></script>
 <script src="./main-force-lifeline-core-v97.js?v=INTEGRATED1"></script>
 <script src="./main-force-lifeline-scanner-v97.js?v=INTEGRATED1"></script>
 <script src="./main-force-lifeline-ranking-v971.js?v=INTEGRATED1"></script>
 <script src="./main-force-lifeline-report-v97.js?v=INTEGRATED1"></script>
-<script src="./main-force-lifeline-ui-v97.js?v=INTEGRATED1"></script>
+<script src="./main-force-lifeline-ui-v97.js?v=V9.32-SCAN-CACHE1"></script>
 <script src="./kline-attack-v90.js?v=INTEGRATED1"></script>
 <script src="./kline-attack-report-v90.js?v=INTEGRATED1"></script>
 <link rel="stylesheet" href="./report-preview-v926.css?v=V9.30-IMAGE-HOTFIX1">
@@ -33163,6 +33163,6 @@ document.querySelectorAll(".version-pill,footer strong").forEach(el=>{if(/石頭
 <script src="./strategy-low-base-scanner-v929.js?v=V9.31-THREE-GATE1"></script>
 <script src="./strategy-low-base-report-v929.js?v=V9.31-THREE-GATE1"></script>
 <script src="./strategy-low-base-fundamentals-v929.js?v=V9.31-THREE-GATE1"></script>
-<script src="./strategy-low-base-ui-v929.js?v=V9.31-THREE-GATE1"></script>
+<script src="./strategy-low-base-ui-v929.js?v=V9.32-SCAN-CACHE1"></script>
 
 <link rel="stylesheet" href="./mario-theme-v930.css?v=V9.30-1">

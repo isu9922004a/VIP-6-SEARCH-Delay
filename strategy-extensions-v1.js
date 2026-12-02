@@ -1,17 +1,266 @@
 /* Mount independent strategy hosts before the new UI modules install. */
 (function(root){'use strict';const d=root.document;if(!d||root.ShitouStrategyExtensionsV1)return;const main=d.querySelector('main.container');if(!main)return;
 const panel=d.createElement('section');panel.id='mainForceLifelinePanel';panel.className='panel';main.append(panel);
-async function loadBundle(){
- const json=async path=>{const r=await fetch(new URL(path,d.baseURI),{cache:'no-store'});if(!r.ok)throw Error('資料未取得 '+path);return r.json();};
- const [market,manifest,index]=await Promise.all([json('data/market/latest.json'),json('data/research/manifest.json'),json('data/index/TAIEX.json')]);
+async function loadBundle({verifiedScan=false,signal,bind=true}={}){
+ const read=async path=>{const r=await fetch(new URL(path,d.baseURI),{cache:'no-store',signal});if(!r.ok)throw Error('資料未取得 '+path);return r;};
+ const [market,manifestText,index]=await Promise.all([read('data/market/latest.json').then(r=>r.json()),read('data/research/manifest.json').then(r=>r.text()),read('data/index/TAIEX.json').then(r=>r.json())]);
+ const manifest=JSON.parse(manifestText);
  const date=root.ShitouMainForceLife97.latestSession(index.tradingCalendar,new Date());
  root.ShitouOfficialResearchHistory.inspectManifest(manifest,date);
  if(market.marketCoverageReady!==true||market.tradeDateIso!==date||manifest.snapshotContentSha256!==market.contentSha256||!Array.isArray(market.rows)||market.rows.length!==manifest.universe||new Set(market.rows.map(x=>x.code)).size!==market.rows.length||market.sourceMeta?.twseCompanies?.status!==200||market.sourceMeta?.tpexCompanies?.status!==200)throw Error('完成日、完整市場或官方來源尚未對齊');
  const rows=market.rows,map=new Map(rows.map(q=>[q.code,{...q,quoteDate:date,volumeUnit:'shares'}])),sectorMap=new Map(rows.map(q=>[q.code,{industryCode:q.industryCode,industryName:q.industryName,industry:q.industry}]));
  const meta={total:rows.length,targetTradeDate:date,completedTradeDate:date,expectedTradeDate:date,twseQuoteDate:date,tpexQuoteDate:date,marketCoverageReady:true,industryCoverageReady:rows.every(q=>!root.ShitouRestaurantCore.ordinary(q.code,q)||q.industryCode&&q.industryName),snapshotTimelinessReady:true,snapshotContentSha256:market.contentSha256,exclusionCoverageReady:market.exclusionStatus?.ready===true,exclusionDate:market.exclusionStatus?.date,marketCalendar:market.marketCalendar};
- return {map,sectorMap,meta,snapshotRows:rows.length,exclusionStatus:market.exclusionStatus,source:'已核驗官方完成日封存'};
+ const bundle={map,sectorMap,meta,snapshotRows:rows.length,exclusionStatus:market.exclusionStatus,source:'已核驗官方完成日封存'};
+ if(!verifiedScan)return bundle;
+ // Use the actual complete official archive, not the Worker hash or a hybrid
+ // of corrected and stale rows. Keep the original strategy engines unchanged.
+ const verified=await root.ShitouLowBaseLifecycleV929.verifyArchive(market,date);
+ if(verified.fingerprint!==market.contentSha256||verified.map.size!==rows.length)throw Error('官方市場指紋核驗未通過');
+ const policy=root.ShitouScanPolicy5328,D=root.ShitouSelectionDataV2;
+ if(!policy||!D)throw Error('選股共用驗證模組尚未載入');
+ // Preserve the original scanner's two-market readiness gate. Derive
+ // readiness from each official response, date and actual row count.
+ const quoteSourcesReady={};
+ for(const [key,marketCode,sourceKey,countKey,host] of [
+  ['twse','TWSE','twseQuotes','twseRows','www.twse.com.tw'],
+  ['tpex','TPEX','tpexQuotes','tpexRows','www.tpex.org.tw']
+ ]){
+  const evidence=market.sourceMeta?.[sourceKey],count=rows.filter(q=>String(q.market).toUpperCase()===marketCode).length;
+  const url=new URL(evidence?.finalUrl||'https://invalid.example');
+  quoteSourcesReady[key]=evidence?.status===200&&url.protocol==='https:'&&url.hostname===host&&String(evidence.finalDate||'').replaceAll('-','')===date.replaceAll('-','')&&count>0&&count===market.counts?.[countKey]&&rows.filter(q=>String(q.market).toUpperCase()===marketCode).every(q=>String(q.quoteDate||'').replaceAll('-','')===date.replaceAll('-',''));
+ }
+ if(!quoteSourcesReady.twse||!quoteSourcesReady.tpex)throw Error('官方上市或上櫃行情來源尚未核驗');
+ const enriched=policy.applyStatus(bundle,market.exclusionStatus);
+ const coverage=rows.filter(q=>q.industryCode&&q.industryName).length;
+ const next={...enriched,source:'已核驗官方完成日封存｜前三套共用行情',snapshotDropped:0,meta:{...enriched.meta,source:'VERIFIED_OFFICIAL_ARCHIVE',quoteSourcesReady,twseQuotes:market.counts.twseRows,tpexQuotes:market.counts.tpexRows,industryCoverageRate:coverage/rows.length,tpexQuoteSource:market.sourceMeta.tpexQuotes.source,tpexCompanySource:market.sourceMeta.tpexCompanies.finalUrl,missingMarkets:[]}};
+ // Bind the history manifest identity to the market snapshot for result caching.
+ next.meta.historyManifestFingerprint=await root.ShitouOfficialResearchHistory.digest(manifestText);
+ const check=D.inspectSnapshot?.(next);
+ if(check&&check.ok!==true)throw Error('官方快照不符合原選股資料合約');
+ return bind?D.bind(next):next;
 }
-root.ShitouStrategyExtensionsV1=Object.freeze({loadBundle});
+// The first/second/third strategies share these original entrypoints.
+ // Never relabel a fallback Worker snapshot as an archive. If the official
+ // completed-day archive cannot be verified, the original guarded manual scan
+ // stays available, while the official ranking audit still requires its hash.
+ function installOfficialScannerSource(){
+  for(const name of ['loadMomentumMarketBundleV377737','loadDayTradeMarketBundleV377736']){
+   const original=root[name];if(typeof original!=='function'||original.__officialV932)return;
+   const wrapped=async function(...args){
+    try{return await loadBundle({verifiedScan:true});}
+    catch(e){console.warn('官方封存尚未通過核驗，保留原Worker行情來源',e?.message||e);return original.apply(this,args);}
+   };
+   wrapped.__officialV932=true;root[name]=wrapped;
+  }
+ }
+ // The legacy scanners own ranking, enrichment and report state. This
+ // wrapper only persists completed, validated results, never intermediate rows.
+ let primaryCacheBusy=false,liveDayTradeCheckpoint=null;
+ const primaryDefs=[
+  {strategy:1,run:'runMomentumScanV3769',button:'momentumScanButton',limit:'momentumDeepLimit',result:'momentumResult',message:'momentumImageMessage',rule:'MAIN-V9.31-cache1',
+   get:()=>lastMomentumScanDataV3762,restore:scan=>{lastMomentumScanDataV3762=scan;renderMomentumScanResultV3765(scan);},
+   running:()=>momentumScanRunningV3762,aborted:()=>momentumScanAbortV3762,
+   pool:b=>buildMomentumPoolV377737(b,momentumDeepLimitV377737())}
+ ];
+ async function primaryContext(def){
+  try{
+   if(!root.indexedDB||!root.crypto?.subtle)return null;
+   const b=await loadBundle({verifiedScan:true,bind:false,signal:AbortSignal.timeout(15000)});
+   const date=b.meta.completedTradeDate,hash=b.meta.snapshotContentSha256,history=b.meta.historyManifestFingerprint;
+   if(![hash,history].every(x=>/^[a-f0-9]{64}$/.test(x||'')))return null;
+   const mod=await import(new URL('strategy-scan-cache-v932.mjs?v=V932-1',d.baseURI).href);
+   const scope=d.getElementById(def.limit)?.value||'all';
+   const pool=def.pool(b);
+   return {cache:mod.createIndexedStrategyScanCache(root.indexedDB),meta:{date,strategy:def.strategy,ruleVersion:def.rule,scope,snapshotVersion:hash+':'+history,params:{}},bundle:b,pool};
+  }catch(_){return null;}
+ }
+ function validPrimary(scan,ctx,def){
+  const m=scan?.marketBundleMeta;
+  if(!scan||scan.completed!==true||scan.qualityPass!==true||scan.countsBalanced!==true||scan.pending!==0||scan.retryPending!==0||scan.failed!==0||scan.dataSkippedCount!==0||scan.snapshotDropped!==0||m?.source!=='VERIFIED_OFFICIAL_ARCHIVE'||m.snapshotContentSha256!==ctx.bundle.meta.snapshotContentSha256||m.historyManifestFingerprint!==ctx.bundle.meta.historyManifestFingerprint||!Array.isArray(scan.auditRows)||!Array.isArray(scan.candidates)||!Number.isSafeInteger(scan.total)||scan.done!==scan.total||scan.auditRows.length!==scan.total)return false;
+  const date=ctx.meta.date.replaceAll('-',''),allCodes=new Set(ctx.bundle.map.keys()),seen=new Set();
+  if(!scan.auditRows.every(row=>typeof row?.code==='string'&&allCodes.has(row.code)&&!seen.has(row.code)&&!['DATA','FAILED','RETRY'].includes(row.status)&&(seen.add(row.code),true)))return false;
+  if(def.strategy===2&&(scan.fullDataReady!==true||scan.marketSnapshotFallbackCount!==0||scan.resourcePaused))return false;
+  if(ctx.meta.scope==='all'&&scan.deferredCount!==0)return false;
+  // Daytrade's second round may extend the first-round pool. Every audited
+  // row must still be in the same verified full-market snapshot.
+  if(def.strategy===1&&(scan.total!==ctx.pool.deep.length||scan.deferredCount!==ctx.pool.deferred.length||ctx.pool.deep.some(x=>!seen.has(x.code))))return false;
+  const candidates=new Set();
+  return scan.candidates.every(c=>{const code=String(c?.code||c?.report?.stock||c?.report?.code||''),day=String(c?.date||c?.report?.closeDate||'').replaceAll('-','');return seen.has(code)&&!candidates.has(code)&&day===date&&c.report&&(candidates.add(code),true);});
+ }
+ function installPrimaryCache(){
+  for(const def of primaryDefs){
+   const original=root[def.run],button=d.getElementById(def.button);
+   if(typeof original!=='function'||!button||original.__primaryCacheV932)continue;
+   const refresh=d.createElement('button');refresh.type='button';refresh.className='mini-btn';refresh.id=def.button+'Refresh';refresh.textContent='強制重掃';button.after(refresh);
+   const wrapped=async function(force=false){
+    if(primaryCacheBusy||primaryDefs.some(x=>x.running())||d.getElementById('strongStockScanButton')?.disabled||d.getElementById('mainForceLifelineRun')?.disabled||d.getElementById('lowBaseRun')?.disabled||d.getElementById('macdPlusScanButton')?.disabled)return;
+    primaryCacheBusy=true;refresh.disabled=true;
+    const controls=primaryDefs.flatMap(x=>[d.getElementById(x.button),d.getElementById(x.limit)]).filter(Boolean);
+    const disabled=controls.map(x=>x.disabled);
+    let locked=true;const unlock=()=>{if(locked){locked=false;controls.forEach((x,i)=>x.disabled=disabled[i]);}};
+    controls.forEach(x=>x.disabled=true);
+    try{
+     const ctx=await primaryContext(def);
+     const hit=ctx&&!force?await ctx.cache.read(ctx.meta):null;
+     if(hit&&validPrimary(hit.result,ctx,def)){
+      root.ShitouSelectionDataV2.bind(ctx.bundle);
+      def.restore(hit.result);
+      const target=d.getElementById(def.result),message=d.getElementById(def.message);
+      if(target)target.style.display='block';
+      if(message)message.textContent='已讀取 '+ctx.meta.date+' 同日快取｜盤後核驗結果';
+      return hit.result;
+     }
+     const checkpointMeta=def.strategy===2&&ctx?{...ctx.meta,scope:'core-checkpoint:'+ctx.meta.scope}:null;
+     if(force&&checkpointMeta)await ctx.cache.remove(checkpointMeta);
+     const checkpoint=checkpointMeta?{
+      snapshotVersion:ctx.meta.snapshotVersion,
+      read:async()=>force?null:(await ctx.cache.read(checkpointMeta))?.result,
+      write:async result=>ctx.cache.write(checkpointMeta,{verified:true,status:'partial-finalized',result:JSON.parse(JSON.stringify(result))})
+     }:null;
+     unlock();
+     liveDayTradeCheckpoint=checkpoint;
+     try{await original.call(root);}finally{liveDayTradeCheckpoint=null;}
+     const scan=def.get();
+     if(ctx&&!def.aborted()&&validPrimary(scan,ctx,def)){
+      const current=await primaryContext(def);
+      if(current&&current.meta.snapshotVersion===ctx.meta.snapshotVersion&&current.meta.scope===ctx.meta.scope&&!def.aborted()){
+       const stored=await ctx.cache.write(ctx.meta,{verified:true,status:scan.deferredCount===0?'complete':'partial-finalized',result:JSON.parse(JSON.stringify(scan))});
+       if(stored&&checkpointMeta)await ctx.cache.remove(checkpointMeta);
+      }
+     }
+     return scan;
+    }finally{unlock();primaryCacheBusy=false;refresh.disabled=false;}
+   };
+   wrapped.__primaryCacheV932=true;root[def.run]=()=>wrapped(false);root[def.run].__primaryCacheV932=true;refresh.onclick=()=>wrapped(true);
+  }
+ }
+ function archiveImagePages(rank,mod){
+  const width=1284,height=2778,margin=76,font='40px "Noto Sans TC", sans-serif';
+  const probe=d.createElement('canvas').getContext('2d');probe.font=font;
+  const lines=[];
+  for(const [label,rows] of [['正式候選',rank.rows],['觀察名單',rank.observations]]){
+   if(!rows.length)continue;
+   lines.push(label);
+   rows.forEach((row,i)=>{
+    let line='';
+    for(const character of (i+1)+'. '+mod.webStrategyRowText(row,rank.strategy)){
+     if(probe.measureText(line+character).width>width-2*margin){lines.push(line);line='';}
+     line+=character;
+    }
+    if(line)lines.push(line);
+   });
+  }
+  if(!rank.formal)lines.unshift(rank.complete?'本日無符合條件股票。':'已核對範圍無正式候選。');
+  const pages=[];
+  for(let offset=0;offset<lines.length;offset+=38){
+   const rows=lines.slice(offset,offset+38),index=pages.length+1;
+   const title=mod.webStrategyNames[rank.strategy]+'｜'+rank.date;
+   const filename='石頭少爺_'+mod.webStrategyNames[rank.strategy]+'_'+rank.date+'_P'+String(index).padStart(2,'0')+'_正式榜單.png';
+   const render=({top=0,height:region=height,scale=1}={})=>{
+    const c=d.createElement('canvas');c.width=Math.round(width*scale);c.height=Math.round(region*scale);
+    const ctx=c.getContext('2d');ctx.setTransform(scale,0,0,scale,0,-top*scale);
+    ctx.fillStyle='#fff';ctx.fillRect(0,0,width,height);ctx.fillStyle='#132b4a';ctx.font='bold 57px "Noto Sans TC", sans-serif';
+    ctx.fillText(mod.webStrategyNames[rank.strategy]+'｜盤後正式榜單',margin,116);
+    ctx.font=font;ctx.fillText(rank.date+'｜'+(rank.complete?'完整市場核驗':'部分市場核驗'),margin,198);
+    ctx.fillText('已查 '+rank.scanned+'／'+rank.planned+'｜正式 '+rank.formal+'｜資料不足 '+rank.unavailable,margin,258);
+    rows.forEach((line,i)=>ctx.fillText(line,margin,361+i*58));
+    ctx.fillText('石頭少爺 AGENT｜第 '+index+' 頁',margin,2660);
+    return c;
+   };
+   pages.push({width,height,title,filename,reportLabel:'盤後正式榜單',dataset:{strategyRankAudit:true},renderExportRegion:render,toBlob(cb,type){
+    const c=render();c.toBlob(blob=>{c.width=c.height=1;cb(blob);},type||'image/png');
+   }});
+  }
+  return pages;
+ }
+
+ function installOfficialRanks(){
+  const entries=['momentumScanButton','dayTradeScanButton','strongStockScanButton','mainForceLifelineRun','lowBaseRun','macdPlusScanButton'];
+  for(const [i,id] of entries.entries()){
+   if(d.getElementById('officialStrategyRank'+(i+1)))continue;
+   const action=d.getElementById(id)?.parentElement;
+   if(!action)continue;
+   const strategy=i+1,details=d.createElement('details'),toggle=d.createElement('summary'),body=d.createElement('div');
+   details.className='help-fold';details.id='officialStrategyRank'+strategy;
+   toggle.textContent='盤後正式榜單';body.className='ui-help-content';body.setAttribute('aria-live','polite');
+   details.append(toggle,body);action.after(details);
+   let request=0;
+   details.addEventListener('toggle',async()=>{
+    const generation=++request;
+    if(!details.open)return;
+    body.textContent='核對最近完成交易日與榜單…';
+    try{
+     const signal=AbortSignal.timeout(12000);
+     const bundle=await loadBundle({verifiedScan:true,bind:false,signal});
+     const date=bundle.meta.completedTradeDate;
+     const archivePath='data/web-strategy-ranks/'+date+'/';
+     const [manifestResponse,mod]=await Promise.all([
+      fetch(new URL(archivePath+'manifest.json',d.baseURI),{cache:'no-cache',signal}),
+      import(new URL('web-strategy-rank-archive-v932.mjs?v='+root.ShitouReleaseV50.displayCode,d.baseURI).href)
+     ]);
+     const identity={strategy,date,universe:bundle.snapshotRows,snapshotHash:bundle.meta.snapshotContentSha256,historyManifestHash:bundle.meta.historyManifestFingerprint,version:root.ShitouReleaseV50.displayCode};
+     let receipt,cache,key,raw,cacheHit=false;
+     let sourceRank;
+     if(strategy===2){
+      const {loadNextDayRank}=await import('./nextday-daytrade-rank-v932.mjs');
+      sourceRank=await loadNextDayRank(date,async path=>{
+       const response=await fetch(new URL(path,d.baseURI),{cache:'no-store',signal});
+       if(!response.ok)throw Error('隔日當沖封存無法讀取');
+       return response.text();
+      });
+      if(sourceRank.snapshotHash!==identity.snapshotHash)throw Error('行情指紋不符');
+      sourceRank={...sourceRank,strategy,strategyName:mod.webStrategyNames[strategy]};
+     }
+     if(!sourceRank && manifestResponse.ok){
+      receipt=mod.webStrategyArchiveDigest(await manifestResponse.json(),identity);
+      if(!receipt)throw Error('榜單指紋未核驗');
+      if(root.indexedDB&&root.crypto?.subtle){
+       const {createIndexedStrategyScanCache}=await import(new URL('strategy-scan-cache-v932.mjs?v=V932-1',d.baseURI).href);
+       cache=createIndexedStrategyScanCache(root.indexedDB);
+       key={date,strategy,ruleVersion:mod.webStrategyRules[strategy],scope:'published-archive',
+        snapshotVersion:[identity.version,identity.snapshotHash,identity.historyManifestHash,receipt].join(':'),params:{}};
+       const saved=(await cache.read(key))?.result?.raw;
+       if(typeof saved==='string'&&await root.ShitouOfficialResearchHistory.digest(saved)===receipt){raw=saved;cacheHit=true;}
+      }
+     }else if(!sourceRank && manifestResponse.status!==404)throw Error('無法核對榜單指紋');
+     if(!sourceRank&&!raw){
+      const response=await fetch(new URL(archivePath+'strategy-'+strategy+'.json',d.baseURI),{cache:'no-store',signal});
+      if(response.ok)raw=await response.text();
+      if(receipt&&(!raw||await root.ShitouOfficialResearchHistory.digest(raw)!==receipt))throw Error('正式榜單指紋不符');
+     }
+     const rank=sourceRank || (raw?JSON.parse(raw):null);
+     const valid=Boolean(sourceRank)||Boolean(receipt||(strategy<=3&&rank?.ruleVersion===undefined))&&mod.validateWebStrategyRank(rank,identity);
+     if(generation!==request)return;
+     if(!valid){body.textContent=date+' 盤後正式榜單尚未核驗。';return;}
+     const status=d.createElement('p');
+     const headline=date+'｜已查 '+rank.scanned+'／'+rank.planned+'｜正式候選 '+rank.formal+' 檔｜資料不足 '+rank.unavailable+' 檔｜'+(rank.complete?'完整市場核驗':'部分市場核驗');
+     status.textContent=headline+(cacheHit?'｜已核對同日快取':'');
+     body.replaceChildren(status);
+     if(rank.generatedAt){const time=d.createElement('p');time.textContent='榜單更新 '+new Date(rank.generatedAt).toLocaleString('zh-TW',{timeZone:'Asia/Taipei'});body.append(time);}
+     const picture=d.createElement('button');picture.type='button';picture.className='mini-btn';picture.textContent='榜單圖片與分享';
+     picture.onclick=async()=>{
+      picture.disabled=true;
+      try{await d.fonts.ready;await root.ShitouLifeViewer94.show(archiveImagePages(rank,mod));}
+      catch(_){status.textContent=headline+'｜圖片暫時無法產生';}
+      finally{picture.disabled=false;}
+     };
+     body.append(picture);
+     if(!rank.formal){const empty=d.createElement('p');empty.textContent=rank.complete?'本日無符合條件股票。':'已核對範圍無候選。';body.append(empty);}
+     for(const [label,rows] of [['正式候選',rank.rows],['觀察名單',rank.observations]]){
+      if(!rows.length)continue;
+      const heading=d.createElement('p'),list=d.createElement('ol');heading.textContent=label;
+      for(const row of rows){const li=d.createElement('li');li.textContent=mod.webStrategyRowText(row,strategy);list.append(li);}
+      body.append(heading,list);
+     }
+     if(cache&&!cacheHit)await cache.write(key,{status:rank.complete?'complete':'partial-finalized',verified:true,result:{raw}});
+    }catch(_){if(generation===request)body.textContent='盤後正式榜單尚未核驗。';}
+   });
+  }
+ }
+ root.ShitouStrategyExtensionsV1=Object.freeze({loadBundle,getDayTradeCheckpoint:()=>liveDayTradeCheckpoint});
+ function installStrategies(){installOfficialScannerSource();installPrimaryCache();installOfficialRanks();}
+ if(d.readyState==='loading')d.addEventListener('DOMContentLoaded',installStrategies,{once:true});else installStrategies();
+ root.addEventListener?.('load',installOfficialRanks,{once:true});
 // The same historical preview API is used by stock, index and K-line reports.
 const shared=root.ShitouImageShareV1;
 if(shared?.show&&shared?.close){

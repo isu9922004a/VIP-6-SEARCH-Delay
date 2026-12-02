@@ -1,0 +1,44 @@
+name: V9.32 persistent strategy cache acceptance
+on:
+  push:
+    branches: ['test/v932-strategy-cache-persistence']
+    paths:
+      - 'strategy-scan-cache-v932.mjs'
+      - 'scripts/tests/v932-strategy-cache.test.mjs'
+      - 'scripts/tests/v932-indexed-cache-browser.cjs'
+      - 'strategy-low-base-ui-v929.js'
+      - 'main-force-lifeline-ui-v97.js'
+      - 'macd-plus-ui-v1.js'
+      - 'strong-stock-ui-v47.js'
+      - '.github/workflows/v932-strategy-cache.yml'
+  pull_request:
+    paths:
+      - 'strategy-scan-cache-v932.mjs'
+      - 'scripts/tests/v932-strategy-cache.test.mjs'
+      - 'scripts/tests/v932-indexed-cache-browser.cjs'
+      - 'strategy-low-base-ui-v929.js'
+      - 'main-force-lifeline-ui-v97.js'
+      - 'macd-plus-ui-v1.js'
+      - 'strong-stock-ui-v47.js'
+      - '.github/workflows/v932-strategy-cache.yml'
+permissions:
+  contents: read
+jobs:
+  cache:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - run: node --check strategy-scan-cache-v932.mjs
+      - run: node --test scripts/tests/v932-strategy-cache.test.mjs
+      - run: npm ci
+      - run: node --check strategy-low-base-ui-v929.js
+      - run: node --check main-force-lifeline-ui-v97.js
+      - run: node --check macd-plus-ui-v1.js
+      - run: node --check strong-stock-ui-v47.js
+      - run: node scripts/tests/v932-indexed-cache-browser.cjs
+        env:
+          CHROME_BIN: /usr/bin/google-chrome

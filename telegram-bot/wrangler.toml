@@ -4,8 +4,12 @@ compatibility_date = "2026-11-01"
 workers_dev = true
 [vars]
 ALLOW_PARTIAL_PUSH = "0"
+ALLOW_FULL_PUSH = "0"
 [triggers]
-crons = ["0 8-14 * * *"]
+crons = ["0 10-15 * * *", "30 15 * * *"]
+[[services]]
+binding = "SITE_ASSETS"
+service = "shitou-telegram-site-assets"
 [[durable_objects.bindings]]
 name = "TELEGRAM_STATE"
 class_name = "TelegramState"

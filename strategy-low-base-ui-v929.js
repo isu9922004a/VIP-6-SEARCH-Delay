@@ -80,20 +80,55 @@ async function fetchBatch(part,date){
  if(need.length){const payload=await remote(need,date);results.push(...payload.results);}return {type:'MOMENTUM_DEEP_SCAN',results};
 }
 function stop(){stopped=true;controllers.forEach(c=>c.abort());note('已要求停止；保留已完成結果，未處理股票不視為淘汰。');}
-async function run(){
+// Cache only finalized results sourced from the verified official archive.
+// Live Worker recovery can change on the same date, so those scans are not persisted.
+async function cacheContext(plan,archive){
+ try{
+  if(!root.indexedDB||!root.crypto?.subtle||archive?.state!=='READY'||archive.dates?.length!==5)return null;
+  const fingerprints=archive.dates.map(d=>archive.snapshots.get(d)?.fingerprint);
+  if(!/^[a-f0-9]{64}$/.test(plan.marketSnapshotFingerprint||'')||fingerprints.some(x=>!/^[a-f0-9]{64}$/.test(x||'')))return null;
+  const manifestVersion=async()=>{
+   const response=await fetch(new URL('data/research/manifest.json',document.baseURI),{cache:'no-store',signal:AbortSignal.timeout(10000)});
+   if(!response.ok)throw Error('manifest unavailable');
+   const bytes=await response.arrayBuffer(),manifest=JSON.parse(new TextDecoder().decode(bytes));
+   root.ShitouOfficialResearchHistory.inspectManifest(manifest,plan.date);
+   if(manifest.snapshotContentSha256!==plan.marketSnapshotFingerprint||manifest.universe!==plan.marketTotal)throw Error('manifest changed');
+   return Array.from(new Uint8Array(await root.crypto.subtle.digest('SHA-256',bytes)),b=>b.toString(16).padStart(2,'0')).join('');
+  };
+  const version=await manifestVersion();
+  const module=await import(new URL('strategy-scan-cache-v932.mjs?v=V932-1',document.baseURI).href);
+  const cache=module.createIndexedStrategyScanCache(root.indexedDB);
+  const meta={date:plan.date,strategy:5,ruleVersion:'V9.31-THREE-GATE-cache1',scope:String(by('Limit').value),snapshotVersion:plan.marketSnapshotFingerprint+':'+version+':'+fingerprints.join(':'),params:{planned:plan.items.length}};
+  return {cache,meta,version,manifestVersion};
+ }catch(_){return null;}
+}
+function cacheResultValid(result,plan){
+ if(!result||result.date!==plan.date||result.marketSnapshotFingerprint!==plan.marketSnapshotFingerprint||result.stopped!==false||result.identityErrors!==0||result.pending!==0||result.processed!==plan.items.length||result.planned!==plan.items.length||result.deferred!==plan.deferred||!Array.isArray(result.results)||result.results.length!==plan.items.length||!Array.isArray(result.candidates)||!Array.isArray(result.top8))return false;
+ const codes=new Set(result.results.map(row=>String(row.code)));
+ return codes.size===plan.items.length&&plan.items.every(item=>codes.has(String(item.code)))&&result.results.every(row=>row.date===plan.date&&row.status!=='DATA_ERROR');
+}
+async function run({force=false}={}){
  if(running)return;const originalButtons=['momentumScanButton','dayTradeScanButton','strongStockScanButton','towerRun','macdPlusScanButton','mainForceLifelineRun'].map(id=>document.getElementById(id)).filter(Boolean);
  if(originalButtons.some(b=>b.disabled)){note('其他選股工作正在執行或尚未就緒，請完成後再啟動低位階突破。');return;}
- running=true;stopped=false;last=null;requests=0;loadNames();finishUI();progress(0,1);by('Error').textContent='';by('ReportPanel').hidden=true;const prior=originalButtons.map(b=>b.disabled);originalButtons.forEach(b=>b.disabled=true);by('Run').disabled=true;by('Stop').disabled=false;by('Limit').disabled=true;by('Result').replaceChildren();
+ running=true;stopped=false;last=null;requests=0;loadNames();finishUI();progress(0,1);by('Error').textContent='';by('ReportPanel').hidden=true;const prior=originalButtons.map(b=>b.disabled);originalButtons.forEach(b=>b.disabled=true);by('Run').disabled=true;by('Refresh').disabled=true;by('Stop').disabled=false;by('Limit').disabled=true;by('Result').replaceChildren();
  try{note('核對最近完成交易日與普通股資料…');let bundle=await root.ShitouStrategyExtensionsV1.loadBundle();if(stopped)return;
   const market=F.validateMarket(bundle.meta,bundle.snapshotRows,new Date());if(!market.ok)throw Error(market.reason);D.bind(bundle);
   const plan=S.pool(bundle,by('Limit').value);if(!plan.items.length)throw Error('普通股與快照檢查後沒有可分析股票；請檢查同日量價資料');
   const L=root.ShitouLowBaseLifecycleV929,K=root.ShitouKlineAttack,controller=new AbortController();controllers.add(controller);
   let archive=null;try{if(L&&K){note('核對前5日封存行情，準備生命週期追蹤…');archive=await L.loadArchives(plan.date,plan.marketSnapshotFingerprint,{signal:controller.signal});}}finally{controllers.delete(controller);}if(stopped)return;
+  const cached=await cacheContext(plan,archive);if(stopped)return;
+  if(cached&&!force){
+   const hit=await cached.cache.read(cached.meta);if(stopped)return;
+   if(hit&&cacheResultValid(hit.result,plan)){render(hit.result);note('已讀取 '+plan.date+' 同日快取｜必要條件通過 '+hit.result.candidates.length+'｜資料待核對 '+hit.result.errors+'｜'+(hit.result.fullMarketCertified?'全市場完整':'非完整市場'));return;}
+  }
   const fundamentals={state:'DEFERRED_V930',companies:0,reason:'V9.29核心版不使用未完整驗證基本面',get:()=>({})};
   note('低位階帶量突破｜正在核對 '+plan.items.length+' 檔');
   const result=await S.scan({plan,archive,fundamentals,reviewFollowup:archive?(report,opts)=>L.replay(report,{...opts,C:root.ShitouLowBaseBreakoutV929,K}):null,fetchBatch:items=>fetchBatch(items,market.date),shouldStop:()=>stopped,batchSize:4,onProgress:s=>{progress(s.processed,s.planned);note('處理 '+s.processed+'/'+s.planned+'｜候選 '+s.candidates.length+'｜資料待核對 '+s.errors+'｜服務請求 '+requests);}});
+  if(cached&&!stopped&&requests===0&&cacheResultValid(result,plan)){
+   try{if(await cached.manifestVersion()===cached.version&&!stopped)await cached.cache.write(cached.meta,{status:result.fullMarketCertified?'complete':'partial-finalized',verified:true,result:JSON.parse(JSON.stringify(result))});}catch(_){}
+  }
   render(result);note((result.stopped?'已停止':'本輪完成')+'｜必要條件通過 '+result.candidates.length+'｜資料待核對 '+result.errors+'｜'+(result.fullMarketCertified?'全市場完整':'非完整市場'));
- }catch(e){const message='低位階突破未完成：'+String(e.message||e);by('Error').textContent=message;note(message);}finally{running=false;controllers.forEach(c=>c.abort());controllers.clear();originalButtons.forEach((b,i)=>b.disabled=prior[i]);by('Run').disabled=false;by('Stop').disabled=true;by('Limit').disabled=false;finishUI();}
+ }catch(e){const message='低位階突破未完成：'+String(e.message||e);by('Error').textContent=message;note(message);}finally{running=false;controllers.forEach(c=>c.abort());controllers.clear();originalButtons.forEach((b,i)=>b.disabled=prior[i]);by('Run').disabled=false;by('Refresh').disabled=false;by('Stop').disabled=true;by('Limit').disabled=false;finishUI();}
 }
 function content(){if(!last)throw Error('請先完成低位階突破查詢');const current=D.getSnapshot?.();if(current&&(current.date!==last.date||last.marketSnapshotFingerprint&&current.meta?.snapshotContentSha256!==last.marketSnapshotFingerprint))throw Error('行情已更新，請重新查詢帶量突破20日均線，再產生目前這一批報告');return last;}
 function download(blob,name){const u=URL.createObjectURL(blob),a=el('a');a.href=u;a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),10000);}
@@ -109,7 +144,7 @@ function install(){
   <div class="strong-stock-reminder">三項同時成立：#746 今昨量比＞2；#737 官方成交金額＞5億元；#9040 昨收≤昨日20MA且今收＞今日20MA。至少21根連續有效日K。</div>
   <div class="meta">金融、生技、營建及非普通股排除。只用完成日K；基本面與品質分數不影響資格或排名。</div>
   <div class="rule lowbase-settings"><label for="lowBaseLimit">查詢範圍：</label><select id="lowBaseLimit"><option value="all">全部適用普通股（預設）</option><option value="300">依代號先查300檔（部分範圍）</option><option value="100">依代號先查100檔（部分範圍）</option></select><div class="meta">依今昨量比、官方成交金額、代號排序；不足8檔不補滿。部分範圍不能代表全市場。</div></div>
-  <div class="strong-stock-actions"><button class="btn" type="button" id="lowBaseRun">🌟 查詢帶量突破20日均線</button><button class="momentum-stop-btn show" type="button" id="lowBaseStop" disabled>■ 停止</button></div>
+  <div class="strong-stock-actions"><button class="btn" type="button" id="lowBaseRun">🌟 查詢帶量突破20日均線</button><button class="copy-btn" type="button" id="lowBaseRefresh">強制重掃</button><button class="momentum-stop-btn show" type="button" id="lowBaseStop" disabled>■ 停止</button></div>
   <div class="strong-stock-progress" role="progressbar" aria-label="低位階突破掃描進度" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><div id="lowBaseProgressBar"></div></div>
   <div id="lowBaseMessage" class="meta" role="status" aria-live="polite">等待盤後查詢…可用資料不足時不補猜，也不保證每天有候選。</div>
   <div id="lowBaseError" class="error" role="alert"></div>
@@ -119,7 +154,7 @@ function install(){
   <div class="strong-stock-image-actions"><button class="copy-btn" type="button" id="lowBaseCopy" disabled>📋 一鍵複製全部文字報告</button><button class="copy-btn" type="button" id="lowBaseText" disabled>📄 下載完整 TXT</button><button class="copy-btn" type="button" id="lowBaseJSON" disabled>📄 下載 JSON 紀錄</button><button class="copy-btn image-btn" type="button" id="lowBaseImage" disabled>🖼️ TOP 8 入選明細（分頁）</button><button class="copy-btn image-btn" type="button" id="lowBaseAllImages" disabled>🖼️ 全部候選完整圖片報告（多頁ZIP）</button><button class="copy-btn image-btn" type="button" id="lowBaseMarkedImage" disabled>浮水印版TOP 8</button><button class="copy-btn image-btn" type="button" id="lowBaseAllMarkedImages" disabled>浮水印版完整圖片</button></div>
  </section>`;
  const tower=document.getElementById('mainForceLifelinePanel'),footer=document.querySelector('footer');if(tower)tower.insertAdjacentElement('afterend',panel);else if(footer)footer.before(panel);else document.body.appendChild(panel);
- by('Run').onclick=run;by('Stop').onclick=stop;by('Copy').onclick=copy;
+ by('Run').onclick=()=>run();by('Refresh').onclick=()=>run({force:true});by('Stop').onclick=stop;by('Copy').onclick=copy;
  by('Text').onclick=()=>{try{const s=content();download(new Blob([text()],{type:'text/plain;charset=utf-8'}),'帶量突破20日均線_'+s.date+'_'+root.ShitouReleaseV50.code+'.txt');}catch(e){note(e.message);}};
  by('JSON').onclick=()=>{try{const s=content();download(new Blob([JSON.stringify({release:root.ShitouReleaseV50.code,exportedAt:new Date().toISOString(),scan:s,strategy:'LOW_BASE_VOLUME_BREAKOUT_V1'},null,2)],{type:'application/json'}),'帶量突破20日均線_'+s.date+'.json');}catch(e){note(e.message);}};
  for(const [key,all,marked] of [['Image',false,false],['AllImages',true,false],['MarkedImage',false,true],['AllMarkedImages',true,true]])by(key).onclick=()=>{try{root.ShitouLowBaseReportV929.preview(content(),all,marked).catch(e=>note('圖片未完成：'+e.message));}catch(e){note(e.message);}};
