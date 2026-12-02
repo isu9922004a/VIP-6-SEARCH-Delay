@@ -83,14 +83,20 @@ export function createIndexedStrategyScanCache(indexedDB) {
       if(force)return null;
       try{
         const key=keyOf(meta);
-        const raw=await tx('readonly',(s,done)=>{const r=s.get(key);r.onsuccess=()=>done(r.result??null);});
+        let raw=await tx('readonly',(s,done)=>{const r=s.get(key);r.onsuccess=()=>done(r.result??null);});
+        if(raw instanceof Blob)raw=await new Response(raw.stream().pipeThrough(new DecompressionStream('gzip'))).text();
         return createStrategyScanCache({getItem:()=>raw}).read(meta);
       }catch{return null;}
     },
     async write(meta,entry){
       try{
         const key=keyOf(meta);let raw;
-        if(!createStrategyScanCache({setItem:(_k,v)=>{raw=v;}}).write(meta,entry)||raw.length>15*1024*1024)return false;
+        if(!createStrategyScanCache({setItem:(_k,v)=>{raw=v;}}).write(meta,entry))return false;
+        if(raw.length>15*1024*1024){
+          const stream=new Blob([raw]).stream().pipeThrough(new CompressionStream('gzip'));
+          raw=await new Response(stream).blob();
+          if(raw.size>15*1024*1024)return false;
+        }
         await tx('readwrite',(s)=>{
           s.put(raw,key);
           const c=s.openKeyCursor();
