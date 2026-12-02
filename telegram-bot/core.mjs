@@ -243,6 +243,7 @@ export async function response(cmd,fetcher=runtimeFetch,now=new Date(),retryFetc
   if(cmd.type==='market')return market.text;
   if(cmd.type==='daily'||cmd.type==='status'){
    const ranks=await manualDailyRanks(market.date,fetcher);
+   if(retryFetch && ranks.some(x=>!x.ready))return response(cmd,retryFetch,now);
    const count=ranks.filter(x=>x.ready).length;
    const status='盤後日期：'+market.date+'\n同日正式榜單：'+count+'/6 套已核驗';
    if(cmd.type==='status'){
@@ -253,7 +254,13 @@ export async function response(cmd,fetcher=runtimeFetch,now=new Date(),retryFetc
   }
   if(cmd.type==='stock')return await getStock(cmd.code,market.date,fetcher);
   if(cmd.type==='stock_name')return await getStockByName(cmd.name,market.date,fetcher);
-  if(cmd.type==='strategy')return (await getAvailableRank(cmd.number,market.date,fetcher)).text;
+  if(cmd.type==='strategy'){
+   const rank=await getAvailableRank(cmd.number,market.date,fetcher);
+   // A missing or mismatched archive returns a value, not an exception.
+   // Retry the entire dated query against the fresh external source.
+   if(!rank.ready && retryFetch)return response(cmd,retryFetch,now);
+   return rank.text;
+  }
  }catch(e){
   if(retryFetch && e instanceof DataError) return response(cmd,retryFetch,now);
   return '盤後資料尚未核驗或服務暫不可用；不以舊資料代替最新交易日。\n診斷：'+(e instanceof DataError?e.code:'VALIDATION_FAILED')+'\n'+SITE;
