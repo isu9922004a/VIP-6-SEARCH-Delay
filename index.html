@@ -8,12 +8,12 @@
 
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 
-<title>石頭少爺Agent V9.31</title>
+<title>石頭少爺Agent V9.31.1</title>
 <script src="./scan-exclusions-rsi-v5328.js?v=V8.7.2"></script>
 <script src="./stock-query-runtime-v826.js?v=V8.7.2"></script>
 <script src="./report-watermark-v84.js?v=V8.7.2"></script>
 <link rel="stylesheet" href="./frontend-v84.css?v=V8.7.2">
-<script src="./version-v50.js?v=V9.31-RELEASE1"></script>
+<script src="./version-v50.js?v=V9.31.1-RELEASE1"></script>
 <script src="./report-beginner-copy-v88.js?v=V8.8-COPY1"></script>
 
 <style>
@@ -1183,7 +1183,7 @@ body.dark-mode .market-shortcut #marketAnalyzeButton.market-quick-analyze:hover{
 <link rel="stylesheet" href="./filter-unified-mobile-v1.css?v=V8.7.2">
 <link rel="stylesheet" href="./research-v83/workspace-v831.css?v=9.1LX">
 <link rel="stylesheet" href="./ui-polish-v1.css?v=V8.8-MARKETTOP1">
-<script src="./mario-theme-v930.js?v=V9.31-RELEASE1"></script>
+<script src="./mario-theme-v930.js?v=V9.31.1-RELEASE1"></script>
 <script src="./kachi-canvas-theme-v1.js?v=V9.30-1"></script>
 </head>
 
@@ -1199,7 +1199,7 @@ body.dark-mode .market-shortcut #marketAnalyzeButton.market-quick-analyze:hover{
         <span class="ui-brand-name">石頭少爺</span>
         <span class="ui-brand-accent">Agent</span>
         <span class="header-right-tools">
-          <span class="ui-release-short">V9.31</span>
+          <span class="ui-release-short">V9.31.1</span>
         </span>
       </h1>
     </div>
@@ -1242,6 +1242,7 @@ body.dark-mode .market-shortcut #marketAnalyzeButton.market-quick-analyze:hover{
           <input type="hidden" id="market-type" value="TAIEX">
           <button id="market-refresh" type="button">🔄 重新載入大盤</button>
           <button id="marketSimpleAnalysisButton" type="button">🖼️ Ai模擬明日走勢圖片報告</button>
+          <a href="./market-outlook.html">獨立大盤研究（Kronos）</a>
         </section>
         <p id="simpleMarketReportStatus" role="status" aria-live="polite">載入完成後可產生單張圖片，並分享至 LINE。</p>
         <p id="market-error" role="alert"></p>
@@ -1292,33 +1293,25 @@ body.dark-mode .market-shortcut #marketAnalyzeButton.market-quick-analyze:hover{
 </div>
 
     <div class="daytrade-shortcut">
-      <div class="section-title ui-inline-4">⚡ 明日當沖盤前適配</div>
-<p class="ui-strategy-summary">挑選下一交易日的觀察股，開盤後仍要確認。</p>
-
-      <input type="hidden" id="dayTradeDeepLimit" value="all">
+      <div class="section-title ui-inline-4">⚡ 隔日做多現股當沖</div>
+      <p class="ui-strategy-summary">依完成日K與官方資格篩選。開盤後再確認當沖資格、量能與觸發價。</p>
       <div class="daytrade-action-row">
-        <button id="dayTradeScanButton" class="btn daytrade-btn" type="button" title="交易日建議 17:35～18:00 查詢；報告的市場日期與個股日期必須一致" onclick="runDayTradeScanV1()">⚡ 明日當沖盤前適配</button>
-        <button id="dayTradeStopButton" class="momentum-stop-btn" type="button" onclick="stopDayTradeScanV1()">■ 停止掃描</button>
+        <button id="dayTradeScanButton" class="btn daytrade-btn" type="button">⚡ 查詢隔日當沖候選</button>
+        <button id="nextDayRefresh" class="copy-btn" type="button">重新核對</button>
+        <button id="dayTradeStopButton" class="momentum-stop-btn show" type="button" disabled>■ 停止</button>
       </div>
-
-
       <div class="momentum-progress">
         <div class="momentum-progress-track"><div id="dayTradeProgressBar" class="momentum-progress-bar"></div></div>
-        <div id="dayTradeProgressText" class="momentum-progress-text">等待開始...</div>
+        <div id="dayTradeProgressText" class="momentum-progress-text" role="status">等待盤後查詢</div>
       </div>
-      <div id="dayTradeError" class="error"></div>
-
-<details class="help-fold"><summary>查看說明、時段與風險提醒</summary><div class="ui-help-content"><div class="section-subtitle ui-inline-5">
-        盤後先找下一交易日觀察股：低位轉強、突破確認、強勢延續都只是候選類型。先檢查量價與關鍵價位，再用波段回撤量尺確認目前是在淺回、正常整理還是深度回檔；比例不是明天的買點。
-        原本流動性、假突破、長上影、爆量滯漲與過熱風險全部保留，不會因新增費波量尺就放寬。
-        允許 0 檔，不會為了湊名次而降低安全標準。
-      </div><div class="meta">先從完整市場快篩，再深入分析前70或140檔。選140檔時，若第一輪正式候選少於3檔，會自動從剩餘快篩合格股再擴掃最多60檔；不是放寬條件，而是增加覆蓋。範圍外股票只代表尚未分析，不代表不合格。</div><div class="daytrade-query-time-note">
-        ⏰ 當沖選股正常查詢時間：交易日 17:35～18:00（建議 18:00）。產生報告後，請確認「市場日期」與「個股日期」一致；若 18:00 後仍不一致，請勿採用結果，需等待資料服務刷新。
-      </div><div class="momentum-reminder">
-        📌 「盤前適配」只代表收盤後的下一交易日觀察資格，不是直接進場。原分數完整保留，但進場檢查會依突破觸發、距最近上方關卡空間、流動性、追價風險與隔日可執行性覆蓋級別及排名；開盤後仍須確認量能、站穩與失效條件，才叫「隔日開盤啟動」。
-      </div></div></details>
-</div>
-
+      <div id="dayTradeError" class="error" role="alert"></div>
+      <details class="help-fold"><summary>篩選規則與交易成本</summary>
+        <div class="ui-help-content">
+          <p>篩選普通股的低位回踩轉強與近端突破。至少使用21根完成日K，核對當日成交量與金額、前5日均量、量比、ATR14、短期均線、收盤位置及過熱風險。</p>
+          <p>每邊手續費0.1425%、每邊滑價0.05%、賣出當沖收稅0.15%。淨空間至少1%、淨賺賠比至少1.5。候選為開盤觀察清單。</p>
+        </div>
+      </details>
+    </div>
 
     <div class="strong-stock-shortcut" id="strongStockShortcut">
       <div class="section-title">🔥 強勢飆股篩選</div>
@@ -1425,55 +1418,20 @@ body.dark-mode .market-shortcut #marketAnalyzeButton.market-quick-analyze:hover{
 
   <section id="dayTradeResult" class="momentum-result daytrade-result">
     <section class="panel">
-      <div class="daytrade-hero">
-        <div>
-          <div class="daytrade-hero-title">⚡ 明日當沖觀察名單｜盤後篩選，已檢查過熱與假突破</div>
-          <div id="dayTradeMeta" class="meta">-</div>
-        </div>
-        <div class="meta ui-inline-10"><span class="ui-legacy-version">
-          石頭少爺 Agent V50｜R5.3.2.8.1-TOWER-SHADOW.5.1-DATEGATE.1-REVIEW.2-OBSERVE.2-RESTAURANT.2-RSICTX.1-TOP8.1-SNAPFIX.1-NOPARALLEL.1-BUGFIX.1-FULLBLEED.1-IPHONECARD.1-MOBILE-LINE.1-HEALTH.3-STRUCTURE.1-UNIFIEDUI.1-DATASYNC.1-CLOSE.1｜RSI多週期暨餐廳前八強單張總覽版</span><br>
-          當沖掃描排序分與三週期適配分分開呈現，不混合計算
-        </div>
-      </div>
-
-      <div class="momentum-reminder">
-        📌 先判斷「是不是已經真的危險」，再進入評分。單一短線過熱、離20日均線較遠、普通長上影或量稍小，都不會直接淘汰。只有關鍵價位失守，或多項高危警訊一起出現，才會直接淘汰。<br>
-        🟠 禁止追高＝股票還能觀察，但明天不要一開盤就追；🟡 風險扣分＝仍會進評分；🟢 正向證據＝正常加分。<br>
-        🧾 畫面上的兩個分數用途不同：一個拿來排全市場觀察順序，另一個拿來比較這檔股票較適合當沖、短波段或長波段；兩個分數不平均、不互相取代。
-      </div>
-      <div class="daytrade-key-legend" aria-label="關鍵價位圖例">
-        <span class="key-now">🔴 <strong>最新收盤</strong>＝最新收盤價</span>
-        <span class="key-trigger">🎯 <strong>明天先看這個價</strong>＝第一個盤中確認關卡</span>
-        <span class="key-b">🚧 <strong>B點</strong>＝波段重要關卡，不一定等於明天進場價</span>
-        <span class="key-defense">🛡️ <strong>防守價</strong>＝有效跌破後，本次交易理由要重新檢查</span>
-        <span class="key-resistance">🧱 <strong>上方第一道壓力</strong>＝價格往上最先可能遇到的關卡</span>
-      </div>
-
-      <details class="rule ui-inline-11">
-        <summary class="ui-inline-12">為什麼只剩這些股票？查看範圍與淘汰原因</summary>
-        <div id="dayTradeAudit" class="ui-inline-13"></div>
-      </details>
-      <div class="daytrade-summary-grid">
-        <div class="daytrade-summary-card"><div class="k">初步候選</div><div id="dayTradeCandidateCount" class="v">-</div></div>
-        <div class="daytrade-summary-card"><div class="k">S級</div><div id="dayTradeSCount" class="v">-</div></div>
-        <div class="daytrade-summary-card"><div class="k">A級</div><div id="dayTradeACount" class="v">-</div></div>
-        <div class="daytrade-summary-card"><div class="k">B級</div><div id="dayTradeBCount" class="v">-</div></div>
-        <div class="daytrade-summary-card"><div class="k">低位轉強</div><div id="dayTradeLowTurnCount" class="v">-</div></div>
-        <div class="daytrade-summary-card"><div class="k">突破確認</div><div id="dayTradeBreakoutCount" class="v">-</div></div>
-        <div class="daytrade-summary-card"><div class="k">強勢延續</div><div id="dayTradeContinuationCount" class="v">-</div></div>
-      </div>
-
+      <h2 class="daytrade-hero-title">⚡ 隔日做多現股當沖候選</h2>
+      <p id="dayTradeMeta" class="meta"></p>
+      <details class="rule"><summary>掃描範圍與未入選原因</summary><div id="dayTradeAudit"></div></details>
       <div id="dayTradeList" class="momentum-list"></div>
-
-      <div class="daytrade-image-actions">
-<div class="ui-export-group"><p class="ui-export-label">文字報告</p><button id="copyDayTradeReportButton" class="copy-btn newbie-copy-btn" type="button" onclick="copyDayTradeReportV1()">📋 複製當沖選股文字報告</button><button id="downloadDayTradeFullReportButton" class="copy-btn" type="button" onclick="downloadDayTradeFullReportV1()">📄 下載完整詳細 TXT</button><button class="copy-btn" type="button" onclick="copyDayTradeReportPartV1(1)">📋 完整版分段複製 1/2</button><button class="copy-btn" type="button" onclick="copyDayTradeReportPartV1(2)">📋 完整版分段複製 2/2</button></div>
-<div class="ui-export-group"><p class="ui-export-label">圖片報告</p><button id="generateDayTradeImageButton" class="copy-btn image-btn" type="button" onclick="generateDayTradeImageV1(false)">🖼️ 前8檔圖片報告</button><button id="copyDayTradeTop8ImageButton" class="copy-btn image-btn" type="button" onclick="copyDayTradeTop8ImageV377727(false)">📋 複製前8檔圖片報告</button><button id="downloadDayTradeAllCandidatesImageButton" class="copy-btn image-btn" type="button" onclick="downloadDayTradeAllCandidatesImageV1(false)">🖼️ 匯出全部選股圖片報告</button><button id="copyDayTradeAllCandidatesImageButton" class="copy-btn image-btn" type="button" onclick="copyDayTradeAllCandidatesImageV377727(false)">📋 複製全部選股圖片報告</button></div>
-<div class="ui-export-group"><p class="ui-export-label">浮水印版（防盜）</p><button id="generateDayTradeWatermarkImageButton" class="copy-btn watermark-image-btn" type="button" onclick="generateDayTradeImageV1(true)">🛡️ 前8檔圖片報告（防盜浮水印版）</button><button id="copyDayTradeTop8ImageWatermarkButton" class="copy-btn watermark-image-btn" type="button" onclick="copyDayTradeTop8ImageV377727(true)">📋🛡️ 複製前8檔圖片（浮水印）</button><button id="downloadDayTradeAllCandidatesImageWatermarkButton" class="copy-btn watermark-image-btn" type="button" onclick="downloadDayTradeAllCandidatesImageV1(true)">🛡️ 匯出全部選股圖片報告（防盜浮水印版）</button><button id="copyDayTradeAllCandidatesImageWatermarkButton" class="copy-btn watermark-image-btn" type="button" onclick="copyDayTradeAllCandidatesImageV377727(true)">📋🛡️ 複製全部選股圖片（浮水印）</button></div>
-</div>
-      <div id="dayTradeImageMessage" class="copy-message"></div>
+      <div class="copy-actions nextday-export">
+        <button id="copyDayTradeReportButton" class="copy-btn" type="button" data-nextday-export="text" disabled>複製完整文字報告</button>
+        <button id="generateDayTradeImageButton" class="copy-btn image-btn" type="button" data-nextday-export="top" disabled>前8檔圖片</button>
+        <button id="downloadDayTradeAllCandidatesImageButton" class="copy-btn image-btn" type="button" data-nextday-export="all" disabled>完整榜單圖片</button>
+        <button id="generateDayTradeWatermarkImageButton" class="copy-btn" type="button" data-nextday-export="top-marked" disabled>前8檔浮水印圖片</button>
+        <button id="downloadDayTradeAllCandidatesImageWatermarkButton" class="copy-btn" type="button" data-nextday-export="all-marked" disabled>完整榜單浮水印圖片</button>
+      </div>
+      <p id="dayTradeImageMessage" class="copy-message" role="status"></p>
     </section>
   </section>
-
 
   <section id="strongStockResult" class="momentum-result strong-stock-result">
     <section class="panel">
@@ -27464,70 +27422,10 @@ async function copyMomentumFullReportPartV377713(partNo){
    isBiotechStockV3765.
    ======================================================================== */
 
-let lastDayTradeScanDataV1 = null;
 let dayTradeScanRunningV1 = false;
 let dayTradeScanAbortV1 = false;
 
 // V40: explicit input contracts and one shared export marker.
-const DAYTRADE_REPORT_END_V377739="END-OF-DAYTRADE-REPORT-V1.4";
-function dayTradeDateV377739(value){
-  const m=String(value??"").trim().match(/^(\d{4})[-/]?(\d{2})[-/]?(\d{2})$/);
-  if(!m)return null;
-  const iso=`${m[1]}-${m[2]}-${m[3]}`,d=new Date(iso+"T00:00:00Z");
-  return Number.isFinite(d.getTime())&&d.toISOString().slice(0,10)===iso?iso:null;
-}
-function dayTradeTaiwanTickV41(price){
-  return getTickSize(price);
-}
-function dayTradeQuoteConsistencyV41(report,bars,quote){
-  const latest=bars?.at?.(-1),previous=bars?.at?.(-2);
-  const reportDate=dayTradeDateV377739(report?.closeDate),quoteDate=dayTradeDateV377739(quote?.quoteDate);
-  const quoteClose=dayTradePositiveV377736(quote?.close),latestClose=dayTradePositiveV377736(latest?.close),previousClose=dayTradePositiveV377736(previous?.close);
-  if(!quoteDate)return {key:quote?.quoteDate?"INVALID_DATE":"NO_QUOTE_DATE",usable:false,reportDate,quoteDate};
-  if(!reportDate)return {key:"NO_REPORT_DATE",usable:false,reportDate,quoteDate};
-  if(quoteDate>reportDate)return {key:"STOCK_BEHIND",usable:false,reportDate,quoteDate};
-  if(quoteDate<reportDate)return {key:"OLDER_SNAPSHOT",usable:false,fallback:true,reportDate,quoteDate};
-  if(quoteClose===null||latestClose===null)return {key:"NO_CLOSE",usable:false,fallback:true,reportDate,quoteDate};
-  const tolerance=dayTradeTaiwanTickV41(latestClose)/2+0.011;
-  if(Math.abs(quoteClose-latestClose)<=tolerance)return {key:"SAME_DAY",usable:true,reportDate,quoteDate,tolerance};
-  if(previousClose!==null&&Math.abs(quoteClose-previousClose)<=dayTradeTaiwanTickV41(previousClose)/2+0.011){
-    return {key:"PRIOR_CLOSE_MISLABELED",usable:false,fallback:true,reportDate,quoteDate,tolerance};
-  }
-  return {key:"PRICE_CONFLICT",usable:false,fallback:false,reportDate,quoteDate,tolerance,quoteClose,latestClose,previousClose};
-}
-function dayTradeDataCheckV377739(report,bars,quote){
-  const raw=[report?.dailySeries,report?.dailyBars,report?.history?.daily,report?.candles,report?.ohlcv].find(Array.isArray)||[];
-  if(raw.length!==bars.length)return "日K有缺漏或無效量價，須補齊後再分析";
-  let previous=null;
-  for(const bar of bars){
-    const date=dayTradeDateV377739(bar.date);
-    if(!date||previous!==null&&date<=previous)return "日K日期無效、重複或未依日期遞增";
-    previous=date;
-    if([bar.open,bar.high,bar.low,bar.close].some(x=>!Number.isFinite(x)||x<=0)||bar.high<Math.max(bar.open,bar.close)||bar.low>Math.min(bar.open,bar.close)||!Number.isFinite(bar.volume)||bar.volume<0)return "歷史日K量價不完整或不合理";
-  }
-  const latest=bars.at(-1),closeDate=dayTradeDateV377739(report?.closeDate);
-  if(!closeDate||dayTradeDateV377739(latest?.date)!==closeDate)return "個股收盤日期與日K最後日期不一致或缺漏";
-  const quoteDate=dayTradeDateV377739(quote?.quoteDate);
-  if(quote?.quoteDate&&!quoteDate)return "市場快照日期無效";
-  // DATA-GATE：盤後候選必須使用同一天的完整市場快照與個股日K。
-  // 此處寧可標示資料不足，不把混日資料列入正式當沖候選。
-  if(!quoteDate)return "缺少個股市場快照日期，停止當沖正式判讀";
-  if(quoteDate!==closeDate)return `市場快照與個股完整日K不同交易日：市場 ${quoteDate}／個股 ${closeDate}；本檔標記資料不足`;
-  const reportClose=dayTradePositiveV377736(report?.close),quoteClose=dayTradePositiveV377736(quote?.close);
-  if(reportClose!==null&&Math.abs(reportClose-latest.close)>dayTradeTaiwanTickV41(latest.close)/2+0.011)return "個股收盤價與日K最後收盤價不一致";
-  const consistency=dayTradeQuoteConsistencyV41(report,bars,quote);
-  if(consistency.key==="PRICE_CONFLICT")return "同日市場快照與個股收盤價明顯不一致";
-  return null;
-}
-function dayTradeRetryableV377739(error){
-  const cls=classifyMomentumFailureV3763(error),msg=String(error?.message||error||"");
-  return cls.key!=="DATA"&&!/HTTP\s*(?:400|401|403|404|422)\b|SERVICE_BINDING_MISSING/.test(msg);
-}
-function dayTradeEmptyTextV377739(scan){
-  return scan.completed===false||scan.qualityPass!==true
-    ?"本次尚無候選；部分資料未完成或分析失敗，不能認定全部股票都不合格。"
-    :"本次分析範圍內沒有股票通過當沖條件；可查看逐檔未入選原因。";
-}
 
 // V40: keep the quick-screen universe separate from the deep-scan budget.
 async function loadDayTradeMarketBundleV377736(){
@@ -27541,14 +27439,7 @@ function dayTradePositiveV377736(value){
   return n!==null&&n>0?n:null;
 }
 
-function dayTradeDeepLimitV377736(){
-  const value=document.getElementById("dayTradeDeepLimit")?.value||"all";
-  return value==="all"?Infinity:value==="140"?140:DAYTRADE_DEEP_LIMIT_V1;
-}
 
-function dayTradeGradeV377736(score,fake){
-  return score>=85&&fake.level==="LOW"?"S":score>=70&&fake.level!=="HIGH"?"A":score>=55?"B":"C";
-}
 
 // R5.3.2｜盤前候選沿用R5.3.1行情階段防追高；SNR不改原始排序分或進場檢查。
 function dayTradeStageSafetyV531(candidate){
@@ -27624,32 +27515,12 @@ function assignDayTradeDisplayRanksV40(candidates){
   return list;
 }
 
-function dayTradeCandidateBreakdownV512(scanOrList){
-  const list=Array.isArray(scanOrList)?scanOrList:Array.isArray(scanOrList?.candidates)?scanOrList.candidates:[];
-  const backup=list.filter(c=>c?.actionGate?.key==="DATA_INSUFFICIENT");
-  const formal=list.filter(c=>c?.actionGate?.top3Eligible===true);
-  const blocked=list.filter(c=>c?.actionGate?.key!=="DATA_INSUFFICIENT"&&c?.actionGate?.top3Eligible!==true);
-  return {total:list.length,formalCount:formal.length,blockedCount:blocked.length,backupCount:backup.length,formal,blocked,backup,label:`安全優先候選 ${formal.length} 檔＋保守等待 ${blocked.length} 檔＋資料不足 ${backup.length} 檔｜合計 ${list.length} 檔`,note:"只有初升段／主升段且通過防追高檢查，才列正式順位；仍不等於盤中可以直接進場。"};
-}
 
-function buildDayTradeAllCandidatesMetaV53244(scanOrList,scopeLabel="全部候選",suffix="",stamp="latest"){
-  const breakdown=dayTradeCandidateBreakdownV512(scanOrList);
-  return {
-    breakdown,
-    countsText:`正式觀察候選數 ${breakdown.formalCount}｜保守等待數 ${breakdown.blockedCount}｜資料不足候補數 ${breakdown.backupCount}｜候補不列正式排名`,
-    filename:sanitizeFilenameV3328(`石頭少爺的ABC飆股_明日當沖盤前適配_${scopeLabel}${suffix}_${stamp}_V50_R5.3.2.8.1-TOWER-SHADOW.5.1-DATEGATE.1-REVIEW.2-OBSERVE.2-RESTAURANT.2-RSICTX.1-TOP8.1-SNAPFIX.1-NOPARALLEL.1-BUGFIX.1-FULLBLEED.1-IPHONECARD.1-MOBILE-LINE.1-HEALTH.3-STRUCTURE.1-UNIFIEDUI.1-DATASYNC.1-CLOSE.1.png`)
-  };
-}
 
-function dayTradeScoreTextV377736(c){
-  const s=c?.score||{},v=x=>fmt(dayTradeNumV1(x)??0,1);
-  return `趨勢${v(s.trend)}＋位置${v(s.position)}＋量價${v(s.volume)}＋突破${v(s.breakout)}＋金流${v(s.money)}＋訊號${v(s.signalBonus)}＋籌碼${v(s.chipBonus)}－警訊${v(c?.fake?.penalty)}＝${v(s.final)}（限0～100）`;
-}
 
 // V40｜第四批：雙當沖分數來源治理 V0.1
 // 目的：把「當沖掃描排序分」與「個股三週期盤前適配分」明確標示為兩個不同模型。
 // 只新增 provenance / coverage / 顯示，不合併、不平均、不互相覆蓋原始分數；V40 Action Gate 可另行覆蓋級別與排名資格。
-const DAYTRADE_SCORE_PROVENANCE_MODEL_V39B4="DAYTRADE_SCORE_PROVENANCE_V0_1";
 
 function dayTradeWorkerFitV39B4(report){
   return report?.tradeability?.dayTradePreMarket
@@ -27657,128 +27528,18 @@ function dayTradeWorkerFitV39B4(report){
     || null;
 }
 
-function dayTradeScoreProvenanceV39B4(c){
-  const scannerScore=dayTradeNumV1(c?.score?.final);
-  const workerFit=dayTradeWorkerFitV39B4(c?.report);
-  const workerScore=dayTradeNumV1(workerFit?.score);
-  const workerCoverage=workerFit?.coverage||null;
-  const delta=scannerScore!==null&&workerScore!==null?workerScore-scannerScore:null;
-  return {
-    modelId:DAYTRADE_SCORE_PROVENANCE_MODEL_V39B4,
-    scanner:{
-      modelId:c?.score?.modelId||c?.score?.model||c?.modelId||"DAYTRADE_COMPONENTS_V1",
-      score:scannerScore,
-      purpose:"SCAN_RANKING",
-      dataTiming:c?.score?.dataTiming||"POST_CLOSE",
-      scope:"全市場當沖掃描候選排序",
-      coverage:{
-        dailyBars:Array.isArray(c?.metrics?.bars)?c.metrics.bars.length:null,
-        moneyFlow:c?.money?.cmf20!==null&&c?.money?.cmf20!==undefined,
-        chips:c?.chips?.available===true
-      }
-    },
-    worker:{
-      modelId:workerFit?.modelId||c?.report?.tradeability?.modelId||"THREE_HORIZON_DAYTRADE_PREMARKET_V1",
-      score:workerScore,
-      purpose:workerFit?.purpose||"INDIVIDUAL_STOCK_HORIZON_FIT",
-      dataTiming:workerFit?.dataTiming||c?.report?.tradeability?.dataTiming||"POST_CLOSE",
-      scope:"個股主動查詢三週期適配",
-      coverage:workerCoverage,
-      available:workerScore!==null
-    },
-    delta,
-    sameMeaning:false,
-    mergePolicy:"DO_NOT_AVERAGE_OR_REPLACE",
-    asOfDate:dayTradeDateV377739(c?.report?.closeDate),
-    note:"兩分數用途不同：掃描分負責全市場候選排序；三週期盤前適配分負責個股操作週期比較。分數不同不代表系統矛盾。"
-  };
-}
-
-function dayTradeScoreProvenanceTextV39B4(c,compact=false){
-  const p=dayTradeScoreProvenanceV39B4(c);
-  const scan=p.scanner.score===null?"-":fmt(p.scanner.score,1);
-  const worker=p.worker.score===null?"資料未回傳":fmt(p.worker.score,1);
-  const delta=p.delta===null?"":`｜差 ${p.delta>=0?"+":""}${fmt(p.delta,1)}`;
-  if(compact)return `掃描排序 ${scan}｜個股週期 ${worker}${delta}`;
-  return `① 掃描排序分 ${scan}/100（${p.scanner.modelId}｜全市場排序）｜② 個股三週期盤前適配 ${worker}${p.worker.score===null?"":"/100"}（${p.worker.modelId}｜個股週期比較）${delta}｜兩者不平均、不互相覆蓋。`;
-}
-
-function dayTradeEntryNoteV377736(levels){
-  const ratio=dayTradeNumV1(levels?.rrRatio);
-  if(ratio===null)return "支撐或壓力不足，進場空間尚待確認";
-  if(ratio<1)return "近端空間小，等待價格條件改善";
-  return "仍待盤中確認，進場前重算近端價差與失效條件";
-}
-
-function dayTradeAuditV377736(outcomes,total){
-  const all=[...outcomes.values()],retryPending=all.filter(x=>x.status==="RETRY").length;
-  const rows=all.filter(x=>x.status!=="RETRY"),of=key=>rows.filter(x=>x.status===key);
-  const candidates=of("CANDIDATE").map(x=>x.candidate);
-  const hard=of("HARD_GATE"),score=of("SCORE_LOW"),data=of("DATA"),failures=of("FAILED");
-  const hardGateBreakdown={};
-  for(const row of hard)for(const reason of new Set(row.reasons))hardGateBreakdown[reason]=(hardGateBreakdown[reason]||0)+1;
-  const done=rows.length,success=candidates.length+hard.length+score.length;
-  const requestSuccess=rows.filter(x=>x.fetched).length;
-  const marketSnapshotFallbackCount=rows.filter(x=>x.marketSnapshotFallback===true).length;
-  return {candidates,hardGateSkipped:hard.length,scoreSkipped:score.length,hardGateBreakdown,
-    dataSkippedCount:data.length,dataSkipped:data,failed:failures.length,failures,
-    failureBreakdown:failures.reduce((a,x)=>{a[x.reason]=(a[x.reason]||0)+1;return a;},{}),
-    done,success,requestSuccess,retryPending,marketSnapshotFallbackCount,successRate:done?success/done:0,pending:Math.max(0,total-done),
-    auditRows:rows.map(({candidate,...row})=>row),
-    countsBalanced:done===success+data.length+failures.length&&done<=total};
-}
-
-function dayTradeSummaryLinesV377736(scan){
-  const total=scan.total||0,done=scan.done||0,ranked=scan.phase1Ranked||0;
-  const enrich=scan.decisionEnrich||{requested:0,success:0,failed:0,retryRecovered:0,failedCodes:[]};
-  return [
-    `完整市場快照 ${scan.snapshotRows??scan.phase1Total??0} 檔｜快照格式可讀 ${scan.phase1Total||0}｜快篩合格 ${ranked}`,
-    `深入分析：計畫 ${total}｜完成 ${done}｜尚未完成 ${scan.pending??Math.max(0,total-done)}｜因範圍上限尚未分析 ${scan.deferredCount||0}`,
-    `有效分析 ${scan.success||0}/${done}（${done?fmt((scan.successRate||0)*100,1)+"%":"未執行"}）；這是資料可用率，不是勝率`,
-    `結果核對：候選 ${scan.candidates?.length||0}＋硬條件淘汰 ${scan.hardGateSkipped||0}＋分數不足 ${scan.scoreSkipped||0}＋資料不足 ${scan.dataSkippedCount||0}＋失敗 ${scan.failed||0}＝完成 ${done}`,
-    `補救：已恢復 ${scan.retryRecovered||0}｜待補救 ${scan.retryPending||0}｜最終CPU超限失敗 ${(scan.failures||[]).filter(x=>/CPU time limit|CPU_LIMIT/i.test(x.reason||"" )).length}`,
-    `候選完整個股資料：成功 ${enrich.success||0}/${enrich.requested||0}｜逐檔補救恢復 ${enrich.retryRecovered||0}｜失敗 ${enrich.failed||0}${enrich.failedCodes?.length?"（"+enrich.failedCodes.join("、")+"）":""}`,
-    `市場快照降級使用：${scan.marketSnapshotFallbackCount||0} 檔${scan.marketSnapshotFallbackCount?"｜已改用個股完整日K分析，停用未同步快照的成交金額與相對強弱；本次不列為完整正式榜":"｜市場與個股日期、價格一致"}`,
-    `快篩排除：金融 ${scan.financialSkipped||0}｜生技 ${scan.biotechSkipped||0}｜流動性 ${scan.phase1LiquiditySkipped||0}｜無效行情 ${(scan.phase1NoQuote||0)+(scan.snapshotDropped||0)}`,
-    `本次範圍：${scan.deferredCount?"僅深入分析快篩排序前 "+total+" 檔；其餘未判定":`已嘗試分析 ${total} 檔`}${scan.pending?`｜有效完成 ${scan.success||0} 檔｜其餘 ${scan.pending} 檔尚未取得可靠結果`:"｜本次規劃範圍已完成"}`,
-    ...(scan.resourcePaused?[`資源保護：已自動暫停｜${scan.resourcePauseReason||"資料服務連續超限，避免繼續重試造成壅塞"}`]:scan.resourceProtectionTriggered?[`資源保護：已自動降速續跑｜冷卻 ${scan.resourceCooldownCount||0} 次｜最大連續資源錯誤 ${scan.resourceMaxFailureStreak||0} 次｜補救輪數 ${scan.deepRetryRoundsUsed||0}；未因暫時超限直接放棄後續股票。`]:[])
-  ];
-}
-
-function dayTradeAuditLinesV377736(scan){
-  const lines=dayTradeSummaryLinesV377736(scan);
-  lines.push("硬條件淘汰原因（同一檔可能有多項原因，以下不可直接相加）：");
-  const entries=Object.entries(scan.hardGateBreakdown||{}).sort((a,b)=>b[1]-a[1]);
-  lines.push(...(entries.length?entries.map(([reason,count])=>`${reason}：${count} 檔`):["本次未記錄硬條件淘汰。"]));
-  const labels={HARD_GATE:"硬條件淘汰",SCORE_LOW:"分數不足",DATA:"資料不足",FAILED:"分析失敗"};
-  const rejected=(scan.auditRows||[]).filter(x=>x.status!=="CANDIDATE");
-  if(rejected.length){
-    lines.push("逐檔未入選原因：");
-    for(const row of rejected)lines.push(`${row.name||row.code}（${row.code}）｜${labels[row.status]||row.status}｜${(row.reasons?.length?row.reasons:[row.reason||"待確認"]).join("；")}`);
-  }
-  if(scan.deferredCodes?.length)lines.push("因範圍上限尚未分析："+scan.deferredCodes.join("、"));
-  if(scan.pendingCodes?.length)lines.push("停止後尚未完成："+scan.pendingCodes.join("、"));
-  return lines;
-}
-
-function renderDayTradeAuditV377736(scan){
-  const root=document.getElementById("dayTradeAudit");
-  if(root)root.textContent=dayTradeAuditLinesV377736(scan).join("\n");
-}
 
 
-const DAYTRADE_DEEP_LIMIT_V1 = 70;
-const DAYTRADE_SAFE_MAX_V41 = 140;
+
+
+
+
+
+
 // R4.2：不再因連續4次資源錯誤直接中止剩餘股票；改成降速、冷卻、最後補漏。
-const DAYTRADE_RESOURCE_BREAKER_LIMIT_V41 = 4; // 觸發「冷卻」門檻，不再是整體停止門檻。
-const DAYTRADE_DIRECT_FALLBACK_BUDGET_V41 = 12; // 最後單檔直連安全額度；只用於多輪代理補救仍失敗者。
-const DAYTRADE_DEEP_BATCH_V1 = 1; // 維持單檔請求，避免一次批次拖垮 Free Worker。
-const DAYTRADE_DEEP_QUALITY_MIN_V1 = 0.95;
-const DAYTRADE_ADAPTIVE_BASE_GAP_MS_V42 = 850;
-const DAYTRADE_ADAPTIVE_RESOURCE_GAP_MS_V42 = 2600;
-const DAYTRADE_ADAPTIVE_COOLDOWN_MS_V42 = 6500;
-const DAYTRADE_ADAPTIVE_RETRY_ROUNDS_V42 = 3;
-const DAYTRADE_ADAPTIVE_RETRY_BASE_MS_V42 = 1500;
+ // 觸發「冷卻」門檻，不再是整體停止門檻。
+ // 最後單檔直連安全額度；只用於多輪代理補救仍失敗者。
+ // 維持單檔請求，避免一次批次拖垮 Free Worker。
 const DAYTRADE_MIN_AVG5_LOTS_V1 = 1000;
 const DAYTRADE_MIN_TRADE_VALUE_V1 = 50000000; // 5,000萬
 const DAYTRADE_MIN_VOL_RATIO_V1 = 1.25;
@@ -27786,10 +27547,6 @@ const DAYTRADE_IDEAL_VOL_RATIO_MIN_V1 = 1.30;
 const DAYTRADE_IDEAL_VOL_RATIO_MAX_V1 = 2.50;
 const DAYTRADE_MAX_MA20_GAP_V1 = 15;
 const DAYTRADE_EXTREME_RSI_V1 = 90;
-const DAYTRADE_EXCLUDE_FINANCIAL_V1 = true;
-const DAYTRADE_EXCLUDE_BIOTECH_V1 = true;
-const DAYTRADE_TOP_RENDER_V1 = 12;
-const DAYTRADE_IMAGE_TOP_V1 = 8;
 
 const DAYTRADE_SETUP_DEF_V1 = Object.freeze({
   LOW_TURN: { rank: 0, icon: "🟢", label: "低位轉強型", note: "接近20MA、量價轉強，優先找尚未過熱的第一腳" },
@@ -27803,167 +27560,15 @@ function dayTradeNumV1(v){
   return Number.isFinite(x)?x:null;
 }
 
-function dayTradeMeanV1(arr){
-  const a=(Array.isArray(arr)?arr:[]).map(dayTradeNumV1).filter(v=>v!==null);
-  return a.length ? a.reduce((s,v)=>s+v,0)/a.length : null;
-}
 
-function dayTradeSmaAtV1(bars, period, endIndex){
-  if(!Array.isArray(bars)||period<=0)return null;
-  const end = endIndex==null ? bars.length-1 : endIndex;
-  const start = end-period+1;
-  if(start<0)return null;
-  const vals=[];
-  for(let i=start;i<=end;i++){
-    const v=dayTradeNumV1(bars[i]?.close);
-    if(v===null)return null;
-    vals.push(v);
-  }
-  return dayTradeMeanV1(vals);
-}
 
-function dayTradeVolumeUnitV1(bars,report=null){
-  const explicit=report?.dailySeriesMeta?.volumeUnit??report?.volumeUnit;
-  if(explicit!=null){
-    const unit=String(explicit).trim().toLowerCase();
-    if(["share","shares","股"].includes(unit))return "shares";
-    if(["lot","lots","張"].includes(unit))return "lots";
-    return "unknown";
-  }
-  // The FIB Worker's canonical dailySeries contains shares, regardless of volume size.
-  return Array.isArray(report?.dailySeries)?"shares":"unknown";
-}
 
-function dayTradeVolumeLotsV1(v, unit){
-  const x=dayTradeNumV1(v);
-  if(x===null)return null;
-  return unit==="shares" ? x/1000 : unit==="lots" ? x : null;
-}
 
-function dayTradeRsiV1(report,bars){
-  const direct=dayTradeNumV1(report?.dailyRsi5 ?? report?.dailyRsi);
-  if(direct!==null)return direct;
-  if(typeof wilderRsiSeriesV3750==="function"){
-    const s=wilderRsiSeriesV3750(bars,5);
-    for(let i=s.length-1;i>=0;i--)if(Number.isFinite(s[i]))return s[i];
-  }
-  return null;
-}
 
-function dayTradeCmfSeriesV1(bars,period=20){
-  const a=Array.isArray(bars)?bars:[];
-  const out=new Array(a.length).fill(null);
-  if(a.length<period)return out;
-  for(let i=period-1;i<a.length;i++){
-    let mfv=0,vol=0,ok=true;
-    for(let j=i-period+1;j<=i;j++){
-      const b=a[j];
-      const h=dayTradeNumV1(b?.high),l=dayTradeNumV1(b?.low),c=dayTradeNumV1(b?.close),v=dayTradeNumV1(b?.volume);
-      if(h===null||l===null||c===null||v===null){ok=false;break;}
-      const range=h-l;
-      const mfm=range===0?0:((c-l)-(h-c))/range;
-      mfv+=mfm*v;vol+=v;
-    }
-    if(ok&&vol>0)out[i]=mfv/vol;
-  }
-  return out;
-}
 
-function dayTradeMoneyFlowV1(bars){
-  const cmfSeries=dayTradeCmfSeriesV1(bars,20);
-  const i=bars.length-1;
-  const cmf20=dayTradeNumV1(cmfSeries[i]);
-  const cmf1=dayTradeNumV1(cmfSeries[i-1]);
-  const cmf3=dayTradeNumV1(cmfSeries[Math.max(0,i-3)]);
-  const cmfRising=cmf20!==null&&cmf1!==null&&cmf20>cmf1&&cmf3!==null&&cmf20>cmf3;
-  let crossedPositiveWithin3=false;
-  for(let k=Math.max(1,i-2);k<=i;k++){
-    const p=dayTradeNumV1(cmfSeries[k-1]),c=dayTradeNumV1(cmfSeries[k]);
-    if(p!==null&&c!==null&&p<=0&&c>0){crossedPositiveWithin3=true;break;}
-  }
 
-  let obv=0;
-  const obvSeries=new Array(bars.length).fill(0);
-  for(let k=1;k<bars.length;k++){
-    const c=bars[k].close,p=bars[k-1].close,v=bars[k].volume;
-    if(c>p)obv+=v;else if(c<p)obv-=v;
-    obvSeries[k]=obv;
-  }
-  const obvNow=obvSeries[i];
-  const priorObv=obvSeries.slice(Math.max(0,i-20),i);
-  const obv20High=priorObv.length?obvNow>Math.max(...priorObv):false;
 
-  let score=0;
-  const evidence=[];
-  if(cmf20!==null&&cmf20>0){score+=7;evidence.push("CMF20>0");}
-  if(cmfRising){score+=5;evidence.push("CMF近3日走升");}
-  if(crossedPositiveWithin3){score+=4;evidence.push("CMF近3日翻正");}
-  if(obv20High){score+=4;evidence.push("OBV創20日新高");}
-  score=Math.min(20,score);
-  return {score,cmf20,cmfRising,crossedPositiveWithin3,obv20High,obvNow,evidence};
-}
 
-function dayTradeKdV1(bars,period=9){
-  if(!Array.isArray(bars)||bars.length<period+3)return {available:false,k:null,d:null,golden:false};
-  let K=50,D=50,prevK=null,prevD=null;
-  for(let i=period-1;i<bars.length;i++){
-    const win=bars.slice(i-period+1,i+1);
-    const hh=Math.max(...win.map(x=>x.high)),ll=Math.min(...win.map(x=>x.low));
-    const rsv=hh===ll?50:((bars[i].close-ll)/(hh-ll))*100;
-    prevK=K;prevD=D;
-    K=(2/3)*K+(1/3)*rsv;
-    D=(2/3)*D+(1/3)*K;
-  }
-  return {available:true,k:K,d:D,golden:prevK!==null&&prevD!==null&&prevK<=prevD&&K>D};
-}
-
-function dayTradeSarV1(bars){
-  const a=Array.isArray(bars)?bars:[];
-  if(a.length<8)return {available:false,rising4:false,sar:null};
-  let up=a[1].close>=a[0].close;
-  let sar=up?a[0].low:a[0].high;
-  let ep=up?Math.max(a[0].high,a[1].high):Math.min(a[0].low,a[1].low);
-  let af=0.02;
-  const series=[sar,sar];
-  for(let i=2;i<a.length;i++){
-    sar=sar+af*(ep-sar);
-    if(up){
-      sar=Math.min(sar,a[i-1].low,a[i-2].low);
-      if(a[i].low<sar){up=false;sar=ep;ep=a[i].low;af=0.02;}
-      else if(a[i].high>ep){ep=a[i].high;af=Math.min(0.2,af+0.02);}
-    }else{
-      sar=Math.max(sar,a[i-1].high,a[i-2].high);
-      if(a[i].high>sar){up=true;sar=ep;ep=a[i].high;af=0.02;}
-      else if(a[i].low<ep){ep=a[i].low;af=Math.min(0.2,af+0.02);}
-    }
-    series.push(sar);
-  }
-  const last=series.slice(-4);
-  const rising4=up&&last.length===4&&last.every((v,i)=>i===0||v>=last[i-1])&&a[a.length-1].close>sar;
-  return {available:true,rising4,sar,up};
-}
-
-function dayTradeOptionalChipV1(report){
-  // V1正式資料契約：只有 Worker 真正回傳 report.dayTradeChips 才加分；沒有就明確標示未接入，不補猜。
-  const c=report?.dayTradeChips;
-  if(!c||typeof c!=="object")return {available:false,score:0,evidence:[],note:"籌碼資料未接入｜本次不加分也不扣分，不假裝有資料"};
-  const concentration=dayTradeNumV1(c.chipConcentration5dPct);
-  const mainRatio=dayTradeNumV1(c.mainBuyRatioPct);
-  const foreign=dayTradeNumV1(c.foreignNetBuyLots);
-  const trust=dayTradeNumV1(c.investmentTrustNetBuyLots);
-  const dealer=dayTradeNumV1(c.dealerNetBuyLots);
-  const houseDiff=dayTradeNumV1(c.brokerHouseCountDiff);
-  const shortRatio=dayTradeNumV1(c.financingShortRatioPct);
-  const turnover=dayTradeNumV1(c.turnover30dPct);
-  let score=0;const evidence=[];
-  if(concentration!==null&&concentration>=10){score+=3;evidence.push(`5日籌碼集中 ${concentration.toFixed(1)}%`);}
-  if(mainRatio!==null&&mainRatio>=10){score+=3;evidence.push(`主力買超占量 ${mainRatio.toFixed(1)}%`);}
-  if((foreign!==null&&foreign>0)||(trust!==null&&trust>0)||(dealer!==null&&dealer>0)){score+=2;evidence.push("法人淨買超");}
-  if(houseDiff!==null&&houseDiff<0){score+=1;evidence.push("買賣家數差偏集中");}
-  if(shortRatio!==null&&shortRatio<20){score+=1;evidence.push(`券資比 ${shortRatio.toFixed(1)}%`);}
-  if(turnover!==null&&turnover>=10){score+=1;evidence.push(`30日周轉率 ${turnover.toFixed(1)}%`);}
-  return {available:true,score:Math.min(8,score),evidence,note:evidence.length?evidence.join("、"):"有籌碼欄位，但尚無加分條件"};
-}
 
 // ========================================================================
 // V40｜DayTrade Trigger Shadow V0.1
@@ -27973,88 +27578,12 @@ function dayTradeOptionalChipV1(report){
 // - 所有價位只使用已完成日K與既有壓力資料，不使用明日開盤、VWAP、5分K等未來資料。
 // ========================================================================
 const DAYTRADE_TRIGGER_SHADOW_IDEAL_PCT_V377739=2;
-const DAYTRADE_TRIGGER_SHADOW_ACTIONABLE_PCT_V377739=4;
-const DAYTRADE_TRIGGER_SHADOW_REFERENCE_PCT_V377739=6;
 
-function dayTradeTriggerShadowV377739({close,latestHigh,priorHigh20,resistance,B,legacyTrigger}={}){
-  const c=dayTradeNumV1(close);
-  if(c===null||c<=0)return {available:false,actionable:false,referenceOnly:false,statusKey:"NO_CLOSE",icon:"⚪",label:"收盤價不足",value:null,distancePct:null,candidates:[],bDistancePct:null,legacyTrigger:dayTradeNumV1(legacyTrigger),policy:"SHADOW_ONLY"};
-  const raw=[];
-  const add=(label,value,sourceType)=>{
-    const v=dayTradeNumV1(value);
-    if(v===null||v<=c)return;
-    raw.push({label:String(label||sourceType||"近端壓力"),value:v,sourceType:String(sourceType||"OTHER"),distancePct:(v-c)/c*100});
-  };
-  add("最新完成日高點",latestHigh,"LATEST_HIGH");
-  add("20日歷史高點",priorHigh20,"PRIOR_HIGH_20");
-  if(resistance&&typeof resistance==="object")add(resistance.label||"最近壓力",resistance.value,"NEAREST_RESISTANCE");
-  add("Fib B波段關卡",B,"FIB_B");
-  raw.sort((a,b)=>a.value-b.value);
-  const merged=[];
-  for(const x of raw){
-    const last=merged[merged.length-1];
-    const tolerance=Math.max(0.0001,c*0.0005); // 0.05%，只用來合併幾乎同價的來源。
-    if(last&&Math.abs(last.value-x.value)<=tolerance){
-      if(!last.labels.includes(x.label))last.labels.push(x.label);
-      if(!last.sourceTypes.includes(x.sourceType))last.sourceTypes.push(x.sourceType);
-    }else merged.push({...x,labels:[x.label],sourceTypes:[x.sourceType]});
-  }
-  const nearest=merged[0]||null;
-  const b=dayTradeNumV1(B);
-  const bDistancePct=b!==null&&b>c?(b-c)/c*100:null;
-  const legacy=dayTradeNumV1(legacyTrigger);
-  const legacyDistancePct=legacy!==null&&legacy>c?(legacy-c)/c*100:null;
-  if(!nearest)return {available:false,actionable:false,referenceOnly:false,statusKey:"NO_RESISTANCE",icon:"⚪",label:"近端觸發待建立",value:null,distancePct:null,candidates:[],bDistancePct,legacyTrigger:legacy,legacyDistancePct,policy:"SHADOW_ONLY"};
-  const d=nearest.distancePct;
-  let statusKey="TOO_FAR",icon="🔴",label="距離過遠";
-  if(d<=DAYTRADE_TRIGGER_SHADOW_IDEAL_PCT_V377739){statusKey="IDEAL";icon="🟢";label="理想距離";}
-  else if(d<=DAYTRADE_TRIGGER_SHADOW_ACTIONABLE_PCT_V377739){statusKey="ACCEPTABLE";icon="🟡";label="可接受距離";}
-  else if(d<=DAYTRADE_TRIGGER_SHADOW_REFERENCE_PCT_V377739){statusKey="REFERENCE";icon="🟠";label="僅參考";}
-  return {
-    available:true,value:nearest.value,label:nearest.labels.join("＋"),sourceTypes:nearest.sourceTypes,
-    distancePct:d,statusKey,icon,statusLabel:label,
-    actionable:d<=DAYTRADE_TRIGGER_SHADOW_ACTIONABLE_PCT_V377739,
-    referenceOnly:d>DAYTRADE_TRIGGER_SHADOW_ACTIONABLE_PCT_V377739,
-    candidates:merged,bDistancePct,legacyTrigger:legacy,legacyDistancePct,
-    policy:"進場檢查輸入｜不改原始分數；供既有排名執行性判斷，盤中仍需使用者自行確認量能、站穩與失效"
-  };
-}
 
-function dayTradeTriggerShadowTextV377739(shadow){
-  if(!shadow?.available)return "⚪ 近端觸發待建立";
-  const d=shadow.distancePct==null?"-":`${fmt(shadow.distancePct,2)}%`;
-  return `${shadow.icon} ${fmt(shadow.value)} 元（${shadow.label}｜距收盤 +${d}｜${shadow.statusLabel}）`;
-}
 
 // V40｜第三批：Execution Readiness V0.1
 // 把 Trigger Shadow 的距離與資料覆蓋轉成「明日盤中要不要把這個價位當第一觀察關卡」。
 // 不改 dayTradeScoreV1 原始分數；V40 會把此結果納入 Action Gate 後的執行性排序。
-function dayTradeExecutionReadinessV377739(shadow){
-  const modelId="DAYTRADE_EXECUTION_READINESS_V0_1";
-  if(!shadow?.available){
-    return {modelId,key:"UNKNOWN",icon:"⚪",label:"觸發待建立",actionable:false,rankImpact:true,
-      note:"近端壓力資料不足；明日只能等盤中重新建立第一個有效壓力／支撐。",missing:["NEAR_TRIGGER"]};
-  }
-  const d=dayTradeNumV1(shadow.distancePct);
-  if(d===null){
-    return {modelId,key:"UNKNOWN",icon:"⚪",label:"距離待確認",actionable:false,rankImpact:true,
-      note:"觸發價存在，但距離無法安全計算。",missing:["DISTANCE_PCT"]};
-  }
-  if(d<=DAYTRADE_TRIGGER_SHADOW_IDEAL_PCT_V377739){
-    return {modelId,key:"WATCH_READY",icon:"🟢",label:"第一觀察關卡可用",actionable:true,rankImpact:true,
-      note:`距收盤 ${fmt(d,2)}%，可列為明日第一個盤中確認價；仍須站穩、量能與失效條件確認。`,missing:[]};
-  }
-  if(d<=DAYTRADE_TRIGGER_SHADOW_ACTIONABLE_PCT_V377739){
-    return {modelId,key:"WATCH_CONDITIONAL",icon:"🟡",label:"條件式觀察",actionable:true,rankImpact:true,
-      note:`距收盤 ${fmt(d,2)}%，可觀察但不宜開高直接追；優先等量價與回測確認。`,missing:[]};
-  }
-  if(d<=DAYTRADE_TRIGGER_SHADOW_REFERENCE_PCT_V377739){
-    return {modelId,key:"REFERENCE_ONLY",icon:"🟠",label:"僅作參考",actionable:false,rankImpact:true,
-      note:`距收盤 ${fmt(d,2)}%，對明日第一個可交易觸發偏遠；不要把它當成盤初追價指令。`,missing:[]};
-  }
-  return {modelId,key:"TOO_FAR",icon:"🔴",label:"不當明日第一觸發",actionable:false,rankImpact:true,
-    note:`距收盤 ${fmt(d,2)}%，過遠；保留為波段／後續結構關卡，明日盤中應重新建立近端結構。`,missing:[]};
-}
 
 function dayTradeExecutionReadinessTextV377739(readiness,shadow){
   if(!readiness)return "⚪ 執行就緒度待確認";
@@ -28062,121 +27591,7 @@ function dayTradeExecutionReadinessTextV377739(readiness,shadow){
   return `${readiness.icon} ${readiness.label}${px}｜${readiness.note}`;
 }
 
-function dayTradePriceLevelsV1(report,st,bars,metrics){
-  const close=metrics.close;
-  const levels=[];
-  const addSupport=(label,value)=>{
-    const v=dayTradeNumV1(value);
-    if(v!==null&&v>0&&close!==null&&v<close)levels.push({label,value:v});
-  };
-  addSupport("MA5",metrics.ma5);addSupport("MA10",metrics.ma10);addSupport("MA20",metrics.ma20);
-  const B=dayTradePositiveV377736(st?.B);
-  if(B!==null)addSupport("B點",B);
-  try{
-    const defense=dynamicDefenseV360(report);
-    (defense?.layers||[]).forEach(x=>{if(!x?.candidate)addSupport(x.label||"結構支撐",x.level);});
-  }catch(_){/* ignore */}
-  levels.sort((a,b)=>b.value-a.value);
-  const support=levels[0]||null;
 
-  const res=[];
-  const addRes=(label,value)=>{
-    const v=dayTradeNumV1(value);
-    if(v!==null&&close!==null&&v>close)res.push({label,value:v});
-  };
-  try{
-    const canonical=dynamicResistanceStackV370(report,st?.s);
-    (canonical?.layers||[]).forEach(x=>addRes(`${x.label||"上方關卡"}${x.role?`｜${x.role}`:""}`,x.level));
-  }catch(_){/* ignore */}
-  try{
-    const bands=supportResistanceBandsV360(report);
-    if(bands?.resistance)addRes((bands.resistance.labels||[]).slice(0,2).join("＋")||"最近壓力",bands.resistance.low??bands.resistance.high);
-  }catch(_){/* ignore */}
-  const rr=(()=>{try{return afterHoursRiskRewardV3742(st);}catch(_){return null;}})();
-  if(rr?.available)addRes(rr.target?.label||"最近關卡",rr.target?.value);
-  if(B!==null)addRes("B點",B);
-  res.sort((a,b)=>a.value-b.value);
-  const resistance=res[0]||null;
-
-  const latest=bars[bars.length-1];
-  // legacy trigger 完整保留，避免 Shadow 驗證期改變既有排序或行為鏈。
-  const trigger=Math.max(latest?.high||close,metrics.priorHigh20||0);
-  const triggerShadow=dayTradeTriggerShadowV377739({
-    close,latestHigh:latest?.high,priorHigh20:metrics.priorHigh20,resistance,B,legacyTrigger:trigger
-  });
-  const executionReadiness=dayTradeExecutionReadinessV377739(triggerShadow);
-  const risk= support&&close>support.value ? close-support.value : null;
-  const reward= resistance&&resistance.value>close ? resistance.value-close : null;
-  const rrRatio=risk!==null&&risk>0&&reward!==null&&reward>0?reward/risk:null;
-  return {support,resistance,trigger,triggerLegacy:trigger,triggerShadow,executionReadiness,rrRatio};
-}
-
-function dayTradeBuildMetricsV1(report,quote=null){
-  const bars=normalizeDailyBarsV361(report);
-  if(!bars||bars.length<65)return {ok:false,reason:"日K不足65筆",bars:bars||[]};
-  const dataIssue=dayTradeDataCheckV377739(report,bars,quote);
-  if(dataIssue)return {ok:false,reason:dataIssue,bars};
-  const i=bars.length-1,latest=bars[i],prev=bars[i-1];
-  const close=dayTradeNumV1(latest.close),open=dayTradeNumV1(latest.open),high=dayTradeNumV1(latest.high),low=dayTradeNumV1(latest.low);
-  if([close,open,high,low].some(v=>v===null||v<=0)||high<Math.max(open,close)||low>Math.min(open,close))return {ok:false,reason:"最新OHLC不足或不合理",bars};
-
-  const ma5=dayTradeSmaAtV1(bars,5,i),ma10=dayTradeSmaAtV1(bars,10,i),ma20=dayTradeSmaAtV1(bars,20,i),ma60=dayTradeSmaAtV1(bars,60,i);
-  const ma20Prev5=dayTradeSmaAtV1(bars,20,i-5),ma60Prev5=dayTradeSmaAtV1(bars,60,i-5);
-  const ma20SlopePct=ma20!==null&&ma20Prev5!==null&&ma20Prev5!==0?((ma20-ma20Prev5)/ma20Prev5)*100:null;
-  const ma60SlopePct=ma60!==null&&ma60Prev5!==null&&ma60Prev5!==0?((ma60-ma60Prev5)/ma60Prev5)*100:null;
-  const ma20GapPct=ma20!==null&&ma20!==0?((close-ma20)/ma20)*100:null;
-  const rsi=dayTradeRsiV1(report,bars);
-
-  if(rsi===null||rsi<0||rsi>100)return {ok:false,reason:"RSI資料不足或超出有效範圍",bars};
-  const unit=dayTradeVolumeUnitV1(bars,report);
-  if(unit==="unknown")return {ok:false,reason:"成交量單位不明，無法判斷流動性",bars};
-  const volLots=dayTradeVolumeLotsV1(latest.volume,unit);
-  const prev5Raw=bars.slice(i-5,i).map(x=>x.volume);
-  const avg5Lots=dayTradeMeanV1(prev5Raw.map(v=>dayTradeVolumeLotsV1(v,unit)));
-  const volRatio=avg5Lots!==null&&avg5Lots>0&&volLots!==null?volLots/avg5Lots:null;
-  const quoteConsistency=dayTradeQuoteConsistencyV41(report,bars,quote);
-  const marketQuoteDate=quoteConsistency.quoteDate,reportDate=quoteConsistency.reportDate;
-  const sameDate=quoteConsistency.usable===true;
-  const marketSnapshotFallback=quoteConsistency.fallback===true;
-  const quotedValue=sameDate?dayTradePositiveV377736(quote?.tradeValue):null;
-  const tradeValue=quotedValue??(volLots!==null?volLots*1000*close:null);
-  const tradeValueSource=quotedValue!==null?"同日市場成交金額":"收盤價×成交股數估算";
-  const dayPct=prev?.close?((close-prev.close)/prev.close)*100:null;
-  const range=Math.max(0,high-low);
-  const closePos=range>0?(close-low)/range:0.5;
-  const body=Math.abs(close-open);
-  const upperWick=Math.max(0,high-Math.max(open,close));
-  const upperRangeRatio=range>0?upperWick/range:0;
-  const upperBodyRatio=body>0?upperWick/body:(upperWick>0?99:0);
-
-  const prior20=bars.slice(Math.max(0,i-20),i);
-  const priorHigh20=prior20.length?Math.max(...prior20.map(x=>x.high)):null;
-  const priorCloseHigh20=prior20.length?Math.max(...prior20.map(x=>x.close)):null;
-  const breakout20=priorHigh20!==null&&close>priorHigh20;
-  const intradayBreak20=priorHigh20!==null&&high>priorHigh20;
-  const failedBreak20=intradayBreak20&&priorHigh20!==null&&close<priorHigh20; // equality is an unconfirmed touch, not a fall below
-  const fiveDayBase=bars[Math.max(0,i-5)]?.close;
-  const fiveDayRunPct=fiveDayBase?((close-fiveDayBase)/fiveDayBase)*100:null;
-  const high240=bars.length>=241?Math.max(...bars.slice(i-240,i).map(x=>x.high)):null;
-  const newHigh240=high240!==null&&close>high240;
-
-  const money=dayTradeMoneyFlowV1(bars);
-  const kd=dayTradeKdV1(bars,9);
-  const sar=dayTradeSarV1(bars);
-  const chips=dayTradeOptionalChipV1(report);
-  let st=null;
-  try{st=stockInfographicStateV3328(report);}catch(_){st=null;}
-  const qScore=(()=>{try{return dayTradeNumV1(st?.breakoutQuality360?.score ?? breakoutQualityV360(report)?.score);}catch(_){return null;}})();
-  const stability=(()=>{try{return st?breakoutStabilityV37613(st):null;}catch(_){return null;}})();
-  const B=dayTradePositiveV377736(st?.B);
-  const bBreak=B!==null&&close>B;
-  const priceBreakout=breakout20||bBreak;
-
-  return {ok:true,bars,latest,prev,close,open,high,low,ma5,ma10,ma20,ma60,ma20SlopePct,ma60SlopePct,ma20GapPct,rsi,
-    unit,volLots,avg5Lots,volRatio,tradeValue,tradeValueSource,dayPct,closePos,body,upperWick,upperRangeRatio,upperBodyRatio,
-    priorHigh20,priorCloseHigh20,breakout20,intradayBreak20,failedBreak20,fiveDayRunPct,newHigh240,money,kd,sar,chips,st,qScore,stability,B,bBreak,priceBreakout,
-    marketContext:sameDate?(quote?.marketContext||null):null,marketQuoteDate,reportDate,marketSnapshotFallback,quoteConsistency};
-}
 
 function dayTradeFalseBreakoutV1(m){
   const reasons=[],hard=[];let penalty=0;
@@ -28278,61 +27693,6 @@ function dayTradeScoreV1(m,fake){
   return {final,base,trend,position,volume,breakout,money,signalBonus,chipBonus,evidence,signalEvidence};
 }
 
-function dayTradeCandidateV1(report,quote=null){
-  const m=dayTradeBuildMetricsV1(report,quote);
-  if(!m.ok)return {eligible:false,reason:m.reason,report,metrics:m};
-
-  const hard=[];
-  if(!(m.avg5Lots>=DAYTRADE_MIN_AVG5_LOTS_V1))hard.push(`近5日均量<${DAYTRADE_MIN_AVG5_LOTS_V1}張`);
-  if(!(m.tradeValue>=DAYTRADE_MIN_TRADE_VALUE_V1))hard.push("成交金額<5,000萬");
-  if(!(m.close>m.ma20))hard.push("收盤未站上20MA");
-  if(!(m.ma20SlopePct!==null&&m.ma20SlopePct>0))hard.push("20MA未上彎");
-  if(!(m.volRatio!==null&&m.volRatio>=DAYTRADE_MIN_VOL_RATIO_V1))hard.push(`量比<${DAYTRADE_MIN_VOL_RATIO_V1}`);
-  if(m.closePos<0.45)hard.push("收盤位置過弱");
-
-  const fake=dayTradeFalseBreakoutV1(m);
-  if(fake.hardReject)hard.push(...fake.hardReasons);
-  const setup=dayTradeSetupV1(m);
-  if(!setup)hard.push("不屬於低位轉強／突破確認／強勢延續三型");
-  if(hard.length)return {eligible:false,hardGateFail:true,reason:"HARD_GATE",hardFails:[...new Set(hard)],report,metrics:m,fake,setup};
-
-  const score=dayTradeScoreV1(m,fake);
-  score.model="DAYTRADE_COMPONENTS_V1";
-  score.modelId="DAYTRADE_COMPONENTS_V1";
-  score.purpose="SCAN_RANKING";
-  score.dataTiming="POST_CLOSE";
-  score.scoreSemantic="RANKING_SCORE_NOT_WIN_RATE";
-  score.mergePolicy="DO_NOT_AVERAGE_WITH_THREE_HORIZON_FIT";
-  const grade=dayTradeGradeV377736(score.final,fake);
-  if(grade==="C")return {eligible:false,hardGateFail:false,reason:"SCORE_LOW",report,metrics:m,fake,setup,score,grade};
-
-  const levels=dayTradePriceLevelsV1(report,m.st,m.bars,m);
-  const riskPct=levels.support&&m.close>levels.support.value?(m.close-levels.support.value)/m.close*100:null;
-  const triggerPct=levels.trigger&&m.close?((levels.trigger-m.close)/m.close)*100:null;
-  const triggerShadowPct=levels.triggerShadow?.distancePct??null;
-  const shadow=levels.triggerShadow||null,ready=levels.executionReadiness||null;
-  const shadowWatch=ready?.actionable&&shadow?.available?`近端觀察 ${fmt(shadow.value)}`:"等待盤中重新建立近端觸發";
-  const action=setup.key==="LOW_TURN"
-    ?`優先等回踩近撐不破或${shadowWatch}確認，不要直接追開高。`
-    :setup.key==="BREAKOUT"
-      ?`${shadowWatch}；只做站穩／回踩不破，若跌回確認關卡下方視為失敗。`
-      :`${shadowWatch}；只做順勢續強，不追長紅急拉，若量大價不動立即降級。`;
-  const noTrade=[...fake.reasons];
-  if(levels.support)noTrade.push(`有效跌破 ${fmt(levels.support.value)}（${levels.support.label}）`);
-  noTrade.push("開盤後爆量卻無法推高");
-
-  return {
-    eligible:true,grade,setup,score,fake,report,metrics:m,levels,
-    modelId:"DAYTRADE_COMPONENTS_V1",triggerModelId:"DAYTRADE_TRIGGER_SHADOW_V0_2",executionModelId:"DAYTRADE_EXECUTION_READINESS_V0_1",
-    scoreProvenanceModelId:DAYTRADE_SCORE_PROVENANCE_MODEL_V39B4,
-    scoreProvenance:dayTradeScoreProvenanceV39B4({score,report,metrics:m,money:m.money,chips:m.chips,modelId:"DAYTRADE_COMPONENTS_V1"}),
-    executionReadiness:levels.executionReadiness,
-    close:m.close,ma5:m.ma5,ma10:m.ma10,ma20:m.ma20,ma60:m.ma60,gap:m.ma20GapPct,rsi:m.rsi,
-    avg5Lots:m.avg5Lots,volRatio:m.volRatio,tradeValue:m.tradeValue,dayPct:m.dayPct,closePos:m.closePos,
-    qScore:m.qScore,stability:m.stability,money:m.money,chips:m.chips,kd:m.kd,sar:m.sar,
-    riskPct,triggerPct,triggerShadowPct,entryNote:dayTradeEntryNoteV377736(levels),action:dayTradeEntryNoteV377736(levels)+"。"+action,noTrade:[...new Set(noTrade)]
-  };
-}
 
 function dayTradeCompareV1(a,b){
   const ag=a?.actionGateRankV40??9,bg=b?.actionGateRankV40??9;
@@ -28357,283 +27717,15 @@ function dayTradeCompareV1(a,b){
   return bs-as||String(a?.report?.stock||a?.report?.code||a?.code||"").localeCompare(String(b?.report?.stock||b?.report?.code||b?.code||""));
 }
 
-function dayTradePhase1ScoreV1(q){
-  if(!q||!(q.close>0)||!(q.volume>0))return -Infinity;
-  const lots=q.volume/1000; // Market Worker snapshot contract: shares.
-  if(lots<DAYTRADE_MIN_AVG5_LOTS_V1*0.6)return -Infinity;
-  if(!(q.tradeValue>=DAYTRADE_MIN_TRADE_VALUE_V1))return -Infinity;
-  let s=0;
-  if(q.tradeValue>0)s+=Math.max(0,Math.min(35,(Math.log10(q.tradeValue)-7)*16));
-  if(q.closePos!==null&&q.closePos!==undefined){if(q.closePos>=0.8)s+=18;else if(q.closePos>=0.65)s+=12;else if(q.closePos<0.35)s-=15;}
-  if(q.pct!==null&&q.pct!==undefined){
-    if(q.pct>=1&&q.pct<=6)s+=20;
-    else if(q.pct>6&&q.pct<=8)s+=10;
-    else if(q.pct>8)s-=8;
-    else if(q.pct>=-1)s+=8;
-    else if(q.pct<-3)s-=12;
-  }
-  return s;
-}
 
-function buildDayTradePhase1PoolV1(bundle,limit=DAYTRADE_DEEP_LIMIT_V1){
-  const ranked=[],financial=[],biotech=[],noQuote=[],liquidity=[];
-  for(const [code,q] of bundle.map.entries()){
-    if(!q||!(q.close>0)||!(q.open>0)||!(q.high>0)||!(q.low>0)||!(q.volume>0)){noQuote.push(code);continue;}
-    const sector=bundle.sectorMap?.get(String(code));
-    if(DAYTRADE_EXCLUDE_FINANCIAL_V1&&(isFinancialIndustryV3767(sector)||isFinancialStockV3763(code,LOCAL_NAME_MAP[code]||""))){financial.push(code);continue;}
-    if(DAYTRADE_EXCLUDE_BIOTECH_V1&&isBiotechStockV3765(code,LOCAL_NAME_MAP[code]||"",bundle.sectorMap)){biotech.push(code);continue;}
-    const priorityScore=dayTradePhase1ScoreV1(q);
-    if(!Number.isFinite(priorityScore)){liquidity.push(code);continue;}
-    ranked.push({code,name:LOCAL_NAME_MAP[code]||code,q,priorityScore});
-  }
-  ranked.sort((a,b)=>b.priorityScore-a.priorityScore||(b.q.tradeValue||0)-(a.q.tradeValue||0)||String(a.code).localeCompare(String(b.code)));
-  const size=Number.isFinite(limit)?Math.max(0,Math.floor(limit)):ranked.length;
-  return {ranked,deep:ranked.slice(0,size),deferred:ranked.slice(size),financial,biotech,noQuote,liquidity};
-}
 
-const DAYTRADE_SCAN_BUTTON_TEXT_V53244="⚡ 明日當沖盤前適配";
-function restoreDayTradeButtonsV53244(){
-  const btn=document.getElementById("dayTradeScanButton"),stopBtn=document.getElementById("dayTradeStopButton");
-  if(btn){btn.disabled=false;btn.textContent=DAYTRADE_SCAN_BUTTON_TEXT_V53244;}
-  if(stopBtn){stopBtn.classList.remove("show");stopBtn.textContent="■ 停止掃描";}
-}
 
-function stopDayTradeScanV1(){
-  dayTradeScanAbortV1=true;
-  abortActiveScanRequestsV39B12OPT();
-  const b=document.getElementById("dayTradeStopButton");
-  if(b)b.textContent="■ 停止中...";
-}
 
-function setDayTradeProgressV1(done,total,candidates,hardFail,failed){
-  const pct=total?Math.min(100,done/total*100):0;
-  const bar=document.getElementById("dayTradeProgressBar");
-  const txt=document.getElementById("dayTradeProgressText");
-  if(bar)bar.style.width=pct.toFixed(1)+"%";
-  if(txt)txt.textContent=`${done}/${total}｜正式候選 ${candidates}｜硬Gate排除 ${hardFail}｜失敗 ${failed}`;
-}
 
 // Market Worker 代理若觸發 CPU 上限，改走既有的單檔個股服務。
 // 這只是傳輸路徑補救；仍交給同一套 dayTradeCandidateV1、資料檢查、
 // 假突破硬條件與原始分數公式處理，不會因補救而放寬任何入選門檻。
-async function fetchDayTradeDirectFallbackV40(item){
-  const code=String(item?.code||"");
-  if(!/^[1-9]\d{3}$/.test(code))throw new Error("單檔補救股票代號無效");
-  const fetched=await fetchStockAnalysisV3742(code,2,60000);
-  const response=fetched?.response,data=fetched?.data;
-  if(!response?.ok)throw new Error(data?.error||data?.message||`個股服務 HTTP ${response?.status||"-"}`);
-  if(!data||typeof data!=="object")throw new Error("個股服務未回傳有效資料");
-  return {code,ok:true,data,recovered:true,source:"DIRECT_STOCK_FALLBACK"};
-}
-function isDayTradeResourceLimitV41(error){
-  return /exceeded.*cpu|cpu.*time.*limit|CPU_LIMIT|執行時間.*超|後端暫時連線失敗|深入分析未回傳結果/i.test(String(error?.message||error||""));
-}
 
-async function runDayTradeScanV1(){
-  if(dayTradeScanRunningV1||momentumScanRunningV3762)return;
-  const btn=document.getElementById("dayTradeScanButton"),stopBtn=document.getElementById("dayTradeStopButton"),err=document.getElementById("dayTradeError"),result=document.getElementById("dayTradeResult"),limitSelect=document.getElementById("dayTradeDeepLimit");
-  const deepLimit=dayTradeDeepLimitV377736();
-  dayTradeScanRunningV1=true;dayTradeScanAbortV1=false;lastDayTradeScanDataV1=null;
-  if(btn){btn.disabled=true;btn.textContent="⚡ 完整市場資料快篩...";}
-  if(limitSelect)limitSelect.disabled=true;
-  if(stopBtn){stopBtn.classList.add("show");stopBtn.textContent="■ 停止掃描";}
-  if(err){err.style.display="none";err.textContent="";}
-  if(result)result.style.display="none";
-  set("dayTradeImageMessage","");
-  try{
-    const bundle=await loadDayTradeMarketBundleV377736();
-    if(bundle.meta?.marketCoverageReady!==true)throw new Error("市場完整性檢查未通過，請先確認 TWSE／TPEx 行情完整。");
-    if(bundle.meta?.industryCoverageReady!==true&&(DAYTRADE_EXCLUDE_FINANCIAL_V1||DAYTRADE_EXCLUDE_BIOTECH_V1))throw new Error("產業資料不足，無法確認金融／生技排除條件。");
-    const m=bundle.meta||{};
-    const dates=[m.targetTradeDate,m.completedTradeDate,m.twseQuoteDate,m.tpexQuoteDate,m.expectedTradeDate].map(dayTradeDateV377739);
-    if(m.snapshotTimelinessReady!==true||dates.some(x=>!x)||new Set(dates).size!==1)
-      throw new Error(`當沖掃描已停止：最新已完成交易日驗證不通過（市場 ${dates[0]||'-'}／上市 ${dates[2]||'-'}／上櫃 ${dates[3]||'-'}／預期 ${dates[4]||'-'}）。請先更新 Cloudflare 市場 Worker 與快照。`);
-    if(!Number.isFinite(Number(m.total))||Number(m.total)<1000||Number(m.total)!==bundle.map.size)
-      throw new Error(`當沖掃描已停止：全市場快照筆數不符（宣告 ${m.total||'-'}／實際 ${bundle.map.size}）。`);
-    const p1=buildDayTradePhase1PoolV1(bundle,deepLimit),total=p1.deep.length,outcomes=new Map(),retryQueue=[],retryCodeSet=new Set();
-    let retryRecovered=0,consecutiveResourceFailures=0,maxResourceFailureStreak=0,directFallbackUsed=0;
-    let resourcePaused=false,resourcePauseReason="",resourceProtectionTriggered=false,resourceCooldownCount=0,resourceCooldownRequested=false,deepRetryRoundsUsed=0;
-    const retryLastErrors=new Map();
-    const recordError=(item,error,fetched=false)=>{
-      const cls=classifyMomentumFailureV3763(error);
-      outcomes.set(item.code,{code:item.code,name:item.name,status:cls.key==="DATA"?"DATA":"FAILED",reason:cls.msg||error.message||"取得資料失敗",fetched});
-    };
-    const observeResourceFailure=(error)=>{
-      if(!isDayTradeResourceLimitV41(error)){consecutiveResourceFailures=0;return false;}
-      consecutiveResourceFailures++;
-      maxResourceFailureStreak=Math.max(maxResourceFailureStreak,consecutiveResourceFailures);
-      resourceProtectionTriggered=true;
-      if(consecutiveResourceFailures>=DAYTRADE_RESOURCE_BREAKER_LIMIT_V41){
-        resourceCooldownRequested=true;
-        resourceCooldownCount++;
-      }
-      return true;
-    };
-    const adaptivePause=async(baseMs=DAYTRADE_ADAPTIVE_BASE_GAP_MS_V42)=>{
-      if(dayTradeScanAbortV1)return;
-      if(resourceCooldownRequested){
-        if(btn)btn.textContent=`⏳ 資料服務降速冷卻 ${resourceCooldownCount} 次｜已完成 ${dayTradeAuditV377736(outcomes,total).done}/${total}`;
-        await sleepMomentumV3763(DAYTRADE_ADAPTIVE_COOLDOWN_MS_V42);
-        resourceCooldownRequested=false;
-        consecutiveResourceFailures=0;
-        return;
-      }
-      await sleepMomentumV3763(consecutiveResourceFailures>0?DAYTRADE_ADAPTIVE_RESOURCE_GAP_MS_V42:baseMs);
-    };
-    const scheduleRetry=(item,error)=>{
-      recordError(item,error);
-      observeResourceFailure(error);
-      retryLastErrors.set(item.code,error);
-      if(dayTradeRetryableV377739(error)){
-        outcomes.set(item.code,{...outcomes.get(item.code),status:"RETRY"});
-        if(!retryCodeSet.has(item.code)){retryCodeSet.add(item.code);retryQueue.push(item);}
-      }
-    };
-    const recordResult=(item,x,recovery=false)=>{
-      if(!x?.ok){recordError(item,new Error(x?.error||"DeepScan未回傳結果"));return;}
-      try{
-        const returnedCode=String(x.data?.stock||x.data?.code||"");
-        if(returnedCode!==item.code){
-          outcomes.set(item.code,{code:item.code,name:item.name,status:"DATA",reason:"回傳股票代號缺漏或不符",fetched:true});return;
-        }
-        const c=dayTradeCandidateV1(x.data,item.q);
-        consecutiveResourceFailures=0;
-        const status=c.eligible?"CANDIDATE":c.hardGateFail?"HARD_GATE":c.baseFilterFail?"BASE_FILTER":c.reason==="SCORE_LOW"?"SCORE_LOW":"DATA";
-        const reason=status==="SCORE_LOW"?`當沖篩選分 ${fmt(c.score?.final,1)}，未達55分`:c.reason;
-        const outcomeReasons=[...new Set(c.hardFails||c.baseFails||[])],primaryBlocker=status==="HARD_GATE"?{key:c.fake?.primaryHardKey||"HARD_REJECT",label:outcomeReasons[0]||"明確危險結構",category:"HARD_REJECT"}:status==="BASE_FILTER"?{key:"BASE_FILTER",label:outcomeReasons[0]||"掃描基本條件未通過",category:"BASE_FILTER"}:status==="DATA"?{key:"DATA_INSUFFICIENT",label:reason||"資料不足",category:"DATA_INSUFFICIENT"}:null;
-        outcomes.set(item.code,{code:item.code,name:item.name,status,reason,reasons:outcomeReasons,primaryBlocker,secondaryBlockers:outcomeReasons.slice(1),fetched:true,marketSnapshotFallback:c.metrics?.marketSnapshotFallback===true,candidate:c.eligible?c:undefined});
-        retryLastErrors.delete(item.code);
-        if((recovery||x.recovered)&&status!=="DATA")retryRecovered++;
-      }catch(error){recordError(item,error,true);}
-    };
-    const progress=()=>{
-      const a=dayTradeAuditV377736(outcomes,total);
-      setDayTradeProgressV1(a.done,total,a.candidates.length,a.hardGateSkipped,a.failed);
-      if(btn)btn.textContent=`⚡ 深入分析 ${a.done}/${total}｜待補救 ${a.retryPending}`;
-    };
-    progress();
-
-    // R4.2 第一輪：單檔順序跑完全部規劃範圍；資源壓力只會觸發冷卻，不再砍掉後面的股票。
-    for(let start=0;start<total&&!dayTradeScanAbortV1;start+=DAYTRADE_DEEP_BATCH_V1){
-      const batch=p1.deep.slice(start,start+DAYTRADE_DEEP_BATCH_V1);
-      // 已經有終態的股票不重跑；只處理尚未有結果者。
-      const pendingBatch=batch.filter(item=>!outcomes.has(item.code)||outcomes.get(item.code)?.status==="RETRY");
-      if(!pendingBatch.length){progress();continue;}
-      let payload=null;
-      try{payload=await fetchDeepBatchViaMarketWorkerV3768(pendingBatch,"CORE");}
-      catch(error){for(const item of pendingBatch)scheduleRetry(item,error);}
-      if(payload){
-        const byCode=new Map((payload.results||[]).map(x=>[String(x.code),x]));
-        for(const item of pendingBatch){const x=byCode.get(item.code);if(x?.ok)recordResult(item,x);else scheduleRetry(item,new Error(x?.error||"DeepScan未回傳結果"));}
-      }
-      progress();
-      if(!dayTradeScanAbortV1&&start+batch.length<total)await adaptivePause();
-    }
-
-    // R4.2 第二輪：把第一輪失敗延後到最後，以多輪指數退避方式補救。
-    for(let round=1;round<=DAYTRADE_ADAPTIVE_RETRY_ROUNDS_V42&&!dayTradeScanAbortV1;round++){
-      const pendingRound=retryQueue.filter(item=>outcomes.get(item.code)?.status==="RETRY");
-      if(!pendingRound.length)break;
-      deepRetryRoundsUsed=round;
-      await sleepMomentumV3763(DAYTRADE_ADAPTIVE_RETRY_BASE_MS_V42*round);
-      for(let i=0;i<pendingRound.length&&!dayTradeScanAbortV1;i++){
-        const item=pendingRound[i];
-        if(outcomes.get(item.code)?.status!=="RETRY")continue;
-        if(btn)btn.textContent=`🛠️ 補救第 ${round}/${DAYTRADE_ADAPTIVE_RETRY_ROUNDS_V42} 輪 ${i+1}/${pendingRound.length}｜${item.code}`;
-        try{
-          const payload=await fetchDeepBatchViaMarketWorkerV3768([item],"CORE");
-          const x=(payload?.results||[]).find(x=>String(x.code)===item.code);
-          if(!x?.ok)throw new Error(x?.error||"DeepScan未回傳結果");
-          recordResult(item,x,true);
-        }catch(proxyError){
-          retryLastErrors.set(item.code,proxyError);
-          observeResourceFailure(proxyError);
-          outcomes.set(item.code,{...outcomes.get(item.code),status:"RETRY",reason:String(proxyError?.message||proxyError||"補救失敗")});
-        }
-        progress();
-        if(i+1<pendingRound.length)await adaptivePause(700+round*350);
-      }
-    }
-
-    // R4.2 第三輪：代理多輪仍失敗的股票，最後才用既有單檔服務補漏；依安全額度逐檔、串行執行。
-    const finalPending=retryQueue.filter(item=>outcomes.get(item.code)?.status==="RETRY");
-    for(let i=0;i<finalPending.length&&!dayTradeScanAbortV1;i++){
-      const item=finalPending[i];
-      const proxyError=retryLastErrors.get(item.code);
-      if(directFallbackUsed>=DAYTRADE_DIRECT_FALLBACK_BUDGET_V41){
-        recordError(item,new Error(`多輪代理補救仍失敗：${proxyError?.message||proxyError||"未知"}｜單檔直連補救已達安全上限 ${DAYTRADE_DIRECT_FALLBACK_BUDGET_V41} 檔`));
-        progress();continue;
-      }
-      try{
-        directFallbackUsed++;
-        if(btn)btn.textContent=`🧩 最後單檔補漏 ${i+1}/${finalPending.length}｜${item.code}`;
-        const direct=await fetchDayTradeDirectFallbackV40(item);
-        recordResult(item,direct,true);
-      }catch(directError){
-        recordError(item,new Error(`多輪代理補救失敗：${proxyError?.message||proxyError||"未知"}｜單檔補救失敗：${directError?.message||directError}`));
-      }
-      progress();
-      if(i+1<finalPending.length&&!dayTradeScanAbortV1)await sleepMomentumV3763(1100);
-    }
-
-    // 若使用者沒有手動停止，所有 RETRY 必須轉為終態，避免 125/140 這種永久卡住的半完成狀態。
-    if(!dayTradeScanAbortV1){
-      for(const item of retryQueue){
-        if(outcomes.get(item.code)?.status==="RETRY"){
-          const e=retryLastErrors.get(item.code);
-          recordError(item,new Error(e?.message||e||"多輪補救結束仍未取得可靠結果"));
-        }
-      }
-    }
-
-    const audit=dayTradeAuditV377736(outcomes,total),candidates=audit.candidates;
-    candidates.forEach((c,index)=>{
-      c.originalCandidateOrderV19=index;
-      c.originalCandidateGradeV19=c.grade;
-      c.originalCandidateScoreV19=c?.score?.final??null;
-      c.originalCandidateEligibleV19=c.eligible===true;
-    });
-    const decisionEnrich=dayTradeScanAbortV1
-      ?{requested:0,success:0,failed:0,pending:candidates.length,aborted:true,skipped:"USER_ABORT"}
-      :await dayTradeEnrichFinalCandidatesV39B12(candidates);
-    finalizeDayTradeCandidatesV19(candidates,decisionEnrich);
-    const count=fn=>candidates.filter(fn).length;
-    const completed=!dayTradeScanAbortV1&&audit.done===total;
-    const fullDataReady=decisionEnrich.failed===0&&decisionEnrich.success===decisionEnrich.requested;
-    const qualityPass=completed&&audit.countsBalanced&&(total===0||audit.successRate>=DAYTRADE_DEEP_QUALITY_MIN_V1)&&fullDataReady&&audit.marketSnapshotFallbackCount===0;
-    lastDayTradeScanDataV1={
-      ...audit,createdAt:taipeiStampV3762(),completed,qualityPass,fullDataReady,total,retryRecovered,retryQueueCount:retryQueue.length,decisionEnrich,
-      resourcePaused,resourcePauseReason,directFallbackUsed,directFallbackBudget:DAYTRADE_DIRECT_FALLBACK_BUDGET_V41,
-      resourceProtectionTriggered,resourceCooldownCount,resourceMaxFailureStreak:maxResourceFailureStreak,deepRetryRoundsUsed,
-      snapshotRows:bundle.snapshotRows??bundle.map.size,snapshotDropped:bundle.snapshotDropped||0,
-      phase1Total:bundle.map.size,phase1Ranked:p1.ranked.length,phase1LiquiditySkipped:p1.liquidity.length,phase1NoQuote:p1.noQuote.length,
-      financialSkipped:p1.financial.length,biotechSkipped:p1.biotech.length,
-      deferredCount:p1.deferred.length,deferredCodes:p1.deferred.map(x=>x.code),pendingCodes:p1.deep.filter(x=>!outcomes.has(x.code)||outcomes.get(x.code).status==="RETRY").map(x=>x.code),
-      deepLimit:Number.isFinite(deepLimit)?deepLimit:"all",sCount:count(c=>c.grade==="S"),aCount:count(c=>c.grade==="A"),bCount:count(c=>c.grade==="B"),
-      lowTurnCount:count(c=>c.setup.key==="LOW_TURN"),breakoutCount:count(c=>c.setup.key==="BREAKOUT"),continuationCount:count(c=>c.setup.key==="CONTINUATION"),
-      marketBundleMeta:bundle.meta,source:`${V40_RELEASE_LABEL}｜完整市場快照→單檔串行深入分析→完整個股資料有限補抓；補抓失敗保留原候選；原當沖掃描分公式不變`,
-      chipContract:"report.dayTradeChips（可選；缺資料時不補猜、不扣分）"
-    };
-    renderDayTradeScanResultV1(lastDayTradeScanDataV1);
-    if(result){result.style.display="block";result.scrollIntoView({behavior:"smooth",block:"start"});}
-    if(err){
-      err.style.display="block";err.style.background=qualityPass?"var(--greenbg)":"var(--yellowbg)";err.style.color=qualityPass?"var(--green)":"var(--yellow)";
-      err.textContent=`${qualityPass?"✅":"⚠️"} ${completed?"本次範圍分析完成":"掃描已停止"}｜候選 ${candidates.length}｜快篩合格 ${p1.ranked.length}，請求已結束 ${audit.done}/${total}｜有效分析 ${audit.success}｜核心請求失敗 ${audit.failed}，尚未完成 ${audit.pending}｜完整個股資料 ${decisionEnrich.success}/${decisionEnrich.requested}，詳細資料暫缺 ${decisionEnrich.failed||0}，補抓未完成 ${decisionEnrich.pending||0}${resourceProtectionTriggered?`｜曾自動降速 ${resourceCooldownCount} 次`:""}。${qualityPass?"":"請求或資源問題不會當成策略不合格，原候選仍保留。"}`;
-    }
-  }catch(error){
-    console.error(error);
-    if(err){
-      err.style.display="block";
-      err.style.background=dayTradeScanAbortV1?"var(--yellowbg)":"var(--redbg)";
-      err.style.color=dayTradeScanAbortV1?"var(--yellow)":"var(--red)";
-      err.textContent=dayTradeScanAbortV1?"■ 當沖掃描已停止。":`❌ 當沖掃描失敗：${error?.message||"未知錯誤"}`;
-    }
-  }finally{
-    dayTradeScanRunningV1=false;
-    restoreDayTradeButtonsV53244();
-    if(limitSelect)limitSelect.disabled=false;
-  }
-}
 
 function isCompleteFullAnalysisV40(data,expectedCode=""){
   if(!data||typeof data!=="object")return false;
@@ -28648,143 +27740,11 @@ function isCompleteFullAnalysisV40(data,expectedCode=""){
     .every(key=>data[key]&&typeof data[key]==="object");
 }
 
-function dayTradeDetailFailureStateV19(reason){
-  const cls=classifyMomentumFailureV3763(new Error(String(reason||"完整個股資料暫缺")));
-  const text=String(reason||"");
-  if(/CPU|執行時間|1102|資源|limit exceeded/i.test(text))return {state:"RESOURCE_LIMIT",label:"詳細資料暫缺｜伺服器資源限制",reason:text};
-  if(/timeout|timed out|AbortError|逾時|failed to fetch|HTTP\s*[45]/i.test(text))return {state:"REQUEST_FAILED",label:"詳細資料暫缺｜連線或服務暫時異常",reason:text};
-  if(cls?.key==="DATA")return {state:"DATA_INSUFFICIENT",label:"詳細資料暫缺｜回傳欄位不足",reason:text};
-  return {state:"REQUEST_FAILED",label:"詳細資料暫缺｜稍後可重新查詢",reason:text};
-}
 
-function markDayTradeDetailUnavailableV19(c,status){
-  const detail=status||{state:"REQUEST_FAILED",label:"詳細資料暫缺｜稍後可重新查詢",reason:"完整個股資料未完成"};
-  c.decisionEnrichedV39B12=false;
-  c.detailDataStatusV19={...detail,available:false,originalCandidatePreserved:true};
-  c.actionGate={
-    modelId:"DAYTRADE_DETAIL_STATUS_V19",version:"R5.3.2.4.19",key:"DETAIL_UNAVAILABLE",category:"DATA_INSUFFICIENT",icon:"⚪",
-    label:detail.label,reasons:[detail.reason||detail.label],formalEligible:false,top3Eligible:false,conditionalEligible:false,
-    originalScorePreserved:true,originalQualificationPreserved:true,dataComplete:false
-  };
-  c.actionGateRankV40=2;
-  c.displayRankV40=null;
-  return c;
-}
 
-function finalizeDayTradeCandidatesV19(candidates,decisionEnrich){
-  const list=Array.isArray(candidates)?candidates:[];
-  const failureMap=new Map((decisionEnrich?.failures||[]).map(x=>[String(x.code),x]));
-  const preserveOriginalOrder=(decisionEnrich?.failed||0)>0||(decisionEnrich?.pending||0)>0||decisionEnrich?.aborted===true;
-  for(const c of list){
-    if(c.decisionEnrichedV39B12===true){
-      c.detailDataStatusV19={state:"AVAILABLE",label:"完整個股資料已取得",available:true,originalCandidatePreserved:true};
-      applyDayTradeActionGateV40(c);
-    }else{
-      const code=String(c?.report?.stock||c?.report?.code||"");
-      const row=failureMap.get(code);
-      const status=decisionEnrich?.aborted===true
-        ?{state:"USER_ABORT",label:"詳細資料暫缺｜使用者已中止",reason:"使用者中止完整資料補抓"}
-        :(row?.status||dayTradeDetailFailureStateV19(row?.reason));
-      markDayTradeDetailUnavailableV19(c,status);
-    }
-  }
-  if(preserveOriginalOrder){
-    list.sort((a,b)=>(a.originalCandidateOrderV19??Number.MAX_SAFE_INTEGER)-(b.originalCandidateOrderV19??Number.MAX_SAFE_INTEGER));
-  }else list.sort(dayTradeCompareV1);
-  assignDayTradeDisplayRanksV40(list);
-  return list;
-}
-window.finalizeDayTradeCandidatesV19=finalizeDayTradeCandidatesV19;
 
-async function dayTradeEnrichFinalCandidatesV39B12(candidates){
-  const list=Array.isArray(candidates)?candidates:[];
-  if(!list.length)return {requested:0,success:0,failed:0,pending:0,aborted:false,retryRecovered:0,failedCodes:[],failures:[],cooldowns:0};
-  let success=0,retryRecovered=0,cooldowns=0,resourceStreak=0;
-  const failures=[];
-  const codeOf=c=>String(c?.report?.stock||c?.report?.code||"");
-  list.forEach(c=>{c.detailDataStatusV19={state:"PENDING",label:"完整個股資料補抓中",available:false,originalCandidatePreserved:true};});
-  const accept=(c,x,recovered=false)=>{
-    if(!(x?.ok&&isCompleteFullAnalysisV40(x.data,codeOf(c))))return false;
-    c.report=x.data;c.decisionEnrichedV39B12=true;c.detailDataStatusV19={state:"AVAILABLE",label:"完整個股資料已取得",available:true,originalCandidatePreserved:true};success++;resourceStreak=0;
-    if(recovered)retryRecovered++;
-    return true;
-  };
-  // R5.3.2.4.19：FULL 補充資料改為單檔串行；失敗只標示詳細資料暫缺，不改原候選資格與順序。
-  for(let start=0;start<list.length;start+=1){
-    if(dayTradeScanAbortV1)break;
-    const batch=list.slice(start,start+1);
-    let unresolved=[...batch],firstError="";
-    try{
-      const payload=await fetchDeepBatchViaMarketWorkerV3768(batch.map(c=>({code:codeOf(c)})),"FULL");
-      const byCode=new Map((payload?.results||[]).map(x=>[String(x.code),x]));
-      unresolved=batch.filter(c=>!accept(c,byCode.get(codeOf(c))));
-      for(const c of unresolved){
-        const x=byCode.get(codeOf(c));
-        if(x?.error)firstError=String(x.error);
-        else if(x?.ok)firstError="完整個股資料欄位不完整";
-      }
-    }catch(error){
-      firstError=String(error?.message||error||"完整資料批次補抓失敗");
-      if(isDayTradeResourceLimitV41(error))resourceStreak++;
-    }
-    for(const c of unresolved){
-      if(dayTradeScanAbortV1)break;
-      const code=codeOf(c);
-      let recovered=false,lastReason=firstError||"完整個股資料未回傳";
-      for(let attempt=1;attempt<=3&&!dayTradeScanAbortV1;attempt++){
-        if(attempt>1)await sleepMomentumV3763(900*attempt);
-        try{
-          const payload=await fetchDeepBatchViaMarketWorkerV3768([{code}],"FULL");
-          const x=(payload?.results||[]).find(row=>String(row.code)===code);
-          if(accept(c,x,true)){recovered=true;break;}
-          lastReason=String(x?.error||(x?.ok?"完整個股資料欄位不完整":"完整個股資料未回傳"));
-        }catch(error){
-          lastReason=String(error?.message||error||"完整個股資料補救失敗");
-          if(isDayTradeResourceLimitV41(error))resourceStreak++;
-        }
-        if(resourceStreak>=DAYTRADE_RESOURCE_BREAKER_LIMIT_V41){
-          cooldowns++;resourceStreak=0;
-          await sleepMomentumV3763(DAYTRADE_ADAPTIVE_COOLDOWN_MS_V42);
-        }
-      }
-      if(!recovered&&!dayTradeScanAbortV1){
-        try{
-          const direct=await fetchDayTradeDirectFallbackV40({code});
-          if(accept(c,direct,true))recovered=true;
-          else lastReason="單檔個股資料未通過完整欄位驗收";
-        }catch(error){lastReason=String(error?.message||error||"單檔完整資料補救失敗");}
-      }
-      if(!recovered){
-        c.decisionEnrichedV39B12=false;
-        const status=dayTradeDetailFailureStateV19(lastReason);
-        c.detailDataStatusV19={...status,available:false,originalCandidatePreserved:true};
-        failures.push({code,reason:lastReason,status});
-      }
-      if(!dayTradeScanAbortV1)await sleepMomentumV3763(1200);
-    }
-    if(start+1<list.length&&!dayTradeScanAbortV1)await sleepMomentumV3763(1400);
-  }
-  const pending=dayTradeScanAbortV1?list.filter(c=>c.decisionEnrichedV39B12!==true&&!failures.some(x=>x.code===codeOf(c))).length:0;
-  const failed=failures.length;
-  return {requested:list.length,success,failed,pending,aborted:dayTradeScanAbortV1,retryRecovered,failedCodes:failures.map(x=>x.code),failures,cooldowns};
-}
 
-function dayTradeRiskLabelV1(c){
-  const level=c?.fake?.level||"MEDIUM";
-  if(level==="LOW")return {icon:"🟢",text:"少",cls:"s"};
-  if(level==="HIGH")return {icon:"🔴",text:"多",cls:"b"};
-  return {icon:"🟡",text:"部分",cls:"a"};
-}
 
-function dayTradeMoneyTextV1(c){
-  const m=c?.money;
-  if(!m)return "-";
-  const parts=[];
-  if(m.cmf20!==null)parts.push(`CMF ${fmt(m.cmf20,2)}`);
-  if(m.obv20High)parts.push("OBV20新高");
-  if(m.cmfRising)parts.push("CMF走升");
-  return parts.join("｜")||"中性";
-}
 
 
 // ========================================================================
@@ -28793,372 +27753,17 @@ function dayTradeMoneyTextV1(c){
 // 注意：這是既有 DayTrade V1.3 計算結果的可解釋輸出，不新增分數、不改排序、不改硬Gate。
 // 「借鏡」只表示策略思路來源，不宣稱完整符合外部原策略的全部條件。
 // ========================================================================
-function dayTradeStrategyExplainV377728(c){
-  const m=c?.metrics||{};
-  const setup=c?.setup||{};
-  const evidence=[];
-  const inspirations=[];
 
-  if(setup.key==="LOW_TURN"){
-    inspirations.push("月線附近轉強思路","量價發動","CMF/OBV資金流確認");
-    if(m.ma20GapPct!==null&&m.ma20GapPct!==undefined)evidence.push(`MA20乖離 ${fmtSignedPct(m.ma20GapPct)}`);
-    if(m.volRatio!==null&&m.volRatio!==undefined)evidence.push(`量比 ${fmt(m.volRatio,2)}×`);
-    if(m.money?.crossedPositiveWithin3)evidence.push("CMF近3日翻正");
-    else if(m.money?.cmfRising)evidence.push("CMF近3日走升");
-    else if(m.money?.cmf20>0)evidence.push("CMF站上0軸");
-    if(m.money?.obv20High)evidence.push("OBV創20日新高");
-  }else if(setup.key==="BREAKOUT"){
-    inspirations.push("20日高/B點突破確認","突破品質2.0","收盤站穩防假突破");
-    if(m.breakout20)evidence.push("收盤突破20日高");
-    else if(m.bBreak)evidence.push("收盤站上B點");
-    if(c?.qScore!==null&&c?.qScore!==undefined)evidence.push(`突破品質 ${fmt(c.qScore,1)}/10`);
-    if(c?.stability?.key==="GREEN")evidence.push("突破已站穩");
-    else if(c?.stability?.key==="YELLOW")evidence.push("突破仍待確認");
-    if(m.closePos!==null&&m.closePos!==undefined)evidence.push(`收盤位置 ${fmt(m.closePos*100,0)}%`);
-  }else if(setup.key==="CONTINUATION"){
-    inspirations.push("均線多頭續強","量價延續");
-    if(m.ma5>m.ma10&&m.ma10>m.ma20)evidence.push("5MA>10MA>20MA");
-    if(m.ma20SlopePct!==null&&m.ma20SlopePct>0)evidence.push("20MA上彎");
-    if(m.sar?.rising4){inspirations.push("SAR續強思路");evidence.push("SAR連續上升");}
-    if(m.kd?.golden){inspirations.push("KD轉強輔助");evidence.push("KD黃金交叉");}
-    if(m.newHigh240){inspirations.push("240日新高僅加分");evidence.push("240日新高且未被過熱Gate淘汰");}
-  }
 
-  if(c?.chips?.available){
-    const chipEv=Array.isArray(c.chips.evidence)?c.chips.evidence:[];
-    if(chipEv.length){
-      inspirations.push("籌碼/法人共振確認");
-      evidence.push(...chipEv.slice(0,3));
-    }
-  }
 
-  if(c?.money?.obv20High&&!evidence.includes("OBV創20日新高"))evidence.push("OBV創20日新高");
-  const mc=m?.marketContext||null;
-  if(mc?.relativeToMarketPct!==null&&mc?.relativeToMarketPct!==undefined)evidence.push(`相對全市場 ${fmtSignedPct(mc.relativeToMarketPct)}`);
-  if(mc?.relativeToSectorPct!==null&&mc?.relativeToSectorPct!==undefined)evidence.push(`相對族群 ${fmtSignedPct(mc.relativeToSectorPct)}`);
-  if(c?.fake?.penalty===0)evidence.push("未觸發主要假突破扣分");
-  else if(c?.fake?.level==="LOW")evidence.push(`假突破扣分僅 ${c.fake.penalty}`);
 
-  const uniq=a=>[...new Set(a.filter(Boolean))];
-  const ins=uniq(inspirations),ev=uniq(evidence);
-  const primary=`${setup.icon||"⚡"} ${setup.label||"當沖候選"}`;
-  const inspirationText=ins.length?ins.join("＋"):"明日當沖盤前綜合評分";
-  const evidenceText=ev.length?ev.join("｜"):"通過流動性、趨勢、量價與假突破硬Gate";
-  const short=`${setup.label||"當沖候選"}｜${ev.slice(0,3).join("＋")||"綜合條件通過"}`;
-  return {primary,inspirations:ins,evidence:ev,inspirationText,evidenceText,short};
-}
 
-function renderDayTradeScanResultV1(scan){
-  const root=document.getElementById("dayTradeList");if(!root)return;
-  const breakdown=dayTradeCandidateBreakdownV512(scan);
-  set("dayTradeMeta",`${scan.completed===false?"⚠️掃描未完成":scan.qualityPass?"✅本次分析資料通過檢查":"⚠️資料需檢查"}｜有效行情 ${scan.phase1Total||0}｜快篩合格 ${scan.phase1Ranked||0}｜請求結束 ${scan.done||0}｜有效分析 ${scan.success||0}｜${breakdown.label}｜${scan.createdAt}｜${breakdown.note}`);
-  renderDayTradeAuditV377736(scan);
-  set("dayTradeCandidateCount",`安全候選${breakdown.formalCount}＋等待${breakdown.blockedCount}＋資料不足${breakdown.backupCount} 檔`);
-  set("dayTradeSCount",`${scan.sCount} 檔`);set("dayTradeACount",`${scan.aCount} 檔`);set("dayTradeBCount",`${scan.bCount} 檔`);
-  set("dayTradeLowTurnCount",`${scan.lowTurnCount} 檔`);set("dayTradeBreakoutCount",`${scan.breakoutCount} 檔`);set("dayTradeContinuationCount",`${scan.continuationCount} 檔`);
-  root.innerHTML="";
-  const shown=scan.candidates.slice(0,DAYTRADE_TOP_RENDER_V1);
-  if(!shown.length){root.innerHTML='<div class="rule">'+escapeHtmlV3762(dayTradeEmptyTextV377739(scan))+'</div>';return;}
-  shown.forEach((c,i)=>{
-    const risk=dayTradeRiskLabelV1(c);
-    const code=c.report?.stock||c.report?.code||"-";
-    const name=momentumSafeStockNameV377712(c);
-    const support=c.levels?.support?`${fmt(c.levels.support.value)} ${c.levels.support.label}`:"待建立";
-    const shadow=c.levels?.triggerShadow||null;
-    const trigger=shadow?.available?`${fmt(shadow.value)} ${shadow.icon}`:"待建立";
-    const div=document.createElement("div");div.className=`momentum-card ${c.grade.toLowerCase()}`;
-    div.innerHTML=`
-      <div class="momentum-card-head">
-        <div><div class="momentum-rank">${c.displayRankV40?`第 ${c.displayRankV40} 名`:c.actionGate?.key==="DATA_INSUFFICIENT"?"資料不足｜不列正式順位":"保守等待｜不列正式順位"}</div><div class="momentum-name">${escapeHtmlV3762(name)}（${escapeHtmlV3762(code)}）</div><div class="meta">${escapeHtmlV3762(c.report?.market||"")}｜最新收盤：<span class="current-price-v40">${fmt(c.close)}</span>｜${datefmt(c.report?.closeDate)}</div></div>
-        <div class="momentum-badges"><span class="momentum-badge ${c.grade.toLowerCase()}">${c.grade}級｜掃描排序分 ${fmt(c.score.final,1)}</span><span class="momentum-badge">${c.stageSafety?.icon||"⚪"} ${escapeHtmlV3762(c.stageSafety?.short||"階段待確認")}</span><span class="momentum-badge ${risk.cls}">${risk.icon} 假突破警訊${risk.text}</span></div>
-      </div>
-      <div class="momentum-metrics">
-        ${momentumMetricHtmlV3762("量比1日/5日",c.volRatio==null?"-":fmt(c.volRatio,2)+"×")}
-        ${momentumMetricHtmlV3762("MA20乖離",c.gap==null?"-":fmtSignedPct(c.gap))}
-        ${momentumMetricHtmlV3762("日RSI 5T",c.rsi==null?"-":fmt(c.rsi,1))}
-        ${momentumMetricHtmlV3762("量價資金二次確認",c.moneyFlowConfirmation?.available?`${fmt(c.moneyFlowConfirmation.dayTradeMoneyFlowScore,0)}/100｜${escapeHtmlV3762(c.moneyFlowConfirmation.confirmation.label)}`:"暫不評分")}
-        ${momentumMetricHtmlV3762("明日觸發候選",trigger)}
-        ${momentumMetricHtmlV3762("最近防守",escapeHtmlV3762(support))}
-      </div>
-      <div class="momentum-checks">${escapeHtmlV3762(dayTradeScoreTextV377736(c))}</div>
-      <div class="rule" style="margin-top:8px"><strong>🚦 進場檢查：</strong>${escapeHtmlV3762(`${c.actionGate?.icon||"⚪"} ${c.actionGate?.label||"待確認"}｜離最近上方關卡還有空間 ${c.actionGate?.firstResistanceSpacePct==null?"待確認":fmt(c.actionGate.firstResistanceSpacePct,2)+"%"}`)}<br><strong>📈 行情階段：</strong>${escapeHtmlV3762(`${c.stageSafety?.icon||"⚪"} ${c.stageSafety?.label||"階段待確認"}`)}<br><span class="meta">只有初升段／主升段且通過防追高檢查，才列正式順位；隔日開盤仍要確認量能與站穩。</span></div>
-      ${(()=>{const p=dayTradeStrategyExplainV377728(c);return `<div class="rule" style="margin-top:8px"><strong>🧭 入選策略：</strong>${escapeHtmlV3762(p.primary)}｜<strong>策略依據：</strong>${escapeHtmlV3762(p.evidenceText)}</div>`;})()}
-      <div class="rule" style="margin-top:8px"><strong>🧾 雙分數來源：</strong>${escapeHtmlV3762(dayTradeScoreProvenanceTextV39B4(c,false))}<br><span class="meta">掃描分保留原值；個股三週期分用來檢查操作週期，進場檢查再依突破、空間與執行性覆蓋級別及排名資格。</span></div>
-      <div class="rule" style="margin-top:8px"><strong>🧪 明日近端觸發：</strong>${escapeHtmlV3762(dayTradeTriggerShadowTextV377739(shadow))}<br><strong>🚦 執行就緒度：</strong>${escapeHtmlV3762(dayTradeExecutionReadinessTextV377739(c.executionReadiness||c.levels?.executionReadiness,shadow))}<br><span class="meta">波段 B 點不自動等於明日當沖觸發；執行就緒度不改原始分數，但會納入進場檢查後的排序。</span></div>
-      <div class="rule" style="margin-top:8px">${escapeHtmlV3762(c.action)}</div>
-      ${c.fake.reasons.length?`<div class="momentum-warning">⚠️ ${c.fake.reasons.map(escapeHtmlV3762).join("｜")}</div>`:""}
-    `;
-    root.appendChild(div);
-  });
-}
 
-function buildDayTradeTextReportV1(scan){
-  if(!scan)return "";
-  const lines=[],D="━━━━━━━━━━━━━━━━━━";
-  const section=(n,title)=>{if(lines.length)lines.push("");lines.push(D,`【${n} ${title}】`,D);};
-  const top=scan.candidates||[],breakdown=dayTradeCandidateBreakdownV512(scan);
-  lines.push("⚡ 明日當沖盤前適配（已檢查突破警訊）｜完整文字戰報");
 
-  section("①","報告基本資料");
-  lines.push(`前端版本：${V40_RELEASE_LABEL}｜精簡批次分析＋完整個股進場檢查＋雙分數來源說明｜原始分數公式不變`);
-  lines.push(`報告產生時間：${scan.createdAt}（台灣時間）`);
-  lines.push("定位：盤後先選出下一交易日高優先觀察股；盤中仍須確認量能與站穩，不把盤後分數當成必買訊號。");
-  lines.push(`名單口徑：${breakdown.label}。${breakdown.note}`);
-  lines.push("重要：本榜使用「當沖掃描排序分（DAYTRADE_COMPONENTS_V1）」；個股頁使用「三週期盤前適配分（THREE_HORIZON_DAYTRADE_PREMARKET_V1）」。兩者都是0～100但用途不同，不是勝率，也不做平均。");
 
-  section("②","本模式官方定義");
-  lines.push("🟢 低位轉強型＝股價還靠近20日均線、沒有明顯過熱，價格與成交量開始轉強。資金流只拿來輔助確認，不會單獨決定能不能進場。");
-  lines.push("🔵 突破觀察型＝最新完整日K收盤已越過20日高或B點；這只代表明天值得優先觀察，開盤後仍要確認價格站穩與量能，不能直接當成買進訊號。");
-  lines.push("🟠 強勢延續型＝短中期均線仍維持多頭，趨勢還在；但股價通常已走一段，追高風險比前兩型更高。");
-  lines.push("行情位置怎麼看：🟢 剛轉強／主升早中段＝優先觀察；🟠 過熱或離20日均線太遠＝仍可觀察，但不要直接追高；🔴 只有結構真的破壞或多項高危警訊同時出現，才直接淘汰。");
-  lines.push("假突破怎麼判斷＝先累積警訊，例如收盤跌回突破價、上影線偏長、量放大但價格推不動、收盤偏弱。只有多項高風險警訊同時出現，而且包含關鍵價位失守，才會直接淘汰；只有疑慮時只扣分或列為禁止追高。");
-  lines.push("🛡️ 風險四層：🔴確認危險＝淘汰；🟠禁止追高＝可觀察但先等拉回／站穩；🟡風險扣分＝照常進評分但分數會下降；🟢正向證據＝正常加分。");
-  lines.push("🧪 明日近端觸發＝把波段ABC／費波那契B點與明日近端當沖觸發候選分開；0～2%理想、>2～4%可接受、>4～6%僅參考、>6%視為過遠。執行就緒度不改原始分數，但會納入進場檢查後的排序。");
-  lines.push("🧾 雙分數來源治理 V0.1＝掃描排序分只負責全市場候選排序；三週期盤前適配分只負責個股的當沖／短波／長波比較。兩分數並列顯示 modelId、用途與差值，不合併、不平均、不互相覆蓋。");
 
-  lines.push("同型排序：先按整數分級距由高到低（例如75.0～75.9同組），同組再看警訊扣分少、突破品質高、成交金額大、原分高，最後依股票代號。");
-  section("③","今日一句話結論");
-  if(top.length){
-    const rankedFirst=top.find(c=>c.displayRankV40===1)||null;
-    const c=rankedFirst||top[0];
-    if(rankedFirst){
-      lines.push(`⚡ ${scan.qualityPass?"本次範圍第一順位":"本次已分析候選第一順位（資料未完整）"}：${momentumSafeStockNameV377712(c)}（${c.report?.stock||c.report?.code||"-"}）｜${c.stageSafety?.short||"階段待確認"}｜掃描排序分 ${fmt(c.score.final,1)}｜假突破警訊 ${dayTradeRiskLabelV1(c).text}`);
-    }else{
-      lines.push(`⚠️ 本次沒有股票通過前三資格；清單首檔為 ${momentumSafeStockNameV377712(c)}（${c.report?.stock||c.report?.code||"-"}），${c.actionGate?.key==="DATA_INSUFFICIENT"?"資料仍不完整，只能列候補":"仍是B級觀察"}，不代表第一名或可直接進場。`);
-    }
-  }else lines.push(dayTradeEmptyTextV377739(scan));
-  lines.push(`分流：低位轉強 ${scan.lowTurnCount||0}｜突破確認 ${scan.breakoutCount||0}｜強勢延續 ${scan.continuationCount||0}`);
 
-  section("④","掃描完整性精簡摘要");
-  lines.push(...dayTradeSummaryLinesV377736(scan));
-  lines.push(`分析狀態：${scan.completed===false?"已停止，僅部分結果":scan.qualityPass?"本次範圍資料通過檢查":"資料需檢查"}`);
-  lines.push(`籌碼欄位：${top.some(c=>c.chips?.available)?"部分/全部候選已接入 report.dayTradeChips":"目前未接入；本版不補猜、不扣分"}`);
 
-  section("⑤",`⚡ 明日當沖盤前適配榜｜安全候選 ${breakdown.formalCount}＋保守等待 ${breakdown.blockedCount}＋資料不足 ${breakdown.backupCount}`);
-  if(!top.length){lines.push("目前沒有正式候選。");}
-  top.forEach((c,i)=>{
-    const code=c.report?.stock||c.report?.code||"-",name=momentumSafeStockNameV377712(c),risk=dayTradeRiskLabelV1(c);
-    const support=c.levels?.support?`${fmt(c.levels.support.value)} 元（${c.levels.support.label}）`:"待建立";
-    const resistance=c.levels?.resistance?`${fmt(c.levels.resistance.value)} 元（${c.levels.resistance.label}）`:"待建立";
-    const triggerShadow=c.levels?.triggerShadow||null;
-    const trigger=triggerShadow?.available?`${fmt(triggerShadow.value)} 元（${triggerShadow.label}）`:"待建立";
-    lines.push("");
-    lines.push(`${c.displayRankV40?`TOP ${c.displayRankV40}`:c.actionGate?.key==="DATA_INSUFFICIENT"?"資料不足｜不列正式順位":"保守等待｜不列正式順位"}｜${name}（${code}）｜${c.grade}級｜原掃描排序分 ${fmt(c.score.final,1)}/100`);
-    lines.push(`【進場檢查】${c.actionGate?.icon||"⚪"} ${c.actionGate?.label||"待確認"}｜離最近上方關卡還有空間 ${c.actionGate?.firstResistanceSpacePct==null?"待確認":fmt(c.actionGate.firstResistanceSpacePct,2)+"%"}｜${(c.actionGate?.reasons||[]).join("、")||"硬性條件通過"}`);
-    lines.push(`【行情階段】${c.stageSafety?.icon||"⚪"} ${c.stageSafety?.label||"階段待確認"}｜${(c.stageSafety?.reasons||[]).join("、")||"等待更多證據"}`);
-    lines.push("【盤前適配／隔日啟動】盤前適配只代表觀察資格；隔日開盤仍須確認突破觸發、量能、站穩與失效條件，不能把盤前分數當成直接進場指令。");
-    lines.push(`【定位】${c.setup.icon} ${c.setup.label}｜${c.setup.note}`);
-    const strategyExplain=dayTradeStrategyExplainV377728(c);
-    lines.push(`【選股策略】${strategyExplain.primary}｜借鏡：${strategyExplain.inspirationText}`);
-    lines.push(`【入選原因】${strategyExplain.evidenceText}`);
-    lines.push(`【價格】收盤 ${fmt(c.close)}｜MA5 ${fmt(c.ma5)}｜MA10 ${fmt(c.ma10)}｜MA20 ${fmt(c.ma20)}｜MA60 ${fmt(c.ma60)}`);
-    lines.push(`【短線熱度】離20日均線 ${c.gap==null?"-":fmtSignedPct(c.gap)}｜日RSI 5T ${c.rsi==null?"-":fmt(c.rsi,1)}｜近5日漲幅 ${c.metrics.fiveDayRunPct==null?"-":fmtSignedPct(c.metrics.fiveDayRunPct)}`);
-    lines.push(`【量價】5日均量 ${c.avg5Lots==null?"-":fmt(c.avg5Lots,0)+"張"}｜1日/5日量比 ${c.volRatio==null?"-":fmt(c.volRatio,2)+"×"}｜成交金額 ${c.tradeValue==null?"-":fmt(c.tradeValue/100000000,2)+"億"}｜收盤位置 ${fmt(c.closePos*100,0)}%`);
-    lines.push(`【成交量口徑】均量以張呈現；成交金額來源：${c.metrics?.tradeValueSource||"依輸入資料"}`);
-    lines.push(`【資金流】20日資金流 ${c.money.cmf20==null?"-":fmt(c.money.cmf20,3)}｜${c.money.cmfRising?"資金流走升":"資金流未明顯走升"}｜${c.money.obv20High?"量價累積創20日新高":"量價累積未創20日新高"}`);
-    lines.push(`【量價資金二次確認】${c.moneyFlowConfirmation?.available?`${fmt(c.moneyFlowConfirmation.dayTradeMoneyFlowScore,0)}/100（條件確認分，不是勝率）｜${c.moneyFlowConfirmation.confirmation.icon}${c.moneyFlowConfirmation.confirmation.label}｜${moneyFlowPlainReadingV45(c.moneyFlowConfirmation)}`:"量價資金資料不足，暫不評分（不是0分）。"}`);
-    lines.push(`【突破】20日高 ${c.metrics.priorHigh20==null?"-":fmt(c.metrics.priorHigh20)}｜${c.metrics.breakout20?"✅收盤突破":"尚未收盤突破"}｜B點 ${c.metrics.B==null?"尚未形成":fmt(c.metrics.B)}｜突破品質 ${c.qScore==null?"尚未計分":fmt(c.qScore,1)+"/10"}｜站穩 ${c.stability?.label||"待確認"}`);
-    lines.push(`【假突破】${risk.icon} 警訊${risk.text}｜扣分 ${c.fake.penalty}${c.fake.reasons.length?"｜"+c.fake.reasons.join("、"):"｜未見主要假突破警訊"}`);
-    lines.push(`【籌碼】${c.chips?.available?c.chips.note:"資料未接入｜不補猜"}`);
-    lines.push(`【掃描排序分】${dayTradeScoreTextV377736(c)}｜model=${c.score?.modelId||c.score?.model||"DAYTRADE_COMPONENTS_V1"}｜用途=全市場候選排序`);
-    lines.push(`【雙分數來源】${dayTradeScoreProvenanceTextV39B4(c,false)}`);
-
-    lines.push(`【🧪明日觸發候選｜Shadow V0.2】${triggerShadow?.available?`${triggerShadow.icon} ${trigger}｜距收盤 +${fmt(triggerShadow.distancePct,2)}%｜${triggerShadow.statusLabel}`:"⚪ 近端觸發待建立"}；這是盤後候選價，不代表明日一定成交。`);
-    const readiness=c.executionReadiness||c.levels?.executionReadiness;
-    lines.push(`【🚦當沖執行就緒度】${dayTradeExecutionReadinessTextV377739(readiness,triggerShadow)}｜評分方式=${readiness?.modelId||"DAYTRADE_EXECUTION_READINESS_V0_1"}｜不改原始分數，納入進場檢查後排序。`);
-    if(c.metrics?.B!==null&&c.metrics?.B!==undefined){
-      const bd=triggerShadow?.bDistancePct;
-      lines.push(`【波段B點角色】B ${fmt(c.metrics.B)} 元${bd==null?"（目前已在收盤下方或同價）":`｜距收盤 +${fmt(bd,2)}%${bd>DAYTRADE_TRIGGER_SHADOW_REFERENCE_PCT_V377739?"｜過遠，不作明日近端觸發":""}`}；B保留作ABC/Fib結構關卡，不自動等同當沖觸發。`);
-    }
-    lines.push(`【最近防守】${support}｜有效跌破＝本次交易理由失效。`);
-    lines.push(`【最近上方關卡】${resistance}｜近端價差比 ${c.levels.rrRatio==null?"待建立":"1:"+fmt(c.levels.rrRatio,2)}`);
-    lines.push("【價差說明】上述近端比值只依報告收盤價、上方目標與下方防守的價格距離計算；實際進場或突破觸發後，須重新確認上方目標與防守價，不能沿用已突破的舊壓力作目標。");
-    lines.push(`【操作】${c.action}`);
-    lines.push(`【不做】${c.noTrade.join("｜")}`);
-  });
-
-  section("⑥","假突破與過熱淘汰規則");
-  lines.push("1. 盤中突破20日高但收盤跌回壓力下：硬淘汰。");
-  lines.push("2. 嚴重長上影且收盤位置弱：硬淘汰；一般長上影大扣分。");
-  lines.push("3. 量比≥3倍但漲幅不足或收盤不強：視為爆量滯漲，硬淘汰。");
-  lines.push("4. 離20日均線>15%、日RSI 5T≥90，或日RSI 5T≥85且乖離>12%：視為短線過熱，硬淘汰。");
-  lines.push("5. 240日新高、KD黃金交叉、SAR上升都只能加分，不能蓋過假突破安全檢查。");
-
-  section("⑦","盤中執行原則");
-  lines.push("盤後榜單只決定『先看誰』。真正下單前至少確認：量先出來、站上觸發價、突破後站得住、沒有爆量滯漲、停損距離仍合理。");
-  lines.push("若原始交易理由消失，就算盤前排名第一也應取消交易，不因分數高而硬撐。");
-  lines.push("技術分析僅供研究與決策參考，不構成投資建議。");
-  section("⑧","完整範圍與逐檔未入選原因");
-  lines.push(...dayTradeAuditLinesV377736(scan));
-  lines.push(DAYTRADE_REPORT_END_V377739);
-  return lines.join("\n");
-}
-
-async function dayTradeWriteClipboardV1(text){
-  if(navigator.clipboard?.writeText)return navigator.clipboard.writeText(text);
-  const ta=document.createElement("textarea");ta.value=text;ta.style.position="fixed";ta.style.opacity="0";document.body.appendChild(ta);ta.select();document.execCommand("copy");ta.remove();
-}
-
-async function copyDayTradeReportV1(){
-  const msg=document.getElementById("dayTradeImageMessage"),btn=document.getElementById("copyDayTradeReportButton");
-  if(!lastDayTradeScanDataV1){if(msg){msg.style.color="var(--red)";msg.textContent="請先完成明日當沖盤前適配掃描。";}return;}
-  const text=buildDayTradeTextReportV1(lastDayTradeScanDataV1);
-  if(!text.includes(DAYTRADE_REPORT_END_V377739)){if(msg){msg.style.color="var(--red)";msg.textContent="❌ 文字戰報組字不完整，已停止複製。";}return;}
-  const original=btn?.textContent||"📋 複製當沖選股文字報告";if(btn){btn.disabled=true;btn.textContent="📋 複製中...";}
-  try{await dayTradeWriteClipboardV1(text);if(msg){msg.style.color="var(--green)";msg.textContent=`✅ 已複製當沖完整戰報｜${lastDayTradeScanDataV1.candidates.length}檔｜${text.length.toLocaleString()}字元。`;}}
-  catch(e){if(msg){msg.style.color="var(--red)";msg.textContent=`❌ 複製失敗：${e?.message||"剪貼簿權限"}`;}}
-  finally{if(btn){btn.disabled=false;btn.textContent=original;}}
-}
-
-function downloadDayTradeFullReportV1(){
-  const msg=document.getElementById("dayTradeImageMessage");
-  if(!lastDayTradeScanDataV1){if(msg){msg.style.color="var(--red)";msg.textContent="請先完成明日當沖盤前適配掃描。";}return;}
-  const text=buildDayTradeTextReportV1(lastDayTradeScanDataV1);
-  const blob=new Blob(["\uFEFF"+text],{type:"text/plain;charset=utf-8"});
-  const a=document.createElement("a");a.href=URL.createObjectURL(blob);
-  const stamp=String(lastDayTradeScanDataV1.createdAt||"").replace(/\D/g,"").slice(0,12)||"latest";
-  a.download=`明日當沖盤前適配_已檢查突破警訊_完整文字戰報_${stamp}_V50_R5.3.2.8.1-TOWER-SHADOW.5.1-DATEGATE.1-REVIEW.2-OBSERVE.2-RESTAURANT.2-RSICTX.1-TOP8.1-SNAPFIX.1-NOPARALLEL.1-BUGFIX.1-FULLBLEED.1-IPHONECARD.1-MOBILE-LINE.1-HEALTH.3-STRUCTURE.1-UNIFIEDUI.1-DATASYNC.1-CLOSE.1.txt`;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),1500);
-  if(msg){msg.style.color="var(--green)";msg.textContent="✅ 已下載當沖完整詳細TXT。";}
-}
-
-function splitDayTradeReportV1(){
-  const text=buildDayTradeTextReportV1(lastDayTradeScanDataV1);
-  const lines=text.split("\n"),mid=Math.ceil(lines.length/2);
-  return [lines.slice(0,mid).join("\n")+"\n\n—— 第1/2段結束 ——",`📄 明日當沖盤前適配完整戰報｜第2/2段\n\n`+lines.slice(mid).join("\n")];
-}
-
-async function copyDayTradeReportPartV1(part){
-  const msg=document.getElementById("dayTradeImageMessage");
-  if(!lastDayTradeScanDataV1){if(msg){msg.style.color="var(--red)";msg.textContent="請先完成明日當沖盤前適配掃描。";}return;}
-  const parts=splitDayTradeReportV1(),text=parts[part-1];
-  if(!text)return;
-  try{await dayTradeWriteClipboardV1(text);if(msg){msg.style.color="var(--green)";msg.textContent=`✅ 已複製完整戰報第${part}/2段。`;}}
-  catch(e){if(msg){msg.style.color="var(--red)";msg.textContent=`❌ 複製失敗：${e?.message||"剪貼簿權限"}`;}}
-}
-
-function renderDayTradeInfographicV1(scan){
-  const breakdown=dayTradeCandidateBreakdownV512(scan),top=(scan.candidates||[]).slice(0,DAYTRADE_IMAGE_TOP_V1),measure=scanImageMeasureCtxR44();
-  const plans=top.map((c,i)=>{
-    const gradeColor=c.grade==='S'?'#137333':c.grade==='A'?'#0b5ed7':'#8a6700',risk=dayTradeRiskLabelV1(c);
-    const support=c.levels?.support?`${fmt(c.levels.support.value)} ${c.levels.support.label}`:'待建立';
-    const strategyExplain=dayTradeStrategyExplainV377728(c),shadow=c.levels?.triggerShadow||null;
-    const riskLine=c.fake.reasons.length?c.fake.reasons.join('｜'):'未見主要假突破警訊';
-    return scanImageCardPlanR44(measure,{
-      name:momentumSafeStockNameV377712(c),code:c.report?.stock||c.report?.code||'-',close:c.close,rank:c.displayRankV40?`#${c.displayRankV40}`:'等待',gradeColor,
-      gradeText:`${c.grade}級｜${fmt(c.score.final,1)}分`,roleText:`${c.stageSafety?.icon||'⚪'}${c.stageSafety?.short||'階段待確認'}｜${risk.icon}警訊${risk.text}`,roleColor:'#334155',
-      metrics:[{label:'今日量／5日均量',value:c.volRatio==null?'-':`${fmt(c.volRatio,2)}×`,color:'#315f89'},
-        {label:'距20日均線',value:c.gap==null?'-':fmtSignedPct(c.gap),color:'#554781'},
-        {label:'短線熱度(RSI5)',value:c.rsi==null?'-':fmt(c.rsi,1),color:'#a86b28'}],
-      details:[
-        {text:`🧭 入選策略 ${strategyExplain.short}`,color:'#294b6d'},
-        {text:`🎯 明天先看 ${shadow?.available?`${shadow.icon}${fmt(shadow.value)}（+${fmt(shadow.distancePct,2)}%）`:'待建立'}｜🛡️ 防守價 ${support}｜💰資金流輔助確認 ${c.moneyFlowConfirmation?.available?`${fmt(c.moneyFlowConfirmation.dayTradeMoneyFlowScore,0)}/100 ${c.moneyFlowConfirmation.confirmation.label}`:'暫不評分'}`,color:'#475467'},
-        {text:`🧾 ${dayTradeScoreProvenanceTextV39B4(c,true)}｜警訊扣 ${c.fake.penalty}`,color:'#475467'},
-        {text:`📈 行情階段｜${c.stageSafety?.label||'階段待確認'}｜${(c.stageSafety?.reasons||[]).join('、')||'等待更多證據'}`,color:c.stageSafety?.formalEligible?'#137333':'#8a3b32'},
-        {text:waveFibImageLineV49(c),color:'#72530b',maxSize:18},
-        {text:`⚠️ 假突破警訊｜${riskLine}`,color:risk.text==='多'?'#b42318':'#8a6700',maxSize:20}]
-    });
-  });
-  const cardGap=SCAN_IMAGE_LAYOUT_R44.cardGap,cardsEnd=344+(plans.length?plans.reduce((s,p)=>s+p.height,0)+(plans.length-1)*cardGap:236);
-  const footerY=Math.max(1860,cardsEnd+24),height=footerY+186;
-  const {canvas,ctx}=scanImagePrepareCanvasR44(height,[[0,'#edf6f2'],[.55,'#f7faf9'],[1,'#edf2f6']]);
-  const head=ctx.createLinearGradient(8,8,1144,184);head.addColorStop(0,'#123d37');head.addColorStop(.62,'#1f5b50');head.addColorStop(1,'#315f89');roundedRectScanV3762(ctx,8,8,1136,176,22,head,null);
-  scanTextV3762(ctx,'石頭少爺的ABC飆股',42,38,22,950,'#ffffff');scanTextV3762(ctx,'⚡ 明日當沖盤前適配｜已檢查突破警訊',42,78,29,950,'#ffffff');
-  scanTextV3762(ctx,`快篩合格 ${scan.phase1Ranked||0}｜已分析 ${scan.done||0}｜上限外 ${scan.deferredCount||0}｜${scan.completed===false?'掃描未完成':'前8名觀察榜'}`,42,108,17,900,'#d8f3e8');
-  fitScanTextV3762(ctx,`${V40_RELEASE_LABEL}｜批次精簡掃描＋最終完整判讀｜分數不是上漲機率`,42,136,1068,15,11,800,'#d8f3e8');scanTextV3762(ctx,`產生時間 ${scan.createdAt}（台灣時間）`,42,160,14,750,'#d8f3e8');
-  roundedRectScanV3762(ctx,36,204,1080,72,14,'#fff8df','#f2d675',1.5);fitScanTextV3762(ctx,'核心：先看量價與關鍵價，再看回撤位置；比例只是量尺，不是明天的買點',58,247,1036,19,11,900,'#8a6700');
-  const items=[['分析資料',scan.qualityPass?'PASS':'需檢查',scan.qualityPass?'#3f7a60':'#aa6f25'],
-    ['安全／等待／缺資料',`${breakdown.formalCount}/${breakdown.blockedCount}/${breakdown.backupCount}檔`,'#315f89'],['低位轉強',`${scan.lowTurnCount||0}檔`,'#2d6a4f'],['突破確認',`${scan.breakoutCount||0}檔`,'#315f89'],['強勢延續',`${scan.continuationCount||0}檔`,'#a86b28'],['S/A/B',`${scan.sCount}/${scan.aCount}/${scan.bCount}`,'#554781']];
-  const sg=7,sw=(1080-sg*5)/6;items.forEach((it,i)=>{const x=36+i*(sw+sg);roundedRectScanV3762(ctx,x,292,sw,42,10,'#fff','#dfe6ed',1);roundedRectScanV3762(ctx,x,292,4,42,4,it[2],null);scanTextV3762(ctx,it[0],x+13,307,9,750,'#748093');fitScanTextV3762(ctx,it[1],x+13,327,sw-24,14,10,900,it[2]);});
-  let y=344;plans.forEach(p=>{scanImageDrawCardR44(ctx,p,36,y);y+=p.height+cardGap;});
-  if(!top.length){roundedRectScanV3762(ctx,36,360,1080,220,14,'#f8fafc','#cbd5e1',1);fitScanTextV3762(ctx,dayTradeEmptyTextV377739(scan),576,468,1010,25,13,950,'#667085','center');}
-  roundedRectScanV3762(ctx,36,footerY,1080,132,14,'#fff','#d8e1ea',1.2);roundedRectScanV3762(ctx,36,footerY,6,132,6,'#1f5b50',null);
-  fitScanTextV3762(ctx,`📌 ${breakdown.label}｜${breakdown.note}`,58,footerY+18,1010,14,9,900,'#8a6700');fitScanTextV3762(ctx,'🟢低位轉強＝候選加分｜🔵突破確認＝收盤突破待站穩｜🟠強勢延續＝只做不過熱續強',58,footerY+44,1010,15,9,850,'#294b6d');
-  fitScanTextV3762(ctx,'🔴 只有關鍵價位失守或多項高危警訊同時出現才直接淘汰；單一過熱、長上影或量不足只降級／扣分',58,footerY+72,1010,15,8,850,'#8a3b32');fitScanTextV3762(ctx,'⚠️ 掃描排序分與個股三週期分用途不同，均不是勝率；盤中失效條件優先於盤前名次。',58,footerY+100,1010,14,9,850,'#a86b28');
-  fitScanTextV3762(ctx,'石頭少爺的ABC飆股｜技術分析僅供研究與決策參考，不構成投資建議。',58,footerY+125,1010,13,9,750,'#94a3b8');
-  canvas._scanImageLayoutAuditR44=ctx._scanLayoutAuditR44;
-  return canvas;
-}
-
-async function generateDayTradeImageV1(withWatermark=false){
-  const id=withWatermark?"generateDayTradeWatermarkImageButton":"generateDayTradeImageButton",btn=document.getElementById(id),msg=document.getElementById("dayTradeImageMessage");
-  if(!lastDayTradeScanDataV1){if(msg){msg.style.color="var(--red)";msg.textContent="請先完成明日當沖盤前適配掃描。";}return;}
-  const original=btn?.textContent||"🖼️ 前8檔圖片報告";if(btn){btn.disabled=true;btn.textContent="🖼️ 圖片產生中...";}
-  try{
-    if(document.fonts?.ready)await document.fonts.ready;
-    const canvas=renderDayTradeInfographicV1(lastDayTradeScanDataV1);
-    if(withWatermark)drawMomentumImageWatermarkV377716(canvas,"top8");
-    const stamp=String(lastDayTradeScanDataV1.createdAt||"").replace(/\D/g,"").slice(0,12)||"latest",suffix=withWatermark?"_防盜浮水印版":"";
-    const dayTradeBreakdown=dayTradeCandidateBreakdownV512(lastDayTradeScanDataV1),dayTradeFormal=Number(dayTradeBreakdown?.formalCount||0);
-    const dayTradeScope=dayTradeFormal===0?"條件式觀察前8檔":"盤後觀察前8檔";
-    const filename=sanitizeFilenameV3328(`石頭少爺的ABC飆股_明日當沖_${dayTradeScope}圖片戰報${suffix}_${stamp}_V50_R5.3.2.8.1-TOWER-SHADOW.5.1-DATEGATE.1-REVIEW.2-OBSERVE.2-RESTAURANT.2-RSICTX.1-TOP8.1-SNAPFIX.1-NOPARALLEL.1-BUGFIX.1-FULLBLEED.1-IPHONECARD.1-MOBILE-LINE.1-HEALTH.3-STRUCTURE.1-UNIFIEDUI.1-DATASYNC.1-CLOSE.1.png`);
-    await showInfographicPreviewV3328(canvas,filename,`石頭少爺的ABC飆股｜明日當沖｜${dayTradeScope}圖片戰報${withWatermark?"｜防盜浮水印版":""}`);
-    if(msg){msg.style.color="var(--green)";msg.textContent=`✅ 當沖${dayTradeScope}圖片報告已產生。`;}
-  }catch(e){if(msg){msg.style.color="var(--red)";msg.textContent=`❌ 圖片產生失敗：${e?.message||"未知錯誤"}`;}}
-  finally{if(btn){btn.disabled=false;btn.textContent=original;}}
-}
-
-function buildDayTradeAllCandidatesImageV1(scan){
-  const list=scan?.candidates||[],measure=scanImageMeasureCtxR44();
-  const plans=list.map((c,i)=>{
-    const gradeColor=c.grade==='S'?'#137333':c.grade==='A'?'#0b5ed7':'#8a6700',risk=dayTradeRiskLabelV1(c);
-    const support=c.levels?.support?`${fmt(c.levels.support.value)} ${c.levels.support.label}`:'待建立';
-    const strategyExplain=dayTradeStrategyExplainV377728(c),shadow=c.levels?.triggerShadow||null;
-    const status=`${c.actionGate?.icon||'⚪'}${c.actionGate?.label||'進場條件待確認'}｜空間${c.actionGate?.firstResistanceSpacePct==null?'-':fmt(c.actionGate.firstResistanceSpacePct,1)+'%'}`;
-    return scanImageCardPlanR44(measure,{
-      code:c.report?.stock||c.report?.code||'-',name:momentumSafeStockNameV377712(c),close:c.close,rank:c.displayRankV40?`#${c.displayRankV40}`:'等待',gradeColor,
-      gradeText:`${c.grade}級 ${fmt(c.score.final,1)}分`,roleText:status,roleColor:c.actionGate?.top3Eligible?'#137333':'#8a3b32',
-      metrics:[{label:'今日量／5日均量',value:c.volRatio==null?'-':fmt(c.volRatio,2)+'×',color:'#315f89'},
-        {label:'距20日均線',value:c.gap==null?'-':fmtSignedPct(c.gap),color:'#554781'},
-        {label:'短線熱度(RSI5)',value:c.rsi==null?'-':fmt(c.rsi,1),color:'#a86b28'}],
-      details:[
-        {text:`🧭 入選策略：${strategyExplain.short}`,color:'#294b6d'},
-        {text:`今天成交量／近5日平均量 ${c.volRatio==null?'-':fmt(c.volRatio,2)+'×'}｜離20日均線 ${c.gap==null?'-':fmtSignedPct(c.gap)}｜短線熱度(RSI5) ${c.rsi==null?'-':fmt(c.rsi,1)}｜資金流 ${c.money?.cmf20==null?'-':fmt(c.money.cmf20,2)}`,color:'#475467'},
-        {text:dayTradeScoreTextV377736(c),color:'#475467'},
-        {text:`🧾 ${dayTradeScoreProvenanceTextV39B4(c,true)}`,color:'#475467'},
-        {text:`🎯明天先看 ${shadow?.available?`${shadow.icon}${fmt(shadow.value)} +${fmt(shadow.distancePct,2)}%`:'待建立'}｜🛡️防守價 ${support}｜${c.fake.reasons.length?'⚠️'+c.fake.reasons.join('、'):'✅未見主要假突破警訊'}`,color:c.fake.level==='LOW'?'#137333':'#8a6700'},
-        {text:c.action,color:'#7a4d17'},
-        {text:`📈 行情階段｜${c.stageSafety?.label||'階段待確認'}｜${(c.stageSafety?.reasons||[]).join('、')||'等待更多證據'}`,color:c.stageSafety?.formalEligible?'#137333':'#8a3b32'},
-        {text:waveFibImageLineV49(c),color:'#72530b',maxSize:18}]
-    });
-  });
-  const breakdown=buildDayTradeAllCandidatesMetaV53244(list).breakdown;
-  const headerH=320,gap=SCAN_IMAGE_LAYOUT_R44.cardGap;
-  const cardsH=plans.length?plans.reduce((s,p)=>s+p.height,0)+(plans.length-1)*gap:182;
-  const footerY=headerH+cardsH+16,H=Math.max(650,footerY+112);
-  const {canvas,ctx}=scanImagePrepareCanvasR44(H,[[0,'#f4f7f8'],[1,'#f4f7f8']]);
-  const head=ctx.createLinearGradient(0,0,1152,180);head.addColorStop(0,'#123d37');head.addColorStop(1,'#315f89');roundedRectScanV3762(ctx,8,8,1136,176,22,head,null);
-  const imageMeta=buildDayTradeAllCandidatesMetaV53244(list);
-  scanTextV3762(ctx,'石頭少爺的ABC飆股',42,40,22,950,'#fff');fitScanTextV3762(ctx,scan.qualityPass?'⚡ 明日當沖盤前適配｜候選與候補完整名單':'⚠️ 明日當沖盤前適配｜部分結果，資料未完整',42,82,1068,30,20,950,'#fff');fitScanTextV3762(ctx,`${imageMeta.countsText}｜${scan.createdAt}｜${V40_RELEASE_LABEL}`,42,120,1068,16,10,850,'#d8f3e8');
-  roundedRectScanV3762(ctx,36,204,1080,80,14,'#fff8df','#f2d675',1.5);fitScanTextV3762(ctx,`排序：進場檢查→隔日可執行性→最近上方關卡空間→流動性→策略型態→原分；${breakdown.note}`,58,249,1036,18,10,900,'#8a6700');
-  fitScanTextV3762(ctx,`有效行情 ${scan.phase1Total||0}｜快篩合格 ${scan.phase1Ranked||0}｜已分析 ${scan.done||0}｜上限外 ${scan.deferredCount||0}｜${scan.completed===false?'掃描未完成':scan.qualityPass?'本次資料通過檢查':'資料需檢查'}`,42,155,1068,15,11,800,'#d8f3e8');
-  let y=headerH;
-  if(!plans.length)fitScanTextV3762(ctx,dayTradeEmptyTextV377739(scan),58,410,1036,22,13,900,'#667085');
-  plans.forEach(p=>{scanImageDrawCardR44(ctx,p,36,y);y+=p.height+gap;});
-  scanTextV3762(ctx,'⚠️ 掃描排序分與個股三週期分用途不同，均不是勝率；盤中量能與失效條件優先。',48,H-62,15,850,'#a86b28');
-  scanTextV3762(ctx,'技術分析僅供研究與決策參考，不構成投資建議。',48,H-34,13,750,'#94a3b8');
-  const rendered=plans.map(p=>String(p.code));canvas._dayTradeRenderedCodesV1=rendered;canvas._scanImageLayoutAuditR44=ctx._scanLayoutAuditR44;
-  return canvas;
-}
-
-async function downloadDayTradeAllCandidatesImageV1(withWatermark=false){
-  const id=withWatermark?"downloadDayTradeAllCandidatesImageWatermarkButton":"downloadDayTradeAllCandidatesImageButton",btn=document.getElementById(id),msg=document.getElementById("dayTradeImageMessage");
-  if(!lastDayTradeScanDataV1){if(msg){msg.style.color="var(--red)";msg.textContent="請先完成明日當沖盤前適配掃描。";}return;}
-  const original=btn?.textContent||"🖼️ 匯出全部選股圖片報告";if(btn){btn.disabled=true;btn.textContent="🖼️ 全部候選長圖產生中...";}
-  try{
-    if(document.fonts?.ready)await document.fonts.ready;
-    const canvas=buildDayTradeAllCandidatesImageV1(lastDayTradeScanDataV1);
-    const rendered=canvas._dayTradeRenderedCodesV1||[];
-    if(rendered.length!==lastDayTradeScanDataV1.candidates.length)throw new Error(`圖片輸出數量不一致：候選${lastDayTradeScanDataV1.candidates.length}｜畫出${rendered.length}`);
-    if(withWatermark)drawMomentumImageWatermarkV377716(canvas,"all");
-    const stamp=String(lastDayTradeScanDataV1.createdAt||"").replace(/\D/g,"").slice(0,12)||"latest",suffix=withWatermark?"_防盜浮水印版":"";
-    const breakdown=dayTradeCandidateBreakdownV512(lastDayTradeScanDataV1),scopeLabel=lastDayTradeScanDataV1.qualityPass===true?`正式觀察候選${breakdown.formalCount}_資料不足候補${breakdown.backupCount}`:"已分析候選_資料未完整";
-    const scopeTitle=lastDayTradeScanDataV1.qualityPass===true?`正式觀察候選 ${breakdown.formalCount}＋資料不足候補 ${breakdown.backupCount}`:"本次已分析候選｜資料未完整";
-    const filename=buildDayTradeAllCandidatesMetaV53244(lastDayTradeScanDataV1,scopeLabel,suffix,stamp).filename;
-    await showInfographicPreviewV3328(canvas,filename,`石頭少爺的ABC飆股｜明日當沖盤前適配｜${scopeTitle}｜${rendered.length}檔${withWatermark?"｜防盜浮水印版":""}`);
-    if(msg){msg.style.color="var(--green)";msg.textContent=`✅ 全部當沖候選圖片已產生｜${rendered.length}檔。`;}
-  }catch(e){if(msg){msg.style.color="var(--red)";msg.textContent=`❌ ${e?.message||"全部圖片產生失敗"}`;}}
-  finally{if(btn){btn.disabled=false;btn.textContent=original;}}
-}
 
 
 // ========================================================================
@@ -29169,85 +27774,9 @@ async function downloadDayTradeAllCandidatesImageV1(withWatermark=false){
 //   不把「已開啟預覽」誤寫成「已複製成功」。
 // - 只屬輸出層，不重算候選、不改排序、不改 Gate、不改 Worker。
 // ========================================================================
-function dayTradeCanvasBlobV377727(canvas){
-  return new Promise((resolve,reject)=>{
-    if(!canvas){reject(new Error("圖片畫布不存在"));return;}
-    try{
-      canvas.toBlob(blob=>blob?resolve(blob):reject(new Error("PNG 轉換失敗")),"image/png");
-    }catch(e){reject(e);}
-  });
-}
 
-async function dayTradeCopyCanvasPngV377727(canvas,previewFilename,previewTitle){
-  const blob=await dayTradeCanvasBlobV377727(canvas);
-  const clipboardReady=!!(navigator.clipboard&&typeof navigator.clipboard.write==="function"&&typeof ClipboardItem!=="undefined");
-  if(clipboardReady){
-    try{
-      await navigator.clipboard.write([new ClipboardItem({"image/png":blob})]);
-      return {copied:true,fallback:false};
-    }catch(e){
-      // iOS/Safari 或權限限制時，退回既有圖片預覽，讓使用者仍能分享/儲存。
-      await showInfographicPreviewV3328(canvas,previewFilename,previewTitle);
-      return {copied:false,fallback:true,error:e};
-    }
-  }
-  await showInfographicPreviewV3328(canvas,previewFilename,previewTitle);
-  return {copied:false,fallback:true,error:new Error("瀏覽器不支援圖片剪貼簿")};
-}
 
-async function copyDayTradeTop8ImageV377727(withWatermark=false){
-  const id=withWatermark?"copyDayTradeTop8ImageWatermarkButton":"copyDayTradeTop8ImageButton";
-  const btn=document.getElementById(id),msg=document.getElementById("dayTradeImageMessage");
-  if(!lastDayTradeScanDataV1){if(msg){msg.style.color="var(--red)";msg.textContent="請先完成明日當沖盤前適配掃描，再複製圖片報告。";}return;}
-  const original=btn?.textContent||(withWatermark?"📋🛡️ 複製前8檔圖片（浮水印）":"📋 複製前8檔圖片報告");
-  if(btn){btn.disabled=true;btn.textContent="📋 圖片複製中...";}
-  try{
-    if(document.fonts?.ready)await document.fonts.ready;
-    const canvas=renderDayTradeInfographicV1(lastDayTradeScanDataV1);
-    if(withWatermark)drawMomentumImageWatermarkV377716(canvas,"top8");
-    const stamp=String(lastDayTradeScanDataV1.createdAt||"").replace(/\D/g,"").slice(0,12)||"latest";
-    const suffix=withWatermark?"_防盜浮水印版":"";
-    const dayTradeBreakdown=dayTradeCandidateBreakdownV512(lastDayTradeScanDataV1),dayTradeFormal=Number(dayTradeBreakdown?.formalCount||0);
-    const dayTradeScope=dayTradeFormal===0?"條件式觀察前8檔":"盤後觀察前8檔";
-    const filename=sanitizeFilenameV3328(`石頭少爺的ABC飆股_明日當沖_${dayTradeScope}圖片戰報${suffix}_${stamp}_V50_R5.3.2.8.1-TOWER-SHADOW.5.1-DATEGATE.1-REVIEW.2-OBSERVE.2-RESTAURANT.2-RSICTX.1-TOP8.1-SNAPFIX.1-NOPARALLEL.1-BUGFIX.1-FULLBLEED.1-IPHONECARD.1-MOBILE-LINE.1-HEALTH.3-STRUCTURE.1-UNIFIEDUI.1-DATASYNC.1-CLOSE.1.png`);
-    const title=`石頭少爺的ABC飆股｜明日當沖｜${dayTradeScope}圖片戰報${withWatermark?"｜防盜浮水印版":""}`;
-    const r=await dayTradeCopyCanvasPngV377727(canvas,filename,title);
-    if(msg){
-      if(r.copied){msg.style.color="var(--green)";msg.textContent=withWatermark?`✅ 已複製當沖${dayTradeScope}圖片報告（防盜浮水印版）到剪貼簿。`:`✅ 已複製當沖${dayTradeScope}圖片報告到剪貼簿。`;}
-      else{msg.style.color="var(--yellow)";msg.textContent="⚠️ 此瀏覽器未允許直接複製 PNG；已改開圖片預覽，報告內容沒有遺失。";}
-    }
-  }catch(e){if(msg){msg.style.color="var(--red)";msg.textContent=`❌ 圖片複製失敗：${e?.message||"未知錯誤"}`;}}
-  finally{if(btn){btn.disabled=false;btn.textContent=original;}}
-}
 
-async function copyDayTradeAllCandidatesImageV377727(withWatermark=false){
-  const id=withWatermark?"copyDayTradeAllCandidatesImageWatermarkButton":"copyDayTradeAllCandidatesImageButton";
-  const btn=document.getElementById(id),msg=document.getElementById("dayTradeImageMessage");
-  if(!lastDayTradeScanDataV1){if(msg){msg.style.color="var(--red)";msg.textContent="請先完成明日當沖盤前適配掃描，再複製全部選股圖片報告。";}return;}
-  const original=btn?.textContent||(withWatermark?"📋🛡️ 複製全部選股圖片（浮水印）":"📋 複製全部選股圖片報告");
-  if(btn){btn.disabled=true;btn.textContent="📋 全部候選圖片複製中...";}
-  try{
-    if(document.fonts?.ready)await document.fonts.ready;
-    const canvas=buildDayTradeAllCandidatesImageV1(lastDayTradeScanDataV1);
-    const rendered=canvas._dayTradeRenderedCodesV1||[];
-    const expected=lastDayTradeScanDataV1.candidates?.length||0;
-    if(rendered.length!==expected)throw new Error(`圖片輸出數量不一致：候選${expected}｜畫出${rendered.length}`);
-    if(withWatermark)drawMomentumImageWatermarkV377716(canvas,"all");
-    const stamp=String(lastDayTradeScanDataV1.createdAt||"").replace(/\D/g,"").slice(0,12)||"latest";
-    const suffix=withWatermark?"_防盜浮水印版":"";
-    const breakdown=dayTradeCandidateBreakdownV512(lastDayTradeScanDataV1);
-    const scopeLabel=lastDayTradeScanDataV1.qualityPass===true?`正式觀察候選${breakdown.formalCount}_資料不足候補${breakdown.backupCount}`:"已分析候選_資料未完整";
-    const scopeTitle=lastDayTradeScanDataV1.qualityPass===true?`正式觀察候選 ${breakdown.formalCount}＋資料不足候補 ${breakdown.backupCount}`:"本次已分析候選｜資料未完整";
-    const filename=buildDayTradeAllCandidatesMetaV53244(lastDayTradeScanDataV1,scopeLabel,suffix,stamp).filename;
-    const title=`石頭少爺的ABC飆股｜明日當沖盤前適配｜${scopeTitle}｜${rendered.length}檔${withWatermark?"｜防盜浮水印版":""}`;
-    const r=await dayTradeCopyCanvasPngV377727(canvas,filename,title);
-    if(msg){
-      if(r.copied){msg.style.color="var(--green)";msg.textContent=withWatermark?`✅ 已複製全部當沖選股圖片報告（防盜浮水印版）｜${rendered.length}檔。`:`✅ 已複製全部當沖選股圖片報告｜${rendered.length}檔。`;}
-      else{msg.style.color="var(--yellow)";msg.textContent=`⚠️ 此瀏覽器未允許直接複製長圖 PNG；已改開圖片預覽｜${rendered.length}檔。`;}
-    }
-  }catch(e){if(msg){msg.style.color="var(--red)";msg.textContent=`❌ 全部選股圖片複製失敗：${e?.message||"未知錯誤"}`;}}
-  finally{if(btn){btn.disabled=false;btn.textContent=original;}}
-}
 
 
 
@@ -29422,19 +27951,10 @@ momentumCardV37613=function(c,i,mode){
 };
 
 // 當沖網頁卡：原版渲染後，依候選順位追加完整券商說明。
-const renderDayTradeScanResultV1_KEY_BROKER_BASE=renderDayTradeScanResultV1;
-renderDayTradeScanResultV1=function(scan){
-  renderDayTradeScanResultV1_KEY_BROKER_BASE(scan);
-  const root=document.getElementById("dayTradeList");if(!root||!scan)return;
-  const cards=Array.from(root.children).filter(x=>x.classList?.contains("momentum-card"));
-  (scan.candidates||[]).slice(0,DAYTRADE_TOP_RENDER_V1).forEach((c,i)=>{if(cards[i])cards[i].insertAdjacentHTML("beforeend",keyBrokerHtmlV377729(keyBrokerProfileOfV377729(c)));});
-};
 
 // 文字戰報：主升與當沖逐檔標題後直接插入完整關鍵券商資訊。
 const buildMomentumScanTextReportV3763_KEY_BROKER_BASE=buildMomentumScanTextReportV3763;
 buildMomentumScanTextReportV3763=function(scan){return keyBrokerInjectReportV377729(buildMomentumScanTextReportV3763_KEY_BROKER_BASE(scan),scan?.launchCandidates||scan?.candidates||[]);};
-const buildDayTradeTextReportV1_KEY_BROKER_BASE=buildDayTradeTextReportV1;
-buildDayTradeTextReportV1=function(scan){return keyBrokerInjectReportV377729(buildDayTradeTextReportV1_KEY_BROKER_BASE(scan),scan?.candidates||[]);};
 
 // 掃描結束後才補券商資訊；不讓券商第三方資料失敗影響原本正式候選與排序。
 const runMomentumScanV3769_KEY_BROKER_BASE=runMomentumScanV3769;
@@ -29456,25 +27976,6 @@ runMomentumScanV3769=async function(){
   finally{momentumScanRunningV3762=false;stopBtn?.classList.remove("show");if(btn){btn.disabled=false;btn.textContent=old.includes("掃描")?"🚀 主動式主升掃描":old;}}
 };
 
-const runDayTradeScanV1_KEY_BROKER_BASE=runDayTradeScanV1;
-runDayTradeScanV1=async function(){
-  if(momentumScanRunningV3762||dayTradeScanRunningV1)return;
-  const btn=document.getElementById("dayTradeScanButton"),msg=document.getElementById("dayTradeImageMessage"),stopBtn=document.getElementById("dayTradeStopButton");
-  try{
-    await runDayTradeScanV1_KEY_BROKER_BASE();
-    if(dayTradeScanAbortV1){if(msg){msg.style.color="var(--yellow)";msg.textContent="■ 已停止券商補充。";}return;}
-    const scan=lastDayTradeScanDataV1;if(!scan?.candidates?.length)return;
-    dayTradeScanRunningV1=true;
-    if(btn){btn.disabled=true;btn.textContent="🏆 關鍵券商Top10補充中...";}if(stopBtn){stopBtn.disabled=false;stopBtn.classList.add("show");}if(msg){msg.style.color="var(--yellow)";msg.textContent="🏆 正在補充摩根士丹利／美商高盛／新加坡商瑞銀 Top10 分點資訊...";}
-    await keyBrokerEnrichCandidatesV377729(scan.candidates);
-    scan.keyBrokerEnriched=true;scan.keyBrokerSource="Market Worker V2.6.20 → Fubon eBroker";
-    renderDayTradeScanResultV1(scan);
-    if(msg){msg.style.color="var(--green)";msg.textContent="✅ 當沖候選已補齊關鍵外資券商 Top10／連續進出天數標註。";}
-  }catch(e){
-    if(msg){msg.style.color="var(--yellow)";msg.textContent=dayTradeScanAbortV1||/已停止券商補充/.test(String(e?.message||e))?"■ 已停止券商補充。":`⚠️ 當沖候選已完成，但券商補充暫時失敗：${e?.message||"未知錯誤"}`;}
-  }
-  finally{dayTradeScanRunningV1=false;stopBtn?.classList.remove("show");restoreDayTradeButtonsV53244();}
-};
 
 
 
@@ -29689,8 +28190,6 @@ const buildMomentumScanTextReportV3763_V40_BASE=buildMomentumScanTextReportV3763
 buildMomentumScanTextReportV3763=function(scan){return finalizeReportTextV40(buildMomentumScanTextReportV3763_V40_BASE(scan));};
 const buildMomentumScanCompactTextReportV377713_V40_BASE=buildMomentumScanCompactTextReportV377713;
 buildMomentumScanCompactTextReportV377713=function(scan){return finalizeReportTextV40(buildMomentumScanCompactTextReportV377713_V40_BASE(scan));};
-const buildDayTradeTextReportV1_V40_BASE=buildDayTradeTextReportV1;
-buildDayTradeTextReportV1=function(scan){return finalizeReportTextV40(buildDayTradeTextReportV1_V40_BASE(scan));};
 
 function upgradeTextNodeV40(node){
   if(node.parentElement?.closest("#releaseDetails,.research-inline,.up-nav,.header,#macdPlusShortcut,#macdPlusResult,#chipsSectorShortcut,#stockChipsCardV90,#mobileBottomDockV90,#mobileStrategySheetV90,#viewportModeToggleV90"))return;
@@ -30608,8 +29107,6 @@ const stockInfographicStateV45Base=stockInfographicStateV3328;
 stockInfographicStateV3328=function(report){const state=stockInfographicStateV45Base(report);return {...state,moneyFlow:moneyFlowConfirmationV45(report)};};
 const momentumCandidateV45Base=momentumCandidateV3768;
 momentumCandidateV3768=function(report){const row=momentumCandidateV45Base(report);return {...row,moneyFlowConfirmation:moneyFlowConfirmationV45(report)};};
-const dayTradeCandidateV45Base=dayTradeCandidateV1;
-dayTradeCandidateV1=function(report,quote=null){const row=dayTradeCandidateV45Base(report,quote);return {...row,moneyFlowConfirmation:moneyFlowConfirmationV45(report)};};
 
 const momentumLaunchCompareV45Base=momentumLaunchCompareV37617;
 momentumLaunchCompareV37617=function(a,b){
@@ -32187,23 +30684,6 @@ if(momentumScoreLinesV377737_R53241_Base){
   };
 }
 
-const dayTradePriceLevelsV1_R53241_Base=dayTradePriceLevelsV1;
-dayTradePriceLevelsV1=function(report,st,bars,metrics){
-  const result=dayTradePriceLevelsV1_R53241_Base(report,st,bars,metrics)||{};
-  try{
-    const close=v46First(metrics?.close,report?.close,st?.close);
-    const up=dynamicResistanceStackV370(report,st?.s)?.first||null;
-    const dn=dynamicDefenseStackV370(report,st?.s)?.first||null;
-    const upV=v46Finite(up?.level),dnV=v46Finite(dn?.level);
-    if(close!==null&&upV!==null&&upV>close)result.resistance={label:`${up.label||"最近上方關卡"}${up.role?`｜${up.role}`:""}`,value:upV,kind:up.kind||null};
-    if(close!==null&&dnV!==null&&dnV<close)result.support={label:`${dn.label||"最近防守"}${dn.role?`｜${dn.role}`:""}`,value:dnV,kind:dn.kind||null};
-    const risk=result.support&&close>result.support.value?close-result.support.value:null;
-    const reward=result.resistance&&result.resistance.value>close?result.resistance.value-close:null;
-    result.rrRatio=risk!==null&&risk>0&&reward!==null&&reward>0?reward/risk:null;
-    result.canonicalLevelsR53241=true;
-  }catch(_){/* 沿用原結果 */}
-  return result;
-};
 
 function r53241RoleAudit(report){
   try{
@@ -32318,10 +30798,6 @@ function runV46AcceptanceTests(){
     check("成交量支持但資金確認不足時六問降為提醒",vf?.status==="CAUTION",`${vf?.status}/${mf.confirmation.key}`);
   }
   {
-    const d=dayTradeCandidateBreakdownV512([{actionGate:{key:"READY",top3Eligible:true}},{actionGate:{key:"SPACE_INSUFFICIENT",top3Eligible:false}},{actionGate:{key:"DATA_INSUFFICIENT",top3Eligible:false}}]);
-    check("當沖正式候選、保守等待與資料不足候補分開計數",d.formalCount===1&&d.blockedCount===1&&d.backupCount===1&&d.total===3&&/不等於.*直接進場/.test(d.note),d.label);
-  }
-  {
     try{
       const simulated=makeContext().report,full=buildReportText(simulated),newbie=buildNewbieLookHereV3318(simulated);
       const headings=["【先看結論｜現在該怎麼做】","【我現在沒有持股｜四步行動流程】","【我已經有持股】","【今日關鍵價位】","【歷史支撐壓力 × ABC × 三叉戟｜支撐壓力一起看】","【進場前六問｜條件完整度，不是勝率】","【判斷依據完整度】"];
@@ -32334,13 +30810,8 @@ function runV46AcceptanceTests(){
     const broker=runKeyBrokerCacheAcceptanceV53244();
     broker.checks.forEach(row=>check(`券商快取｜${row.name}`,row.pass,row.detail));
   }
-  {
-    const btn=document.getElementById("dayTradeScanButton"),stop=document.getElementById("dayTradeStopButton"),cases=["正常有候選","正常零候選","掃描失敗","使用者停止","券商成功","券商失敗","券商停止"];
-    const passed=cases.every(()=>{if(btn){btn.disabled=true;btn.textContent="測試中";}if(stop)stop.classList.add("show");restoreDayTradeButtonsV53244();return (!btn||(!btn.disabled&&btn.textContent===DAYTRADE_SCAN_BUTTON_TEXT_V53244))&&(!stop||!stop.classList.contains("show"));});
-    check("當沖七種結束狀態共用同一按鈕復原",passed,DAYTRADE_SCAN_BUTTON_TEXT_V53244);
-  }
   const css=getComputedStyle(document.body),mobileRule=Array.from(document.styleSheets).some(sheet=>{try{return Array.from(sheet.cssRules||[]).some(rule=>String(rule.cssText).includes("max-width: 600px")&&String(rule.cssText).includes("1.0625rem"));}catch(_){return false;}});
-  const source=String(renderStockInfographicV46),professionalSource=String(renderStockProfessionalBaseV51),candidateMeta=buildDayTradeAllCandidatesMetaV53244([{actionGate:{key:"READY",top3Eligible:true}},{actionGate:{key:"SPACE_INSUFFICIENT",top3Eligible:false}},{actionGate:{key:"DATA_INSUFFICIENT",top3Eligible:false}}],"全部候選3檔","","test"),ui={bodyFontPx:css.fontSize,bodyLineHeight:css.lineHeight,mobileRule,buttonMinimumHeight:"48px",imageSize:"1152x2304",semanticPrices:["current","observe","probe","confirm","support","defense","invalid","resistance","target"].every(role=>document.querySelector(`.v46-level-card[data-role="${role}"] .v46-price`)),checklistStatuses:["PASS","CAUTION","FAIL","UNAVAILABLE"],longNameWrap:/maxLines:1/.test(source),largePriceSafe:/align:"right"/.test(source),beginnerImageBottomSafe:/bottomSafe:2166/.test(source),professionalTechnicalEnginePreserved:typeof renderStockProfessionalBaseV51==="function",professionalStageUnified:/displayStage\.progressText/.test(professionalSource),candidateBackupCopy:/正式觀察候選數 1/.test(candidateMeta.countsText)&&/保守等待數 1/.test(candidateMeta.countsText)&&/資料不足候補數 1/.test(candidateMeta.countsText)&&/候補不列正式排名/.test(candidateMeta.countsText)&&/R5\.3\.2\.4\.5/.test(candidateMeta.filename),snrPanel:!!document.getElementById("snrConfluencePanelV532")};
+  const source=String(renderStockInfographicV46),professionalSource=String(renderStockProfessionalBaseV51),ui={bodyFontPx:css.fontSize,bodyLineHeight:css.lineHeight,mobileRule,buttonMinimumHeight:"48px",imageSize:"1152x2304",semanticPrices:["current","observe","probe","confirm","support","defense","invalid","resistance","target"].every(role=>document.querySelector(`.v46-level-card[data-role="${role}"] .v46-price`)),checklistStatuses:["PASS","CAUTION","FAIL","UNAVAILABLE"],longNameWrap:/maxLines:1/.test(source),largePriceSafe:/align:"right"/.test(source),beginnerImageBottomSafe:/bottomSafe:2166/.test(source),professionalTechnicalEnginePreserved:typeof renderStockProfessionalBaseV51==="function",professionalStageUnified:/displayStage\.progressText/.test(professionalSource)};
   return {version:V46_RELEASE_LABEL,scenarios:results,logic,allScenarioPassed:results.every(row=>row.pass),allLogicPassed:logic.every(row=>row.pass),ui,callGraphSafety:{executionContextCallsInfographic:/stockInfographicStateV3328\s*\(/.test(String(executionContextV45R4).replace(/\/\/[^\n]*/g,"")),executionContextCallsEducation:/buildEducationLayerV46\s*\(/.test(String(executionContextV45R4).replace(/\/\/[^\n]*/g,""))}};
 }
 
@@ -32671,8 +31142,6 @@ const buildMomentumScanTextReportV3763_V53245_BASE=buildMomentumScanTextReportV3
 buildMomentumScanTextReportV3763=function(scan){const cloned=v53245ScanClone(scan);return v53245ScanText(buildMomentumScanTextReportV3763_V53245_BASE(cloned),cloned,"主升掃描行情階段總結");};
 const buildMomentumScanCompactTextReportV377713_V53245_BASE=buildMomentumScanCompactTextReportV377713;
 buildMomentumScanCompactTextReportV377713=function(scan){const cloned=v53245ScanClone(scan);return v53245ScanText(buildMomentumScanCompactTextReportV377713_V53245_BASE(cloned),cloned,"主升掃描行情階段總結");};
-const buildDayTradeTextReportV1_V53245_BASE=buildDayTradeTextReportV1;
-buildDayTradeTextReportV1=function(scan){const cloned=v53245ScanClone(scan);return v53245ScanText(buildDayTradeTextReportV1_V53245_BASE(cloned),cloned,"當沖掃描行情階段總結");};
 
 function v53245ShiftSectionCoords(value,insertY,height){
   if(Array.isArray(value))return value.map(item=>v53245ShiftSectionCoords(item,insertY,height));
@@ -32742,12 +31211,6 @@ const renderMomentumScanResultV3765_V53245_BASE=renderMomentumScanResultV3765;
 renderMomentumScanResultV3765=function(scan){return renderMomentumScanResultV3765_V53245_BASE(v53245ScanClone(scan));};
 const buildMomentumAllCandidatesImageV377715_V53245_BASE=buildMomentumAllCandidatesImageV377715;
 buildMomentumAllCandidatesImageV377715=function(scan){return buildMomentumAllCandidatesImageV377715_V53245_BASE(v53245ScanClone(scan));};
-const renderDayTradeInfographicV1_V53245_BASE=renderDayTradeInfographicV1;
-renderDayTradeInfographicV1=function(scan){const cloned=v53245ScanClone(scan),top=cloned?.candidates?.[0],stage=top?stockStageDisplayAdapterV53245(top):V53245_STAGE_META.UNKNOWN;return insertStageCanvasCardV53245(renderDayTradeInfographicV1_V53245_BASE(cloned),stage,"📈 前列候選行情階段",184,142);};
-const renderDayTradeScanResultV1_V53245_BASE=renderDayTradeScanResultV1;
-renderDayTradeScanResultV1=function(scan){return renderDayTradeScanResultV1_V53245_BASE(v53245ScanClone(scan));};
-const buildDayTradeAllCandidatesImageV1_V53245_BASE=buildDayTradeAllCandidatesImageV1;
-buildDayTradeAllCandidatesImageV1=function(scan){return buildDayTradeAllCandidatesImageV1_V53245_BASE(v53245ScanClone(scan));};
 
 function runStageDisplayAcceptanceV53245(){
   const checks=[],add=(name,pass,detail="")=>checks.push({name,pass:pass===true,detail});
@@ -32816,25 +31279,7 @@ function dayTradePriceVolumeEfficiencyV53246(m){
   return {modelId:"PRICE_VOLUME_EFFICIENCY_V53246",key,label,severity,effective,reasons,volumeRatio:vol,dayPct:pct,closePos,upperRangeRatio:upper,dataTiming:"POST_CLOSE"};
 }
 
-const dayTradeMoneyFlowV1_V53246_BASE=dayTradeMoneyFlowV1;
-dayTradeMoneyFlowV1=function(bars){
-  const x=dayTradeMoneyFlowV1_V53246_BASE(bars);
-  return {...x,moneyFlowRole:"SECONDARY_CONFIRMATION",dataTiming:"POST_CLOSE"};
-};
 
-const dayTradeBuildMetricsV1_V53246_BASE=dayTradeBuildMetricsV1;
-dayTradeBuildMetricsV1=function(report,quote=null){
-  const m=dayTradeBuildMetricsV1_V53246_BASE(report,quote);
-  if(!m?.ok)return m;
-  const B=dayTradeNumV1(m.B);
-  m.intradayBreakB=B!==null&&dayTradeNumV1(m.high)!==null&&m.high>B;
-  m.failedBreakB=m.intradayBreakB===true&&dayTradeNumV1(m.close)!==null&&m.close<B; // strictly below B only
-  m.failedBreakLevel=m.failedBreak20===true||m.failedBreakB===true||m.stability?.key==="RED";
-  m.priceVolumeEfficiency=dayTradePriceVolumeEfficiencyV53246(m);
-  m.dataTiming="POST_CLOSE";
-  if(m.money)m.money={...m.money,moneyFlowRole:"SECONDARY_CONFIRMATION",dataTiming:"POST_CLOSE"};
-  return m;
-};
 
 // CMF/OBV 保留分數與報告，但不再是 LOW_TURN 成立必要條件。
 dayTradeSetupV1=function(m){
@@ -32887,40 +31332,6 @@ dayTradeScoreV1=function(m,fake){
 };
 
 // 上游掃描必要條件是 BASE_FILTER，不再冒充 Hard Reject。
-dayTradeCandidateV1=function(report,quote=null){
-  const m=dayTradeBuildMetricsV1(report,quote);
-  if(!m.ok)return {eligible:false,reason:m.reason,report,metrics:m};
-  const base=[];
-  if(!(m.avg5Lots>=DAYTRADE_MIN_AVG5_LOTS_V1))base.push(`近5日均量<${DAYTRADE_MIN_AVG5_LOTS_V1}張`);
-  if(!(m.tradeValue>=DAYTRADE_MIN_TRADE_VALUE_V1))base.push("成交金額<5,000萬");
-  if(!(m.close>m.ma20))base.push("收盤未站上20MA");
-  if(!(m.ma20SlopePct!==null&&m.ma20SlopePct>0))base.push("20MA未上彎");
-  if(!(m.volRatio!==null&&m.volRatio>=DAYTRADE_MIN_VOL_RATIO_V1))base.push(`量比<${DAYTRADE_MIN_VOL_RATIO_V1}`);
-  if(m.closePos<.45)base.push("收盤位置過弱");
-  const fake=dayTradeFalseBreakoutV1(m);
-  if(fake.hardReject)return {eligible:false,hardGateFail:true,reason:"HARD_REJECT",hardFails:[...fake.hardReasons],report,metrics:m,fake,setup:null};
-  const setup=dayTradeSetupV1(m);
-  if(!setup)base.push("不屬於低位轉強／突破確認／強勢延續三型");
-  if(base.length)return {eligible:false,baseFilterFail:true,reason:"BASE_FILTER",baseFails:[...new Set(base)],report,metrics:m,fake,setup};
-  const score=dayTradeScoreV1(m,fake);
-  score.model="DAYTRADE_COMPONENTS_V1";score.modelId="DAYTRADE_COMPONENTS_V1";score.purpose="SCAN_RANKING";score.dataTiming="POST_CLOSE";score.scoreSemantic="RANKING_SCORE_NOT_WIN_RATE";score.mergePolicy="DO_NOT_AVERAGE_WITH_THREE_HORIZON_FIT";
-  const grade=dayTradeGradeV377736(score.final,fake);
-  if(grade==="C")return {eligible:false,hardGateFail:false,reason:"SCORE_LOW",report,metrics:m,fake,setup,score,grade};
-  const levels=dayTradePriceLevelsV1(report,m.st,m.bars,m);
-  const riskPct=levels.support&&m.close>levels.support.value?(m.close-levels.support.value)/m.close*100:null;
-  const triggerPct=levels.trigger&&m.close?((levels.trigger-m.close)/m.close)*100:null;
-  const triggerShadowPct=levels.triggerShadow?.distancePct??null;
-  const shadow=levels.triggerShadow||null,ready=levels.executionReadiness||null;
-  const shadowWatch=ready?.actionable&&shadow?.available?`近端觀察 ${fmt(shadow.value)}`:"等待盤中重新建立近端觸發";
-  const action=setup.key==="LOW_TURN"?`優先等回踩近撐不破或${shadowWatch}確認，不要直接追開高。`:setup.key==="BREAKOUT"?`${shadowWatch}；只做站穩／回踩不破，若跌回確認關卡下方視為失敗。`:`${shadowWatch}；只做順勢續強，不追長紅急拉，若量大價不動立即降級。`;
-  const noTrade=[...fake.reasons];if(levels.support)noTrade.push(`有效跌破 ${fmt(levels.support.value)}（${levels.support.label}）`);noTrade.push("開盤後爆量卻無法推高");
-  return {eligible:true,grade,setup,score,fake,report,metrics:m,levels,
-    modelId:"DAYTRADE_COMPONENTS_V1",triggerModelId:"DAYTRADE_TRIGGER_SHADOW_V0_2",executionModelId:"DAYTRADE_EXECUTION_READINESS_V0_1",dataTiming:"POST_CLOSE",
-    scoreProvenanceModelId:DAYTRADE_SCORE_PROVENANCE_MODEL_V39B4,scoreProvenance:dayTradeScoreProvenanceV39B4({score,report,metrics:m,money:m.money,chips:m.chips,modelId:"DAYTRADE_COMPONENTS_V1"}),
-    executionReadiness:levels.executionReadiness,close:m.close,ma5:m.ma5,ma10:m.ma10,ma20:m.ma20,ma60:m.ma60,gap:m.ma20GapPct,rsi:m.rsi,
-    avg5Lots:m.avg5Lots,volRatio:m.volRatio,tradeValue:m.tradeValue,dayPct:m.dayPct,closePos:m.closePos,qScore:m.qScore,stability:m.stability,money:m.money,chips:m.chips,kd:m.kd,sar:m.sar,
-    priceVolumeEfficiency:m.priceVolumeEfficiency,riskPct,triggerPct,triggerShadowPct,entryNote:dayTradeEntryNoteV377736(levels),action:dayTradeEntryNoteV377736(levels)+"。"+action,noTrade:[...new Set(noTrade)]};
-};
 
 function dayTradeStageSafetyV53246(candidate){
   const c=candidate||{},m=c.metrics||{},p=DAYTRADE_SAFETY_POLICY_V53246.thresholds;
@@ -33017,28 +31428,7 @@ dayTradeCompareV1=function(a,b){
 };
 
 // Audit: true Hard Reject / upstream base filter / data shortage are no longer conflated.
-dayTradeAuditV377736=function(outcomes,total){
-  const all=[...outcomes.values()],retryPending=all.filter(x=>x.status==="RETRY").length,rows=all.filter(x=>x.status!=="RETRY"),of=key=>rows.filter(x=>x.status===key);
-  const candidates=of("CANDIDATE").map(x=>x.candidate),hard=of("HARD_GATE"),base=of("BASE_FILTER"),score=of("SCORE_LOW"),data=of("DATA"),failures=of("FAILED"),hardGateBreakdown={},baseFilterBreakdown={};
-  for(const row of hard)for(const reason of new Set(row.reasons||[]))hardGateBreakdown[reason]=(hardGateBreakdown[reason]||0)+1;
-  for(const row of base)for(const reason of new Set(row.reasons||[]))baseFilterBreakdown[reason]=(baseFilterBreakdown[reason]||0)+1;
-  const done=rows.length,success=candidates.length+hard.length+base.length+score.length,requestSuccess=rows.filter(x=>x.fetched).length,marketSnapshotFallbackCount=rows.filter(x=>x.marketSnapshotFallback===true).length;
-  return {candidates,hardGateSkipped:hard.length,baseFilterSkipped:base.length,scoreSkipped:score.length,hardGateBreakdown,baseFilterBreakdown,dataSkippedCount:data.length,dataSkipped:data,failed:failures.length,failures,
-    failureBreakdown:failures.reduce((a,x)=>{a[x.reason]=(a[x.reason]||0)+1;return a;},{}),done,success,requestSuccess,retryPending,marketSnapshotFallbackCount,successRate:done?success/done:0,pending:Math.max(0,total-done),auditRows:rows.map(({candidate,...row})=>row),countsBalanced:done===success+data.length+failures.length&&done<=total};
-};
 
-const dayTradeSummaryLinesV377736_V53246_BASE=dayTradeSummaryLinesV377736;
-dayTradeSummaryLinesV377736=function(scan){
-  const lines=dayTradeSummaryLinesV377736_V53246_BASE(scan).map(x=>x.replace(`＋硬條件淘汰 ${scan.hardGateSkipped||0}＋分數不足`, `＋明確危險淘汰 ${scan.hardGateSkipped||0}＋基本條件排除 ${scan.baseFilterSkipped||0}＋分數不足`));
-  return lines;
-};
-const dayTradeAuditLinesV377736_V53246_BASE=dayTradeAuditLinesV377736;
-dayTradeAuditLinesV377736=function(scan){
-  const lines=dayTradeAuditLinesV377736_V53246_BASE(scan).map(x=>x.replace(/硬條件淘汰/g,"Hard Reject"));
-  const entries=Object.entries(scan.baseFilterBreakdown||{}).sort((a,b)=>b[1]-a[1]);
-  if(entries.length)lines.splice(Math.min(lines.length,10),0,"掃描基本條件排除（不是Hard Reject）：",...entries.map(([reason,count])=>`${reason}：${count} 檔`));
-  return lines.map(x=>x.replace(/BASE_FILTER/g,"掃描基本條件排除"));
-};
 
 function dayTradeCandidateBreakdownV53246(scanOrList){
   const scan=Array.isArray(scanOrList)?null:scanOrList,list=Array.isArray(scanOrList)?scanOrList:Array.isArray(scanOrList?.candidates)?scanOrList.candidates:[];
@@ -33051,33 +31441,8 @@ function dayTradeCandidateBreakdownV53246(scanOrList){
   const label=`正式觀察候選 ${formal.length} 檔＋保守等待 ${blocked.length} 檔＋資料不足候補 ${backup.length} 檔＋高風險淘汰 ${highRiskCount} 檔`;
   return {total:list.length,formalCount:formal.length,blockedCount:blocked.length,backupCount:backup.length,highRiskCount,formal,blocked,backup,hardRejected,reasonStats,label,note:formal.length?"只有完整通過安全檢查者才有正式順位；CMF／OBV僅作二次確認。":"今日沒有符合完整安全條件的正式當沖候選；保守等待與資料不足仍保留資訊。"};
 }
-dayTradeCandidateBreakdownV512=dayTradeCandidateBreakdownV53246;
 
-const renderDayTradeScanResultV1_V53246_BASE=renderDayTradeScanResultV1;
-renderDayTradeScanResultV1=function(scan){
-  renderDayTradeScanResultV1_V53246_BASE(scan);
-  const b=dayTradeCandidateBreakdownV53246(scan),root=document.getElementById("dayTradeList");
-  if(root){
-    const stats=Object.entries(b.reasonStats).sort((a,b)=>b[1]-a[1]).slice(0,6).map(([k,v])=>`${k} ${v}檔`).join("｜")||"本次沒有額外阻擋統計";
-    const html=`<div class="rule" style="margin-bottom:10px"><strong>${b.formalCount===0?"⚪ 今天沒有股票完整通過當沖安全檢查。":"🟢 正式候選只保留完整通過安全檢查者。"}</strong><br>正式觀察 ${b.formalCount}｜保守等待 ${b.blockedCount}｜資料不足 ${b.backupCount}｜高風險淘汰 ${b.highRiskCount}<br><span class="meta">主要原因：${escapeHtmlV3762(stats)}｜盤後無法確認的盤中條件需次日自行觀察。</span></div>`;
-    root.insertAdjacentHTML("afterbegin",html);
-  }
-};
 
-const buildDayTradeTextReportV1_V53246_BASE=buildDayTradeTextReportV1;
-buildDayTradeTextReportV1=function(scan){
-  let text=buildDayTradeTextReportV1_V53246_BASE(scan),b=dayTradeCandidateBreakdownV53246(scan);
-  text=text.replace("⚡ 明日當沖盤前適配（已檢查突破警訊）｜完整文字戰報","⚡ 明日當沖盤前適配｜R5.3.2.4.6 當沖安全閘門與量價結構強化版｜完整文字戰報");
-  text=text.replace("20日均線附近、尚未過熱、量價與資金流開始轉強","20日均線附近、尚未過熱，先由價格位置與量價結構成立；CMF／OBV只作二次確認");
-  const reasons=Object.entries(b.reasonStats).sort((a,b)=>b[1]-a[1]).slice(0,8).map(([k,v])=>`${k} ${v}檔`).join("｜")||"無";
-  const safety=`【當沖安全總覽｜R5.3.2.4.13-R4.4】正式觀察 ${b.formalCount}｜保守等待 ${b.blockedCount}｜資料不足 ${b.backupCount}｜高風險淘汰 ${b.highRiskCount}
-【安全優先序】價格位置→價格結構→K棒品質→價量效率→突破有效性→CMF／OBV二次確認
-【主要阻擋】${reasons}
-${b.formalCount===0?"今日沒有符合完整安全條件的正式當沖候選；不為湊名單降低安全檢查。":"正式順位只授予 top3Eligible=true 且完整通過安全檢查者。"}
-`;
-  const idx=text.indexOf("━━━━━━━━━━━━━━━━━━");
-  return idx>=0?text.slice(0,idx)+"\n"+safety+"\n"+text.slice(idx):safety+"\n"+text;
-};
 
 // R5.3.2.4.5 Adapter 保留顯示職責，但資料來源改讀 canonical safety/stage state，不再自行推演另一套風險。
 stockStageDisplayAdapterV53245=function(source){
@@ -33092,17 +31457,6 @@ stockStageDisplayAdapterV53245=function(source){
 window.stockStageDisplayAdapterV53245=stockStageDisplayAdapterV53245;
 
 // LOW_TURN 文字證據補上 secondary confirmation 定位。
-const dayTradeStrategyExplainV377728_V53246_BASE=dayTradeStrategyExplainV377728;
-dayTradeStrategyExplainV377728=function(c){
-  const x=dayTradeStrategyExplainV377728_V53246_BASE(c),pve=c?.metrics?.priceVolumeEfficiency||c?.priceVolumeEfficiency;
-  if(c?.setup?.key==="LOW_TURN"){
-    x.inspirations=[...new Set([...(x.inspirations||[]),"價格結構優先、CMF／OBV二次確認"])];
-    if(!(c?.money?.cmf20>0||c?.money?.cmfRising||c?.money?.crossedPositiveWithin3))x.evidence=[...new Set([...(x.evidence||[]),"CMF尚未確認，但不取消價格結構候選資格"])];
-  }
-  if(pve?.label)x.evidence=[...new Set([...(x.evidence||[]),`價量效率：${pve.label}`])];
-  x.inspirationText=(x.inspirations||[]).join("＋");x.evidenceText=(x.evidence||[]).join("｜");x.short=`${c?.setup?.label||"當沖候選"}｜${(x.evidence||[]).slice(0,3).join("＋")||"綜合條件通過"}`;
-  return x;
-};
 
 // Active release sync. Historical changelog strings remain untouched.
 document.documentElement.dataset.releaseVersion=V53246_RELEASE_LABEL;
@@ -33317,12 +31671,6 @@ function buildSelectionRiskEvidenceV53247(report,candidate=null,metrics=null){
 window.buildSelectionRiskEvidenceV53247=buildSelectionRiskEvidenceV53247;
 
 // ---- Day-trade integration: calculate once at metrics stage, then Gate/render read the same evidence. ----
-const dayTradeBuildMetricsV1_V53247_BASE=dayTradeBuildMetricsV1;
-dayTradeBuildMetricsV1=function(report,quote=null){
-  const m=dayTradeBuildMetricsV1_V53247_BASE(report,quote);if(!m?.ok)return m;
-  const bundle=buildSelectionRiskEvidenceV53247(report,{report,close:m.close},m);
-  m.selectionRiskEvidence=bundle;m.lateStageRiskEvidence=bundle.lateStageRiskEvidence;m.volumeClimaxEvidence=bundle.volumeClimaxEvidence;m.breakoutMaturityEvidence=bundle.breakoutMaturityEvidence;m.falseBreakoutRiskEvidence=bundle.falseBreakoutRiskEvidence;m.closeLocationValue=bundle.base.closeLocationValue;m.return10d=bundle.base.return10d;m.return20d=bundle.base.return20d;m.return60d=bundle.base.return60d;m.atr14=bundle.base.atr14;m.distanceFromMA20ATR=bundle.base.distanceFromMA20ATR;m.volumeRatio20=bundle.base.volumeRatio20;return m;
-};
 const dayTradeFalseBreakoutV1_V53247_BASE=dayTradeFalseBreakoutV1;
 dayTradeFalseBreakoutV1=function(m){
   const x=dayTradeFalseBreakoutV1_V53247_BASE(m),e=m?.falseBreakoutRiskEvidence;if(!e)return x;
@@ -33380,7 +31728,6 @@ window.buildReportText=function(report){let t=buildReportText_V53247_BASE(report
 
 // Filename/text active-version adapters for functions that still contain historical R5.3.2.4.6 literals.
 function v53247ActiveText(s){return String(s||"").replaceAll("R5.3.2.4.6 當沖安全閘門與量價結構強化版","R5.3.2.4.7 末升段與突破成熟度風險層強化版").replaceAll("V47_R5.3.2.4.6_當沖安全閘門與量價結構強化版","V50_R5.3.2.8.1-TOWER-SHADOW.5.1-DATEGATE.1-REVIEW.2-OBSERVE.2-RESTAURANT.2-RSICTX.1-TOP8.1-SNAPFIX.1-NOPARALLEL.1-BUGFIX.1-FULLBLEED.1-IPHONECARD.1-MOBILE-LINE.1-HEALTH.3-STRUCTURE.1-UNIFIEDUI.1-DATASYNC.1-CLOSE.1");}
-const buildDayTradeTextReportV1_V53247_BASE=buildDayTradeTextReportV1;buildDayTradeTextReportV1=function(scan){return v53247ActiveText(buildDayTradeTextReportV1_V53247_BASE(scan));};
 const buildMomentumScanCompactTextReportV377713_V53247_BASE=buildMomentumScanCompactTextReportV377713;buildMomentumScanCompactTextReportV377713=function(scan){return v53247ActiveText(buildMomentumScanCompactTextReportV377713_V53247_BASE(scan));};
 
 // ---- Acceptance ----
@@ -33526,7 +31873,6 @@ function v53248RefreshStaticUI(){
   const checklistNote=document.getElementById("v46ChecklistNote");
   if(checklistNote)checklistNote.textContent="這六項只是檢查條件有沒有完整，不代表上漲機率；是否適合執行仍以原本進場檢查為準。";
   v53248HumanizeNode(document.getElementById("beginnerCommandCenterV46"));
-  v53248HumanizeNode(document.getElementById("dayTradeResult"));
   v53248HumanizeNode(document.getElementById("momentumResult"));
 }
 
@@ -33629,14 +31975,6 @@ if(typeof renderBeginnerCommandCenterV46==="function"){
     return out;
   };
 }
-if(typeof renderDayTradeScanResultV1==="function"){
-  const renderDayTradeScanResultV1_V53248_BASE=renderDayTradeScanResultV1;
-  renderDayTradeScanResultV1=function(scan){
-    const out=renderDayTradeScanResultV1_V53248_BASE(scan);
-    v53248HumanizeNode(document.getElementById("dayTradeResult"));
-    return out;
-  };
-}
 if(typeof renderMomentumScanResultV3765==="function"){
   const renderMomentumScanResultV3765_V53248_BASE=renderMomentumScanResultV3765;
   renderMomentumScanResultV3765=function(scan){
@@ -33647,7 +31985,7 @@ if(typeof renderMomentumScanResultV3765==="function"){
 }
 
 /* 文字戰報同樣套白話顯示，內部狀態碼不變。 */
-for(const name of ["buildDayTradeTextReportV1","buildMomentumScanTextReportV3763","buildMomentumScanCompactTextReportV377713","buildV46PlainSummary"]){
+for(const name of ["buildMomentumScanTextReportV3763","buildMomentumScanCompactTextReportV377713","buildV46PlainSummary"]){
   try{
     const old=window[name];
     if(typeof old==="function")window[name]=function(...args){return v53248PlainText(old(...args));};
@@ -33659,14 +31997,6 @@ try{
 }catch(_){}
 
 /* 主動掃描摘要用語白話化。 */
-if(typeof dayTradeSummaryLinesV377736==="function"){
-  const dayTradeSummaryLinesV377736_V53248_BASE=dayTradeSummaryLinesV377736;
-  dayTradeSummaryLinesV377736=function(scan){return dayTradeSummaryLinesV377736_V53248_BASE(scan).map(v53248PlainText);};
-}
-if(typeof dayTradeAuditLinesV377736==="function"){
-  const dayTradeAuditLinesV377736_V53248_BASE=dayTradeAuditLinesV377736;
-  dayTradeAuditLinesV377736=function(scan){return dayTradeAuditLinesV377736_V53248_BASE(scan).map(v53248PlainText);};
-}
 
 /* 介面字體與提示：只加顯示樣式，不碰計算。 */
 const v53248Style=document.createElement("style");
@@ -33737,7 +32067,6 @@ window.DAYTRADE_RISK_POLICY_V53249=DAYTRADE_RISK_POLICY_V53249;
 
 function dayTradeUniqueV53249(xs){return [...new Set((xs||[]).filter(Boolean))];}
 function dayTradeClampV53249(v,a,b){return Math.max(a,Math.min(b,v));}
-function dayTradeRiskLevelLabelV53249(key){return ({LOW:"低",MEDIUM:"中",HIGH:"高",HARD_REJECT:"確認危險",NO_CHASE:"禁止追高",RISK_PENALTY:"風險扣分",POSITIVE_EVIDENCE:"正向證據"})[key]||key||"待確認";}
 
 // 假突破改為 Evidence Count：單一訊號不判死刑。
 function dayTradeFakeBreakoutEvidenceV53249(m){
@@ -33858,52 +32187,8 @@ dayTradeFalseBreakoutV1=function(m){
 };
 
 // 三型保留分類價值，但未形成三型不再直接淘汰。
-function dayTradeSetupOrObserveV53249(m){
-  const x=dayTradeSetupV1(m);
-  return x||{key:"UNCLASSIFIED",rank:9,icon:"⚪",label:"未形成標準三型",note:"目前不是典型低位轉強／突破確認／強勢延續，但仍可由其他量價與風險條件判斷是否列入觀察。",moneyFlowRole:"SECONDARY_CONFIRMATION"};
-}
 
 // 上游 Candidate：基本 Gate 只保留真正必要的流動性／成交金額／資料品質。
-dayTradeCandidateV1=function(report,quote=null){
-  const m=dayTradeBuildMetricsV1(report,quote);
-  if(!m.ok)return {eligible:false,reason:m.reason||"DATA_INVALID",report,metrics:m};
-  const base=[];
-  if(!(m.avg5Lots>=DAYTRADE_MIN_AVG5_LOTS_V1))base.push(`近5日均量低於 ${DAYTRADE_MIN_AVG5_LOTS_V1} 張，流動性不足`);
-  if(!(m.tradeValue>=DAYTRADE_MIN_TRADE_VALUE_V1))base.push("成交金額低於5,000萬，流動性不足");
-  if(base.length)return {eligible:false,baseFilterFail:true,reason:"BASE_FILTER",baseFails:base,report,metrics:m};
-
-  const setup=dayTradeSetupOrObserveV53249(m);
-  const riskState=dayTradeRiskStateV53249(m,setup);
-  const fake=dayTradeFalseBreakoutV1(m);
-  fake.penalty=riskState.riskPenalty;fake.riskState=riskState;
-  if(riskState.hardReject||fake.hardReject){
-    const hard=dayTradeUniqueV53249([...riskState.hardRejectReasons,...fake.hardReasons]);
-    return {eligible:false,hardGateFail:true,reason:"HARD_REJECT",hardFails:hard,report,metrics:m,fake,setup,dayTradeRiskState:riskState};
-  }
-
-  const score=dayTradeScoreV1(m,fake);
-  score.model="DAYTRADE_COMPONENTS_V1";score.modelId="DAYTRADE_COMPONENTS_V1";score.purpose="SCAN_RANKING";score.dataTiming="POST_CLOSE";score.scoreSemantic="RANKING_SCORE_NOT_WIN_RATE";score.mergePolicy="DO_NOT_AVERAGE_WITH_THREE_HORIZON_FIT";
-  score.riskPenalty=riskState.riskPenalty;score.riskPenaltyBreakdown=riskState.penaltyBreakdown;score.preRiskScore=Math.max(0,Math.min(100,score.final+riskState.riskPenalty));
-  const grade=dayTradeGradeV377736(score.final,fake);
-  if(grade==="C")return {eligible:false,hardGateFail:false,reason:"SCORE_LOW",report,metrics:m,fake,setup,score,grade,dayTradeRiskState:riskState,baseFails:riskState.riskPenalty>0?[`已套用風險扣分 ${riskState.riskPenalty} 分`]:[]};
-
-  const levels=dayTradePriceLevelsV1(report,m.st,m.bars,m);
-  const riskPct=levels.support&&m.close>levels.support.value?(m.close-levels.support.value)/m.close*100:null;
-  const triggerPct=levels.trigger&&m.close?((levels.trigger-m.close)/m.close)*100:null;
-  const triggerShadowPct=levels.triggerShadow?.distancePct??null;
-  const shadow=levels.triggerShadow||null,ready=levels.executionReadiness||null;
-  const shadowWatch=ready?.actionable&&shadow?.available?`近端觀察 ${fmt(shadow.value)}`:"等待盤中重新建立近端觸發";
-  const action=setup.key==="LOW_TURN"?`優先等回踩近撐不破或${shadowWatch}確認，不要直接追開高。`:setup.key==="BREAKOUT"?`${shadowWatch}；只做站穩／回踩不破，若跌回確認關卡下方視為失敗。`:setup.key==="CONTINUATION"?`${shadowWatch}；只做順勢續強，不追長紅急拉，若量大價不動立即降級。`:`目前未形成標準三型；可列觀察，但盤中需自行確認近端支撐、量價與站穩。`;
-  const noTrade=dayTradeUniqueV53249([...riskState.noChaseReasons,...riskState.warningReasons]);
-  if(levels.support)noTrade.push(`有效跌破 ${fmt(levels.support.value)}（${levels.support.label}）`);
-  noTrade.push("開盤後爆量卻無法推高");
-  return {eligible:true,grade,setup,score,fake,report,metrics:m,levels,dayTradeRiskState:riskState,
-    modelId:"DAYTRADE_COMPONENTS_V1",triggerModelId:"DAYTRADE_TRIGGER_SHADOW_V0_2",executionModelId:"DAYTRADE_EXECUTION_READINESS_V0_1",dataTiming:"POST_CLOSE",
-    scoreProvenanceModelId:DAYTRADE_SCORE_PROVENANCE_MODEL_V39B4,scoreProvenance:dayTradeScoreProvenanceV39B4({score,report,metrics:m,money:m.money,chips:m.chips,modelId:"DAYTRADE_COMPONENTS_V1"}),
-    executionReadiness:levels.executionReadiness,close:m.close,ma5:m.ma5,ma10:m.ma10,ma20:m.ma20,ma60:m.ma60,gap:m.ma20GapPct,rsi:m.rsi,
-    avg5Lots:m.avg5Lots,volRatio:m.volRatio,tradeValue:m.tradeValue,dayPct:m.dayPct,closePos:m.closePos,qScore:m.qScore,stability:m.stability,money:m.money,chips:m.chips,kd:m.kd,sar:m.sar,
-    priceVolumeEfficiency:m.priceVolumeEfficiency,riskPct,triggerPct,triggerShadowPct,entryNote:dayTradeEntryNoteV377736(levels),action:dayTradeEntryNoteV377736(levels)+"。"+action,noTrade};
-};
 
 // 行情階段：過熱／高乖離改為 NO_CHASE，不再等同 Hard Reject。
 function dayTradeStageSafetyV53249(candidate){
@@ -34001,73 +32286,13 @@ dayTradeCompareV1=function(a,b){
 };
 
 // Audit/Funnel：能直接看出股票死在哪一層。
-dayTradeAuditV377736=function(outcomes,total){
-  const all=[...outcomes.values()],retryPending=all.filter(x=>x.status==="RETRY").length,rows=all.filter(x=>x.status!=="RETRY"),of=key=>rows.filter(x=>x.status===key);
-  const candidates=of("CANDIDATE").map(x=>x.candidate),hard=of("HARD_GATE"),base=of("BASE_FILTER"),score=of("SCORE_LOW"),data=of("DATA"),failures=of("FAILED"),hardGateBreakdown={},baseFilterBreakdown={};
-  for(const row of hard)for(const reason of new Set(row.reasons||[]))hardGateBreakdown[reason]=(hardGateBreakdown[reason]||0)+1;
-  for(const row of base)for(const reason of new Set(row.reasons||[]))baseFilterBreakdown[reason]=(baseFilterBreakdown[reason]||0)+1;
-  const done=rows.length,success=candidates.length+hard.length+base.length+score.length,requestSuccess=rows.filter(x=>x.fetched).length,marketSnapshotFallbackCount=rows.filter(x=>x.marketSnapshotFallback===true).length;
-  const scoredCount=candidates.length+score.length;
-  return {candidates,hardGateSkipped:hard.length,baseFilterSkipped:base.length,scoreSkipped:score.length,hardGateBreakdown,baseFilterBreakdown,dataSkippedCount:data.length,dataSkipped:data,failed:failures.length,failures,
-    failureBreakdown:failures.reduce((a,x)=>{a[x.reason]=(a[x.reason]||0)+1;return a;},{}),done,success,requestSuccess,retryPending,marketSnapshotFallbackCount,successRate:done?success/done:0,pending:Math.max(0,total-done),scoredCount,
-    auditRows:rows.map(({candidate,...row})=>row),countsBalanced:done===success+data.length+failures.length&&done<=total};
-};
 
-function dayTradeFunnelV53249(scan){
-  const list=Array.isArray(scan?.candidates)?scan.candidates:[],formal=list.filter(dayTradeFormalRankEligibleV53249),conditional=list.filter(c=>c?.actionGate?.conditionalEligible===true),detailUnavailable=list.filter(c=>c?.detailDataStatusV19?.available===false),backup=list.filter(c=>c?.actionGate?.category==="DATA_INSUFFICIENT"&&c?.detailDataStatusV19?.available!==false),riskPenalty=list.filter(c=>(c?.dayTradeRiskState?.riskPenalty||0)>0),noChase=list.filter(c=>c?.dayTradeRiskState?.noChase===true||c?.actionGate?.key==="NO_CHASE");
-  const fakeSuspect=list.filter(c=>c?.dayTradeRiskState?.fakeBreakoutTier==="SUSPECT").length,fakeHigh=list.filter(c=>c?.dayTradeRiskState?.fakeBreakoutTier==="HIGH_RISK").length,fakeConfirmed=(scan?.hardGateSkipped||0)+list.filter(c=>c?.dayTradeRiskState?.fakeBreakoutTier==="CONFIRMED").length;
-  const hotSingle=list.filter(c=>c?.dayTradeRiskState?.overheatingEvidenceCount===1).length,hotMulti=list.filter(c=>(c?.dayTradeRiskState?.overheatingEvidenceCount||0)>=2).length;
-  const unanalysed=Math.max(0,Number(scan?.deferredCount||0)+Number(scan?.pending||0));
-  const basicTradable=Math.max(0,Number(scan?.done||0)-Number(scan?.baseFilterSkipped||0)-Number(scan?.dataSkippedCount||0)-Number(scan?.failed||0));
-  return {version:"R5.3.2.4.19",quickQualified:scan?.phase1Ranked??null,deepPlanned:scan?.total??null,deepAnalysed:scan?.done??0,basicTradable,hardReject:scan?.hardGateSkipped||0,noChase:noChase.length,riskPenalty:riskPenalty.length,scored:scan?.scoredCount??(list.length+(scan?.scoreSkipped||0)),scoreInsufficient:scan?.scoreSkipped||0,formal:formal.length,conditional:conditional.length,dataInsufficient:(scan?.dataSkippedCount||0)+backup.length,detailUnavailable:detailUnavailable.length,unanalysed,
-    fakeBreakout:{suspect:fakeSuspect,highRisk:fakeHigh,confirmed:fakeConfirmed},overheat:{single:hotSingle,multi:hotMulti},formalCandidates:formal,conditionalCandidates:conditional};
-}
-window.dayTradeFunnelV53249=dayTradeFunnelV53249;
 
-function dayTradeCandidateBreakdownV53249(scanOrList){
-  const scan=Array.isArray(scanOrList)?null:scanOrList,list=Array.isArray(scanOrList)?scanOrList:Array.isArray(scanOrList?.candidates)?scanOrList.candidates:[];
-  const formal=list.filter(dayTradeFormalRankEligibleV53249),conditional=list.filter(c=>c?.actionGate?.conditionalEligible===true),detailUnavailable=list.filter(c=>c?.detailDataStatusV19?.available===false),backup=list.filter(c=>c?.actionGate?.category==="DATA_INSUFFICIENT"&&c?.detailDataStatusV19?.available!==false),hardRejected=list.filter(c=>c?.actionGate?.category==="HARD_REJECT");
-  const reasonStats={};for(const c of [...conditional,...backup]){const k=c?.primaryBlocker?.label||c?.actionGate?.label||"其他";reasonStats[k]=(reasonStats[k]||0)+1;}if(scan?.hardGateBreakdown)for(const [k,v] of Object.entries(scan.hardGateBreakdown))reasonStats[k]=(reasonStats[k]||0)+v;
-  const highRiskCount=(scan?.hardGateSkipped||0)+hardRejected.length;
-  return {total:list.length,formalCount:formal.length,blockedCount:conditional.length,conditionalCount:conditional.length,backupCount:backup.length,detailUnavailableCount:detailUnavailable.length,highRiskCount,formal,blocked:conditional,conditional,backup,detailUnavailable,hardRejected,reasonStats,
-    label:`正式當沖候選 ${formal.length} 檔＋條件式觀察 ${conditional.length} 檔＋資料不足 ${backup.length} 檔＋詳細資料暫缺 ${detailUnavailable.length} 檔＋確認危險淘汰 ${highRiskCount} 檔`,note:"詳細資料暫缺只代表補充查詢失敗；原候選資格、分數與順序仍保留。"};
-}
-dayTradeCandidateBreakdownV512=dayTradeCandidateBreakdownV53249;
 
 // 140 檔上限語意：有 deferred 就不得說「全市場沒有」。
-dayTradeEmptyTextV377739=function(scan){
-  if(scan?.completed===false||scan?.qualityPass!==true)return "本次尚無正式候選；部分資料未完成或分析失敗，不能認定全部股票都不合格。";
-  const unanalysed=Math.max(0,Number(scan?.deferredCount||0)+Number(scan?.pending||0));
-  if(unanalysed>0)return `本次已深入分析 ${scan?.done||0} 檔，目前條件下尚無正式候選；另有 ${unanalysed} 檔因本次分析上限尚未深入分析，因此不可解讀為全市場無當沖標的。`;
-  return "本次已完成應分析範圍；目前沒有股票通過正式當沖候選條件。真正的0檔可以接受，不會為了湊名單降低標準。";
-};
 
-const renderDayTradeScanResultV1_V53249_BASE=renderDayTradeScanResultV1;
-renderDayTradeScanResultV1=function(scan){
-  const out=renderDayTradeScanResultV1_V53249_BASE(scan),f=dayTradeFunnelV53249(scan),root=document.getElementById("dayTradeList")||document.getElementById("dayTradeResult");scan.dayTradeFunnelV53249=f;
-  if(root){
-    root.querySelectorAll(".daytrade-funnel-v53249").forEach(x=>x.remove());
-    const degraded=(scan?.marketSnapshotFallbackCount||0)>0||scan?.qualityPass!==true;
-    const limitNote=f.unanalysed>0?`⚠️ 另有 ${f.unanalysed} 檔尚未深入分析，不能解讀為全市場沒有標的。`:"已完成本次應分析範圍。";
-    const degradedNote=degraded?"⚠️ 本次資料或分析完整性未達正式榜標準，結果僅供候選篩選。":"✅ 本次資料完整度符合既有正式榜檢查。";
-    const html=`<div class="rule daytrade-funnel-v53249" style="margin-bottom:10px"><strong>🔎 當沖選股漏斗｜股票到底卡在哪一層</strong><br>快篩合格 ${f.quickQualified??"-"} → 深入分析 ${f.deepAnalysed} → 基本可交易 ${f.basicTradable} → 確認危險淘汰 ${f.hardReject} → 正式進入評分 ${f.scored} → 條件式觀察 ${f.conditional} → 正式候選 ${f.formal}<br><span class="meta">禁止追高 ${f.noChase}｜有風險扣分 ${f.riskPenalty}｜分數不足 ${f.scoreInsufficient}｜資料不足 ${f.dataInsufficient}｜假突破疑慮 ${f.fakeBreakout.suspect}／高風險 ${f.fakeBreakout.highRisk}／確認 ${f.fakeBreakout.confirmed}｜單一過熱 ${f.overheat.single}／多重過熱 ${f.overheat.multi}<br>${escapeHtmlV3762(limitNote)}<br>${escapeHtmlV3762(degradedNote)}</span></div>`;
-    root.insertAdjacentHTML("afterbegin",html);
-  }
-  return out;
-};
 
 // 報告語意同步：風險≠死刑，確認結構失敗才淘汰。
-const buildDayTradeTextReportV1_V53249_BASE=buildDayTradeTextReportV1;
-buildDayTradeTextReportV1=function(scan){
-  let t=buildDayTradeTextReportV1_V53249_BASE(scan),f=dayTradeFunnelV53249(scan);scan.dayTradeFunnelV53249=f;
-  const limitNote=f.unanalysed>0?`本次另有 ${f.unanalysed} 檔因分析上限尚未深入分析，不可解讀為全市場沒有當沖標的。`:"本次已完成應分析範圍。";
-  const hardRows=(scan?.auditRows||[]).filter(x=>x.status==="HARD_GATE").slice(0,10);
-  const hardText=hardRows.length?hardRows.map((x,i)=>`${i+1}. ${x.name||x.code||"-"}（${x.code||"-"}）｜${(x.reasons||[]).join("、")||x.reason||"確認危險"}`).join("\n"):"本次沒有可列出的確認危險淘汰個股。";
-  const formalText=f.formalCandidates.length?f.formalCandidates.map((c,i)=>`${i+1}. ${c?.report?.name||c?.name||c?.report?.code||"-"}（${c?.report?.code||c?.report?.stock||c?.code||"-"}）｜原始當沖分 ${fmt(c?.score?.final??0,1)}｜風險扣分 ${c?.dayTradeRiskState?.riskPenalty||0}`).join("\n"):"本次沒有正式候選。";
-  const conditionalText=f.conditionalCandidates.length?f.conditionalCandidates.map((c,i)=>`${i+1}. ${c?.report?.name||c?.name||c?.report?.code||"-"}（${c?.report?.code||c?.report?.stock||c?.code||"-"}）｜${c?.actionGate?.label||"條件式觀察"}｜${(c?.actionGate?.reasons||[]).slice(0,2).join("、")}`).join("\n"):"本次沒有條件式觀察候選。";
-  const block=`【R5.3.2.4.9 當沖風險分級漏斗】\n快篩合格：${f.quickQualified??"資料不足"}\n深入分析：${f.deepAnalysed}\n基本可交易：${f.basicTradable}\n確認危險淘汰：${f.hardReject}\n禁止追高：${f.noChase}\n有風險扣分：${f.riskPenalty}\n正式進入評分：${f.scored}\n分數不足：${f.scoreInsufficient}\n正式候選：${f.formal}\n條件式觀察：${f.conditional}\n資料不足：${f.dataInsufficient}\n未分析：${f.unanalysed}\n假突破：疑慮 ${f.fakeBreakout.suspect}｜高風險 ${f.fakeBreakout.highRisk}｜確認 ${f.fakeBreakout.confirmed}\n過熱：單一 ${f.overheat.single}｜多重共振 ${f.overheat.multi}\n${limitNote}\n\n【判讀原則】\n正式候選：具隔日當沖觀察價值。\n禁止追高：結構仍可觀察，但短線風險偏高，不宜直接追價。\n假突破疑慮：存在假突破證據，但尚未確認結構失敗。\n確認假突破：突破後已跌回關鍵位，並出現多項轉弱證據。\n極度過熱：短線過熱，不代表趨勢立即結束，但追價風險明顯升高。\n長上影：出現上檔賣壓跡象，需配合成交量與關鍵位置判讀。\n\n【確認危險淘汰｜前10檔】\n${hardText}\n\n【正式候選】\n${formalText}\n\n【條件式觀察】\n${conditionalText}\n`;
-  return block+"\n"+t;
-};
 
 // 新手顯示卡：直接顯示四層風險，不暴露內部英文 key。
 const momentumCardV37613_V53249_BASE=momentumCardV37613;
@@ -34075,7 +32300,7 @@ momentumCardV37613=function(c,i,mode){const div=momentumCardV37613_V53249_BASE(c
 
 // Active text/version sync；歷史版本常數保留。
 function v53249ActiveText(s){return String(s||"").replaceAll("R5.3.2.4.8 新手白話介面與關鍵價位提示版","R5.3.2.4.10 當沖報告一致性與新手白話收尾版").replaceAll("V47_R5.3.2.4.8_新手白話介面與關鍵價位提示版","V50_R5.3.2.8.1-TOWER-SHADOW.5.1-DATEGATE.1-REVIEW.2-OBSERVE.2-RESTAURANT.2-RSICTX.1-TOP8.1-SNAPFIX.1-NOPARALLEL.1-BUGFIX.1-FULLBLEED.1-IPHONECARD.1-MOBILE-LINE.1-HEALTH.3-STRUCTURE.1-UNIFIEDUI.1-DATASYNC.1-CLOSE.1");}
-for(const name of ["buildDayTradeTextReportV1","buildMomentumScanTextReportV3763","buildMomentumScanCompactTextReportV377713"]){try{const old=window[name];if(typeof old==="function")window[name]=function(...args){return v53249ActiveText(old(...args));};}catch(_){}}
+for(const name of ["buildMomentumScanTextReportV3763","buildMomentumScanCompactTextReportV377713"]){try{const old=window[name];if(typeof old==="function")window[name]=function(...args){return v53249ActiveText(old(...args));};}catch(_){}}
 try{const oldSan=sanitizeFilenameV3328;if(typeof oldSan==="function")sanitizeFilenameV3328=function(s){return oldSan(v53249ActiveText(s));};}catch(_){}
 
 // Acceptance：重點驗證單一風險不再判死刑，以及嘉晶型共振仍會擋。
@@ -34164,12 +32389,6 @@ function v532410PlainText(value){
 window.v532410PlainText=v532410PlainText;
 
 // 分數公式不變，只把一般使用者看到的技術代號拿掉。
-const dayTradeScoreProvenanceTextV39B4_V532410_BASE=dayTradeScoreProvenanceTextV39B4;
-dayTradeScoreProvenanceTextV39B4=function(c,compact=false){
-  const p=dayTradeScoreProvenanceV39B4(c),scan=p.scanner.score===null?"-":fmt(p.scanner.score,1),worker=p.worker.score===null?"資料未回傳":fmt(p.worker.score,1),delta=p.delta===null?"":`｜兩者相差 ${p.delta>=0?"+":""}${fmt(p.delta,1)}`;
-  if(compact)return `全市場排序 ${scan}｜個股週期比較 ${worker}${delta}`;
-  return `① 全市場排序分 ${scan}/100（用來排明日觀察順序）｜② 個股不同操作週期適合度 ${worker}${p.worker.score===null?"":"/100"}（用來比較當沖／短波段／長波段）${delta}｜兩個分數用途不同，不平均、不互相取代。`;
-};
 
 function v532410PolishNode(root){
   if(!root||typeof document==="undefined")return;
@@ -34178,18 +32397,10 @@ function v532410PolishNode(root){
   for(const node of nodes){const p=node.parentElement?.tagName;if(p==="SCRIPT"||p==="STYLE"||node.parentElement?.closest("#releaseDetails,.research-inline,.up-nav,.header,#macdPlusShortcut,#macdPlusResult,#chipsSectorShortcut,#stockChipsCardV90,#mobileBottomDockV90,#mobileStrategySheetV90,#viewportModeToggleV90"))continue;const x=v532410PlainText(node.nodeValue);if(x!==node.nodeValue)node.nodeValue=x;}
 }
 function v532410PolishDayTradeUi(){
-  ["dayTradeResult","shitoAssistantV47","industryEtfContextV47"].forEach(id=>v532410PolishNode(document.getElementById(id)));
+  ["shitoAssistantV47","industryEtfContextV47"].forEach(id=>v532410PolishNode(document.getElementById(id)));
 }
 
 // 修正漏斗與摘要顯示：140 檔先分成基本排除／確認危險／正式進評分，再把正式進評分細分。
-const dayTradeSummaryLinesV377736_V532410_BASE=dayTradeSummaryLinesV377736;
-dayTradeSummaryLinesV377736=function(scan){
-  const lines=dayTradeSummaryLinesV377736_V532410_BASE(scan),f=dayTradeFunnelV53249(scan);
-  return lines.map(line=>{
-    if(/^結果核對：/.test(line))return `結果核對：深入分析 ${f.deepAnalysed} 檔＝基本條件排除 ${scan?.baseFilterSkipped||0}＋確認危險淘汰 ${f.hardReject}＋正式進入評分 ${f.scored}；正式進評分 ${f.scored} 檔再分為正式候選 ${f.formal}＋條件式觀察 ${f.conditional}＋資料不足 ${f.dataInsufficient}＋分數不足 ${f.scoreInsufficient}`;
-    return v532410PlainText(line);
-  });
-};
 
 function v532410ClarifyReason(reason,m){
   const s=String(reason||"");
@@ -34210,30 +32421,10 @@ const applyDayTradeActionGateV40_V532410_BASE=applyDayTradeActionGateV40;
 applyDayTradeActionGateV40=function(c){return v532410ClarifyCandidateReasons(applyDayTradeActionGateV40_V532410_BASE(c));};
 
 // 主畫面 render 完成後只做文字潤飾，不重算候選。
-const renderDayTradeScanResultV1_V532410_BASE=renderDayTradeScanResultV1;
-renderDayTradeScanResultV1=function(scan){const out=renderDayTradeScanResultV1_V532410_BASE(scan);v532410PolishDayTradeUi();return out;};
 
 // 文字報告最後一道白話與一致性整理。
-const buildDayTradeTextReportV1_V532410_BASE=buildDayTradeTextReportV1;
-buildDayTradeTextReportV1=function(scan){
-  let t=buildDayTradeTextReportV1_V532410_BASE(scan),f=dayTradeFunnelV53249(scan);
-  t=v532410PlainText(t)
-    .replace(/名單口徑：正式當沖候選 \d+ 檔＋條件式觀察 \d+ 檔＋資料不足 \d+ 檔(?:＋詳細資料暫缺 \d+ 檔)?＋確認危險淘汰 \d+ 檔。[^\n]*/,
-      `名單口徑：正式當沖候選 ${f.formal} 檔＋條件式觀察 ${f.conditional} 檔＋資料不足 ${f.dataInsufficient} 檔＋詳細資料暫缺 ${f.detailUnavailable||0} 檔＋確認危險淘汰 ${f.hardReject} 檔。詳細資料暫缺不會移除原候選，也不會改寫原分數、資格或順序。`)
-    .replace(/假突破警訊檢查＝[^\n]*/,
-      "假突破怎麼判斷＝先累積警訊，例如收盤跌回突破價、上影線偏長、量放大但價格推不動、收盤偏弱。只有多項高風險警訊同時出現，而且包含關鍵價位失守，才直接淘汰；只有疑慮就扣分或禁止追高。")
-    .replace(/【R5\.3\.2\.4\.10安全總覽】/g,"【當沖安全總覽｜R5.3.2.4.13-R4.4】")
-    .replace(/【R5\.3\.2\.4\.6安全總覽】/g,"【當沖安全總覽｜R5.3.2.4.13-R4.4】")
-    .replace(/評分方式=DAYTRADE_COMPONENTS_V1｜用途=全市場候選排序/g,"用途：全市場候選排序")
-    .replace(/評分方式=DAYTRADE_EXECUTION_READINESS_V0_1｜/g,"用途：判斷明天第一個觀察價是否太遠｜")
-    .replace(/\（DAYTRADE_COMPONENTS_V1｜全市場排序\）/g,"（用來排全市場觀察順序）")
-    .replace(/\（THREE_HORIZON_DAYTRADE_PREMARKET_V1｜個股週期比較\）/g,"（用來比較當沖／短波段／長波段）");
-  return t;
-};
 
 // 圖片報告沿用原計算，只把文字換成白話；原圖函式本身已修正 RSI 標題與淘汰說明。
-const buildDayTradeAllCandidatesMetaV53244_V532410_BASE=typeof buildDayTradeAllCandidatesMetaV53244==="function"?buildDayTradeAllCandidatesMetaV53244:null;
-if(buildDayTradeAllCandidatesMetaV53244_V532410_BASE)buildDayTradeAllCandidatesMetaV53244=function(...args){const x=buildDayTradeAllCandidatesMetaV53244_V532410_BASE(...args);if(x?.countsText)x.countsText=v532410PlainText(x.countsText);if(x?.breakdown?.note)x.breakdown.note=v532410PlainText(x.breakdown.note);return x;};
 
 // Active version sync. Internal policy/function names keep V53249 to avoid unnecessary core changes.
 document.documentElement.dataset.releaseVersion=V532410_RELEASE_LABEL;
@@ -34258,8 +32449,6 @@ const buildMomentumScanCompactTextReportV377713_V532411_BASE=buildMomentumScanCo
 buildMomentumScanCompactTextReportV377713=function(scan){return v532411ActiveText(buildMomentumScanCompactTextReportV377713_V532411_BASE(scan));};
 const buildMomentumScanTextReportV3763_V532411_BASE=buildMomentumScanTextReportV3763;
 buildMomentumScanTextReportV3763=function(scan){return v532411ActiveText(buildMomentumScanTextReportV3763_V532411_BASE(scan));};
-const buildDayTradeTextReportV1_V532411_BASE=buildDayTradeTextReportV1;
-buildDayTradeTextReportV1=function(scan){return v532411ActiveText(buildDayTradeTextReportV1_V532411_BASE(scan));};
 document.documentElement.dataset.releaseVersion=V532411_RELEASE_LABEL;
 document.documentElement.dataset.momentumOutputPolicy="ALL_CANDIDATES_WITH_FORMAL_OBSERVE_SPLIT";
 document.title=V532411_RELEASE_LABEL;
@@ -34345,7 +32534,7 @@ function v532412ActiveText(value){
     .replace(/正式主升\s*(\d+)\s*檔/g,"主升結構合格 $1 檔")
     .replace(/正式主升\s*(\d+)/g,"主升結構合格 $1");
 }
-for(const name of ["buildMomentumScanTextReportV3763","buildMomentumScanCompactTextReportV377713","buildDayTradeTextReportV1"]){
+for(const name of ["buildMomentumScanTextReportV3763","buildMomentumScanCompactTextReportV377713"]){
   const old=window[name];
   if(typeof old==="function")window[name]=function(...args){return v532412ActiveText(old(...args));};
 }
@@ -34405,42 +32594,6 @@ function dayTradeEarlyPhase1ScoreV532413(q){
   if(close!==null&&high!==null&&low!==null&&close>0){const rangePct=(high-low)/close*100;if(rangePct<=5)s+=8;else if(rangePct<=8)s+=3;else if(rangePct>11)s-=6;}
   return s;
 }
-let LAST_DAYTRADE_PHASE1_MIX_V532413=null;
-const buildDayTradePhase1PoolV1_V532413_BASE=buildDayTradePhase1PoolV1;
-buildDayTradePhase1PoolV1=function(bundle,limit=DAYTRADE_DEEP_LIMIT_V1){
-  const ranked=[],financial=[],biotech=[],noQuote=[],liquidity=[];
-  for(const [code,q] of bundle.map.entries()){
-    if(!q||!(q.close>0)||!(q.open>0)||!(q.high>0)||!(q.low>0)||!(q.volume>0)){noQuote.push(code);continue;}
-    const sector=bundle.sectorMap?.get(String(code));
-    if(DAYTRADE_EXCLUDE_FINANCIAL_V1&&(isFinancialIndustryV3767(sector)||isFinancialStockV3763(code,LOCAL_NAME_MAP[code]||""))){financial.push(code);continue;}
-    if(DAYTRADE_EXCLUDE_BIOTECH_V1&&isBiotechStockV3765(code,LOCAL_NAME_MAP[code]||"",bundle.sectorMap)){biotech.push(code);continue;}
-    const strongScore=dayTradePhase1ScoreV1(q),earlyScore=dayTradeEarlyPhase1ScoreV532413(q);
-    if(!Number.isFinite(strongScore)&&!Number.isFinite(earlyScore)){liquidity.push(code);continue;}
-    const priorityScore=Math.max(Number.isFinite(strongScore)?strongScore:-999,Number.isFinite(earlyScore)?earlyScore:-999);
-    ranked.push({code,name:LOCAL_NAME_MAP[code]||code,q,priorityScore,strongScore,earlyScore});
-  }
-  const stable=(a,b,field)=>((b[field]??-999)-(a[field]??-999))||((b.q?.tradeValue||0)-(a.q?.tradeValue||0))||String(a.code).localeCompare(String(b.code));
-  const strong=[...ranked].sort((a,b)=>stable(a,b,"strongScore")),early=[...ranked].sort((a,b)=>stable(a,b,"earlyScore"));
-  const size=Number.isFinite(limit)?Math.max(0,Math.floor(limit)):ranked.length,strongQuota=Math.min(size,Math.round(size*DAYTRADE_BOOK_POLICY_V532413.deepStrongShare));
-  const chosen=[],used=new Set();
-  const take=(source,count,channel)=>{for(const row of source){if(chosen.length>=size||count<=0)break;if(used.has(row.code))continue;used.add(row.code);count--;chosen.push({...row,phase1ChannelV532413:channel});}};
-  take(strong,strongQuota,"STRONG_LAUNCH");
-  take(early,size-chosen.length,"EARLY_WATCH");
-  if(chosen.length<size){const fill=[...ranked].sort((a,b)=>stable(a,b,"priorityScore"));take(fill,size-chosen.length,"BALANCED_FILL");}
-  // 讓後續深度分析知道「為什麼這檔會進140檔」，不新增API。
-  for(const row of chosen){
-    row.q.phase1ChannelV532413=row.phase1ChannelV532413;
-    row.q.phase1StrongScoreV532413=row.strongScore;
-    row.q.phase1EarlyScoreV532413=row.earlyScore;
-  }
-  const chosenSet=new Set(chosen.map(x=>x.code));
-  const deferred=[...ranked].filter(x=>!chosenSet.has(x.code)).sort((a,b)=>stable(a,b,"priorityScore"));
-  ranked.sort((a,b)=>stable(a,b,"priorityScore"));
-  const strongSelected=chosen.filter(x=>x.phase1ChannelV532413==="STRONG_LAUNCH").length,earlySelected=chosen.filter(x=>x.phase1ChannelV532413==="EARLY_WATCH").length,fillSelected=chosen.length-strongSelected-earlySelected;
-  LAST_DAYTRADE_PHASE1_MIX_V532413={version:DAYTRADE_BOOK_POLICY_V532413.version,totalQualified:ranked.length,deep:chosen.length,strongSelected,earlySelected,fillSelected,deferred:deferred.length};
-  window.LAST_DAYTRADE_PHASE1_MIX_V532413=LAST_DAYTRADE_PHASE1_MIX_V532413;
-  return {ranked,deep:chosen,deferred,financial,biotech,noQuote,liquidity,phase1MixV532413:LAST_DAYTRADE_PHASE1_MIX_V532413};
-};
 
 // ② MACD只當動能二次確認。若Worker已有柱體就讀既有值；沒有才以日收盤估算12/26/9。
 function dayTradeMacdEvidenceV532413(report,bars){
@@ -34486,16 +32639,6 @@ function dayTradeEarlyWatchEvidenceV532413(m,report){
   return {modelId:"DAYTRADE_EARLY_WATCH_EVIDENCE_V532413",available:true,qualifies,score,turningSignals:turning,label:qualifies?"🌱 提前注意｜形態正在形成":"尚未達提前注意門檻",reasons:v532413Unique(reasons),blockers:v532413Unique(blockers),nearBreakPct,macd,dataTiming:"POST_CLOSE",meaning:"提前注意只代表值得隔日觀察，不代表盤後已經形成買點。"};
 }
 
-const dayTradeBuildMetricsV1_V532413_BASE=dayTradeBuildMetricsV1;
-dayTradeBuildMetricsV1=function(report,quote=null){
-  const m=dayTradeBuildMetricsV1_V532413_BASE(report,quote);if(!m?.ok)return m;
-  m.phase1ChannelV532413=quote?.phase1ChannelV532413||"UNKNOWN";
-  m.phase1StrongScoreV532413=v532413Finite(quote?.phase1StrongScoreV532413);
-  m.phase1EarlyScoreV532413=v532413Finite(quote?.phase1EarlyScoreV532413);
-  m.macdEvidenceV532413=dayTradeMacdEvidenceV532413(report,m.bars);
-  m.earlyWatchEvidenceV532413=dayTradeEarlyWatchEvidenceV532413(m,report);
-  return m;
-};
 
 // ③ 價格地圖：最近當沖壓力和遠期1.618／固定倍數目標分家。
 function dayTradeSelectActionableResistanceV532413(close,layers,extras=[]){
@@ -34507,45 +32650,8 @@ function dayTradeSelectActionableResistanceV532413(close,layers,extras=[]){
   near.sort((a,b)=>a.value-b.value);far.sort((a,b)=>a.value-b.value);
   return {nearest:near[0]||null,distant:far[0]||null,near,far};
 }
-const dayTradePriceLevelsV1_V532413_BASE=dayTradePriceLevelsV1;
-dayTradePriceLevelsV1=function(report,st,bars,metrics){
-  const out=dayTradePriceLevelsV1_V532413_BASE(report,st,bars,metrics)||{},close=v532413Finite(metrics?.close);
-  try{
-    const stack=dynamicResistanceStackV370(report,st?.s)||{layers:[]},extras=[];
-    const ph=v532413Finite(metrics?.priorHigh20);if(ph!==null&&ph>close)extras.push({value:ph,label:"近20日高點",kind:"prior20_high"});
-    const pm=report?.pressureMap?.nearestResistance||report?.decisionLayer?.pressureMap?.nearestResistance||null,pmv=v532413Finite(pm?.value??pm?.level);if(pmv!==null&&pmv>close)extras.push({value:pmv,label:pm?.label||"既有壓力區",kind:"pressure_map"});
-    const selected=dayTradeSelectActionableResistanceV532413(close,stack.layers,extras);
-    out.resistance=selected.nearest?{...selected.nearest,role:"明日近端壓力／確認關卡"}:null;
-    out.distantTargetV532413=selected.distant?{...selected.distant,role:"遠期波段目標，不作明日第一壓力"}:null;
-    out.resistanceStateV532413=out.resistance?"NEAR_RESISTANCE_READY":"NO_NEAR_RESISTANCE";
-    const support=out.support&&close>out.support.value?out.support:null,risk=support?close-support.value:null,reward=out.resistance?out.resistance.value-close:null;
-    out.rrRatio=risk!==null&&risk>0&&reward!==null&&reward>0?reward/risk:null;
-    const latest=bars?.[bars.length-1]||metrics?.latest||null,legacy=out.triggerLegacy??out.trigger??Math.max(latest?.high||close,metrics?.priorHigh20||0);
-    out.triggerShadow=dayTradeTriggerShadowV377739({close,latestHigh:latest?.high,priorHigh20:metrics?.priorHigh20,resistance:out.resistance,B:metrics?.B,legacyTrigger:legacy});
-    if(out.triggerShadow?.available&&out.triggerShadow?.statusKey==="IDEAL"){out.triggerShadow={...out.triggerShadow,icon:"📍",statusLabel:"距離合理，仍須隔日盤中確認"};}
-    out.executionReadiness=dayTradeExecutionReadinessV377739(out.triggerShadow);
-    out.nearResistancePolicyV532413="EXCLUDE_FIB1618_AND_FIXED_FROM_NEAR_INTRADAY_PRESSURE";
-  }catch(_){/* 取不到就沿用既有結果，不破壞主流程 */}
-  return out;
-};
 
 // ④ 分數45~54但「尚未噴出＋證據完整」者，救回為提前注意；絕不給正式順位。
-const dayTradeCandidateV1_V532413_BASE=dayTradeCandidateV1;
-dayTradeCandidateV1=function(report,quote=null){
-  const base=dayTradeCandidateV1_V532413_BASE(report,quote),m=base?.metrics||dayTradeBuildMetricsV1(report,quote);
-  if(base?.eligible){base.phase1ChannelV532413=m?.phase1ChannelV532413;base.earlyWatchEvidenceV532413=m?.earlyWatchEvidenceV532413;base.macdEvidenceV532413=m?.macdEvidenceV532413;return base;}
-  const ew=m?.earlyWatchEvidenceV532413,rawScore=v532413Finite(base?.score?.final),risk=base?.dayTradeRiskState||base?.fake?.riskState;
-  const rescue=base?.reason==="SCORE_LOW"&&ew?.qualifies===true&&rawScore!==null&&rawScore>=DAYTRADE_BOOK_POLICY_V532413.earlyWatchMinOriginalScore&&risk?.hardReject!==true&&risk?.noChase!==true;
-  if(!rescue)return base;
-  const fake=base.fake||dayTradeFalseBreakoutV1(m),levels=dayTradePriceLevelsV1(report,m.st,m.bars,m),setup={key:"EARLY_WATCH",rank:8,icon:"🌱",label:"提前注意",note:"形態正在形成；只列隔日觀察，不代表盤後買點已成立。",moneyFlowRole:"SECONDARY_CONFIRMATION"};
-  const support=levels.support?`有效跌破 ${fmt(levels.support.value)}（${levels.support.label}）則取消觀察`:"近端防守待建立";
-  return {eligible:true,earlyWatchOnly:true,formalLaunchEligible:false,grade:"C",originalGrade:"C",setup,score:base.score,fake,report,metrics:m,levels,dayTradeRiskState:risk,
-    modelId:"DAYTRADE_COMPONENTS_V1",dataTiming:"POST_CLOSE",executionReadiness:levels.executionReadiness,close:m.close,ma5:m.ma5,ma10:m.ma10,ma20:m.ma20,ma60:m.ma60,gap:m.ma20GapPct,rsi:m.rsi,avg5Lots:m.avg5Lots,volRatio:m.volRatio,tradeValue:m.tradeValue,dayPct:m.dayPct,closePos:m.closePos,qScore:m.qScore,stability:m.stability,money:m.money,chips:m.chips,kd:m.kd,sar:m.sar,priceVolumeEfficiency:m.priceVolumeEfficiency,
-    earlyWatchEvidenceV532413:ew,macdEvidenceV532413:m.macdEvidenceV532413,phase1ChannelV532413:m.phase1ChannelV532413,
-    riskPct:levels.support&&m.close>levels.support.value?(m.close-levels.support.value)/m.close*100:null,triggerPct:levels.trigger&&m.close?((levels.trigger-m.close)/m.close)*100:null,triggerShadowPct:levels.triggerShadow?.distancePct??null,
-    moneyFlowConfirmation:typeof moneyFlowConfirmationV45==="function"?moneyFlowConfirmationV45(report):null,
-    action:`🌱 只列隔日提前觀察。明天必須重新確認觀察價、量價與站穩；若一開盤已跳過原觀察價太遠，不照舊價追。`,noTrade:v532413Unique([...(risk?.warningReasons||[]),support,"開盤後急拉但量價無法延伸"])};
-};
 
 const dayTradeStageSafetyV53249_V532413_BASE=dayTradeStageSafetyV53249;
 dayTradeStageSafetyV53249=function(c){
@@ -34571,52 +32677,15 @@ dayTradeActionGateV53249=function(c){
 dayTradeActionGateV40=dayTradeActionGateV53249;dayTradeActionGateV53246=dayTradeActionGateV53249;
 
 // ⑤ 報告與圖片白話：觀察價≠進場許可；把提前注意／MACD證據直接寫出來。
-const dayTradeExecutionReadinessTextV377739_V532413_BASE=dayTradeExecutionReadinessTextV377739;
 dayTradeExecutionReadinessTextV377739=function(readiness,shadow){
   if(!readiness)return "⚪ 觀察價狀態待確認";
   const px=shadow?.available?`｜觀察價 ${fmt(shadow.value)} 元`:"";
   const prefix=readiness.key==="WATCH_READY"?"📍 觀察價距離合理":readiness.key==="WATCH_CONDITIONAL"?"🟡 觀察價可留意":readiness.label;
   return `${prefix}${px}｜${readiness.note}｜注意：這不是直接進場許可。`;
 };
-const dayTradeStrategyExplainV377728_V532413_BASE=dayTradeStrategyExplainV377728;
-dayTradeStrategyExplainV377728=function(c){
-  const x=dayTradeStrategyExplainV377728_V532413_BASE(c),ew=c?.earlyWatchEvidenceV532413||c?.metrics?.earlyWatchEvidenceV532413,macd=c?.macdEvidenceV532413||c?.metrics?.macdEvidenceV532413;
-  if(c?.earlyWatchOnly){x.primary="🌱 提前注意｜形態正在形成";x.inspirations=v532413Unique(["尚未噴出先列觀察",...(x.inspirations||[])]);x.evidence=v532413Unique([...(ew?.reasons||[]).slice(0,4),...(x.evidence||[])]);}
-  else if(c?.phase1ChannelV532413==="EARLY_WATCH"||c?.metrics?.phase1ChannelV532413==="EARLY_WATCH")x.evidence=v532413Unique(["由提前注意快篩通道進入深入分析",...(x.evidence||[])]);
-  if(macd?.available)x.evidence=v532413Unique([...(x.evidence||[]),`動能二次確認：${macd.label}`]);
-  if(c?.levels?.distantTargetV532413)x.evidence=v532413Unique([...(x.evidence||[]),`遠期${c.levels.distantTargetV532413.label} ${fmt(c.levels.distantTargetV532413.value)} 元另列，不當最近壓力`]);
-  x.inspirationText=(x.inspirations||[]).join("＋");x.evidenceText=(x.evidence||[]).join("｜");x.short=`${c?.earlyWatchOnly?"🌱 提前注意":c?.setup?.label||"當沖候選"}｜${(x.evidence||[]).slice(0,2).join("＋")||"綜合條件觀察"}`;return x;
-};
 
-const renderDayTradeScanResultV1_V532413_BASE=renderDayTradeScanResultV1;
-renderDayTradeScanResultV1=function(scan){
-  if(scan&&LAST_DAYTRADE_PHASE1_MIX_V532413)scan.phase1MixV532413=LAST_DAYTRADE_PHASE1_MIX_V532413;
-  const out=renderDayTradeScanResultV1_V532413_BASE(scan),root=document.getElementById("dayTradeList")||document.getElementById("dayTradeResult"),mix=scan?.phase1MixV532413||LAST_DAYTRADE_PHASE1_MIX_V532413;
-  if(root&&mix){root.querySelectorAll(".daytrade-books-v532413").forEach(x=>x.remove());root.insertAdjacentHTML("afterbegin",`<div class="rule daytrade-books-v532413" style="margin-bottom:10px"><strong>📚 五本教材優化｜強勢發動＋提前注意雙通道</strong><br>本次深入分析 ${mix.deep} 檔：原強勢通道 ${mix.strongSelected} 檔＋🌱提前注意通道 ${mix.earlySelected} 檔${mix.fillSelected?`＋平衡補位 ${mix.fillSelected} 檔`:""}。<br><span class="meta">提前注意只是「明天值得先看」，不是買點；MACD只作動能二次確認；盤後沒有即時五檔、逐筆與盤中量能，不會假裝已確認進場。</span></div>`);}
-  return out;
-};
-const buildDayTradeTextReportV1_V532413_BASE=buildDayTradeTextReportV1;
-buildDayTradeTextReportV1=function(scan){
-  if(scan&&LAST_DAYTRADE_PHASE1_MIX_V532413)scan.phase1MixV532413=LAST_DAYTRADE_PHASE1_MIX_V532413;
-  let t=buildDayTradeTextReportV1_V532413_BASE(scan),mix=scan?.phase1MixV532413||LAST_DAYTRADE_PHASE1_MIX_V532413;
-  const head=`【📚 五本教材整合｜盤後可用部分】\n快篩採雙通道：原強勢發動 ${mix?.strongSelected??"-"} 檔＋提前注意 ${mix?.earlySelected??"-"} 檔；深入分析上限不因此增加。\n🌱 提前注意＝形態正在形成，只取得隔日觀察資格，不取得正式順位。\nMACD＝動能二次確認，不單獨決定入選或買進。\n價格地圖＝最近上方壓力與遠期1.618／固定倍數目標分開；遠期目標不冒充明日第一壓力。\n觀察價＝方便明天盯盤的價位，不等於直接進場許可。\n`;
-  return head+"\n"+t;
-};
 
 // 圖片不改尺寸，只覆寫原黃框說明與版本行，避免增加重疊風險。
-const renderDayTradeInfographicV1_V532413_BASE=renderDayTradeInfographicV1;
-renderDayTradeInfographicV1=function(scan){
-  const canvas=renderDayTradeInfographicV1_V532413_BASE(scan),ctx=canvas?.getContext?.("2d");if(!ctx)return canvas;
-  const grad=ctx.createLinearGradient(8,8,1144,184);grad.addColorStop(0,"#123d37");grad.addColorStop(.62,"#1f5b50");grad.addColorStop(1,"#315f89");ctx.fillStyle=grad;ctx.fillRect(36,116,1080,33);fitScanTextV3762(ctx,`${V532413_RELEASE_LABEL}｜盤後資料｜分數不是勝率`,42,136,1068,15,9,800,"#d8f3e8");
-  roundedRectScanV3762(ctx,36,346,1080,72,14,"#fff8df","#f2d675",1.5);fitScanTextV3762(ctx,"📚 雙通道快篩：已發動＋🌱提前注意｜觀察價≠進場許可｜遠期1.618不當最近壓力",58,389,1036,18,10,900,"#8a6700");
-  return canvas;
-};
-const buildDayTradeAllCandidatesImageV1_V532413_BASE=buildDayTradeAllCandidatesImageV1;
-buildDayTradeAllCandidatesImageV1=function(scan){
-  const canvas=buildDayTradeAllCandidatesImageV1_V532413_BASE(scan),ctx=canvas?.getContext?.("2d");if(!ctx)return canvas;
-  const grad=ctx.createLinearGradient(0,0,1152,180);grad.addColorStop(0,"#123d37");grad.addColorStop(1,"#315f89");ctx.fillStyle=grad;ctx.fillRect(36,104,1080,30);fitScanTextV3762(ctx,`${V532413_RELEASE_LABEL}｜盤後資料`,42,122,1068,14,9,800,"#d8f3e8");
-  roundedRectScanV3762(ctx,36,204,1080,80,14,"#fff8df","#f2d675",1.5);fitScanTextV3762(ctx,"📚 強勢發動＋提前注意雙通道｜提前注意只列隔日觀察｜最近壓力與遠期目標分開",58,249,1036,17,9,900,"#8a6700");return canvas;
-};
 
 // ⑥ 下一交易日回顧工具：只用完整日K驗收「有沒有觸發」，無法知道盤中先後時明確標示無法確認。
 function dayTradeNextDayReviewV532413(candidate,nextBar){
@@ -34633,7 +32702,7 @@ function dayTradeNextDayReviewV532413(candidate,nextBar){
 window.dayTradeNextDayReviewV532413=dayTradeNextDayReviewV532413;
 
 function v532413ActiveText(s){return String(s??"").replaceAll("石頭少爺 Agent V50｜R5.3.2.8.1-TOWER-SHADOW.5.1-DATEGATE.1-REVIEW.2-OBSERVE.2-RESTAURANT.2-RSICTX.1-TOP8.1-SNAPFIX.1-NOPARALLEL.1-BUGFIX.1-FULLBLEED.1-IPHONECARD.1-MOBILE-LINE.1-HEALTH.3-STRUCTURE.1-UNIFIEDUI.1-DATASYNC.1-CLOSE.1｜RSI多週期暨餐廳前八強單張總覽版",V532413_RELEASE_LABEL).replaceAll("R5.3.2.4.12 顯示與共用狀態一致性收尾版","R5.3.2.4.13-R4.4 五本教材策略保留｜雙選股圖片字體自適應優化版").replaceAll("V47_R5.3.2.4.12_顯示與共用狀態一致性收尾版","V50_R5.3.2.8.1-TOWER-SHADOW.5.1-DATEGATE.1-REVIEW.2-OBSERVE.2-RESTAURANT.2-RSICTX.1-TOP8.1-SNAPFIX.1-NOPARALLEL.1-BUGFIX.1-FULLBLEED.1-IPHONECARD.1-MOBILE-LINE.1-HEALTH.3-STRUCTURE.1-UNIFIEDUI.1-DATASYNC.1-CLOSE.1").replaceAll("【當沖安全總覽｜R5.3.2.4.12】","【當沖安全總覽｜R5.3.2.4.13-R4.4】").replaceAll("【R5.3.2.4.12 當沖風險分級漏斗】","【R5.3.2.4.13-R4.4 當沖風險分級漏斗】");}
-for(const name of ["buildDayTradeTextReportV1","buildMomentumScanTextReportV3763","buildMomentumScanCompactTextReportV377713"]){const old=window[name];if(typeof old==="function")window[name]=function(...args){return v532413ActiveText(old(...args));};}
+for(const name of ["buildMomentumScanTextReportV3763","buildMomentumScanCompactTextReportV377713"]){const old=window[name];if(typeof old==="function")window[name]=function(...args){return v532413ActiveText(old(...args));};}
 try{const oldSan=sanitizeFilenameV3328;if(typeof oldSan==="function")sanitizeFilenameV3328=function(s){return oldSan(v532413ActiveText(s));};}catch(_){}
 function v532413PolishUi(){
   const box=document.querySelector(".daytrade-shortcut");if(box&&!box.querySelector(".books-note-v532413")){const d=document.createElement("div");d.className="daytrade-query-time-note books-note-v532413";d.innerHTML="📚 <strong>五本教材優化：</strong>快篩改成「已發動＋🌱提前注意」雙通道。提前注意只代表明天值得先看；觀察價不是買點，真正是否進場仍要等隔日盤中確認。";box.appendChild(d);}
@@ -34652,7 +32721,7 @@ function runDayTradeBooksAcceptanceV532413(){
 const DAYTRADE_BOOKS_ACCEPTANCE_V532413=runDayTradeBooksAcceptanceV532413();window.DAYTRADE_BOOKS_ACCEPTANCE_V532413=DAYTRADE_BOOKS_ACCEPTANCE_V532413;
 document.documentElement.dataset.releaseVersion=V532413_RELEASE_LABEL;document.documentElement.dataset.dayTradePhase1Policy="STRONG_PLUS_EARLY_WATCH";document.documentElement.dataset.dayTradeBooksAcceptance=encodeURIComponent(JSON.stringify(DAYTRADE_BOOKS_ACCEPTANCE_V532413));document.title=V532413_RELEASE_LABEL;
 document.querySelectorAll(".version-pill,footer strong").forEach(el=>{if(/石頭少爺 Agent V47/.test(el.textContent||""))el.textContent=V532413_RELEASE_LABEL+(el.classList?.contains("version-pill")?"｜盤後資料｜強勢發動＋提前注意雙通道":"");});
-window.V532413_RELEASE_LABEL=V532413_RELEASE_LABEL;window.DAYTRADE_BOOK_POLICY_V532413=DAYTRADE_BOOK_POLICY_V532413;v532413PolishUi();
+window.V532413_RELEASE_LABEL=V532413_RELEASE_LABEL;window.DAYTRADE_BOOK_POLICY_V532413=DAYTRADE_BOOK_POLICY_V532413;
 </script>
 
 
@@ -34705,108 +32774,14 @@ dayTradeActionGateV53249=function(c){
 dayTradeActionGateV40=dayTradeActionGateV53249;dayTradeActionGateV53246=dayTradeActionGateV53249;
 
 // 文字報告把同一個概念用不同名稱造成的誤讀消掉。
-const buildDayTradeTextReportV1_R43_BASE=buildDayTradeTextReportV1;
-buildDayTradeTextReportV1=function(scan){
-  let t=buildDayTradeTextReportV1_R43_BASE(scan);
-  t=t.replaceAll("離最近上方關卡還有空間","最新收盤→第一壓力距離").replaceAll("離上方第一道壓力還有空間","最新收盤→第一壓力距離");
-  if(scan?.secondRoundTriggeredR43){
-    const b=`【🔄 R4.3 自動第二輪擴掃】\n第一輪 ${scan.initialDeepTotalR43} 檔正式候選 ${scan.secondRoundFormalBeforeR43} 檔；因少於 ${R43_POLICY.dayTradeFormalTarget} 檔，自動追加分析 ${scan.secondRoundAnalyzedR43} 檔。\n擴掃後正式候選 ${scan.secondRoundFormalAfterR43} 檔；所有原始分數、Hard Reject、假突破與進場 Gate 均未放寬。\n`;
-    t=b+"\n"+t;
-  }
-  return t;
-};
-const renderDayTradeScanResultV1_R43_BASE=renderDayTradeScanResultV1;
-renderDayTradeScanResultV1=function(scan){
-  const out=renderDayTradeScanResultV1_R43_BASE(scan),root=document.getElementById("dayTradeList")||document.getElementById("dayTradeResult");
-  if(root){
-    root.innerHTML=root.innerHTML.replaceAll("離最近上方關卡還有空間","最新收盤→第一壓力距離").replaceAll("離上方第一道壓力還有空間","最新收盤→第一壓力距離");
-    root.querySelectorAll(".daytrade-r43-expand").forEach(x=>x.remove());
-    if(scan?.secondRoundTriggeredR43){
-      root.insertAdjacentHTML("afterbegin",`<div class="rule daytrade-r43-expand" style="margin-bottom:10px"><strong>🔄 R4.3 自動第二輪擴掃</strong><br>第一輪 ${scan.initialDeepTotalR43} 檔正式候選 ${scan.secondRoundFormalBeforeR43} 檔，低於 ${R43_POLICY.dayTradeFormalTarget} 檔，因此再分析 ${scan.secondRoundAnalyzedR43} 檔；擴掃後正式候選 ${scan.secondRoundFormalAfterR43} 檔。<br><span class="meta">只增加覆蓋範圍，不降低分數、Hard Reject、假突破或安全Gate。</span></div>`);
-    }
-  }
-  return out;
-};
 
 // ---------- B. 當沖第二輪自動擴掃 ----------
 function r43OutcomeFromCandidate(item,c){
   const status=c.eligible?"CANDIDATE":c.hardGateFail?"HARD_GATE":c.baseFilterFail?"BASE_FILTER":c.reason==="SCORE_LOW"?"SCORE_LOW":"DATA";
   return {status,candidate:c.eligible?c:null,reason:c.reason||status,reasons:[...new Set(c.hardFails||c.baseFails||[])]};
 }
-async function r43RunDayTradeSecondRound(scan){
-  if(!scan||scan.completed!==true||scan.deepLimit!==140||scan.secondRoundTriggeredR43)return scan;
-  const formalBefore=(scan.candidates||[]).filter(c=>dayTradeFormalRankEligibleV53249(c)).length;
-  if(formalBefore>=R43_POLICY.dayTradeFormalTarget||!(scan.deferredCodes||[]).length)return scan;
-  const codes=(scan.deferredCodes||[]).slice(0,R43_POLICY.dayTradeSecondRoundMax);
-  if(!codes.length)return scan;
-  const btn=document.getElementById("dayTradeScanButton"),err=document.getElementById("dayTradeError"),stopBtn=document.getElementById("dayTradeStopButton");
-  dayTradeScanRunningV1=true;dayTradeScanAbortV1=false;
-  if(btn){btn.disabled=true;btn.textContent=`🔄 第二輪擴掃 0/${codes.length}`;}
-  if(stopBtn)stopBtn.classList.add("show");
-  const bundle=await loadDayTradeMarketBundleV377736(),newCandidates=[];let hard=0,base=0,scoreLow=0,data=0,failed=0,fetched=0,marketFallback=0,directUsed=0;
-  const auditRows=[];
-  for(let i=0;i<codes.length&&!dayTradeScanAbortV1;i++){
-    const code=String(codes[i]),q=bundle.map.get(code),item={code,name:LOCAL_NAME_MAP[code]||code,q};
-    if(btn)btn.textContent=`🔄 第二輪擴掃 ${i+1}/${codes.length}｜${code}`;
-    if(!q){data++;auditRows.push({code,name:item.name,status:"DATA",reason:"第二輪市場快照缺少該股票"});continue;}
-    let x=null,lastErr=null;
-    try{
-      const payload=await fetchDeepBatchViaMarketWorkerV3768([item],"CORE");x=(payload?.results||[]).find(r=>String(r.code)===code);if(!x?.ok)throw new Error(x?.error||"第二輪DeepScan未回傳結果");
-    }catch(e){lastErr=e;
-      if(directUsed<8){try{x=await fetchDayTradeDirectFallbackV40(item);directUsed++;}catch(de){lastErr=de;x=null;}}
-    }
-    if(!x?.ok){failed++;auditRows.push({code,name:item.name,status:"FAILED",reason:String(lastErr?.message||lastErr||"第二輪取得資料失敗")});await sleepMomentumV3763(1200);continue;}
-    try{
-      fetched++;const c=dayTradeCandidateV1(x.data,q);if(c?.metrics?.marketSnapshotFallback===true)marketFallback++;
-      const o=r43OutcomeFromCandidate(item,c);auditRows.push({code,name:item.name,status:o.status,reason:o.reason,reasons:o.reasons});
-      if(o.status==="CANDIDATE")newCandidates.push(c);else if(o.status==="HARD_GATE")hard++;else if(o.status==="BASE_FILTER")base++;else if(o.status==="SCORE_LOW")scoreLow++;else data++;
-    }catch(e){failed++;auditRows.push({code,name:item.name,status:"FAILED",reason:String(e?.message||e)});}
-    if(i+1<codes.length)await sleepMomentumV3763(900);
-  }
-  newCandidates.forEach((c,index)=>{c.originalCandidateOrderV19=index;c.originalCandidateGradeV19=c.grade;c.originalCandidateScoreV19=c?.score?.final??null;c.originalCandidateEligibleV19=c.eligible===true;});
-  const enrich=dayTradeScanAbortV1?{requested:0,success:0,failed:0,pending:newCandidates.length,aborted:true}:await dayTradeEnrichFinalCandidatesV39B12(newCandidates);
-  finalizeDayTradeCandidatesV19(newCandidates,enrich);
-  const combined=[...(scan.candidates||[]),...newCandidates];
-  if((enrich.failed||0)===0&&(enrich.pending||0)===0&&!enrich.aborted)combined.sort(dayTradeCompareV1);
-  assignDayTradeDisplayRanksV40(combined);
-  const formalAfter=combined.filter(c=>dayTradeFormalRankEligibleV53249(c)).length;
-  const n=codes.length,successAdd=newCandidates.length+hard+base+scoreLow;
-  scan.candidates=combined;scan.initialDeepTotalR43=scan.total;scan.secondRoundTriggeredR43=true;scan.secondRoundAnalyzedR43=n;scan.secondRoundFormalBeforeR43=formalBefore;scan.secondRoundFormalAfterR43=formalAfter;
-  scan.total=(scan.total||0)+n;scan.done=(scan.done||0)+n;scan.success=(scan.success||0)+successAdd;scan.requestSuccess=(scan.requestSuccess||0)+fetched;
-  scan.hardGateSkipped=(scan.hardGateSkipped||0)+hard;scan.baseFilterSkipped=(scan.baseFilterSkipped||0)+base;scan.scoreSkipped=(scan.scoreSkipped||0)+scoreLow;scan.scoredCount=(scan.scoredCount||0)+newCandidates.length+scoreLow;
-  scan.dataSkippedCount=(scan.dataSkippedCount||0)+data;scan.failed=(scan.failed||0)+failed;scan.marketSnapshotFallbackCount=(scan.marketSnapshotFallbackCount||0)+marketFallback;scan.pending=0;
-  scan.auditRows=[...(scan.auditRows||[]),...auditRows];scan.deferredCodes=(scan.deferredCodes||[]).slice(n);scan.deferredCount=Math.max(0,(scan.deferredCount||0)-n);
-  scan.successRate=scan.done?scan.success/scan.done:0;scan.countsBalanced=scan.done===scan.success+scan.dataSkippedCount+scan.failed;
-  scan.decisionEnrich={requested:(scan.decisionEnrich?.requested||0)+(enrich.requested||0),success:(scan.decisionEnrich?.success||0)+(enrich.success||0),failed:(scan.decisionEnrich?.failed||0)+(enrich.failed||0),secondRound:enrich};
-  scan.fullDataReady=(scan.decisionEnrich.failed||0)===0&&(scan.decisionEnrich.success||0)===(scan.decisionEnrich.requested||0);
-  scan.completed=!dayTradeScanAbortV1&&scan.countsBalanced;scan.qualityPass=scan.completed&&scan.fullDataReady&&scan.marketSnapshotFallbackCount===0&&(scan.total===0||scan.successRate>=DAYTRADE_DEEP_QUALITY_MIN_V1);
-  scan.sCount=combined.filter(c=>c.grade==="S").length;scan.aCount=combined.filter(c=>c.grade==="A").length;scan.bCount=combined.filter(c=>c.grade==="B").length;
-  scan.source=`${V532413_RELEASE_LABEL}｜完整市場快照→第一輪140→正式候選不足時第二輪最多60→完整個股進場檢查；原當沖分數與風控Gate不變`;
-  if(typeof LAST_DAYTRADE_PHASE1_MIX_V532413!=="undefined"&&LAST_DAYTRADE_PHASE1_MIX_V532413){
-    LAST_DAYTRADE_PHASE1_MIX_V532413={...LAST_DAYTRADE_PHASE1_MIX_V532413,deep:scan.total,deferred:scan.deferredCount,secondRoundSelected:n};window.LAST_DAYTRADE_PHASE1_MIX_V532413=LAST_DAYTRADE_PHASE1_MIX_V532413;scan.phase1MixV532413=LAST_DAYTRADE_PHASE1_MIX_V532413;
-  }
-  renderDayTradeScanResultV1(scan);
-  if(err){err.style.display="block";err.style.background=scan.qualityPass?"var(--greenbg)":"var(--yellowbg)";err.style.color=scan.qualityPass?"var(--green)":"var(--yellow)";err.textContent=`${scan.qualityPass?"✅":"⚠️"} R4.3第二輪擴掃完成｜第一輪正式候選 ${formalBefore}｜追加 ${n} 檔｜擴掃後正式候選 ${formalAfter}｜總完成 ${scan.done}/${scan.total}｜未分析 ${scan.deferredCount}`;}
-  return scan;
-}
-const runDayTradeScanV1_R43_BASE=runDayTradeScanV1;
-runDayTradeScanV1=async function(){
-  await runDayTradeScanV1_R43_BASE();
-  try{if(lastDayTradeScanDataV1?.completed===true)await r43RunDayTradeSecondRound(lastDayTradeScanDataV1);}catch(e){console.error("R4.3第二輪擴掃失敗",e);const err=document.getElementById("dayTradeError");if(err){err.style.display="block";err.style.background="var(--yellowbg)";err.style.color="var(--yellow)";err.textContent=`⚠️ 第一輪結果已保留；R4.3第二輪擴掃未完成：${e?.message||e}`;}}finally{dayTradeScanRunningV1=false;restoreDayTradeButtonsV53244();}
-};
 
 // 教材說明同步第二輪資訊。
-const renderDayTradeScanResultV1_R43_MIX_BASE=renderDayTradeScanResultV1;
-renderDayTradeScanResultV1=function(scan){
-  if(scan?.phase1MixV532413?.secondRoundSelected){const m=scan.phase1MixV532413;m.deep=scan.total;}
-  return renderDayTradeScanResultV1_R43_MIX_BASE(scan);
-};
-const buildDayTradeTextReportV1_R43_MIX_BASE=buildDayTradeTextReportV1;
-buildDayTradeTextReportV1=function(scan){
-  let t=buildDayTradeTextReportV1_R43_MIX_BASE(scan);
-  if(scan?.secondRoundTriggeredR43)t=t.replace(/深入分析上限不因此增加。/g,`第一輪140檔後因正式候選不足，自動追加 ${scan.secondRoundAnalyzedR43} 檔；不放寬選股條件。`);
-  return t;
-};
 
 // ---------- C. 主升近端壓力/風報酬校正 ----------
 function r43MomentumCanonicalNear(c){
@@ -34877,13 +32852,13 @@ document.querySelectorAll(".version-pill,footer strong").forEach(el=>{if(/石頭
 <script src="./price-action-context-v1.js?v=V8.7.2-ENGULFRANGE1"></script>
 <script src="./selection-evidence-v1.js?v=V8.7.2-HISTORY1"></script>
 <script src="./worker-data-contract-v1.js?v=V8.7.2"></script>
-<script src="./research-official-history-v1.js?v=V8.7.2-STREAMSCAN3"></script>
+<script src="./research-official-history-v1.js?v=V9.31.1-VOLUME1"></script>
 <script src="./research-source-evidence-v1.js?v=V8.7.2"></script>
 <script src="./selection-data-v2.js?v=V8.7.2-STREAMSCAN3"></script>
 <script src="./selection-decision-v2.js?v=V8.7.2"></script>
 <script src="./strong-stock-filter-v47.js?v=V8.7.2"></script>
 <script src="./deep-scan-health-v1.js?v=V8.7.2"></script>
-<script src="./strong-stock-ui-v47.js?v=V8.7.2-STREAMSCAN3"></script>
+<script src="./strong-stock-ui-v47.js?v=V9.31.1-STREAMSCAN4"></script>
 <script src="./shitou-wave-ui-v48.js?v=V8.8-COPY1"></script>
 <script src="./book-evidence-r495.js?v=V8.7.2"></script>
 <script src="./shitou-v50-core.js?v=V8.7.2"></script>
@@ -34963,21 +32938,6 @@ document.querySelectorAll(".version-pill,footer strong").forEach(el=>{if(/石頭
     };
   }
 
-  // C. 當沖統計對帳：200 = 有效分類140 + 未形成有效判讀60，再拆140。
-  if(typeof window.buildDayTradeTextReportV1==='function'){
-    const base=window.buildDayTradeTextReportV1;
-    window.buildDayTradeTextReportV1=function(scan){
-      let t=String(base(scan)||'');
-      t=t.replace(/結果核對：深入分析\s*(\d+)\s*檔＝基本條件排除\s*(\d+)＋確認危險淘汰\s*(\d+)＋正式進入評分\s*(\d+)；正式進評分\s*(\d+)\s*檔再分為正式候選\s*(\d+)＋條件式觀察\s*(\d+)＋資料不足\s*(\d+)＋分數不足\s*(\d+)/g,
-        (_,deep,baseN,danger,scored,scored2,formal,conditional,data,low)=>{
-          const d=Number(deep),b=Number(baseN),h=Number(danger),s=Number(scored);
-          const classified=b+h+s,missing=Math.max(0,d-classified);
-          return `結果核對：深入分析 ${d} 檔＝有效分類 ${classified}＋未形成有效判讀／詳細資料未完成 ${missing}；有效分類 ${classified}＝基本條件排除 ${b}＋確認危險淘汰 ${h}＋正式進入評分 ${s}；正式進評分 ${Number(scored2)} 檔再分為正式候選 ${Number(formal)}＋條件式觀察 ${Number(conditional)}＋資料不足 ${Number(data)}＋分數不足 ${Number(low)}`;
-        });
-      return t;
-    };
-  }
-
   // D. 主升報告明示：發動排序多看「能不能執行」，不等於改資格。
   for(const name of ['buildMomentumScanTextReportV3763','buildMomentumScanCompactTextReportV377713']){
     if(typeof window[name]!=='function')continue;
@@ -34993,27 +32953,9 @@ document.querySelectorAll(".version-pill,footer strong").forEach(el=>{if(/石頭
   const activeReleaseText=value=>String(value??'')
     .replaceAll('石頭少爺 Agent V50｜R5.3.2.8.1-TOWER-SHADOW.5.1-DATEGATE.1-REVIEW.2-OBSERVE.2-RESTAURANT.2-RSICTX.1-TOP8.1-SNAPFIX.1-NOPARALLEL.1-BUGFIX.1-FULLBLEED.1-IPHONECARD.1-MOBILE-LINE.1-HEALTH.3-STRUCTURE.1-UNIFIEDUI.1-DATASYNC.1-CLOSE.1｜RSI多週期暨餐廳前八強單張總覽版',RELEASE)
     .replaceAll('V50_R5.3.2.8.1-TOWER-SHADOW.5.1-DATEGATE.1-REVIEW.2-OBSERVE.2-RESTAURANT.2-RSICTX.1-TOP8.1-SNAPFIX.1-NOPARALLEL.1-BUGFIX.1-FULLBLEED.1-IPHONECARD.1-MOBILE-LINE.1-HEALTH.3-STRUCTURE.1-UNIFIEDUI.1-DATASYNC.1-CLOSE.1','V50_R5.3.2.8.1-TOWER-SHADOW.5.1-DATEGATE.1-REVIEW.2-OBSERVE.2-RESTAURANT.2-RSICTX.1-TOP8.1-SNAPFIX.1-NOPARALLEL.1-BUGFIX.1-FULLBLEED.1-IPHONECARD.1-MOBILE-LINE.1-HEALTH.3-STRUCTURE.1-UNIFIEDUI.1-DATASYNC.1-CLOSE.1');
-  for(const name of ['buildReportText','buildMarketWorkerReportText','buildMomentumScanTextReportV3763','buildMomentumScanCompactTextReportV377713','buildDayTradeTextReportV1']){
+  for(const name of ['buildReportText','buildMarketWorkerReportText','buildMomentumScanTextReportV3763','buildMomentumScanCompactTextReportV377713']){
     if(typeof window[name]!=='function')continue;
     const base=window[name];window[name]=function(...args){return activeReleaseText(base(...args));};
-  }
-
-  // E. 當沖圖片：0 正式候選時不要再寫「前8名」，直接寫條件式觀察。
-  if(typeof window.renderDayTradeInfographicV1==='function'){
-    const base=window.renderDayTradeInfographicV1;
-    window.renderDayTradeInfographicV1=function(scan){
-      const canvas=base(scan),ctx=canvas?.getContext?.('2d');if(!ctx)return canvas;
-      const bd=typeof dayTradeCandidateBreakdownV512==='function'?dayTradeCandidateBreakdownV512(scan):{formalCount:0,conditionalCount:0,blockedCount:0,detailUnavailableCount:0};
-      const formal=bd.formalCount||0,conditional=bd.conditionalCount??bd.blockedCount??0;
-      const title=formal===0?'⚡ 明日當沖｜條件式觀察前8檔':'⚡ 明日當沖｜盤後觀察前8檔';
-      const sub=formal===0
-        ?`正式候選：0檔｜條件式觀察 ${conditional}檔｜目前全部等待盤中確認`
-        :`正式候選 ${formal}檔｜條件式觀察 ${conditional}檔｜前8檔盤後觀察`;
-      const g=ctx.createLinearGradient(8,8,1144,184);g.addColorStop(0,'#123d37');g.addColorStop(.62,'#1f5b50');g.addColorStop(1,'#315f89');ctx.fillStyle=g;ctx.fillRect(36,52,1080,68);
-      fitScanTextV3762(ctx,title,42,80,1068,28,18,950,'#ffffff');
-      fitScanTextV3762(ctx,sub,42,110,1068,16,10,900,'#d8f3e8');
-      return canvas;
-    };
   }
 
   // F. 主升圖片：只要仍有失敗/完整性未通過，就標示「部分驗證前8名」。
@@ -35098,8 +33040,6 @@ document.querySelectorAll(".version-pill,footer strong").forEach(el=>{if(/石頭
 <script src="./scan-report-rsi-v5328.js?v=V8.7.2"></script>
 <script src="./stock-image-colors-v1.js?v=V8.7.2"></script>
 <script src="./tower-line-core.js?v=V8.7.2-SCANIMAGES2"></script>
-<!-- DAYTRADE-140-FIX.1: activate existing bounded FULL candidate enrichment; no ranking or Gate changes -->
-<script src="./daytrade-r11-performance.js?v=V8.7.2"></script>
 <script src="./selection-evidence-integration-v1.js?v=V8.7.2"></script>
 <script src="./rsi-extended-v1.js?v=V8.7.2"></script>
 <script src="./indicator-shadow-v1.js?v=V8.7.2"></script>
@@ -35122,7 +33062,7 @@ document.querySelectorAll(".version-pill,footer strong").forEach(el=>{if(/石頭
 <script src="./research-history-v1.js?v=V8.7.2"></script>
 <script src="./structure-context-v1.js?v=V8.7.2-ENGULFPLAIN2"></script>
 <script src="./research-beginner-v1.js?v=V8.7.2"></script>
-<script src="./research-chart-v1.js?v=V8.8-COPY1"></script>
+<script src="./research-chart-v1.js?v=V9.31.1-CHART1"></script>
 <script src="./elliott-wave-v1.js?v=V8.8-HIERARCHY1"></script>
 <script src="./elliott-wave-visual-v1.js?v=V8.8-NATIVE1"></script>
 <script src="./wave-postclose-context-v1.js?v=V8.7.2-POSTCLOSE1"></script>
@@ -35134,7 +33074,7 @@ document.querySelectorAll(".version-pill,footer strong").forEach(el=>{if(/石頭
 <script src="./research-entry-direction-v1.js?v=V8.7.2"></script>
 <script src="./research-query-fallback-v1.js?v=V8.7.2"></script>
 <script src="./research-opening-plan-v1.js?v=V8.7.2"></script>
-<script src="./four-models-research-v1.js?v=V8.7.2-ELLIOTT1"></script>
+<script src="./four-models-research-v1.js?v=V9.31.1-RESEARCH1"></script>
 <script src="./research-zh-tw-v1.js?v=V8.7.2"></script>
 <!-- V8.7.2: real, identity-checked Kronos results; missing results remain unavailable. -->
 <link rel="stylesheet" href="./research-v83/stock-fifth-module.css?v=V8.7.2">
@@ -35147,17 +33087,17 @@ document.querySelectorAll(".version-pill,footer strong").forEach(el=>{if(/石頭
 <script src="./research-v83/forecast-engine.js?v=V8.7.2-NETWORKRECOVERY1"></script>
 <script src="./research-v83/kronos-data.js?v=V8.7.2-NETWORKRECOVERY1"></script>
 <script src="./research-action-guide-v1.js?v=V8.7.2-ENGULFRANGE2"></script>
-<script src="./research-report-v1.js?v=V8.8-COPY1"></script>
+<script src="./research-report-v1.js?v=V9.31.1-RESEARCH1"></script>
 <script src="./engulf-range-report-v1.js?v=V8.8-NATIVE1"></script>
 <script src="./drax-price-reminder-v1.js?v=V8.7.2"></script>
-<script src="./research-integration-v1.js?v=V8.8-CLEAN2"></script>
-<script src="./research-v83/stock-simple-report.js?v=V8.8-CLEAN6"></script>
-<script src="./stock-audit-alert-v82.js?v=V8.7.2"></script>
-<script src="./release-compact-v1.js?v=V9.31-RELEASE1"></script>
+<script src="./research-integration-v1.js?v=V9.31.1-RESEARCH1"></script>
+<script src="./research-v83/stock-simple-report.js?v=V9.31.1-RESEARCH1"></script>
+<script src="./stock-audit-alert-v82.js?v=V9.31.1-RESEARCH1"></script>
+<script src="./release-compact-v1.js?v=V9.31.1-RELEASE1"></script>
 <link rel="stylesheet" href="./research-v83/market-simple-report.css?v=V8.8-NATIVE1">
 <link rel="stylesheet" href="./ui-polish-v85.css?v=V8.7.2">
 <link rel="stylesheet" href="./ux-enhance-v1.css?v=V9.30-IMAGE-HOTFIX1">
-<script src="./viewport-mode-v90.js?v=INTEGRATED1"></script>
+<script src="./viewport-mode-v90.js?v=V9.31.1"></script>
 <script src="./ui-polish-v85.js?v=INTEGRATED1" defer></script>
 <script src="./strategy-enhance-v1.js?v=V8.8-UX1" defer></script>
 <script src="./ux-enhance-v1.js?v=9.1LX" defer></script>
@@ -35167,6 +33107,7 @@ document.querySelectorAll(".version-pill,footer strong").forEach(el=>{if(/石頭
 <script src="./chips-flow-math-v930.js?v=V9.30-CHIPS-FINAL1"></script>
 <script src="./chips-sector-ui-v1.js?v=V9.30-CHIPS-OFFICIAL3"></script>
 <script src="./chips-share-v930.js?v=V9.30-CHIPS-FINAL1"></script>
+<script src="./nextday-daytrade-ui-v1.js?v=V9.31.1-TURNOVER1"></script>
 </body>
 
 </html>
@@ -35180,11 +33121,11 @@ document.querySelectorAll(".version-pill,footer strong").forEach(el=>{if(/石頭
 <script src="./research-v83/market-freshness.js?v=V8.8-POSTCLOSE1"></script>
 <script src="./research-v86/market-regime.js?v=V8.7.2"></script>
 <script src="./research-v83/market-engine.js?v=V8.7.2-ELLIOTT1"></script>
-<script src="./research-v83/market-simple-report.js?v=V8.8-CLEAN6"></script>
-<script src="./research-v83/market.js?v=V8.8-NATIVE1"></script>
-<script src="./market-report-comfort-v864.js?v=V8.8-WAVE-EVIDENCE1"></script>
-<script src="./market-report-refresh-v864.js?v=V8.8-WAVE-EVIDENCE1"></script>
-<script src="./stock-professional-v84.js?v=V8.8-COPY1"></script>
+<script src="./research-v83/market-simple-report.js?v=V9.31.1-RESEARCH1"></script>
+<script src="./research-v83/market.js?v=V9.31.1-RESEARCH1"></script>
+<script src="./market-report-comfort-v864.js?v=V9.31-LIFE-COPY1"></script>
+<script src="./market-report-refresh-v864.js?v=V9.31-LIFE-COPY1"></script>
+<script src="./stock-professional-v84.js?v=V9.31.1-PROFESSIONAL1"></script>
 
 
 <script src="./kronos-future-core-v1.js?v=V8.8-WAVE-EVIDENCE1"></script>
@@ -35193,9 +33134,10 @@ document.querySelectorAll(".version-pill,footer strong").forEach(el=>{if(/石頭
 <script src="./kronos-future-report-v1.js?v=V8.8-NATIVE3"></script>
 
 <!-- User-requested strategy additions; baseline application modules remain mounted. -->
+<link rel="stylesheet" href="./research-ui-v921.css?v=V9.4-LIFE94-2">
 <link rel="stylesheet" href="./main-force-lifeline-v97.css?v=INTEGRATED1">
 <link rel="stylesheet" href="./strategy-extensions-v1.css?v=V9.30-IMAGE-HOTFIX1">
-<script src="./strategy-extensions-v1.js?v=V9.30-IMAGE-HOTFIX1"></script>
+<script src="./strategy-extensions-v1.js?v=V9.31.1-RESEARCH1"></script>
 <script src="./restaurant-filter-v1.js?v=INTEGRATED1"></script>
 <script src="./research-chart-layout-v921.js?v=INTEGRATED1"></script>
 <script src="./research-life-source-audit-v932.js?v=INTEGRATED1"></script>

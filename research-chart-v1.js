@@ -11,8 +11,18 @@ function page(a,{document:doc=globalThis.document,displayCode=globalThis.ShitouR
  const bars=d.bars.slice(-80),start=bars[0].index,end=bars.at(-1).index,patterns=d.patterns.filter(x=>x.type==='DOUBLE_BOTTOM'?x.points.some(v=>v.index>=start):x.endIndex>=start).slice(0,2);
  const guide=B.chartContext(a,d);
  const shown=[{title:guide.levels[0].title,price:d.trigger,color:'#f6cf65',solid:false},{title:guide.levels[1].title,price:d.invalidation,color:'#ff858f',solid:true},{title:guide.levels[2].title,price:d.defenseReference,color:'#8dc9c2',solid:false},{title:guide.levels[3].title,price:d.nextResistance?.price,color:'#d6aeff',solid:false}];
+ // Price labels stay outside the candle plot. Spread labels only; never move
+ // the underlying price line or assign a price to an absent/out-of-range level.
+ const x0=120,y0=435,pw=1050,ph=800,vy=1335,vh=220,dx=pw/bars.length;
+ const raw=bars.flatMap(x=>[x.low,x.high,x.ma5,x.ma20,x.ma60]).filter(Number.isFinite),rawMin=Math.min(...raw),rawMax=Math.max(...raw),pad=Math.max((rawMax-rawMin)*.08,rawMax*.01),min=rawMin-pad,max=rawMax+pad;
+ const xp=index=>x0+(index-start+.5)*dx,yp=price=>y0+ph-(price-min)/(max-min)*ph;
+ const levelLabels=shown.filter(x=>Number.isFinite(x.price)&&x.price>=min&&x.price<=max).map(x=>({title:x.title,price:x.price,color:x.color,anchorY:yp(x.price),x:1174,y:yp(x.price)-20,width:105,height:40})).sort((a,b)=>a.y-b.y);
+ let edge=y0;
+ for(const label of levelLabels){label.y=Math.max(edge,Math.min(label.y,y0+ph-label.height));edge=label.y+label.height+10;}
+ edge=y0+ph;
+ for(let i=levelLabels.length-1;i>=0;i--){const label=levelLabels[i];label.y=Math.min(label.y,edge-label.height);edge=label.y-10;}
  const nq=n?.pattern,nOverlay=nq?{id:nq.id,stage:nq.stage,knownAt:nq.knownAt,points:['A','B','C'].map(key=>({key,...nq[key],visible:nq[key].index>=start})),projection:{...nq.projection}}:null;
- const audit={code:a.code,date:a.date,sourceSnapshotId:a.sourceSnapshotId,schemaVersion:u?.schemaVersion||n?.version||VERSION,chartVersion:VERSION,section:'STRUCTURE_CHART',width:W,height:PAGE_H,noClipping:true,barCount:bars.length,firstDate:bars[0].date,lastDate:bars.at(-1).date,priceBasis:d.priceBasis,volumeStatus:d.volume.status,entryDirection:a.entryDirection||null,nContinuation:nOverlay,beginnerGuide:guide,
+ const audit={code:a.code,date:a.date,sourceSnapshotId:a.sourceSnapshotId,schemaVersion:u?.schemaVersion||n?.version||VERSION,chartVersion:VERSION,section:'STRUCTURE_CHART',life03:null,levelLabels,width:W,height:PAGE_H,noClipping:true,barCount:bars.length,firstDate:bars[0].date,lastDate:bars.at(-1).date,priceBasis:d.priceBasis,volumeStatus:d.volume.status,entryDirection:a.entryDirection||null,nContinuation:nOverlay,beginnerGuide:guide,
   levels:shown.map(x=>({title:x.title,price:x.price??null})),patterns:patterns.map(x=>({type:x.type,status:x.status,formedAt:x.formedAt,confirmedAt:x.confirmedAt})),fields:shown.map(x=>({title:x.title,value:fmt(x.price)})),note:'虛線為參考／形成中；無已確認進場情境則不畫失效線；所有型態為未驗證績效的研究'};
  const dataset={researchAudit:JSON.stringify(audit),fullBleed:'true',release:displayCode};
  function paint(ctx){
@@ -25,9 +35,6 @@ function page(a,{document:doc=globalThis.document,displayCode=globalThis.ShitouR
   text(`${a.date}｜${bars.length}個交易日，一根代表一天｜${displayCode}`,68,235,36,'#bcd1e2');
   text(a.entryDirection?.state==='RESEARCH_ONLY'?a.entryDirection.direction.label+'｜'+a.entryDirection.label:'先看現在能否評估，再看哪些價位要留意',68,320,39,'#ffdc8c');
   for(const [i,[label,color]] of [['5日均價 MA5','#f6cf65'],['20日均價 MA20','#65c5f2'],['60日均價 MA60','#c1a0ff']].entries())text(label,68+i*395,389,36,color);
-  const x0=120,y0=435,pw=1050,ph=800,vy=1335,vh=220,dx=pw/bars.length;
-  const raw=bars.flatMap(x=>[x.low,x.high,x.ma5,x.ma20,x.ma60]).filter(Number.isFinite),rawMin=Math.min(...raw),rawMax=Math.max(...raw),pad=Math.max((rawMax-rawMin)*.08,rawMax*.01),min=rawMin-pad,max=rawMax+pad;
-  const xp=index=>x0+(index-start+.5)*dx,yp=price=>y0+ph-(price-min)/(max-min)*ph;
   const maxV=Math.max(...bars.map(x=>x.volume)),vp=v=>vy+vh-v/maxV*vh;
   ctx.lineWidth=1;for(let i=0;i<=5;i++){const y=y0+ph*i/5;ctx.strokeStyle='#2d485c';ctx.beginPath();ctx.moveTo(x0,y);ctx.lineTo(x0+pw,y);ctx.stroke();text(fmt(max-(max-min)*i/5),42,y+12,30,'#a8c6db',72);}
   ctx.save();ctx.beginPath();ctx.rect(x0,y0,pw,ph);ctx.clip();
@@ -45,6 +52,14 @@ function page(a,{document:doc=globalThis.document,displayCode=globalThis.ShitouR
    const target=nq.projection.price;ctx.setLineDash([12,9]);ctx.strokeStyle='#80d8c7';ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(x0,yp(target));ctx.lineTo(x0+pw,yp(target));ctx.stroke();
   }
   ctx.setLineDash([]);ctx.restore();
+  for(const label of levelLabels){
+   const center=label.y+label.height/2;
+   ctx.save();ctx.strokeStyle=label.color;ctx.lineWidth=1.5;ctx.beginPath();ctx.moveTo(x0+pw,label.anchorY);ctx.lineTo(label.x,center);ctx.stroke();
+   ctx.fillStyle='#102235';ctx.fillRect(label.x,label.y,label.width,label.height);ctx.strokeRect(label.x,label.y,label.width,label.height);
+   const value=fmt(label.price);let size=27;ctx.font='650 '+size+'px "Microsoft JhengHei",sans-serif';
+   while(ctx.measureText(value).width>label.width-8&&size>12){size--;ctx.font='650 '+size+'px "Microsoft JhengHei",sans-serif';}
+   ctx.textAlign='center';ctx.textBaseline='alphabetic';ctx.fillStyle=label.color;ctx.fillText(value,label.x+label.width/2,label.y+29);ctx.restore();
+  }
   if(wave)audit.elliottWave=V.overlay(ctx,wave,{bars,x:x0,y:y0,width:pw,height:ph,min,max,upperY:y0-40,lowerY:y0+ph+5});
   if(wave){audit.elliottWave.dateLabelTop=1288+waveGap-32;ctx.save();ctx.translate(0,waveGap);}
   text(bars[0].date,x0,1288,32,'#bcd1e2');text(bars.at(-1).date,930,1288,32,'#bcd1e2',280);

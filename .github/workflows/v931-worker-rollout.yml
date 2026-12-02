@@ -11,7 +11,7 @@ permissions:
 jobs:
   worker-rollout:
     if: >-
-      (github.event_name == 'pull_request' && github.head_ref == 'fix/v931-verified-worker-endpoints') ||
+      (github.event_name == 'pull_request' && (github.head_ref == 'fix/v931-verified-worker-endpoints' || github.head_ref == 'hotfix/v9311-nextday-daytrade')) ||
       (github.event_name == 'workflow_run' && github.event.workflow_run.conclusion == 'success' &&
        github.event.workflow_run.head_repository.full_name == github.repository)
     runs-on: ubuntu-latest

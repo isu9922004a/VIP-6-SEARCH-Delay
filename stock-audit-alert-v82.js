@@ -57,11 +57,13 @@
   function install(root){
     if(!root.document||typeof root.analyzeStock!=='function')return;
     const original=root.analyzeStock;
-    let memo=null;const load=()=>memo||(memo=root.ShitouQueryRuntime.json('./data/market/latest.json',7000).catch(()=>{memo=null;return null;}));
+    let memo=null,querySerial=0;
+    const currentReport=()=>typeof root.shitouGetLastReportV82==='function'?root.shitouGetLastReportV82():root.lastReportData;
+    const load=async expected=>{if(!expected)return null;if(memo?.expected===expected&&Date.now()-memo.at<60000)return memo.promise;const entry={expected,at:Date.now(),promise:null};entry.promise=root.ShitouQueryRuntime.json('./data/market/latest.json?audit='+Date.now(),7000).then(bundle=>{if(date(bundle?.tradeDateIso||bundle?.tradeDate)!==expected){if(memo===entry)memo=null;return null;}return bundle;}).catch(()=>{if(memo===entry)memo=null;return null;});memo=entry;return entry.promise;};
     const copy=async(text,button)=>{try{await navigator.clipboard.writeText(text);button.textContent='已複製';}
       catch(_){const input=el('textarea');input.value=text;input.readOnly=true;button.after(input);input.select();button.textContent='請選取文字複製';}};
-    async function render(report){
-      const host=document.getElementById('result');if(!host||!report||host.style.display==='none')return;
+    async function render(report,serial){
+      const host=document.getElementById('result');if(!host||!report||host.style.display==='none'||serial!==querySerial||currentReport()!==report)return;
       document.getElementById('shitou-v82-stock-audit')?.remove();
       const wrapper=el('section');wrapper.id='shitou-v82-stock-audit';wrapper.className='v82-stock-audit';host.append(wrapper);
       const heading=el('h3','到價提醒參數｜下一交易日手動設定');wrapper.append(heading);
@@ -82,8 +84,8 @@
       const a=el('details');a.open=true;a.append(el('summary','同日行情一致性核對'));wrapper.append(a);
       const snap=root.ShitouSelectionDataV2?.getSnapshot?.();let bundle=null;
       if(snap?.map instanceof Map&&snap?.date){bundle={tradeDateIso:snap.date,marketCoverageReady:snap.meta?.marketCoverageReady,rows:[...snap.map.values()]};}
-      else bundle=await load();
-      if(host.style.display==='none'||document.getElementById('shitou-v82-stock-audit')!==wrapper)return;
+      else bundle=await load(date(report.closeDate||report.marketDate||report.dataDate));
+      if(serial!==querySerial||currentReport()!==report||host.style.display==='none'||document.getElementById('shitou-v82-stock-audit')!==wrapper)return;
       const audit=bundle?check(report,bundle):{status:'NOT_VERIFIED',details:'未能取得同日市場快照；不宣稱資料已對齊。'};
       a.append(el('p',audit.details));
       if(audit.snapshotVolumeLots!==null&&audit.rawVolumeLots===null)a.append(el('p',`市場快照紀錄量 ${price(audit.snapshotVolumeLots)} 張；個股原日K量尚無可比較單位，暫不判定一致。`));
@@ -92,10 +94,9 @@
       report.stockAuditV82=audit; // Output provenance only: no OHLCV, score, or strategy input replaced.
       wrapper.dataset.audit=JSON.stringify(audit);wrapper.dataset.alertPlan=JSON.stringify(plan);
     }
-    root.analyzeStock=async function(...args){const out=await original.apply(this,args),report=root.lastReportData;
-      // Legacy top-level let is lexical, not necessarily a global property. Use the optional safe accessor.
-      const r=typeof root.shitouGetLastReportV82==='function'?root.shitouGetLastReportV82():report;
-      if(r){try{await render(r);}catch(error){console.warn('V8.2行情核對暫時不可用：',error);}}
+    root.analyzeStock=async function(...args){const serial=++querySerial,previous=currentReport();document.getElementById('shitou-v82-stock-audit')?.remove();const out=await original.apply(this,args),r=currentReport();
+      // A failed or superseded lookup must not revive the previous stock's audit.
+      if(serial===querySerial&&r&&r!==previous){try{await render(r,serial);}catch(error){console.warn('V8.2行情核對暫時不可用：',error);}}
       return out;
     };
     const oldText=root.buildReportText;

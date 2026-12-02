@@ -300,6 +300,7 @@ function view(a,{includeWave=true}={}){
  const favourable=!valid?'基礎日K未通過，無法核驗有利依據':Object.entries(a.families||{}).filter(([k,v])=>v===true&&k!=='DATA_QUALITY').map(([k])=>({PRICE_STRUCTURE:'突破／結構',TREND_MA:'均線趨勢',VOLUME:'量能',MOMENTUM:'動能',FLOW:'資金',FUNDAMENTAL:'基本面'}[k])).filter(Boolean).join('、')||'尚無正向家族共振；仍可依已知價量判讀現況';
  const details=[
   ...waveFields,
+  ...(a.klineAttack?.lines?.length?[{title:'K線攻防說明',value:a.klineAttack.lines.join('\n')}]:[]),
   ...engulfRange.fields.map(f=>({title:'吞沒／箱體｜'+f.title,value:f.value})),
   ...(a.evidenceDiagnostics?.technicalOnlyFallback?[{title:'本次查詢使用的資料',value:'完整分析服務暫不可用，已改讀經來源檢查的完成日線；四策略仍可判讀。月線資格與固定倍數暫不提供，不能當成已通過。原因：'+a.evidenceDiagnostics.technicalOnlyFallback.reason}]:[]),
   ...Opening.details(a.openingPlan),

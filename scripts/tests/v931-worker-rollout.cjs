@@ -2,6 +2,7 @@
 
 const assert = require('node:assert/strict');
 const {readFile} = require('node:fs/promises');
+const path = require('node:path');
 const {chromium} = require('playwright-core');
 const release = require('../../version-v50.js');
 
@@ -14,11 +15,26 @@ async function main() {
   const browser = await chromium.launch({executablePath: process.env.CHROME_BIN || '/usr/bin/chromium'});
   try {
     const page = await browser.newPage({viewport: {width: 428, height: 926}, isMobile: true, hasTouch: true});
+    const candidateAssetErrors = [];
     if (process.env.VERIFY_LIVE_WORKERS !== '1') {
-      // Serve the checked-out index at the real Pages origin. All data and
-      // CORS handling still go to the published Pages and Worker services.
-      await page.route(url => url.origin === site.origin && url.pathname === site.pathname && url.searchParams.has('workerRollout'),
-        route => route.fulfill({contentType: 'text/html; charset=utf-8', body: html}));
+      // Keep the real Pages origin and live JSON/Worker requests for CORS and
+      // quote verification, but serve ALL candidate HTML/JS/CSS from checkout.
+      // Otherwise the new index can silently run old published scripts.
+      await page.route(url => url.origin === site.origin && url.pathname.startsWith(site.pathname) &&
+        (url.pathname === site.pathname || /\.(?:html|m?js|css)$/i.test(url.pathname)),
+        async route => {
+          const url = new URL(route.request().url());
+          const relative = decodeURIComponent(url.pathname.slice(site.pathname.length)) || 'index.html';
+          const local = path.resolve(relative);
+          if (!local.startsWith(path.resolve('.') + path.sep)) return route.fulfill({status: 403, body: 'Invalid candidate asset path'});
+          const contentType = relative.endsWith('.css') ? 'text/css; charset=utf-8' :
+            relative.endsWith('.html') ? 'text/html; charset=utf-8' : 'text/javascript; charset=utf-8';
+          try { await route.fulfill({contentType, body: relative === 'index.html' ? html : await readFile(local)}); }
+          catch (error) {
+            candidateAssetErrors.push({file: relative, reason: String(error.message || error)});
+            await route.fulfill({status: 404, body: 'Candidate asset unavailable'});
+          }
+        });
     }
     const entry = new URL(site);
     entry.searchParams.set('workerRollout', String(Date.now()));
@@ -49,6 +65,8 @@ async function main() {
         const mismatch = fields.filter(key => fieldValue(row, key) !== fieldValue(other, key));
         if (mismatch.length) differences.push({code: row.code, fields: mismatch});
       }
+      const completedDate = dateKey(official.tradeDateIso);
+      const today = dateKey(new Intl.DateTimeFormat('sv-SE', {timeZone: 'Asia/Taipei'}).format(new Date()));
       const analyses = [];
       for (const code of ['2330', '5347']) {
         for (const profile of ['CORE', 'FULL']) {
@@ -57,8 +75,20 @@ async function main() {
           const [p, d] = await Promise.all([read(proxy), read(direct)]);
           const row = p.data.results?.[0];
           if (row?.ok !== true) throw Error(`Proxy ${code} ${profile} reported ${row?.error || 'an invalid response'}`);
-          const valid = data => String(data.stock || data.code) === code && dateKey(data.closeDate) === dateKey(official.tradeDateIso) &&
-            (profile === 'CORE' ? data.scanLiteProfile?.profile === 'CORE' : isCompleteFullAnalysisV40(data, code));
+          const quote = quotes.get(code);
+          const valid = data => {
+            const closeDate = dateKey(data.closeDate);
+            if (String(data.stock || data.code) !== code || !Array.isArray(data.dailySeries) ||
+                (profile === 'CORE' ? data.scanLiteProfile?.profile !== 'CORE' : !isCompleteFullAnalysisV40(data, code)) ||
+                dateKey(data.dailySeries.at(-1)?.date) !== closeDate) return false;
+            if (closeDate === completedDate) return true;
+            // Direct analysis can advance to today's bar before the evening market
+            // archive completes. It must still include the latest archived close.
+            const archived = data.dailySeries.find(bar => dateKey(bar.date) === completedDate);
+            return closeDate === today && closeDate > completedDate && !!archived &&
+              Number.isFinite(quote?.close) && Math.abs(archived.close - quote.close) <= 0.011 &&
+              data.dailySeries.filter(bar => dateKey(bar.date) > completedDate).length === 1;
+          };
           const bars = data => data.dailySeries.map(x => [dateKey(x.date), x.open, x.high, x.low, x.close, x.volume]);
           analyses.push({code, profile, date: d.data.closeDate, compute: d.compute,
             valid: valid(row.data) && valid(d.data) && d.data.dailySeries.length > 0,
@@ -70,6 +100,7 @@ async function main() {
         uniqueWorkerRows: quotes.size, coverage: snapshot.meta?.marketCoverageReady,
         differingRows: differences.length, differences: differences.slice(0, 20), analyses};
     });
+    assert.deepEqual(candidateAssetErrors, [], 'candidate frontend assets must not fall back to production');
     console.log('WORKER_ROLLOUT_EVIDENCE=' + JSON.stringify(evidence));
     assert.equal(evidence.marketDate, evidence.tradeDate.replaceAll('-', ''));
     assert.match(evidence.officialHash, /^[a-f0-9]{64}$/);

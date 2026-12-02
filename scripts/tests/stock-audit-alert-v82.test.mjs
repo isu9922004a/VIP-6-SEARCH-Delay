@@ -38,12 +38,20 @@ test('V8.2 absence of a trustworthy source cannot be presented as certified',()=
  assert.equal(M.check(sample,{...snap,rows:[]}).status,'NOT_VERIFIED');
  assert.equal(M.alertPlan({turn:null,defense:undefined}).priceAbove.input,null);
 });
-test('current frontend/version preserves six-filter legacy entries',()=>{
+test('current frontend/version preserves six active strategy entries',()=>{
  const html=fs.readFileSync(new URL('../../index.html',import.meta.url),'utf8');
  const v=fs.readFileSync(new URL('../../version-v50.js',import.meta.url),'utf8');
  const t=fs.readFileSync(new URL('../../r45-report-suite.js',import.meta.url),'utf8');
  assert.match(html,/stock-audit-alert-v82\.js\?v=[^\"]+/);
- const version=require('../../version-v50.js');assert.ok(v.includes("DISPLAY='"+version.displayCode+"'"));assert.ok(html.includes('<title>石頭少爺 '+version.displayCode));
+ const version=require('../../version-v50.js');assert.ok(v.includes("DISPLAY='"+version.displayCode+"'"));assert.equal(html.match(/<title>([^<]+)<\/title>/)?.[1],version.displayRelease);
  assert.match(t,/收盤與量能須再次確認/);
- for(const x of ['momentumScanButton','dayTradeScanButton','strongStockScanButton','towerGoldPanel','restaurant'])assert.ok(html.includes(x));
+ const mobile=fs.readFileSync(new URL('../../viewport-mode-v90.js',import.meta.url),'utf8');
+ const desktop=fs.readFileSync(new URL('../../ui-polish-v85.js',import.meta.url),'utf8');
+ const filters=['momentum','daytrade','strong','mainforce','lowbase','macdplus'];
+ assert.deepEqual([...mobile.matchAll(/data-msheet-filter="([^"]+)"[^>]*><strong>/g)].map(m=>m[1]),filters);
+ assert.deepEqual([...mobile.matchAll(/data-mdock="([^"]+)"[^>]*><i>/g)].map(m=>m[1]),['market','stock','chips','strategies']);
+ for(const filter of filters)assert.ok(desktop.includes("filter:'"+filter+"'"),filter);
+ for(const x of ['momentumScanButton','strongStockScanButton','nextday-daytrade-ui-v1.js','strategy-extensions-v1.js','macdPlusScanButton'])assert.ok(html.includes(x),x);
+ assert.ok(html.includes('viewport-mode-v90.js'));
+ assert.ok(html.includes('ui-polish-v85.js'));
 });

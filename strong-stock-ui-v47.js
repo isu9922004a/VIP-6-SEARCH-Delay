@@ -74,12 +74,14 @@
     catch(_){/* Non-fatal: verified results remain available until this tab is closed. */}
   }
   const cacheableDataReason=reason=>/日K少於\d+根|日K日期、順序或OHLCV資料不完整|同日成交量缺失|成交量差異過大|回傳股票代號不符/.test(String(reason||''));
-  function remember(cache,item,result,marketDate){
+  function remember(cache,item,result,marketDate,source){
     const cacheableData=result.status==='DATA'&&cacheableDataReason(result.reason);
     if(result.eligible!==true&&result.status!=='REJECT'&&!cacheableData)return false;
     // R4.9：候選/確定淘汰照舊快取；同一快照下確定性的 DATA 也暫存，避免每次重打 Worker。
     const compact=result.eligible||result.selectionParked?{...result}:{status:result.status,eligible:false,reason:result.reason,failureCode:result.failureCode,volumeAudit:result.volumeAudit}; // Failed qualification needs no retained candles or research model.
-    cache.map.set(item.code,{...compact,cacheableData,code:item.code,name:item.name,verifiedDate:marketDate});
+    // The report used for display has its final volume reconciled by the
+    // filter. Revalidate the original receipt, whose fingerprint is intact.
+    cache.map.set(item.code,{...compact,source:result.report?source:undefined,cacheableData,code:item.code,name:item.name,verifiedDate:marketDate});
     return true;
   }
   const marketHintOf=item=>String(item?.q?.market||'').toUpperCase()==='TPEX'?'TPEX':'TWSE';
@@ -107,19 +109,20 @@
       try{payload=await fetchDailyBatchRawR49(pending,{refresh:attempt>1});}catch(error){batchError=error;}
       const retry=[];
       for(const item of pending){
-        let outcome;
+        let outcome,source;
         if(batchError)outcome={status:'FAILED',eligible:false,reason:String(batchError?.message||batchError)};
         else{
           const result=(payload.results||[]).find(x=>String(x.code||x.data?.stock||x.data?.code||'')===item.code);
           outcome=evaluateResponse(item,result,marketDate);
+          source=result?.data;
         }
         if(attempt<2&&((outcome.status==='FAILED'&&isRetryable(outcome.reason))||(outcome.status==='DATA'&&/資料日期不一致/.test(outcome.reason||'')))){retry.push(item);}
-        else outcomes.set(item.code,{...outcome,attempts:attempt});
+        else outcomes.set(item.code,{result:{...outcome,attempts:attempt},source});
       }
       pending=retry;
-      if(pending.length&&!stopped)await sleep(pending.some(x=>isCpuError(outcomes.get(x.code)?.reason))?CPU_RETRY_GAP:RETRY_GAP);
+      if(pending.length&&!stopped)await sleep(pending.some(x=>isCpuError(outcomes.get(x.code)?.result.reason))?CPU_RETRY_GAP:RETRY_GAP);
     }
-    for(const item of pending)if(!outcomes.has(item.code))outcomes.set(item.code,{status:'FAILED',eligible:false,reason:'DAILY_ONLY 批次重試後仍未取得資料',attempts:2});
+    for(const item of pending)if(!outcomes.has(item.code))outcomes.set(item.code,{result:{status:'FAILED',eligible:false,reason:'DAILY_ONLY 批次重試後仍未取得資料',attempts:2}});
     return {outcomes,requests};
   }
   function breakerReason(recent,consecutiveCpu){
@@ -283,11 +286,20 @@
             try{c=evaluateResponse(item,pinned,market.date);cacheHits++;cache.map.delete(item.code);}
             catch(e){c={status:'DATA',eligible:false,reason:String(e.message||e)};}
             pinnedProbeResults.delete(item.code);
-            if(remember(cache,item,c,market.date)&&cache.map.size%16===0)persistCache(cache);
-          }else if(c){cacheHits++;if(c.report){try{root.ShitouSelectionDataV2.remember(c.report,item.code);c=F.evaluate(root.ShitouSelectionDataV2.apply(c.report,item.code),market.date,item.q);}catch(e){c={status:'DATA',eligible:false,reason:String(e.message||e)};}}}
-          else{
-            c=fetched.outcomes.get(item.code)||{status:'FAILED',eligible:false,reason:'批次未回傳此股票資料'};
-            if(remember(cache,item,c,market.date)&&cache.map.size%16===0)persistCache(cache);
+            if(remember(cache,item,c,market.date,pinned.data)&&cache.map.size%16===0)persistCache(cache);
+          }else if(c){
+            cacheHits++;
+            if(c.source){
+              try{
+                const D=root.ShitouSelectionDataV2;
+                D.remember(c.source,item.code);
+                c=evaluateResponse(item,{ok:true,data:D.apply(c.source,item.code)},market.date);
+              }catch(e){c={status:'DATA',eligible:false,reason:String(e.message||e)};}
+            }
+          }else{
+            const outcome=fetched.outcomes.get(item.code);
+            c=outcome?.result||{status:'FAILED',eligible:false,reason:'批次未回傳此股票資料'};
+            if(remember(cache,item,c,market.date,outcome?.source)&&cache.map.size%16===0)persistCache(cache);
           }
           done++;
           if(c.eligible)candidates.push(c);

@@ -48,7 +48,10 @@ async function openStock(kind,button,status){
   await d.fonts?.ready;
   let pages;
   for(const [name,file] of [['ShitouLifeIntelligence913','life-line-intelligence-v913.js'],['ShitouTransparency916','life-risk-transparency-v916.js'],['ShitouHeikinAshi920','heikin-ashi-life-v920.js'],['ShitouLifeVisual913','life-line-visual-v913.js']])await dependency(name,file);
-  const report=root.ShitouKlineLife03Report,study=report.inspect(s.analysis);
+  const report=root.ShitouKlineLife03Report;
+  const analysis=s.source.financialOfficialDailyOnly===true?root.ShitouKlineLife03.withSource(s.analysis,s.source):s.analysis;
+  if(analysis.sourceBindingError===true)throw Error('金融股圖片報告的日K來源與分析結果不一致，請重新查詢。');
+  const study=report.inspect(analysis);
   const display={fields:report.fields(study),teaching:report.teaching()};
   await root.ShitouLifeVisual913.ready(d);
   pages=root.ShitouLifeVisual913.build(study,{document:d,v916:true,source:s.source,display});
@@ -73,6 +76,37 @@ function installReports(){
   const status=d.createElement('p');status.setAttribute('role','status');status.setAttribute('aria-live','polite');status.id='restoredStockImageStatus';
   for(const [id,title,kind] of [['stockLifeReportButton','生命線圖片報告','life'],['stockMagicKlineReportButton','神奇K線圖片報告','magic']]){
    const b=d.createElement('button');b.id=id;b.className='copy-btn image-btn';b.type='button';b.textContent=title;b.onclick=()=>openStock(kind,b,status);box.append(b);
+  }
+  box.append(status);(host.querySelector('.copy-actions')||host).append(box);
+ }
+ // Restore the existing independent Kronos stock report entry, without altering
+ // the normal stock analysis or the four-page life-line viewer.
+ if(host&&root.ShitouSimpleStockReport?.init&&!by('stockSimpleAnalysisButton')&&!by('stockSimpleAnalysisWatermarkButton')){
+  const box=d.createElement('div');box.className='stock-image-generator-actions';
+  for(const [id,title] of [['stockSimpleAnalysisButton','個股精簡研究（Kronos）'],['stockSimpleAnalysisWatermarkButton','個股精簡研究（Kronos）浮水印版']]){
+   const button=d.createElement('button');button.id=id;button.className='copy-btn image-btn';button.type='button';button.textContent=title;box.append(button);
+  }
+  (host.querySelector('.copy-actions')||host).append(box);root.ShitouSimpleStockReport.init();
+ }
+ if(host&&root.ShitouResearchIntegration?.exportData&&!by('stockMultiResearchCsv')){
+  const box=d.createElement('div');box.className='stock-image-generator-actions';
+  const status=d.createElement('p');status.id='stockMultiResearchStatus';status.setAttribute('role','status');status.setAttribute('aria-live','polite');
+  for(const [id,label,kind] of [['stockMultiResearchCsv','匯出繁體中文研究表（CSV）','csv-zh'],['stockMultiResearchTxt','匯出文字報告（TXT）','txt'],['stockMultiResearchDrax','DRAX 價格對應提醒','drax']]){
+   const button=d.createElement('button');button.id=id;button.type='button';button.className='copy-btn';button.textContent=label;
+   button.addEventListener('click',()=>{
+    try{
+     const s=stockSnapshot();
+     if(s.source.etfResearchOnly===true)throw Error('ETF 僅開放已核驗的專屬圖片研究。');
+     if(by('searchButton')?.disabled)throw Error('查詢尚未完成，請重新核對。');
+     if(kind==='drax'){
+      if(!root.ShitouDraxPriceReminder?.open)throw Error('價格提醒模組尚未載入。');
+      root.ShitouDraxPriceReminder.open(s.analysis,button);return;
+     }
+     const output=root.ShitouResearchIntegration.exportData(kind);
+     if(!output)throw Error('目前沒有可匯出的研究資料。');
+     status.textContent=s.code+'｜'+s.date+'｜已交付研究檔案下載。';
+    }catch(error){status.textContent=String(error.message||error);}
+   });box.append(button);
   }
   box.append(status);(host.querySelector('.copy-actions')||host).append(box);
  }

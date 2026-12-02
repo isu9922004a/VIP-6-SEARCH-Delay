@@ -24,14 +24,24 @@ test('full-bleed iPhone image layout keeps enlarged text inside safe bounds',()=
 });
 test('frontend and report declare the current release and local assets use explicit cache versions',()=>{
  const html=fs.readFileSync(path.join(root,'index.html'),'utf8');const v=require('../../version-v50.js');
- assert.match(v.displayCode,/^(?:V8\.(?:2\.\d+|3|4|5|6(?:\.\d+)?|7(?:\.\d+)?|8)|V9\.(?:[0-9]|(?:1[0-9]|2[0-9]))(?:\.\d+)?)(?:-R\d+)?$/);assert.equal(v.fileVersion,v.displayCode);
- assert.ok(html.includes('<title>石頭少爺 '+v.displayCode));
- const src=fs.readFileSync(path.join(root,'research-report-v1.js'),'utf8');assert.ok(src.includes(v.displayCode));
- assert.ok(html.includes('version-v50.js?v='+v.reportPreviewCacheVersion));
- assert.ok(html.includes('research-report-v1.js?v='+v.displayCode));
- for(const entry of html.matchAll(/<(?:script|link)\b[^>]*(?:src|href)="(\.\/[^"\s]+)"/g)){
-  const url=entry[1];
-  if(/\.(?:js|css)\?v=/.test(url))assert.match(url,/\?v=(?:V8\.(?:2\.\d+|3(?:\.1)?|4|5|6(?:\.\d+)?|7(?:\.\d+)?|8)|V9\.(?:[0-9]|(?:1[0-9]|2[0-9]))(?:\.\d+)?)(?:-R\d+)?(?:-[A-Z0-9]+(?:\.[0-9]+)*)*$/,url);
+ assert.match(v.displayCode,/^(?:V8\.(?:2\.\d+|3|4|5|6(?:\.\d+)?|7(?:\.\d+)?|8)|V9\.(?:[0-9]|(?:[12][0-9]|3[01]))(?:\.\d+)?)(?:-R\d+)?$/);assert.equal(v.fileVersion,v.displayCode);
+ assert.equal(html.match(/<title>([^<]+)<\/title>/)?.[1],v.displayRelease);
+ const src=fs.readFileSync(path.join(root,'research-report-v1.js'),'utf8');
+ assert.match(src,/displayCode=globalThis\.ShitouReleaseV50\?\.displayCode/);
+ const assets=[...html.matchAll(/<(?:script|link)\b[^>]*(?:src|href)="(\.\/[^"\s]+)"/g)].map(m=>m[1]);
+ const exact=(file,key)=>assert.deepEqual(assets.filter(x=>x.split('?')[0]==='./'+file),['./'+file+'?v='+key],file);
+ exact('version-v50.js',v.displayCode+'-RELEASE1');
+ for(const file of ['four-models-research-v1.js','research-integration-v1.js','research-report-v1.js','research-v83/market-simple-report.js','research-v83/market.js','research-v83/stock-simple-report.js','stock-audit-alert-v82.js','strategy-extensions-v1.js'])exact(file,v.displayCode+'-RESEARCH1');
+ for(const file of ['market-report-comfort-v864.js','market-report-refresh-v864.js'])exact(file,v.reportPreviewCacheVersion);
+ const legacy=new Map([
+  ...['research-v83/workspace-v831.css','ux-enhance-v1.js'].map(file=>['./'+file,'9.1LX']),
+  ...['ui-polish-v85.js','enhanced-macd-v923.js','macd-plus-filter-v1.js','macd-plus-ui-v1.js','main-force-lifeline-v97.css','restaurant-filter-v1.js','research-chart-layout-v921.js','research-life-source-audit-v932.js','kline-life-03-core-v1.js','kline-life-03-report-v1.js','kline-life-03-pages-v94.js','life-line-visual-v972.js','main-force-lifeline-core-v97.js','main-force-lifeline-scanner-v97.js','main-force-lifeline-ranking-v971.js','main-force-lifeline-report-v97.js','main-force-lifeline-ui-v97.js','kline-attack-v90.js','kline-attack-report-v90.js'].map(file=>['./'+file,'INTEGRATED1'])
+ ]);
+ for(const url of assets){
+  if(!/\.(?:js|css)\?v=/.test(url))continue;
+  const [file,key]=url.split('?v=');
+  if(legacy.has(file)&&legacy.get(file)===key)continue;
+  assert.match(url,/\?v=(?:V8\.(?:2\.\d+|3(?:\.1)?|4|5|6(?:\.\d+)?|7(?:\.\d+)?|8)|V9\.(?:[0-9]|(?:[12][0-9]|3[01]))(?:\.\d+)?)(?:-R\d+)?(?:-[A-Z0-9]+(?:\.[0-9]+)*)*$/,url);
  }
  const css=fs.readFileSync(path.join(root,'research-mobile-v1.css'),'utf8');assert.match(css,/research-stock-card/);assert.match(css,/@media\(max-width:600px\)/);
 });

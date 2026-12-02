@@ -88,7 +88,10 @@ test('V9.15 market risk does not erase multi-session weakness when one-day drop 
  for(const p of pages){const x=JSON.parse(p.dataset.marketLifeAudit);assert.equal(x.marketRisk.phase.state,r.phase.state);assert.equal(x.unit,'點');assert.equal(p.width,1284);assert.equal(p.height,2778);}
 });
 test('V9.15 actual front-end wiring must use new renderers, not legacy V9.8 / V9.10',()=>{
- const s=fs.readFileSync('research-integration-v1.js','utf8'),m=fs.readFileSync('market-life-ui-v96.js','utf8');
+ const s=fs.readFileSync('strategy-extensions-v1.js','utf8'),m=fs.readFileSync('market-life-ui-v96.js','utf8'),html=fs.readFileSync('index.html','utf8');
+ assert.ok(html.includes('strategy-extensions-v1.js?'),'active stock entry must load the restored report host');
+ assert.ok(s.includes('stockLifeReportButton')&&s.includes('stockMagicKlineReportButton'),'both independent stock report entry points must remain wired');
+ assert.ok(s.includes('ShitouLifeViewer94.show(pages')&&s.includes('heikinAshiAudit'),'the restored entry must open the generated pages and locate the magic K-line page');
  assert.ok(s.includes('ShitouLifeVisual913.build'));assert.ok(m.includes('ShitouMarketLifeVisual913.build'));
  assert.ok(s.includes('life-line-intelligence-v913.js'));
  assert.ok(m.includes('market-life-risk-v913.js'));

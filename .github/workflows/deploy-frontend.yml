@@ -6,6 +6,7 @@ on:
       - 'index.html'
       - 'market-outlook.html'
       - 'version-v50.js'
+      - 'nextday-daytrade-*'
       - 'life-line-visual-v913.js'
       - 'market-life-visual-v913.js'
       - 'elliott-wave-report-v1.js'
@@ -29,7 +30,9 @@ jobs:
       - uses: actions/setup-node@v4
         with: {node-version: '24'}
       - name: Verify original features, new strategies, release identity and script dependencies
-        run: node scripts/validate-v930.cjs
+        run: |
+          node scripts/validate-v930.cjs
+          node scripts/verify-nextday-daytrade-v1.mjs
   deploy:
     needs: verify
     permissions:
@@ -54,7 +57,7 @@ jobs:
           set -euo pipefail
           site='https://isu9922004a.github.io/VIP-6-SEARCH-Delay'
           release="$(node -p "require('./version-v50.js').displayCode")"
-          files=(version-v50.js release-compact-v1.js mario-theme-v930.js elliott-wave-report-v1.js strategy-low-base-breakout-v929.js life-line-visual-v913.js market-life-visual-v913.js)
+          files=(nextday-daytrade-ui-v1.js nextday-daytrade-result-v1.mjs nextday-daytrade-archive-v1.mjs strong-stock-ui-v47.js research-official-history-v1.js data/nextday-daytrade/latest.json version-v50.js release-compact-v1.js mario-theme-v930.js elliott-wave-report-v1.js strategy-low-base-breakout-v929.js life-line-visual-v913.js market-life-visual-v913.js)
           if [[ -f data/low-base-breakout/latest.json ]]; then
             files+=(data/low-base-breakout/latest.json)
           fi
@@ -86,3 +89,9 @@ jobs:
             sleep 10
           done
           exit 1
+      - run: npm ci
+      - name: Open the live mobile strategy and verify the official scan and clipboard
+        env:
+          CHROME_BIN: /usr/bin/google-chrome
+          NEXTDAY_LIVE_URL: https://isu9922004a.github.io/VIP-6-SEARCH-Delay/
+        run: node scripts/tests/nextday-daytrade-browser.cjs

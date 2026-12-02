@@ -6,9 +6,9 @@ const path=require('node:path');
 const release=require('../../version-v50.js');
 const html=fs.readFileSync(path.resolve(__dirname,'../../index.html'),'utf8');
 test('V9.2 current market/report scripts use canonical cache identity, not detached image cache',()=>{
- assert.equal(release.displayCode,'V9.29');
+ assert.equal(release.displayCode,'V9.31.1');
  assert.equal(release.life03Version,'KLINE_LIFE_03_V1');
- assert.match(release.cacheVersion,/^V9\.29-/);
+ assert.match(release.cacheVersion,/^V9\.31\.1-/);
  for(const name of ['market-report-comfort-v864.js','market-report-refresh-v864.js']){
   const exact='./'+name+'?v='+release.reportPreviewCacheVersion;
   assert.ok(html.includes(exact),name+' must use canonical V9.2 cache key');
@@ -21,5 +21,6 @@ test('V9.2 current market/report scripts use canonical cache identity, not detac
 test('independent market entry displays the same release and cache identity',()=>{
  const market=fs.readFileSync(path.resolve(__dirname,'../../market-outlook.html'),'utf8');
  assert.ok(market.includes('<span class="tag">'+release.displayCode+' · 獨立指數研究</span>'));
- for(const name of ['version-v50.js','research-v83/market-simple-report.js'])assert.ok(market.includes(name+'?v='+release.reportPreviewCacheVersion));
+ assert.ok(market.includes('version-v50.js?v='+release.displayCode+'-RELEASE1'));
+ assert.ok(market.includes('research-v83/market-simple-report.js?v='+release.reportPreviewCacheVersion));
 });

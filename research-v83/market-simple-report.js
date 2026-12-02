@@ -7,7 +7,7 @@
 'use strict';
 const Copy=typeof module==='object'&&module.exports?require('../report-beginner-copy-v88.js'):globalThis.ShitouReportCopyV88;
 const explain=value=>Copy?Copy.line(value):String(value??'');
-const TITLE='大盤精簡分析',VERSION='V8.8',WATERMARK='石頭少爺台股分析'+VERSION+'版',W=1284,MIN_H=2778,MAX_H=8192;
+const TITLE='大盤精簡分析',VERSION='V9.31.1',WATERMARK='石頭少爺台股分析'+VERSION+'版',W=1284,MIN_H=2778,MAX_H=8192;
 const V=typeof module==='object'&&module.exports?require('../elliott-wave-visual-v1.js'):root.ShitouElliottVisual;
 const titleFor=()=>TITLE;
 const colors={background:'#071f32',card:'#10344f',border:'#28627d',text:'#f0f6fb',muted:'#b8d9e9',yellow:'#f7cf70',aqua:'#79e4d1',red:'#ff9a91'};
@@ -37,6 +37,7 @@ function model(snapshot,{watermarked=false}={}){
  if(observations.state==='AVAILABLE')for(const line of observations.levels)add('body','關卡有沒有站穩：'+line.text);
  add('heading','④ 為什麼這樣判斷');
  if(observations.state==='AVAILABLE'){add('highlight','漲跌力道：'+observations.momentum.text,'yellow');if(observations.divergence)add('body',observations.divergence.text);}
+ if(a.klineAttack?.lines?.length){for(const line of a.klineAttack.lines.slice(0,3))add('body',line);}
  for(const reason of r.reasons)add('body',reason);
  add('body','最近5／20／60天的平均收盤：'+[5,20,60].map(k=>num(r.features.ma[k].value)).join('／')+' 點；近14天平均每日波動 '+num(r.features.atr)+' 點。'+(r.structure.reversalConfirmed?'突破延續與均價、動能改善條件通過；仍需管理失效風險。':'尚未同時確認突破延續與趨勢反轉。'));
  add('heading','⑤ 明日三種可能走法');if(observations.action)add('body','明天先看：'+observations.action);for(const s of r.scenarios)add('body',s.title+'：'+s.trigger+' 不再適用的情況：'+s.invalid);

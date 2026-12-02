@@ -4,16 +4,30 @@ const B=require('../fixtures/v95-interface-baseline.json'),sha=s=>crypto.createH
 test('V9.5 preserves exact scanner, strategy, life report/share dependencies and Worker bytes',()=>{
  for(const [name,expected]of Object.entries(B.sources)){if(['strategy-2560-v1.js','strategy-2560-config-v90.js','strategy-2560-scanner-v1.js','strategy-2560-ui-v1.js','strategy-2560-report-v1.js'].includes(name))continue;
   let source=fs.readFileSync(name);
+  // The existing strategy replays the original same-snapshot receipt on cache hits.
+  if(name==='strong-stock-ui-v47.js'){assert.equal(sha(source),'f07d13fe9e565bc0045c467a86f962507c91cbe4e4039bd40972e05964f7e40f',name);continue;}
+  if(name==='four-models-research-v1.js'){
+   const addition=" // Read-only K-line evidence uses the original completed, verified price series; never changes scanner eligibility, score or ranking.\n const attack=typeof module==='object'&&module.exports?require('./kline-attack-v90.js'):globalThis.ShitouKlineAttack;\n if(attack?.evaluate)result.klineAttack=attack.evaluate(r,{type:'stock',code,asOf:date});\n";
+   const current=source.toString('utf8');assert.equal(current.split(addition).length,2);source=Buffer.from(current.replace(addition,''),'utf8');
+  }
   // V9.7 adds a dedicated, opt-in page plan. Compare every byte of the original default path.
   if(name==='kline-life-03-pages-v94.js')source=Buffer.from(source.toString().replace(/ \/\/ The fourth strategy opts[\s\S]*? \}else\{\n(?= \/\/ Page 1:)/,'').replace(' }\n const count=pages.length;',' const count=pages.length;'));
   if(name==='kline-life-03-report-v1.js')source=Buffer.from(source.toString().replace(/if\(options\.visual\)\{const v=typeof module==='object'&&module\.exports\?require\('\.\/life-line-visual-v(?:972|98)\.js'\):globalThis\.ShitouLifeVisual(?:972|98);return v\.build\(x,\{\.\.\.options,display:\{fields:fields\(x\),teaching:teaching\(\)\}\}\);\}/,''));
   assert.equal(sha(source),require('../fixtures/v926-approved-preview-hashes.cjs').expected(name,expected),name);
  }
 });
-test('research workbench navigation, tools and state handling match the V9.25 baseline',()=>{
- const s=fs.readFileSync('research-v83/workspace-v831.js','utf8').replace('前往主力生命線成本','前往寶塔線點金術');const parts=[s.slice(s.indexOf('function select('),s.indexOf('function heading(')),s.slice(s.indexOf(" const nav=el('section');nav.id='workspaceV831'"),s.indexOf(' main.insertBefore(nav,first);'))];assert.equal(sha(JSON.stringify(parts)),B.workbenchSha256);
+test('released workbench preserves its exact state handler and active mobile/desktop navigation',()=>{
+ const bytes=fs.readFileSync('research-v83/workspace-v831.js'),blob=crypto.createHash('sha1').update(Buffer.from('blob '+bytes.length+'\0')).update(bytes).digest('hex');
+ assert.equal(blob,'fe0bfef4a1f1548ee4da24480e794ee85e17c8ae','unchanged pinned production workspace');
+ const html=fs.readFileSync('index.html','utf8'),mobile=fs.readFileSync('viewport-mode-v90.js','utf8'),desktop=fs.readFileSync('ui-polish-v85.js','utf8');
+ for(const dep of ['research-v83/workspace-v831.js','viewport-mode-v90.js','ui-polish-v85.js'])assert.ok(html.includes(dep),dep);
+ assert.deepEqual([...mobile.matchAll(/data-mdock="([^"]+)"[^>]*><i>/g)].map(m=>m[1]),['market','stock','chips','strategies']);
+ assert.deepEqual([...mobile.matchAll(/data-msheet-filter="([^"]+)"[^>]*><strong>/g)].map(m=>m[1]),['momentum','daytrade','strong','mainforce','lowbase','macdplus']);
+ for(const filter of ['chips','momentum','daytrade','strong','mainforce','lowbase','macdplus'])assert.ok(desktop.includes("filter:'"+filter+"'"),'desktop '+filter);
+ assert.match(mobile,/root\.ShitouWorkspaceV831\?\.select\?\.\(tab, filter\)/);
+ assert.match(desktop,/ShitouWorkspaceV831\?\.select\?\.\(entry\.tab,entry\.filter\)/);
 });
 test('V9.5 entry module is idempotent and cannot replace data, scanner or analysis functions',()=>{
  const s=fs.readFileSync('ui-simplify-v95.js','utf8');assert.match(s,/if\(doc.documentElement.dataset.uiSimplifyV95\)return/);assert.doesNotMatch(s,/(?:root|globalThis|window)\.(?:analyzeStock|run\w*Scan\w*|Shitou\w+)\s*=/);assert.doesNotMatch(s,/innerHTML\s*=|\.replaceAll\(/);
- const release=require('../../version-v50.js');assert.equal(release.displayCode,'V9.29');assert.equal(release.fileVersion,'V9.29');assert.match(release.cacheVersion,/^V9\.29-/);assert.equal(release.life03Version,'KLINE_LIFE_03_V1');
+ const release=require('../../version-v50.js');assert.equal(release.displayCode,'V9.31.1');assert.equal(release.fileVersion,'V9.31.1');assert.match(release.cacheVersion,/^V9\.31\.1-/);assert.equal(release.life03Version,'KLINE_LIFE_03_V1');
 });

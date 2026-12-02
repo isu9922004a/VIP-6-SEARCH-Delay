@@ -175,3 +175,26 @@ test('archive retains ranked candidates and refuses fabricated top8',()=>{
  const a=A929.build(S.finish(plan,[row('1001',81),row('1002',55)],false),{snapshotHash,historyManifestHash});
  assert.deepEqual(a.top8,['1001','1002']);assert.equal(a.complete,true);assert.equal(A929.validate({...a,top8:['1002']},{date,snapshotHash,historyManifestHash}).ok,false);
 });
+
+
+test('V9.31.1 fifth strategy keeps exact three gates and does not accept a prior close already above MA20',()=>{
+ const b=Array.from({length:21},()=>({open:100,high:101,low:99,close:100,volume:1000000}));
+ Object.assign(b.at(-1),{open:100,high:104,low:99,close:103,volume:2000001});
+ const pass=C.compute(b,500000001);
+ assert.equal(pass.eligible,true);
+ assert.deepEqual(pass.checks.map(x=>x.key),['VOLUME_PREV','TRADE_VALUE','CROSS20']);
+ Object.assign(b.at(-2),{open:101,high:102,low:99,close:101});
+ const continuation=C.compute(b,500000001);
+ assert.equal(check(continuation,'VOLUME_PREV'),true);
+ assert.equal(check(continuation,'TRADE_VALUE'),true);
+ assert.equal(check(continuation,'CROSS20'),false);
+ assert.equal(continuation.eligible,false);
+});
+test('V9.31.1 fifth ranking uses turnover and code for exact volume ties, no quality-score override',()=>{
+ const date='2026-11-30',items=Array.from({length:10},(_,i)=>({code:String(1001+i)}));
+ const rows=items.map(({code},i)=>({code,date,status:'PASS',eligible:true,features:{volumeRatioPrev:i===9?4:3,amount:i===8?900000000:600000000},quality:{score:i===0?0:100}}));
+ const x=S.finish({date,items,marketTotal:10,marketCoverageReady:true},rows.slice().reverse(),false);
+ assert.equal(x.fullMarketCertified,true);
+ assert.deepEqual(x.candidates.map(r=>r.code),['1010','1009','1001','1002','1003','1004','1005','1006','1007','1008']);
+ assert.deepEqual(x.top8.map(r=>r.code),['1010','1009','1001','1002','1003','1004','1005','1006']);
+});

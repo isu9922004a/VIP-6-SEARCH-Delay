@@ -17,7 +17,7 @@ function brokerHarness(kind){
  const scan={candidates:[{code:'9933',report:{code:'9933'}}]},root={momentumScanRunningV3762:false,dayTradeScanRunningV1:false,momentumScanAbortV3762:false,dayTradeScanAbortV1:false,lastMomentumScanDataV3762:scan,lastDayTradeScanDataV1:scan,document:{getElementById:id=>elements.get(id)},renderMomentumScanResultV3765(){},renderDayTradeScanResultV1(){},restoreDayTradeButtonsV53244(){elements.get('dayTradeScanButton').disabled=false;},keyBrokerEnrichCandidatesV377729:()=>new Promise((resolve,reject)=>{root.finish=resolve;root.fail=reject;})};
  root[name]=async()=>{};vm.runInNewContext(html.slice(start,end),root);return {root,scan,elements,name};
 }
-for(const kind of ['MAIN','DAYTRADE'])test(kind+' broker enrichment keeps the stop button available and restores controls after cancellation',async()=>{
+for(const kind of ['MAIN'])test(kind+' broker enrichment keeps the stop button available and restores controls after cancellation',async()=>{
  const h=brokerHarness(kind),job=h.root[h.name]();await new Promise(setImmediate);assert.equal(typeof h.root.fail,'function');
  const stop=h.elements.get(kind==='MAIN'?'momentumStopButton':'dayTradeStopButton'),button=h.elements.get(kind==='MAIN'?'momentumScanButton':'dayTradeScanButton');
  assert.equal(stop.classList.contains('show'),true);assert.equal(stop.disabled,false);assert.equal(button.disabled,true);

@@ -8,8 +8,29 @@ const tone=Object.freeze({green:'#11834A',red:'#C92D45',orange:'#A45700',blue:'#
 const price=v=>Number.isFinite(v)?v.toFixed(2)+' 元':'尚未建立';
 const clean=v=>String(v??'資料待確認').replace(/新ABC尚未建立/g,'新一輪ABC待確認');
 // Professional image presentation only: trend is NOT ABC eligibility, advice or win probability.
+// Read-only fallback for the professional image, never for a scanner or trade gate.
+// Use the same 20-session MA, five-session slope and legacy display classification.
+function verifiedDailyMa(report,analysis){
+ const code=String(report?.stock||report?.code||''),date=String(report?.closeDate||'');
+ const proof=analysis?.validation?.verifiedDataSources?.find(x=>x.scope==='VALIDATED_DAILY_OHLCV'&&x.date===date&&x.volumeUnit==='shares'&&x.calendarVerified===true&&x.priceBasisVerified===true);
+ const rows=report?.canonicalBars||report?.dailySeries,verified=analysis?.reportBars;
+ if(!proof||analysis.validation.technicalModelAvailable!==true||!code||String(analysis.code)!==code||analysis.date!==date||
+  analysis.validation.market!==report.market||!Array.isArray(rows)||!Array.isArray(verified)||rows.length<25||verified.length<25)return null;
+ const bars=rows.slice(-25),reference=verified.slice(-25);
+ if(!Number.isFinite(report.close)||report.close<=0||bars.at(-1)?.date!==date||bars.at(-1)?.close!==report.close||
+  !bars.every((b,i)=>/^\d{4}-\d{2}-\d{2}$/.test(b.date)&&b.date<=date&&(!i||b.date>bars[i-1].date)&&
+   ['date','open','high','low','close','volume'].every(k=>b[k]===reference[i]?.[k])&&Number.isFinite(b.close)&&b.close>0))return null;
+ const avg=list=>list.reduce((sum,b)=>sum+b.close,0)/list.length,latest=avg(bars.slice(5)),previous=avg(bars.slice(0,20));
+ const round=x=>Number(x.toFixed(2)),value=round(latest),slope=round((latest-previous)/previous*100);
+ return Object.freeze({value,previous:round(previous),slope,above:report.close>=value,slopeClass:{key:Math.abs(slope)<=1?'flat':slope>1?'up':'down'},source:'VERIFIED_DAILY_OHLCV'});
+}
 function trendFor(report,stage,st){
- const ma=st?.s?.maCtx||null,close=Number(report?.close);
+ let ma=st?.s?.maCtx||null;
+ const validLegacy=Number.isFinite(ma?.value)&&ma.value>0&&Number.isFinite(ma?.slope)&&typeof ma?.above==='boolean'&&['up','down','flat'].includes(String(ma?.slopeClass?.key||'').toLowerCase());
+ if(!validLegacy){
+  try{ma=verifiedDailyMa(report,root.ShitouResearchIntegration?.forReport?.(report))||ma;}catch(_){/* unverified fallback stays unavailable */}
+ }
+ const close=Number(report?.close);
  const slope=String(ma?.slopeClass?.key||'').toLowerCase();
  const hasData=Number.isFinite(close)&&close>0&&/^20\d{2}-?\d{2}-?\d{2}$/.test(String(report?.closeDate||''))&&
   Number.isFinite(ma?.value)&&ma.value>0&&Number.isFinite(ma?.slope)&&
@@ -211,6 +232,6 @@ function render(report){
  c.dataset.layoutAudit=encodeURIComponent(JSON.stringify({version:'V8.8',template:'USER_REFERENCE_PROFESSIONAL',code:report.code||report.stock,date:report.closeDate,width:W,height:H,noOverlap:sections.every((s,i)=>!i||s.top>=sections[i-1].bottom),sections,metricCount:metrics.length,levelCount:levels.length,abc:{A:st.A,B:st.B,C:st.C},close:L.close,trend,shortTrend,momentumCaution,referenceLayout:true}));
  return c;
 }
-root.ShitouProfessionalV84=Object.freeze({render,trendFor,shortTermFor,trendSummary,professionalMomentumCaution,professionalRsi10,tone});root.renderStockProfessionalInfographicV51=render;
+root.ShitouProfessionalV84=Object.freeze({render,verifiedDailyMa,trendFor,shortTermFor,trendSummary,professionalMomentumCaution,professionalRsi10,tone});root.renderStockProfessionalInfographicV51=render;
 })(globalThis);
 
