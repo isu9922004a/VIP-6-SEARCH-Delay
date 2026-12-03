@@ -6,9 +6,37 @@ const server=http.createServer((req,res)=>{const p=path.resolve(root,'.'+decodeU
 async function check(name,fn){try{console.log('START',name);const details=await fn();results.push({name,status:'PASS',details});console.log('PASS',name);}catch(e){results.push({name,status:'FAIL',error:e.stack});console.log('FAIL',name,e.message);}}
 (async()=>{let browser;await new Promise(resolve=>server.listen(0,'127.0.0.1',resolve));try{
  browser=await chromium.launch({executablePath:process.env.CHROME_BIN||'/usr/bin/chromium',headless:true,args:['--no-sandbox']});
- const base=(process.env.RESEARCH_BROWSER_ORIGIN||`http://127.0.0.1:${server.address().port}/`).replace(/\/?$/,'/'),allowedOrigin=new URL(base).origin;
- const page=await browser.newPage({viewport:{width:428,height:926},deviceScaleFactor:3,isMobile:true,hasTouch:true,userAgent:'Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) AppleWebKit/605.1.15 Version/17.0 Mobile/15E148 Safari/604.1'}),errors=[];page.setDefaultTimeout(10000);page.on('pageerror',e=>errors.push(e.stack));await page.route('**/*',route=>new URL(route.request().url()).origin===allowedOrigin?route.continue():route.abort());
+ const live=process.env.ENGULF_LIVE_ORIGIN,base=(live||process.env.RESEARCH_BROWSER_ORIGIN||`http://127.0.0.1:${server.address().port}/`).replace(/\/?$/,'/'),allowedOrigin=new URL(base).origin;
+ const page=await browser.newPage({viewport:{width:428,height:926},deviceScaleFactor:3,isMobile:true,hasTouch:true,userAgent:'Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) AppleWebKit/605.1.15 Version/17.0 Mobile/15E148 Safari/604.1'}),errors=[];page.setDefaultTimeout(10000);page.on('pageerror',e=>errors.push(e.stack));if(!live)await page.route('**/*',route=>new URL(route.request().url()).origin===allowedOrigin?route.continue():route.abort());
  await page.goto(base,{waitUntil:'load'});
+ if(live){
+  await page.evaluate(()=>{
+   ShitouWorkspaceV831.select('stock');window.__liveEngulfShares=[];
+   Object.defineProperty(navigator,'canShare',{configurable:true,value:arg=>arg.files?.length===1});
+   Object.defineProperty(navigator,'share',{configurable:true,value:async arg=>{
+    const file=arg.files[0],active=navigator.userActivation.isActive;
+    const bytes=new Uint8Array(await file.arrayBuffer());
+    window.__liveEngulfShares.push({name:file.name,type:file.type,active,files:arg.files.length,signature:[...bytes.slice(0,3)]});
+   }});
+  });
+  await page.locator('#stockInput').fill('2313');await page.locator('#searchButton').click();
+  const panel=page.locator('#stockEngulfRange');await panel.waitFor({state:'visible',timeout:120000});
+  const evidence=await panel.evaluate(d=>({open:d.open,code:d.dataset.code,date:d.dataset.date,reported:shitouGetLastReportV82()?.closeDate}));
+  assert.equal(evidence.open,false);assert.equal(evidence.code,'2313');assert.match(evidence.date,/^\d{4}-\d{2}-\d{2}$/);assert.equal(evidence.date,evidence.reported);
+  await panel.locator('summary').click();await panel.locator('.engulf-range-actions button').click();
+  await page.waitForFunction(()=>document.getElementById('imagePreviewModal')?.classList.contains('show')&&ShitouImageShareV1.getState()?.files?.length===1,null,{timeout:45000});
+  const [download]=await Promise.all([page.waitForEvent('download',{timeout:15000}),page.locator('#imageDownloadLink').click()]);
+  const png=fs.readFileSync(await download.path());assert.equal(png.readUInt32BE(0),0x89504e47);
+  assert.deepEqual([png.readUInt32BE(16),png.readUInt32BE(20)],[1284,2778]);
+  const name=await page.evaluate(()=>ShitouImageShareV1.getState().files[0].name);
+  await page.locator('#imageShareButton').click();await page.waitForFunction(()=>window.__liveEngulfShares.length===1);
+  assert.deepEqual(await page.evaluate(()=>window.__liveEngulfShares[0]),{name,type:'image/jpeg',active:true,files:1,signature:[255,216,255]});
+  await page.evaluate(()=>closeInfographicPreviewV3328());
+  await page.locator('#stockInput').fill('2603');await page.locator('#searchButton').click();
+  await page.waitForFunction(()=>document.getElementById('stockEngulfRange')?.dataset.code!=='2313');
+  console.log('PASS verified production stock panel, PNG, file share and old stock invalidation',JSON.stringify(evidence));
+  return;
+ }
  await check('stock application shared modules and six controls load',async()=>{assert.deepEqual(errors,[]);assert.ok(await page.evaluate(()=>!!ShitouStructureContext.confirmationResearch&&!!ShitouEngulfRangeReport&&['momentumScanButton','dayTradeScanButton','strongStockScanButton','mainForceLifelineRun','lowBaseRun','macdPlusScanButton'].every(id=>document.getElementById(id))));});
  await check('stock panel is folded by default without changing the original export controls',async()=>{
   const x=await page.evaluate(r=>{
