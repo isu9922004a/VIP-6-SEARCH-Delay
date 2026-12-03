@@ -182,7 +182,9 @@ const reviewed={
       "<button id=\"copyReportButton\" class=\"copy-btn\" type=\"button\" onclick=\"copyReport()\">",
       "<button id=\"copyNewbieButton\" class=\"copy-btn newbie-copy-btn\" type=\"button\" onclick=\"copyNewbieSection()\">",
       "<button id=\"generateStockBeginnerImageButton\" class=\"copy-btn image-btn\" type=\"button\" onclick=\"generateStockBeginnerInfographicV51(false)\">",
+      "<button id=\"generateStockBeginnerWatermarkImageButton\" class=\"copy-btn image-btn watermark-image-btn\" type=\"button\" onclick=\"generateStockBeginnerInfographicV51(true)\">",
       "<button id=\"generateStockProfessionalImageButton\" class=\"copy-btn image-btn\" type=\"button\" onclick=\"generateStockProfessionalInfographicV51(false)\">",
+      "<button id=\"generateStockProfessionalWatermarkImageButton\" class=\"copy-btn image-btn watermark-image-btn\" type=\"button\" onclick=\"generateStockProfessionalInfographicV51(true)\">",
       "<button class=\"image-modal-close\" type=\"button\" aria-label=\"關閉\" onclick=\"closeInfographicPreviewV3328()\">",
       "<button id=\"imageShareButton\" class=\"image-share-btn\" type=\"button\" onclick=\"shareInfographicV3328()\">"
     ],
