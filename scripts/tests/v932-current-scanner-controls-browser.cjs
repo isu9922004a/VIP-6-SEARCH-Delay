@@ -51,6 +51,59 @@ async function verifyNextDayCache(browser,origin){
   }finally{await reopened.page.close();}
  }finally{await context.close();}
 }
+// A finished partial official archive is cacheable, but must never be
+// represented as a successful complete native scan.
+async function verifyPartialPublishedRanks(browser,origin){
+ const date=JSON.parse(await fs.readFile(path.join(root,'data/market/latest.json'),'utf8')).tradeDateIso;
+ const prefix='data/web-strategy-ranks/'+date+'/';
+ const context=await browser.newContext({viewport:{width:428,height:926},deviceScaleFactor:3});
+ const {webStrategyRowText}=await import('../../web-strategy-rank-archive-v932.mjs');
+ async function open(strategy,filter,expected){
+  const page=await context.newPage(),counts={rank:0,manifest:0};
+  const archivePath='/'+prefix+'strategy-'+strategy+'.json',manifestPath='/'+prefix+'manifest.json';
+  page.on('request',r=>{const pathname=new URL(r.url()).pathname;if(pathname===archivePath)counts.rank++;if(pathname===manifestPath)counts.manifest++;});
+  await page.route('**/*',route=>new URL(route.request().url()).origin===origin?route.continue():route.abort());
+  await page.clock.setFixedTime(new Date(date+'T11:00:00Z'));
+  await page.goto(origin,{waitUntil:'load',timeout:60000});
+  await page.evaluate(key=>ShitouWorkspaceV831.select('filters',key),filter);
+  const panel=page.locator('#officialStrategyRank'+strategy);
+  await panel.locator('summary').click();
+  const label=date+'｜已查 '+expected.scanned+'／'+expected.planned+'｜正式候選 '+expected.formal+' 檔｜資料不足 '+expected.unavailable+' 檔｜'+(expected.complete?'完整市場核驗':'部分市場核驗');
+  await panel.locator('div.ui-help-content > p').first().waitFor({state:'visible',timeout:30000});
+  assert.ok((await panel.locator('div.ui-help-content > p').first().innerText()).startsWith(label));
+  assert.deepEqual(await panel.locator('ol li').allTextContents(),[...expected.rows,...expected.observations].map(row=>webStrategyRowText(row,strategy)));
+  assert.equal(await panel.getByRole('button',{name:'榜單圖片與分享'}).isEnabled(),true);
+  if(!expected.complete)assert.ok(!(await panel.innerText()).includes('本日無符合條件股票。'));
+  return {page,panel,counts,label};
+ }
+ try{
+  for(const [strategy,filter] of [[1,'momentum'],[3,'strong']]){
+   const expected=JSON.parse(await fs.readFile(path.join(root,prefix+'strategy-'+strategy+'.json'),'utf8'));
+   assert.equal(expected.auditMode,'production');
+   assert.equal(expected.date,date);
+   const first=await open(strategy,filter,expected);
+   try{
+    assert.equal(first.counts.rank,1);
+    assert.equal(first.counts.manifest,1);
+    // Wait for the actual persisted record, not just the earlier UI render.
+    await first.page.waitForFunction(async strategy=>{
+     const db=await new Promise((resolve,reject)=>{const request=indexedDB.open('shito-strategy-scan-v932',1);request.onsuccess=()=>resolve(request.result);request.onerror=()=>reject(request.error);});
+     try{
+      const keys=await new Promise((resolve,reject)=>{const request=db.transaction('scans').objectStore('scans').getAllKeys();request.onsuccess=()=>resolve(request.result);request.onerror=()=>reject(request.error);});
+      return keys.some(key=>typeof key==='string'&&key.startsWith('shito:strategy-scan:v1:')&&JSON.parse(key.slice('shito:strategy-scan:v1:'.length)).strategy===strategy&&JSON.parse(key.slice('shito:strategy-scan:v1:'.length)).scope==='published-archive');
+     }finally{db.close();}
+    },strategy,{timeout:15000});
+   }finally{await first.page.close();}
+   const reopened=await open(strategy,filter,expected);
+   try{
+    assert.equal(reopened.counts.manifest,1,'same-day receipt must be checked again');
+    assert.equal(reopened.counts.rank,0,'published rows must restore from verified IndexedDB bytes');
+    assert.equal(await reopened.panel.locator('div.ui-help-content > p').first().innerText(),reopened.label+'｜已核對同日快取');
+    console.log('PASS published archive cache '+filter+' '+date+' unavailable='+expected.unavailable+' complete='+expected.complete);
+   }finally{await reopened.page.close();}
+  }
+ }finally{await context.close();}
+}
 async function verifyOfficialCache(browser,origin){
  const date=JSON.parse(await fs.readFile(path.join(root,'data/market/latest.json'),'utf8')).tradeDateIso;
  const context=await browser.newContext({viewport:{width:428,height:926},deviceScaleFactor:3});
@@ -137,6 +190,7 @@ async function main(){
   }
   await verifyNextDayCache(browser,origin);
   await verifyOfficialCache(browser,origin);
+  await verifyPartialPublishedRanks(browser,origin);
  }finally{try{await browser?.close();}finally{server.closeAllConnections?.();await new Promise(resolve=>server.close(resolve));}}
 }
 main().catch(e=>{console.error(e);process.exitCode=1;});
