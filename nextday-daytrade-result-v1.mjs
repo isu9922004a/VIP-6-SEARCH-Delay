@@ -6,6 +6,18 @@ const isHash = value => typeof value === 'string' && /^[a-f0-9]{64}$/.test(value
 const archiveDirectory = 'data/nextday-daytrade/archive/';
 const statuses = new Set(['CANDIDATE', 'EXCLUDED', 'FAIL', 'INSUFFICIENT_DATA', 'INSUFFICIENT_HISTORY']);
 
+const watchReason = '無符合成本及停損條件的近端計畫';
+
+function attachWatchlist(scan) {
+  // This is a presentation-only view of verified exclusions. Do not change
+  // candidates, completeness, the published schema, or the archive checksum.
+  const observations = scan.complete ? scan.auditRows
+    .filter(row => row.status === 'FAIL' && row.reason === watchReason)
+    .map(({code, name, reason}) => ({code, name, reason}))
+    .sort((a, b) => a.code.localeCompare(b.code, 'en')) : [];
+  return {...scan, observations};
+}
+
 export async function readNextDayResult({market, release, verifyMarket, readText, cached}) {
   const date = market.tradeDateIso;
   const evidence = await verifyMarket(market, date);
@@ -14,7 +26,7 @@ export async function readNextDayResult({market, release, verifyMarket, readText
       release.path !== archiveDirectory + date + '-' + release.contentSha256 + '.json') {
     throw Error('當沖榜單策略版本、交易日或行情指紋未對齊');
   }
-  if (cached?.complete && cached.contentSha256 === release.contentSha256) return cached;
+  if (cached?.complete && cached.contentSha256 === release.contentSha256) return attachWatchlist(cached);
 
   const raw = await readText(release.path);
   const binary = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(raw));
@@ -58,5 +70,5 @@ export async function readNextDayResult({market, release, verifyMarket, readText
         }
         return true;
       })) throw Error('當沖榜單條件與掃描核對不符');
-  return {...scan, contentSha256: actual};
+  return attachWatchlist({...scan, contentSha256: actual});
 }

@@ -58,6 +58,18 @@
     const empty = scan.complete ? '全市場沒有符合條件的候選。' : '本輪資料仍有缺漏，無法確認全市場是否有符合條件的候選。';
     by('dayTradeList').replaceChildren(...(items.length ? items : [element('p', empty)]));
     if (!scan.complete && items.length) by('dayTradeList').prepend(element('p', '資料有缺漏。以下是已核對候選，排序涵蓋本輪可判讀個股。'));
+    if (scan.observations?.length) {
+      const watch = element('details', null, 'rule');
+      watch.id = 'dayTradeObservations';
+      watch.append(element('summary', '觀察名單 ' + scan.observations.length + ' 檔（不列正式候選）'));
+      watch.append(element('p', '以下已走到最後一關，但沒有符合成本與停損條件的進場計畫。按代號排列，不是推薦順序。'));
+      const list = element('ul');
+      for (const row of scan.observations) {
+        list.append(element('li', row.code + ' ' + row.name + '｜' + row.reason));
+      }
+      watch.append(list);
+      by('dayTradeList').append(watch);
+    }
     by('dayTradeResult').style.display = 'block';
     exports.forEach(button => {
       button.disabled = !scan.complete || (button.dataset.nextdayExport !== 'text' && !candidates.length);
@@ -94,7 +106,7 @@
     };
     try {
       const [{readNextDayResult}, marketText, indexText] = await Promise.all([
-        import('./nextday-daytrade-result-v1.mjs?v=2'),
+        import('./nextday-daytrade-result-v1.mjs?v=3'),
         readText('data/market/latest.json'),
         readText('data/index/TAIEX.json'),
       ]);

@@ -199,8 +199,16 @@ export async function getWebStrategyRank(n,date,fetcher=runtimeFetch,{requireMan
    const scan = await loadNextDayRank(date, async path => new TextDecoder().decode((await read(path,fetcher)).bytes));
    const rows = scan.rows.map(row => webStrategyRowText(row,n));
    const dailyRank = {strategy:n,date,verified:true,name,complete:true,formal:rows.length,unavailable:0,rows,observations:[]};
+   // This section is shown only on manual lookups. The verified daily rank
+   // payload remains unchanged, so watchlist entries never enter scheduled pushes.
+   const watch = scan.watchlist;
+   const watchLines = watch.length ? [
+     '', '觀察名單 '+watch.length+' 檔（不列正式候選）',
+     ...watch.slice(0,8).map(row=>row.code+' '+row.name+'｜'+row.reason),
+     ...(watch.length>8 ? ['其餘 '+(watch.length-8)+' 檔請見網站。'] : []),
+   ] : [];
    const text = [name+'｜'+date+' 盤後','全市場已核對 '+scan.scanned+' 檔｜正式候選 '+rows.length+' 檔',
-     ...(rows.length ? rows.map((row,i)=>(i+1)+'. '+row) : ['本日無符合條件股票。']),SITE].join('\n');
+     ...(rows.length ? rows.map((row,i)=>(i+1)+'. '+row) : ['本日無符合條件股票。']),...watchLines,SITE].join('\n');
    return {ready:true,complete:true,dailyRank,text};
   }
   const {universe,snapshotHash,historyManifestHash}=await sameSessionRankSources(date,fetcher);
