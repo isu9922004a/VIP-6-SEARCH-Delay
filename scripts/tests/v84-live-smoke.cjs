@@ -8,9 +8,17 @@ const out=path.resolve(__dirname,'../../evidence/v84-live');fs.mkdirSync(out,{re
 try{const page=await browser.newPage({viewport:{width:428,height:926},isMobile:true,hasTouch:true});page.on('pageerror',e=>errors.push(e.message));
  await page.goto('https://isu9922004a.github.io/VIP-6-SEARCH-Delay/?audit=V8.7.2',{waitUntil:'networkidle',timeout:60000});
  await page.waitForFunction(release=>globalThis.ShitouReleaseV50?.displayCode===release,RELEASE,{timeout:15000});
- checks.push({version:await page.evaluate(()=>ShitouReleaseV50.displayCode)});console.log('PASS deployed V8.7.2');
+ checks.push({version:await page.evaluate(()=>ShitouReleaseV50.displayCode)});console.log('PASS deployed '+RELEASE);
  const assetFailures=await page.evaluate(async()=>{const urls=[...document.querySelectorAll('script[src],link[rel=stylesheet]')].map(e=>e.src||e.href).filter(u=>u.startsWith(location.origin));return (await Promise.all(urls.map(async url=>{try{return {url,status:(await fetch(url)).status};}catch(e){return {url,error:e.message};}}))).filter(r=>r.error||r.status!==200);});assert.deepEqual(assetFailures,[]);
- await page.locator('#stockInput').fill('2313');await page.locator('#searchButton').click();
+ // Current deployed workspace starts on the market tab. Enter the actual stock
+ // workspace before every live query; never force a hidden input or bypass search.
+ async function submitStock(code){
+  await page.evaluate(()=>ShitouWorkspaceV831.select('stock'));
+  assert.equal(await page.evaluate(()=>ShitouWorkspaceV831.getState().tab),'stock');
+  await page.locator('#stockInput').waitFor({state:'visible',timeout:15000});
+  await page.locator('#stockInput').fill(code);await page.locator('#searchButton').click();
+ }
+ await submitStock('2313');
  await page.waitForFunction(()=>shitouGetLastReportV82()?.code==='2313'||document.querySelector('#error')?.textContent.trim(),{},{timeout:120000});
  const state=await page.evaluate(()=>({code:shitouGetLastReportV82()?.code,date:shitouGetLastReportV82()?.closeDate,error:document.querySelector('#error')?.textContent}));assert.equal(state.code,'2313',JSON.stringify(state));checks.push(state);console.log('PASS live query',state);
  await page.evaluate(()=>ShitouWorkspaceV831.openReport('full'));
@@ -47,7 +55,7 @@ try{const page=await browser.newPage({viewport:{width:428,height:926},isMobile:t
  }
  // Independent live follow-up: a second actual stock must use the same professional template.
  await page.evaluate(()=>ShitouWorkspaceV831.closeReport());
- await page.locator('#stockInput').fill('2603');await page.locator('#searchButton').click();
+ await submitStock('2603');
  await page.waitForFunction(()=>shitouGetLastReportV82()?.code==='2603'||document.querySelector('#error')?.textContent.trim(),{},{timeout:120000});
  const evergreen=await page.evaluate(async()=>{
    await document.fonts.ready;
@@ -71,7 +79,7 @@ try{const page=await browser.newPage({viewport:{width:428,height:926},isMobile:t
  assert.equal(evergreen.audit.noOverlap,true);
  checks.push({code:evergreen.code,date:evergreen.date,trend:evergreen.trend.label,short:evergreen.shortTrend?.label,caution:evergreen.caution,pngBytes:png.length});console.log('PASS live stock 2603 trend and PNG',evergreen.trend.label,evergreen.shortTrend?.label);
  // Compare actual 6756 OHLCV from the exchange-backed worker to the dual timeframe report.
- await page.locator('#stockInput').fill('6756');await page.locator('#searchButton').click();
+ await submitStock('6756');
  await page.waitForFunction(()=>shitouGetLastReportV82()?.code==='6756'||document.querySelector('#error')?.textContent.trim(),{},{timeout:120000});
  const weifeng=await page.evaluate(async()=>{
   await document.fonts.ready;
