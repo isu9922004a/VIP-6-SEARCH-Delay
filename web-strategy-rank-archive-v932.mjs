@@ -15,6 +15,16 @@ export function webStrategyArchiveDigest(manifest, {strategy,date,version,snapsh
   return manifest.ranks[strategy]||null;
 }
 
+// Read-only receipt for a single independently replayed strategy. Never use it
+// to certify a complete six-strategy archive or authorize scheduled delivery.
+export function independentWebRankDigest(receipt, {strategy,date,version,snapshotHash,historyManifestHash}) {
+  return (strategy === 1 || strategy === 3) &&
+    receipt?.schema === 'WEB_STRATEGY_SINGLE_RECEIPT_V1' && receipt.strategy === strategy &&
+    receipt.date === date && receipt.version === version &&
+    receipt.snapshotHash === snapshotHash && receipt.historyManifestHash === historyManifestHash &&
+    hashPattern.test(receipt.sha256||'') ? receipt.sha256 : null;
+}
+
 const number = (value) => value.toLocaleString('zh-TW',{maximumFractionDigits:2});
 export function webStrategyRowText(row, strategy) {
   const label = row.code+' '+row.name+'｜'+number(row.close)+' 元';

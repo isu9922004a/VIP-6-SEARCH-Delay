@@ -1,5 +1,5 @@
 import {pickChineseCompanyName} from './transport-v930.mjs';
-import {validateWebStrategyRank,webStrategyArchiveDigest,webStrategyNames,webStrategyRowText} from '../web-strategy-rank-archive-v932.mjs';
+import {validateWebStrategyRank,webStrategyArchiveDigest,independentWebRankDigest,webStrategyNames,webStrategyRowText} from '../web-strategy-rank-archive-v932.mjs';
 import {loadNextDayRank} from '../nextday-daytrade-rank-v932.mjs';
 import release from '../version-v50.js';
 import lowBaseArchive from '../strategy-low-base-archive-v929.js';
@@ -191,7 +191,7 @@ export async function getMainForce(date,fetcher=runtimeFetch){
  }
 }
 
-export async function getWebStrategyRank(n,date,fetcher=runtimeFetch,{requireManifest=false}={}){
+export async function getWebStrategyRank(n,date,fetcher=runtimeFetch,{requireManifest=false,independent=false}={}){
  const name=webStrategyNames[n],unavailableText=()=>({ready:false,complete:false,text:(name||'策略 '+n)+'：尚未取得與網站相同的正式排名封存，請至原網站執行。\n'+SITE});
  if(!name||!dateRx.test(date))return unavailableText();
  try{
@@ -213,12 +213,15 @@ export async function getWebStrategyRank(n,date,fetcher=runtimeFetch,{requireMan
   }
   const {universe,snapshotHash,historyManifestHash}=await sameSessionRankSources(date,fetcher);
   const path='data/web-strategy-ranks/'+date+'/';
-  const {data:r,bytes}=await read(path+'strategy-'+n+'.json',fetcher);
+  if(independent&&(!requireManifest||![1,3].includes(n)))return unavailableText();
+  const stem=(independent?'manual-':'')+'strategy-'+n;
+  const {data:r,bytes}=await read(path+stem+'.json',fetcher);
   const identity={strategy:n,date,universe,snapshotHash,historyManifestHash,version:requireManifest?release.displayCode:undefined};
   if(!validateWebStrategyRank(r,identity))fail('WEB_RANK_INVALID');
   if(requireManifest){
-   const {data}=await read(path+'manifest.json',fetcher);
-   if(webStrategyArchiveDigest(data,identity)!==await sha256(bytes))fail('WEB_RANK_DIGEST_INVALID');
+   const {data}=await read(path+(independent?stem+'.receipt.json':'manifest.json'),fetcher);
+   const receipt=independent?independentWebRankDigest(data,identity):webStrategyArchiveDigest(data,identity);
+   if(receipt!==await sha256(bytes))fail('WEB_RANK_DIGEST_INVALID');
   }
   const rowText=x=>webStrategyRowText(x,n);
   const dailyRank={strategy:n,date,verified:true,name,complete:r.complete,formal:r.formal,unavailable:r.unavailable,rows:r.rows.map(rowText),observations:r.observations.map(rowText)};
@@ -230,7 +233,9 @@ export async function getWebStrategyRank(n,date,fetcher=runtimeFetch,{requireMan
 }
 export async function getAvailableRank(n,date,fetcher=runtimeFetch){
  const published=await getWebStrategyRank(n,date,fetcher,{requireManifest:true});
- if(published.ready || n<4 || n>6)return published;
+ if(published.ready)return published;
+ if(n===1||n===3)return getWebStrategyRank(n,date,fetcher,{requireManifest:true,independent:true});
+ if(n<4||n>6)return published;
  // Use each strategy's independently verified same-session archive while the combined archive is pending.
  try {
   const native=await getStrategy(n,date,fetcher);
