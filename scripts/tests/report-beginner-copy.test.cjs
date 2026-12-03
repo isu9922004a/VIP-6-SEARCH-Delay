@@ -251,7 +251,8 @@ const reviewed={
     ],
     "protectedButtons": [
       "<button id=\"market-refresh\" type=\"button\">",
-      "<button id=\"marketSimpleAnalysisButton\" type=\"button\">"
+      "<button id=\"marketSimpleAnalysisButton\" type=\"button\">",
+      "<button id=\"marketSimpleAnalysisWatermarkButton\" type=\"button\">"
     ],
     "daytradeButtons": []
   }
