@@ -10,12 +10,54 @@ const strategies=[
  ['lowbase','lowBaseRun','lowBaseRefresh'],
  ['macdplus','macdPlusScanButton','macdPlusRefresh']
 ];
+async function verifyNextDayCache(browser,origin){
+ const release=JSON.parse(await fs.readFile(path.join(root,'data/nextday-daytrade/latest.json'),'utf8'));
+ const context=await browser.newContext({viewport:{width:428,height:926},deviceScaleFactor:3});
+ async function open(){
+  const page=await context.newPage();
+  const counts={archive:0};
+  page.on('request',r=>{if(new URL(r.url()).pathname==='/'+release.path)counts.archive++;});
+  await page.route('**/*',route=>new URL(route.request().url()).origin===origin?route.continue():route.abort());
+  await page.clock.setFixedTime(new Date(release.date+'T11:00:00Z'));
+  await page.goto(origin,{waitUntil:'load',timeout:60000});
+  await page.evaluate(()=>ShitouWorkspaceV831.select('filters','daytrade'));
+  return {page,counts};
+ }
+ async function run(page,button){
+  await page.locator('#'+button).click();
+  await page.waitForFunction(date=>{
+   const b=document.getElementById('dayTradeScanButton');
+   const meta=document.getElementById('dayTradeMeta');
+   return !b.disabled && meta.textContent.includes(date) && meta.textContent.includes('nextday-daytrade-v1') &&
+    getComputedStyle(document.getElementById('dayTradeResult')).display!=='none';
+  },release.date,{timeout:120000});
+  assert.equal(await page.locator('#dayTradeError').innerText(),'');
+  const result=await Promise.all(['dayTradeMeta','dayTradeAudit','dayTradeList'].map(id=>page.locator('#'+id).innerText()));
+  assert.ok(result[0].includes('未核驗 0'),'Only a verified complete receipt may be cached');
+  return result;
+ }
+ try{
+  const first=await open();
+  const original=await run(first.page,'dayTradeScanButton');
+  assert.equal(first.counts.archive,1,'cold scan reads the actual signed archive');
+  await first.page.close();
+  const reopened=await open();
+  try{
+   assert.deepEqual(await run(reopened.page,'dayTradeScanButton'),original);
+   assert.equal(reopened.counts.archive,0,'reopened page must use IndexedDB, not fetch the receipt again');
+   assert.deepEqual(await run(reopened.page,'nextDayRefresh'),original);
+   assert.equal(reopened.counts.archive,1,'forced recheck reads the actual archive again');
+   console.log('PASS official next-day browser cache close/reopen and forced recheck '+release.date);
+  }finally{await reopened.page.close();}
+ }finally{await context.close();}
+}
 async function verifyOfficialCache(browser,origin){
  const date=JSON.parse(await fs.readFile(path.join(root,'data/market/latest.json'),'utf8')).tradeDateIso;
  const context=await browser.newContext({viewport:{width:428,height:926},deviceScaleFactor:3});
  const checks=[
   {filter:'mainforce',run:'mainForceLifelineRun',force:'cost97Refresh',status:'cost97Status',result:'cost97Results',fresh:'掃描完成',usesHistory:true},
-  {filter:'macdplus',run:'macdPlusScanButton',force:'macdPlusRefresh',status:'macdPlusProgressText',result:'macdPlusResult',fresh:'新版完整核驗完成',usesHistory:false}
+  {filter:'macdplus',run:'macdPlusScanButton',force:'macdPlusRefresh',status:'macdPlusProgressText',result:'macdPlusResult',fresh:'新版完整核驗完成',usesHistory:false},
+  {filter:'lowbase',run:'lowBaseRun',force:'lowBaseRefresh',status:'lowBaseMessage',result:'lowBaseResult',fresh:'本輪完成',usesHistory:true}
  ];
  async function open(filter){
   const page=await context.newPage();
@@ -93,6 +135,7 @@ async function main(){
     }
    }finally{await page.close();}
   }
+  await verifyNextDayCache(browser,origin);
   await verifyOfficialCache(browser,origin);
  }finally{try{await browser?.close();}finally{server.closeAllConnections?.();await new Promise(resolve=>server.close(resolve));}}
 }
