@@ -202,3 +202,15 @@ test('TAIEX trident uses the website chart rule and never falls back to another 
  assert.match(marketTridentText({...index,volumeUnit:'lots'},index.closeDate),/暫不列點位/);
  assert.match(marketTridentText({...index,sourceReceipt:null},index.closeDate),/暫不列點位/);
 });
+
+
+test('manual market footer renders only the fixed official-page URL as the named link',async()=>{
+ const {marketDisplayPart}=await import('./worker.mjs');
+ const url='https://isu9922004a.github.io/VIP-6-SEARCH-Delay/market-outlook.html';
+ const text='臺灣加權指數｜2026-12-03 盤後\n🔱 大盤三叉戟防線\n'+url;
+ const last=marketDisplayPart(text,'&lt;user&gt;\n'+url);
+ assert.ok(last.startsWith('&lt;user&gt;\n'));
+ assert.ok(last.endsWith('">石頭少爺Agent V9.33｜獨立大盤分析</a>'));
+ assert.equal(marketDisplayPart('個股查詢 '+text,url),url);
+ assert.equal(marketDisplayPart(text,url+'?other=true'),url+'?other=true');
+});
