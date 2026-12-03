@@ -151,7 +151,7 @@ export function marketTridentText(index,date){
  const t=stockTrident(index.dailySeries,index.close);
  if(Object.values(t).every(v=>v===null))return missing;
  const fmt=v=>v===null?'尚未建立':v.toLocaleString('zh-TW',{minimumFractionDigits:2,maximumFractionDigits:2})+' 點';
- return ['🔱 大盤三叉戟防線','壓力線：'+fmt(t.pressure),'支撐線：'+fmt(t.support),'預備防線：'+fmt(t.preparatory)].join('\n');
+ return ['🔱 大盤三叉戟防線','🔥壓力線：'+fmt(t.pressure),'🔱支撐線：'+fmt(t.support),'⚠️預備線：'+fmt(t.preparatory)].join('\n');
 }
 
 export function stockTridentText(report){
