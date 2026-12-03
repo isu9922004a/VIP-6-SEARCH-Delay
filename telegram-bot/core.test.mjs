@@ -167,3 +167,20 @@ test('V9.32 primary ranks only accept production archive with explicit same-day 
   for(const patch of [{date:'2026-11-26'},{auditMode:'candidate-pages-replay'},{complete:true},{historyManifestHash:'b'.repeat(64)},{rows:rows.slice(0,8)},{top8:rows.slice(1)},{unavailable:0},{observations:[rows[0]]},{coverage:{...archive.coverage,pending:1}}])assert.equal((await getPrimaryRank(n,date,fake({...archive,...patch}))).ready,false);
  }
 });
+
+test('manual risk reuses a verified same-day archive and inherits no automatic sending',async()=>{
+ const {readFile}=await import('node:fs/promises');
+ const {manualRisk934}=await import('./core.mjs');
+ const calls=[];
+ const f=async u=>{const p=new URL(u).pathname.replace('/VIP-6-SEARCH-Delay/','');calls.push(p);try{return new Response(await readFile(new URL('../'+p,import.meta.url)),{status:200});}catch{return new Response('',{status:404});}};
+ const history=await (await f('https://local/VIP-6-SEARCH-Delay/data/index/TAIEX.json')).json();
+ const session=history.closeDate;const cutoff=new Date(session+'T14:00:00Z');
+ const good=await manualRisk934(f,cutoff,({index,market,verifiedMarketHash})=>{
+  assert.equal(index.closeDate,session);
+  if(market?.tradeDateIso===session)assert.equal(verifiedMarketHash,market.contentSha256);
+  return {date:session,close:index.close,ma20:1,ma60:2,hv20Pct:13};
+ });
+ assert.match(good,/HV20.*13[.]00%/);
+ assert.equal(parse('/risk').type,'risk');assert.equal(parse('情緒波動').type,'risk');
+ assert.ok(calls.every(p=>p.startsWith('data/')));
+});

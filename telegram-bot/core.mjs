@@ -4,6 +4,7 @@ import {validateWebStrategyRank,webStrategyArchiveDigest,webStrategyNames,webStr
 import {loadNextDayRank} from '../nextday-daytrade-rank-v932.mjs';
 import release from '../version-v50.js';
 import lowBaseArchive from '../strategy-low-base-archive-v929.js';
+import lowBaseLifecycle from '../strategy-low-base-lifecycle-v929.js';
 import forecastEngine from '../research-v83/forecast-engine.js';
 import futureForecast from '../kronos-future-core-v1.js';
 import postmarketTrend from '../postmarket-trend-v926.js';
@@ -270,11 +271,13 @@ export async function manualRisk934(fetcher=runtimeFetch,now=new Date(),builder)
   if(index.symbol!=='TAIEX'||index.closeDate!==date||index.market!=='TWSE_INDEX'||index.priceAdjustment?.basis!=='OFFICIAL_INDEX_LEVEL'||index.priceAdjustment?.verified!==true)return riskText934(null,date);
   summarize(index,date,'TAIEX');
   const maybe=path=>read(path,fetcher).then(({data})=>data).catch(()=>null);
-  const [market,breadth,builder934]=await Promise.all([
+  const [market,breadth,institutionalFacts,builder934]=await Promise.all([
    maybe('data/market/latest.json'),maybe('data/postmarket-brief/'+date+'.json'),
+   maybe('data/market-risk-institutional/'+date+'.json'),
    builder||import('../market-risk-snapshot-v934.mjs').then(m=>m.buildRiskSnapshot)
   ]);
-  return riskText934(await builder934({index,market,breadth,chips:null,now}),date);
+  const verifiedMarketHash=(await lowBaseLifecycle.verifyArchive(market,date).catch(()=>null))?.fingerprint??null;
+  return riskText934(await builder934({index,market,verifiedMarketHash,breadth,institutionalFacts,now}),date);
  }catch{return riskText934(null,null);}
 }
 export async function response(cmd,fetcher=runtimeFetch,now=new Date(),retryFetch){

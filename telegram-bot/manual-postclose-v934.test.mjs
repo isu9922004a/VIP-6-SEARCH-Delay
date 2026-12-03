@@ -39,10 +39,11 @@ test('risk panel labels input scope and does not invent missing market evidence'
  const {riskText934}=await import('./manual-postclose-v934.mjs');
  assert.match(riskText934({date:'2026-12-02',close:1},date),/尚未核驗/);
  const info=riskText934({date,close:42043.09,ma20:40521.55,ma60:44817.15,hv20Pct:64.4,
-  breadth:{scope:'TWSE_TPEX_STOCKS',up:1613,down:244,flat:93,limitUp:104,limitDown:4,denominator:1950,percent:82.72},
+  breadth:{scope:'TWSE_TPEX_STOCKS',up:1613,down:244,flat:93,nearLimitUp:104,nearLimitDown:4,denominator:1950,percent:82.72},
   turnover:{scope:'TWSE_TPEX',amount:894400000000},risk:{label:'高波動警戒'}},date);
  assert.match(info,/64[.]40%/);
  assert.match(info,/上市＋上櫃股票.*1613 漲／244 跌.*82[.]72%（母體 1950）/);
+ assert.match(info,/上 104／下 4（漲跌幅達 ±9[.]5%，非官方鎖停）/);
  assert.match(info,/三大法人：同日資料尚未核驗/);
  assert.doesNotMatch(info,/建議買|持倉|停損/);
 });

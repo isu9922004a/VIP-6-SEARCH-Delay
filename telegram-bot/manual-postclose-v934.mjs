@@ -72,6 +72,7 @@ export function riskText934(snapshot,expectedDate){
   let summary='漲跌廣度（'+scope(b.scope)+'）：'+b.up+' 漲／'+b.down+' 跌'+(count(b.flat)?'／'+b.flat+' 平':'');
   if(count(b.denominator)&&b.denominator>0&&finite(b.percent)&&b.percent<=100)summary+='｜上漲占 '+fmt(b.percent)+'%（母體 '+b.denominator+'）';
   if([b.limitUp,b.limitDown].every(count))summary+='｜漲停 '+b.limitUp+'／跌停 '+b.limitDown;
+  else if([b.nearLimitUp,b.nearLimitDown].every(count))lines.push('接近漲跌停：上 '+b.nearLimitUp+'／下 '+b.nearLimitDown+'（漲跌幅達 ±9.5%，非官方鎖停）');
   lines.push(summary);
  }else lines.push('漲跌廣度：同日資料尚未核驗。');
  lines.push(t&&validScope(t.scope)&&finite(t.amount)?'成交金額（'+scope(t.scope)+'）：'+fixed(t.amount/1e8)+' 億元':'成交金額：同日資料尚未核驗。');
