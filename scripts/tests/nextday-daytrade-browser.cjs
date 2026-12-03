@@ -41,6 +41,9 @@ async function main() {
     await page.clock.setFixedTime(new Date(release.date + 'T12:30:00Z'));
     const errors = [];
     page.on('pageerror', error => errors.push(error.message));
+    let archiveRequests = 0;
+    const onRequest = request => { if (new URL(request.url()).pathname.endsWith('/' + release.path)) archiveRequests++; };
+    page.on('request', onRequest);
     await page.goto(base, {waitUntil: 'load'});
     const version = require('../../version-v50.js').displayCode;
     assert.equal(await page.evaluate(() => ShitouReleaseV50.displayCode), version);
@@ -55,9 +58,7 @@ async function main() {
     const button = page.locator('#dayTradeScanButton');
     assert.match(await button.innerText(), /隔日當沖/);
     assert.equal(await page.evaluate(() => typeof window.runDayTradeScanV1), 'undefined');
-    let archiveRequests = 0;
-    const onRequest = request => { if (new URL(request.url()).pathname.endsWith('/' + release.path)) archiveRequests++; };
-    page.on('request', onRequest);
+
     async function scan(selector = '#dayTradeScanButton') {
       await page.locator(selector).click();
       await page.waitForFunction(() => /已完成 \d+\/\d+ 檔核對/.test(document.querySelector('#dayTradeProgressText').textContent), null, {timeout: 15_000})
@@ -65,8 +66,10 @@ async function main() {
       assert.equal(await page.locator('#dayTradeResult').isVisible(), true);
       assert.match(await page.locator('#dayTradeMeta').innerText(), new RegExp(official.scan.done + '/' + official.scan.total));
     }
+    // Include automatic dashboard requests from first navigation, not only the scan click.
     await scan();
-    assert.equal(archiveRequests, 1);
+    await page.waitForFunction(() => ['empty','verified'].includes(document.querySelector('.postclose-rank933[data-strategy="2"]')?.dataset.state));
+    assert.equal(archiveRequests, 1, 'dashboard and native scan must share one verified archive request');
     if (!official.scan.candidates.length) {
       assert.match(await page.locator('#dayTradeList').innerText(), /全市場沒有符合條件/);
       assert.equal(await page.locator('#generateDayTradeImageButton').isDisabled(), true);
