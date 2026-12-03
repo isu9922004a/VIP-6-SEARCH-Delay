@@ -182,3 +182,23 @@ test('TAIEX manual life-line uses verified points; turnover and breadth fail clo
  assert.doesNotMatch(liveBreadth.text,/8,574|3,543/);
  assert.match(keyboardFor({type:'market'}).inline_keyboard[0][0].url,/market-outlook\.html$/);
 });
+
+test('TAIEX trident uses the website chart rule and never falls back to another date',async()=>{
+ const {marketTridentText,stockTrident}=await import('./core.mjs');
+ const index=JSON.parse(await readFile(new URL('../data/index/TAIEX.json',import.meta.url)));
+ const html=await readFile(new URL('../index.html',import.meta.url),'utf8');
+ const rule=html.slice(html.indexOf('function tridentEngineV361(report)'),html.indexOf('function tridentImageTextV361('));
+ const web=runInNewContext(rule+'\ntridentEngineV361',{
+   n:v=>Number.isFinite(v)?v:null,fmt:String,datefmt:String,tridentBarsV3672:r=>r.dailySeries.slice(-120)
+ })(index);
+ const levels=stockTrident(index.dailySeries,index.close);
+ assert.deepEqual(levels,Object.fromEntries(['pressure','support','preparatory'].map(k=>[k,web[k]?.value??null])));
+ const out=marketTridentText(index,index.closeDate);
+ assert.match(out,/大盤三叉戟防線/);
+ assert.match(out,/壓力線：.*\n支撐線：.*\n預備防線：/);
+ for(const value of Object.values(levels))if(value!==null)assert.ok(out.includes(value.toLocaleString('zh-TW',{minimumFractionDigits:2,maximumFractionDigits:2})+' 點'));
+ assert.doesNotMatch(out,/元/);
+ assert.match(marketTridentText(index,'2000-01-01'),/暫不列點位/);
+ assert.match(marketTridentText({...index,volumeUnit:'lots'},index.closeDate),/暫不列點位/);
+ assert.match(marketTridentText({...index,sourceReceipt:null},index.closeDate),/暫不列點位/);
+});
