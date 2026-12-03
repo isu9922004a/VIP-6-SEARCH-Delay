@@ -139,7 +139,7 @@ test('market brief first stage requires same-day TAIEX, verified turnover, and T
  const [y0,y1,y2]=[Number(y)-1911,m,d];
  const turnover={stat:'OK',fields:['日期','成交金額','發行量加權股價指數'],data:[[y0+'/'+y1+'/'+y2,'783,412,230,305',index.close.toFixed(2)]]};
  const breadth={stat:'OK',date:date.replaceAll('-',''),tables:[{title:'漲跌證券數合計',fields:['類型','整體市場','股票'],data:[['上漲(漲停)','8,574(180)','907(47)'],['下跌(跌停)','3,543(105)','111(1)'],['持平','714','64']]}]};
- const settings={date,now,fetcher:async()=>Response.json(index),turnoverFetcher:async()=>Response.json(turnover),breadthFetcher:async()=>Response.json(breadth)};
+ const settings={date,now,archiveFetcher:async()=>new Response('',{status:404}),fetcher:async()=>Response.json(index),turnoverFetcher:async()=>Response.json(turnover),breadthFetcher:async()=>Response.json(breadth)};
  const reply=await marketBrief(settings);
  assert.match(reply,/盤後快報/);
  assert.match(reply,/7,834\.12 億元/);
@@ -148,4 +148,26 @@ test('market brief first stage requires same-day TAIEX, verified turnover, and T
  assert.equal(await marketBrief({...settings,breadthFetcher:async()=>Response.json({...breadth,date:'20250101'})}),null);
  assert.equal(await marketBrief({...settings,turnoverFetcher:async()=>new Response('',{status:503})}),null);
  assert.equal(await marketBrief({...settings,fetcher:async()=>Response.json({...index,sourceReceipt:null})}),null);
+});
+
+
+test('early brief serves validated dated TWSE archive when Worker cannot reach TWSE directly',async()=>{
+ const {readFile}=await import('node:fs/promises');
+ const {marketBrief}=await import('./market-brief-v1.mjs');
+ const date='2026-12-03',now=new Date(date+'T14:00:00Z');
+ const archive=JSON.parse(await readFile(new URL('../data/postmarket-brief/'+date+'.json',import.meta.url)));
+ const current=JSON.parse(await readFile(new URL('../data/index/TAIEX.json',import.meta.url)));
+ const archivedRows=current.dailySeries.filter(row=>row.date<=date);
+ assert.equal(archive.close,archivedRows.at(-1)?.close);
+ const index={...current,close:archive.close,closeDate:date,dailySeries:archivedRows,sourceReceipt:{sha256:archive.indexReceiptSha256}};
+ const fails=async()=>new Response('',{status:503});
+ const settings={date,now,turnoverFetcher:fails,breadthFetcher:fails,fetcher:async()=>Response.json(index)};
+ const fromArchive=doc=>async url=>{
+  assert.match(url,/^https:\/\/raw\.githubusercontent\.com\/isu9922004a\/VIP-6-SEARCH-Delay\/main\/data\/postmarket-brief\/2026-12-03\.json$/);
+  return Response.json(doc);
+ };
+ const text=await marketBrief({...settings,archiveFetcher:fromArchive(archive)});
+ assert.match(text,/7,834\.12 億元（證交所封存）/);
+ assert.match(text,/上漲 907／下跌 111／持平 64/);
+ for(const bad of [{...archive,date:'2026-12-02'},{...archive,scope:'ALL_SECURITIES'},{...archive,indexReceiptSha256:'0'.repeat(64)},{...archive,close:archive.close+1},{...archive,publishedAt:'2026-12-05T04:00:00Z'}])assert.equal(await marketBrief({...settings,archiveFetcher:fromArchive(bad)}),null);
 });
