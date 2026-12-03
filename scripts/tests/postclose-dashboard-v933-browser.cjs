@@ -22,6 +22,13 @@ const server=http.createServer((req,res)=>{
   assert.match(await page.locator('.postclose-brief933').innerText(),new RegExp(history.closeDate));
   assert.match(await page.locator('.postclose-brief933').innerText(),/集中市場成交股數[\s\S]*集中市場成交金額[\s\S]*上市股票廣度/);
   assert.doesNotMatch(await page.locator('.postclose-brief933').innerText(),/壓／撐／預\s*尚未核驗／尚未核驗／尚未核驗/);
+  assert.ok((await page.locator('.postclose-risk933').innerText()).trim().length>8);
+  if(history.closeDate==='2026-12-03'){
+   const text=await page.locator('.postclose-brief933').innerText();
+   assert.match(text,/41,930[.]03 點/);
+   assert.match(text,/43,221[.]93 點/);
+   assert.match(text,/大盤目前偏強/);
+  }
   assert.equal(await page.locator('.postclose-rank933').count(),6);
   const overflow=await page.locator('.postclose-brief933').evaluate(el=>el.scrollWidth-el.clientWidth);
   assert.ok(overflow<=1,'Mobile summary must not introduce horizontal overflow');

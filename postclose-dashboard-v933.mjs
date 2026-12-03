@@ -130,7 +130,7 @@ function mount(document,window){
       window.tridentEngineV361?.({close:history.close,dailySeries:checked.bars}):null;
     const summary=marketSummary(history,checked,life,levels);
     if(!summary)throw Error('盤後資料未對齊');
-    const risk=life?.sourceVerified&&life?.currentTrend?.direction?
+    const risk=life?.sourceVerified&&life?.currentTrend?.state?
       adapter.fields(life)?.overview?.trendSummary:null;
     paint(summary,null,risk);
     const facts=await readJSON('data/postmarket-brief/'+summary.date+'.json').catch(()=>null);
