@@ -30,7 +30,7 @@ export async function readBrowserNextDayResult({market,release,verifyMarket,read
     const scan=await waitFor(inFlight.get(id),signal);
     signal?.throwIfAborted();
     // A partial result must not become an in-memory complete result.
-    if(!scan.complete)return scan;
+    if(!scan.complete)return readNextDayResult({market,release,verifyMarket,readText});
     return readNextDayResult({market,release,verifyMarket,readText,cached:scan});
   }
   if(force&&last?.id===id)last=undefined;
