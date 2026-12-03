@@ -14,6 +14,8 @@ on:
       - 'chips-*-v*.js'
       - 'data/chips/**'
       - 'macd-plus-*.js'
+      - 'data/enhanced-macd/latest.json'
+      - 'data/low-base-breakout/latest.json'
       - 'strategy-extensions-v1.*'
       - 'postclose-dashboard-v933.*'
       - 'market-risk-snapshot-v934.mjs'
