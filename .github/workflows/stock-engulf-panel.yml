@@ -1,0 +1,46 @@
+name: Stock engulf-range panel verification
+on:
+  pull_request:
+    paths: ['index.html', 'research-integration-v1.js', 'engulf-range-report-v1.js', 'scripts/tests/engulf-range-browser.cjs', '.github/workflows/stock-engulf-panel.yml']
+  push:
+    branches: [main]
+    paths: ['research-integration-v1.js', 'engulf-range-report-v1.js', '.github/workflows/stock-engulf-panel.yml']
+permissions:
+  contents: read
+jobs:
+  stock-engulf-panel:
+    runs-on: ubuntu-latest
+    timeout-minutes: 18
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: {node-version: '24'}
+      - run: npm ci
+      - run: sudo apt-get -o Acquire::Retries=2 -o Acquire::http::Timeout=20 update -qq && sudo apt-get -o Acquire::Retries=2 -o Acquire::http::Timeout=20 install -y fonts-noto-cjk
+      - name: Validate the folded panel, original exports, mobile PNG and stale-query protection
+        if: github.event_name == 'pull_request'
+        env:
+          CHROME_BIN: /usr/bin/google-chrome
+        run: npm run test:engulf-range-browser
+      - name: Wait for this version of the stock research module on Pages
+        if: github.event_name == 'push'
+        run: |
+          set -euo pipefail
+          site='https://isu9922004a.github.io/VIP-6-SEARCH-Delay'
+          marker="$(grep -oE 'research-integration-v1\.js\?v=[^"]+' index.html)"
+          for attempt in $(seq 1 30); do
+            if curl -fsS --max-time 10 "$site/index.html?engulf=$GITHUB_SHA-$attempt" | grep -F "$marker" >/dev/null &&
+               curl -fsS --max-time 10 "$site/$marker" -o /tmp/published-research.js &&
+               cmp -s research-integration-v1.js /tmp/published-research.js; then
+              exit 0
+            fi
+            sleep 12
+          done
+          echo "Current research module not yet available on Pages"
+          exit 1
+      - name: Verify actual stock lookup, export and browser file share
+        if: github.event_name == 'push'
+        env:
+          CHROME_BIN: /usr/bin/google-chrome
+          ENGULF_LIVE_ORIGIN: https://isu9922004a.github.io/VIP-6-SEARCH-Delay/
+        run: npm run test:engulf-range-browser
