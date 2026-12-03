@@ -564,7 +564,7 @@ html body.ui-polish-v1 #stockReportActionsPanel .workspace-stock-actions-identit
 }
 html body.ui-polish-v1 .stock-image-generator-grid {
   display: grid !important;
-  grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 320px), 1fr)) !important;
   gap: 14px !important;
   width: 100%;
   margin-bottom: 12px !important;
@@ -1871,7 +1871,6 @@ html body.ui-polish-v1.viewport-mobile .ux-kpi-value {
 }
 html body.ui-polish-v1.viewport-mobile #marketOutlookNative section.controls,
 html body.ui-polish-v1.viewport-mobile #marketOutlookNative .mo-layout,
-html body.ui-polish-v1.viewport-mobile .stock-image-generator-grid,
 html body.ui-polish-v1.viewport-mobile #stockReportActionsPanel > .copy-actions,
 html body.ui-polish-v1.viewport-mobile .macdplus-export-actions,
 html body.ui-polish-v1.viewport-mobile .chips-board-layout,

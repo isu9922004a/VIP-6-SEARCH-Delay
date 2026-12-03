@@ -109,6 +109,69 @@ fs.mkdirSync(out,{recursive:true});
   result.trend=audit.trend;result.shortTrend=audit.shortTrend;
   for(const key of ['base','clean','marked']){const bytes=Buffer.from(result[key].split(',')[1],'base64');fs.writeFileSync(path.join(out,record.code+'-'+key+'.png'),bytes);delete result[key];}
   checks.push(result);console.log('PASS professional PNG',record.code,result.width,result.height);
+  if(record.code==='9933'){
+   // Exercise all four actual export controls, not merely the renderer.
+   // The current stock tab renders the report and export panel inline, not in the legacy modal.
+   await page.evaluate(()=>{ShitouWorkspaceV831.select('stock');ShitouWorkspaceV831.renderSummary();});
+   await page.locator('#workspaceReportBackdrop').waitFor({state:'hidden'});
+   const grid=page.locator('#stockReportActionsPanel .stock-image-generator-grid');
+   await grid.waitFor({state:'visible'});
+   for(const spec of [{width:1440,max:null,two:true},{width:1440,max:460,two:false},{width:428,max:null,two:false}]){
+    await page.setViewportSize({width:spec.width,height:926});
+    await grid.evaluate((g,max)=>{g.style.maxWidth=max?max+'px':'';},spec.max);
+    await page.waitForFunction(({two})=>{
+     const g=document.querySelector('#stockReportActionsPanel .stock-image-generator-grid');
+     const cards=[...g.querySelectorAll(':scope > .stock-image-generator-card')].map(c=>c.getBoundingClientRect());
+     return cards.length===2&&(Math.abs(cards[0].top-cards[1].top)<3)===two;
+    },spec,{timeout:5000});
+    const geometry=await grid.evaluate(g=>{
+     const cards=[...g.querySelectorAll(':scope > .stock-image-generator-card')];
+     return {cards:cards.length,buttons:cards.reduce((n,c)=>n+c.querySelectorAll('.stock-image-generator-actions button').length,0),
+      inside:cards.every(c=>{const r=c.getBoundingClientRect();return [...c.querySelectorAll('.stock-image-generator-actions button')].every(b=>{const p=b.getBoundingClientRect();return p.width>0&&p.left>=r.left-2&&p.right<=r.right+2;});}),
+      overflow:g.scrollWidth>g.clientWidth+2};
+    });
+    assert.deepEqual(geometry,{cards:2,buttons:4,inside:true,overflow:false});
+   }
+   for(const mode of ['Beginner','Professional']){
+    // The actual stock controls export a complete long image with the K-line
+    // evidence appended. Measure the report and appendix independently of the
+    // button/preview/download, since the appendix height depends on wrapped text.
+    const oracle=await page.evaluate(async mode=>{
+     await document.fonts.ready;
+     const report=shitouGetLastReportV82();
+     const base=(mode==='Beginner'?renderStockInfographicV46:renderStockProfessionalInfographicV51)(report);
+     const full=ShitouKlineAttackReport.appendStockCanvas(base,report);
+     const appendix=JSON.parse(full.dataset.klineAttackAudit||'null');
+     return {base:{width:base.width,height:base.height},appendix,full:{width:full.width,height:full.height}};
+    },mode);
+    assert.equal(oracle.base.width,mode==='Beginner'?1152:1284,mode+' base report width');
+    if(mode==='Professional')assert.equal(oracle.base.height,2778,'professional base report height');
+    assert.ok(oracle.appendix?.appendHeight>0,mode+' retains the K-line evidence section');
+    assert.equal(oracle.appendix.noClipping,true,mode+' K-line evidence must fit its appendix');
+    assert.equal(oracle.appendix.noOverlap,true,mode+' K-line evidence must not overlap');
+    assert.equal(oracle.appendix.appendTop,oracle.base.height,mode+' evidence starts after the report');
+    const dimensions={width:oracle.base.width,height:oracle.base.height+oracle.appendix.appendHeight};
+    assert.deepEqual(oracle.full,dimensions,mode+' complete report and appendix dimensions');
+    const hashes=[];
+    for(const suffix of ['','Watermark']){
+     const id='generateStock'+mode+suffix+'ImageButton';
+     await revealExport(id);assert.equal(await page.locator('#'+id).count(),1);await page.locator('#'+id).click();
+     await page.waitForFunction(()=>{const img=document.querySelector('#imagePreviewImg');return img?.complete&&img.naturalWidth>0&&img.naturalHeight>0&&ShitouImageShareV1.getState()?.files?.length>0&&document.querySelector('#imagePreviewModal')?.classList.contains('show');},null,{timeout:60000}).catch(async error=>{console.error('STOCK_EXPORT_NOT_READY',id,await page.evaluate(()=>({note:document.getElementById('imagePreviewNote')?.textContent,message:document.getElementById('copyMessage')?.textContent,width:document.getElementById('imagePreviewImg')?.naturalWidth,height:document.getElementById('imagePreviewImg')?.naturalHeight,modal:document.getElementById('imagePreviewModal')?.classList.contains('show'),shareFiles:ShitouImageShareV1.getState()?.files?.length||0})));throw error;});
+     assert.deepEqual(await page.locator('#imagePreviewImg').evaluate(img=>({width:img.naturalWidth,height:img.naturalHeight})),dimensions,id+' complete report dimensions');
+     const [download]=await Promise.all([page.waitForEvent('download',{timeout:15000}),page.locator('#imageDownloadLink').click()]);
+     const file=path.join(out,id+'.png');await download.saveAs(file);const bytes=fs.readFileSync(file);
+     assert.equal(bytes.readUInt32BE(0),0x89504e47);assert.equal(bytes.readUInt32BE(16),dimensions.width);assert.equal(bytes.readUInt32BE(20),dimensions.height);
+     assert.equal(/_防盜浮水印(?:版)?_/.test(download.suggestedFilename()),suffix==='Watermark');
+     hashes.push(crypto.createHash('sha256').update(bytes).digest('hex'));
+     checks.push({button:id,status:'PASS_ACTUAL_STOCK_EXPORT',share:await verifyShare()});
+     await page.evaluate(()=>closeInfographicPreviewV3328());
+    }
+    assert.notEqual(hashes[0],hashes[1],'watermark must change downloaded PNG bytes');
+   }
+   await grid.evaluate(g=>{g.style.maxWidth='';});
+   await page.evaluate(()=>ShitouWorkspaceV831.closeReport());
+   console.log('PASS four actual stock image exports, watermark bytes, responsive cards and share');
+  }
   if(record.code==='9933'&&!process.env.V84_RENDER_ONLY){
    await page.evaluate(()=>{ShitouWorkspaceV831.select('stock');ShitouWorkspaceV831.renderSummary();});
    for(const [id,key] of [['stockLifeReportButton','life98Audit'],['stockMagicKlineReportButton','heikinAshiAudit']]){
