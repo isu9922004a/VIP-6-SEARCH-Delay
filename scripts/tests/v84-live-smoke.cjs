@@ -1,11 +1,21 @@
 'use strict';
 const RELEASE=require('../../version-v50').displayCode;
 
-const fs=require('fs'),path=require('path'),assert=require('node:assert/strict');
+const fs=require('fs'),path=require('path'),assert=require('node:assert/strict'),crypto=require('node:crypto');
 const {chromium}=require(process.env.PLAYWRIGHT_MODULE||'playwright-core');
 const out=path.resolve(__dirname,'../../evidence/v84-live');fs.mkdirSync(out,{recursive:true});
 (async()=>{const browser=await chromium.launch({executablePath:process.env.CHROME_BIN||'C:/Program Files/Google/Chrome/Application/chrome.exe',headless:true});const checks=[],errors=[];
 try{const page=await browser.newPage({viewport:{width:428,height:926},isMobile:true,hasTouch:true});page.on('pageerror',e=>errors.push(e.message));
+ // Capture only the OS Web Share handoff; use the real published assets and data.
+ await page.addInitScript(()=>{
+  window.stockShareCalls=[];
+  Object.defineProperty(navigator,'canShare',{configurable:true,value:request=>Array.isArray(request?.files)&&request.files.length>0});
+  Object.defineProperty(navigator,'share',{configurable:true,value:async request=>{
+   const file=request.files[0],active=navigator.userActivation.isActive;
+   const bytes=new Uint8Array(await file.arrayBuffer());
+   stockShareCalls.push({name:file.name,type:file.type,active,keys:Object.keys(request),signature:[...bytes.slice(0,3)]});
+  }});
+ });
  await page.goto('https://isu9922004a.github.io/VIP-6-SEARCH-Delay/?audit=V8.7.2',{waitUntil:'networkidle',timeout:60000});
  await page.waitForFunction(release=>globalThis.ShitouReleaseV50?.displayCode===release,RELEASE,{timeout:15000});
  checks.push({version:await page.evaluate(()=>ShitouReleaseV50.displayCode)});console.log('PASS deployed '+RELEASE);
@@ -21,7 +31,10 @@ try{const page=await browser.newPage({viewport:{width:428,height:926},isMobile:t
  await submitStock('2313');
  await page.waitForFunction(()=>shitouGetLastReportV82()?.code==='2313'||document.querySelector('#error')?.textContent.trim(),{},{timeout:120000});
  const state=await page.evaluate(()=>({code:shitouGetLastReportV82()?.code,date:shitouGetLastReportV82()?.closeDate,error:document.querySelector('#error')?.textContent}));assert.equal(state.code,'2313',JSON.stringify(state));checks.push(state);console.log('PASS live query',state);
- await page.evaluate(()=>ShitouWorkspaceV831.openReport('full'));
+ await page.evaluate(()=>{ShitouWorkspaceV831.select('stock');ShitouWorkspaceV831.renderSummary();});
+ await page.locator('#workspaceReportBackdrop').waitFor({state:'hidden'});
+ const stockGrid=page.locator('#stockReportActionsPanel .stock-image-generator-grid');
+ await stockGrid.waitFor({state:'visible'});
  // V8.7.2 layout regression: two image cards must not overlap or overflow
  // when nested inside the desktop two-column copy-actions grid.
  for(const spec of [{width:1440,expectTwo:true,maxWidth:null},{width:1440,expectTwo:false,maxWidth:460},{width:428,expectTwo:false,maxWidth:null}]){
@@ -45,13 +58,40 @@ try{const page=await browser.newPage({viewport:{width:428,height:926},isMobile:t
   await page.locator('#stockReportActionsPanel .stock-image-generator-grid').screenshot({path:path.join(out,'export-cards-'+label+'.png')});
   checks.push({layout:label,...layout});console.log('PASS export card layout',label);
  }
- for(const id of ['generateStockProfessionalImageButton','generateStockProfessionalWatermarkImageButton']){
-  await page.locator('#'+id).click();await page.waitForFunction(()=>document.querySelector('#imagePreviewModal')?.classList.contains('show')&&document.querySelector('#imageDownloadLink')?.href.startsWith('blob:'),{},{timeout:45000});
-  const [download]=await Promise.all([page.waitForEvent('download'),page.locator('#imageDownloadLink').click()]);const file=path.join(out,id+'.png');await download.saveAs(file);const bytes=fs.readFileSync(file);assert.equal(bytes.readUInt32BE(16),1284);const pngHeight=bytes.readUInt32BE(20);
-  // V9.2 adds a life-line study to the full report. Content must grow rather
-  // than be clipped to the older fixed 2778px height (standalone V84 stays 2778).
-  assert.ok(pngHeight>=2778&&pngHeight<=16384,'report PNG must grow safely with verified content: '+pngHeight);
-  checks.push({button:id,bytes:bytes.length,width:1284,height:pngHeight});await page.evaluate(()=>closeInfographicPreviewV3328());console.log('PASS live report',id);
+ for(const mode of ['Beginner','Professional']){
+  const exports=[];
+  for(const marked of [false,true]){
+   const id='generateStock'+mode+(marked?'Watermark':'')+'ImageButton',button=page.locator('#'+id);
+   if(!await button.isVisible()){
+    const more=button.locator('..').locator(':scope > .up-more-btn');if(await more.isVisible())await more.click();
+   }
+   await button.click();
+   await page.waitForFunction(()=>{
+    const image=document.querySelector('#imagePreviewImg');
+    return image?.complete&&image.naturalWidth>0&&image.naturalHeight>0&&document.querySelector('#imagePreviewModal')?.classList.contains('show')&&document.querySelector('#imageDownloadLink')?.href.startsWith('blob:')&&ShitouImageShareV1.getState()?.files?.length>0;
+   },null,{timeout:60000});
+   const size=await page.locator('#imagePreviewImg').evaluate(img=>({width:img.naturalWidth,height:img.naturalHeight}));
+   assert.equal(size.width,mode==='Beginner'?1152:1284);
+   assert.ok(size.height>=(mode==='Beginner'?2458:2778)&&size.height<=16384,'full report must retain its contents at a safe height');
+   const [download]=await Promise.all([page.waitForEvent('download',{timeout:15000}),page.locator('#imageDownloadLink').click()]);
+   const file=path.join(out,id+'.png');await download.saveAs(file);
+   const bytes=fs.readFileSync(file);
+   assert.equal(bytes.readUInt32BE(0),0x89504e47);
+   assert.deepEqual({width:bytes.readUInt32BE(16),height:bytes.readUInt32BE(20)},size);
+   assert.equal(/_防盜浮水印(?:版)?_/.test(download.suggestedFilename()),marked);
+   const previous=await page.evaluate(()=>stockShareCalls.length),name=await page.evaluate(()=>ShitouImageShareV1.getState().files[0].name);
+   assert.match(await page.locator('#imageShareButton').textContent(),/(?:分享到\s*LINE|分享目前圖片到\s*LINE)/);
+   await page.locator('#imageShareButton').click();
+   await page.waitForFunction(n=>stockShareCalls.length===n+1,previous);
+   const share=await page.evaluate(()=>stockShareCalls.at(-1));
+   assert.deepEqual(share,{name,type:'image/jpeg',active:true,keys:['files'],signature:[255,216,255]});
+   exports.push({size,hash:crypto.createHash('sha256').update(bytes).digest('hex')});
+   checks.push({button:id,bytes:bytes.length,...size,share});
+   await page.evaluate(()=>closeInfographicPreviewV3328());
+   console.log('PASS live report PNG and Web Share handoff',id);
+  }
+  assert.deepEqual(exports[0].size,exports[1].size,'watermark must not resize the export');
+  assert.notEqual(exports[0].hash,exports[1].hash,'watermark must change PNG bytes');
  }
  // Independent live follow-up: a second actual stock must use the same professional template.
  await page.evaluate(()=>ShitouWorkspaceV831.closeReport());
