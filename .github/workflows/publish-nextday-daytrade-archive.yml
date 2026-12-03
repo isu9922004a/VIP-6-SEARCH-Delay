@@ -1,0 +1,67 @@
+name: Publish verified next-day daytrade archive
+on:
+  schedule:
+    - cron: '10,40 9-15 * * 1-5'
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: publish-nextday-daytrade
+  cancel-in-progress: false
+jobs:
+  archive:
+    if: github.ref_name == github.event.repository.default_branch
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Replay verified current-session eligibility and publish
+        env:
+          TARGET_BRANCH: ${{ github.event.repository.default_branch }}
+        run: |
+          set -euo pipefail
+          date=$(TZ=Asia/Taipei date +%F)
+          git_day=$(node -p "require('./data/market/latest.json').tradeDateIso")
+          git_sha=$(node -p "require('./data/market/latest.json').contentSha256")
+          ready=$(node -p "require('./data/market/latest.json').marketCoverageReady")
+          if [[ "$date" != "$git_day" || "$ready" != true || $(TZ=Asia/Taipei date +%-H) -lt 15 ]]; then
+            echo "Waiting for same-day complete market snapshot"; exit 0
+          fi
+          export SESSION_DATE="$date" RECEIPTS="evidence/nextday-daytrade/$date"
+          mkdir -p "$RECEIPTS"
+          node --input-type=module <<'NODE'
+          import {writeFile} from 'node:fs/promises';
+          import {join} from 'node:path';
+          import {officialEligibilityUrls} from './nextday-daytrade-eligibility-v1.mjs';
+          const dir=process.env.RECEIPTS;
+          await Promise.all(Object.entries(officialEligibilityUrls(process.env.SESSION_DATE)).map(async ([market,url])=>{
+            let problem;
+            for(let i=0;i<3;i++){
+              try{
+                const r=await fetch(url,{redirect:'error',signal:AbortSignal.timeout(15000),headers:{Accept:'application/json'}});
+                if(!r.ok)throw Error('HTTP '+r.status);
+                const raw=await r.text();
+                if(raw.length>2000000||JSON.parse(raw).date!==process.env.SESSION_DATE.replaceAll('-',''))throw Error('date or size mismatch');
+                await writeFile(join(dir,market.toLowerCase()+'.txt'),raw);
+                return;
+              }catch(e){problem=e;}
+            }
+            throw Error(market+' official eligibility unavailable: '+problem?.message);
+          }));
+          NODE
+          node scripts/publish-nextday-daytrade-v1.mjs "$RECEIPTS"
+          node scripts/verify-nextday-daytrade-v1.mjs
+          git fetch origin "$TARGET_BRANCH"
+          current=$(git show "origin/$TARGET_BRANCH:data/market/latest.json" | node -e 'let s="";process.stdin.on("data",c=>s+=c);process.stdin.on("end",()=>process.stdout.write(JSON.parse(s).contentSha256));')
+          if [[ "$current" != "$git_sha" ]]; then echo 'Market updated during scan; retry next run.'; exit 0; fi
+          archive=$(node -p "require('./data/nextday-daytrade/latest.json').path")
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add -- data/nextday-daytrade/latest.json "$archive" "$RECEIPTS/twse.txt" "$RECEIPTS/tpex.txt"
+          git diff --cached --quiet && exit 0
+          git commit -m "data: verified next-day ranking for $date"
+          git rebase "origin/$TARGET_BRANCH"
+          git push origin "HEAD:$TARGET_BRANCH"
