@@ -6,6 +6,7 @@ import lowBaseArchive from '../strategy-low-base-archive-v929.js';
 import forecastEngine from '../research-v83/forecast-engine.js';
 import futureForecast from '../kronos-future-core-v1.js';
 import postmarketTrend from '../postmarket-trend-v926.js';
+import {lifeText,stockLifeModel,marketLifeModel,marketTurnoverText,officialStockBreadthText} from './lifeline.mjs';
 const SITE='https://isu9922004a.github.io/VIP-6-SEARCH-Delay/';
 const fmt=n=>Number(n).toLocaleString('zh-TW',{maximumFractionDigits:2});
 const dateRx=/^\d{4}-\d{2}-\d{2}$/;
@@ -29,7 +30,11 @@ const rows=[
 ];
 export const mainKeyboard={inline_keyboard:rows};
 export function callbackCommand(value){return typeof value==='string'&&(rows.some(row=>row.some(b=>b.callback_data===value))||/^\/stock \d{4,6}$/.test(value)||/^\/refresh \d{4,6}$/.test(value))?value:null;}
-export function keyboardFor(cmd){if(cmd.type==='stock'&&codeRx.test(cmd.code))return {inline_keyboard:[[btn('🔄 重查該股','/refresh '+cmd.code),btn('📈 看大盤','/market')],[{text:'🌐 開啟網頁版完整圖表',url:SITE+'?stock='+cmd.code}]]};return ['start','help','strategy_menu'].includes(cmd.type)?mainKeyboard:undefined;}
+export function keyboardFor(cmd,text=''){
+ const verifiedReplyCode=cmd.type==='stock_name'?text.match(/^[^\n]+ (\d{4,6})｜\d{4}-\d{2}-\d{2} 盤後\n/)?.[1]:null;
+ if(verifiedReplyCode)cmd={type:'stock',code:verifiedReplyCode};
+ if(cmd.type==='market')return {inline_keyboard:[[{text:'🛡️ 看完整生命線圖片報告',url:SITE+'market-outlook.html'}]]};
+ if(cmd.type==='stock'&&codeRx.test(cmd.code))return {inline_keyboard:[[btn('🔄 重查該股','/refresh '+cmd.code),btn('📈 看大盤','/market')],[{text:'🛡️ 看完整生命線圖片報告',url:SITE+'?stock='+cmd.code}]]};return ['start','help','strategy_menu'].includes(cmd.type)?mainKeyboard:undefined;}
 // Explicit runtime invocation; do not pass unbound native fetch or URL objects to workerd.
 const runtimeFetch=(url,opts)=>globalThis.fetch(String(url),opts);
 class DataError extends Error{constructor(code){super(code);this.code=code;}}
@@ -41,11 +46,17 @@ export function expectedSession(index,now){const t=taipei(now),c=index?.tradingC
 export function summarize(obj,date,identity){const rows=obj?.dailySeries;if(obj?.completed!==true||obj.closeDate!==date||obj.dailySeriesMeta?.onlyCompletedBars!==true||!Array.isArray(rows)||rows.length<20||!rows.every((r,i)=>dateRx.test(r.date)&&(!i||r.date>rows[i-1].date)&&r.date<=date&&['open','high','low','close'].every(k=>positive(r[k]))&&r.high>=Math.max(r.open,r.close)&&r.low<=Math.min(r.open,r.close)&&r.low<=r.high)||rows.at(-1).date!==date||rows.at(-1).close!==obj.close||(identity!=='TAIEX'&&obj.stock!==identity))fail('OHLC_OR_DATE_MISMATCH');const last=rows.at(-1),prev=rows.at(-2),ma=n=>rows.slice(-n).reduce((a,b)=>a+b.close,0)/n;return {date,close:last.close,change:last.close-prev.close,pct:(last.close/prev.close-1)*100,ma5:ma(5),ma20:ma(20),rows};}
 export function forecastText(index,f,date){try{const F=forecastEngine;const r=F.evaluate({symbol:'TAIEX',market:'TWSE_INDEX',asOf:date,bars:F.inputWindow(index.dailySeries).bars},f);if(r.state!=='MODEL_SAMPLE'||!r.executionVerified)return 'Kronos：模型日期、輸入或執行收據未核驗，暫不提供推演。';return 'Kronos '+r.dates[0]+'：'+r.label+'\n模擬收盤中位 '+fmt(r.closing.median)+'；取樣 '+r.sampleCount+' 條\n上漲／下跌／持平 '+[r.bullish,r.bearish,r.flat].map(x=>(x*100).toFixed(1)+'%').join(' / ')+'（非實際勝率）';}catch{return 'Kronos：暫無已核驗推演。';}}
 export const facts=(name,r)=>name+'｜'+r.date+' 盤後\n收盤 '+fmt(r.close)+'；漲跌 '+(r.change>=0?'+':'')+fmt(r.change)+'（'+r.pct.toFixed(2)+'%）\nMA5 '+fmt(r.ma5)+'｜MA20 '+fmt(r.ma20);
-async function marketBreadthText(index,date,now,snapshotHash,fetcher){
+async function marketBreadthText(index,date,now,snapshotHash,fetcher,{twseOnly=false}={}){
  const {data:archive}=await read('data/postmarket-breadth/latest.json',fetcher);
- if(!snapshotHash||archive.snapshotHash!==snapshotHash)return '市場廣度：當日完整資料尚未核驗。';
+ if(!snapshotHash||archive.snapshotHash!==snapshotHash)return (twseOnly?'上市廣度':'市場廣度')+'：當日完整資料尚未核驗。';
  const breadth=postmarketTrend.marketBreadth({analysisDate:date,bars:index.dailySeries,instrument:{market:'TAIEX'},dataAsOf:now.toISOString()},archive);
  const lines=[];
+ if(twseOnly){
+  const row=breadth.markets?.TWSE;
+  if(!row?.proportions)return '上市廣度：當日完整資料尚未核驗。';
+  const c=row.counts;
+  return '上市普通股：上漲 '+c.up+'／下跌 '+c.down+'／持平 '+c.flat+(row.divergence===true?'｜指數上漲，但下跌家數較多。':'');
+ }
  for(const [market,name] of [['TWSE','上市'],['TPEX','上櫃']]){
   const row=breadth.markets?.[market];
   if(row?.proportions)lines.push(`${name} 上漲 ${row.counts.up}／下跌 ${row.counts.down}／持平 ${row.counts.flat}`);
@@ -78,17 +89,30 @@ async function marketFutureText(index,date,now,fetcher){
  const last=result.bands.at(-1);
  return `Kronos 20交易日（${last.date}）：模擬收盤中位 ${fmt(last.median)}｜中間八成 ${fmt(last.p10)}～${fmt(last.p90)}｜${result.sampleCount} 條路徑`;
 }
-export async function getMarket(fetcher=runtimeFetch,now=new Date(),{includeDailyContext=false}={}){
+function decorateMarketLine(line){
+ if(line.startsWith('收盤 '))return '🟡'+line;
+ if(line.startsWith('收盤比生命線'))return '💡'+line;
+ if(line.endsWith(' K3）')&&line.includes('｜'))return line.replace('｜','｜🛡️ ');
+ return line;
+}
+export async function getMarket(fetcher=runtimeFetch,now=new Date(),{includeDailyContext=false,includeLife=false,turnoverFetcher,breadthFetcher}={}){
  const {data:index}=await read('data/index/TAIEX.json',fetcher);
  const date=expectedSession(index,now);
  if(index.symbol!=='TAIEX'||index.market!=='TWSE_INDEX'||index.priceAdjustment?.basis!=='OFFICIAL_INDEX_LEVEL'||index.priceAdjustment?.verified!==true)fail('INDEX_IDENTITY_INVALID');
  if(index.closeDate!==date)fail('INDEX_DATE_MISMATCH:expected='+date+';actual='+(dateRx.test(index.closeDate)?index.closeDate:'INVALID'));
  const r=summarize(index,date,'TAIEX');
- const forecast=await read('data/kronos/TAIEX.json',fetcher).then(({data})=>data).catch(()=>null);
+ const [forecast,turnover,officialBreadth]=await Promise.all([
+  read('data/kronos/TAIEX.json',fetcher).then(({data})=>data).catch(()=>null),
+  includeLife?marketTurnoverText(date,r.close,turnoverFetcher):null,
+  includeLife?officialStockBreadthText(date,r.change,breadthFetcher):null
+ ]);
  const lines=[facts('臺灣加權指數',r),forecastText(index,forecast,date)];
- if(includeDailyContext){
+ let fallbackBreadth=null;
+ if(includeDailyContext||(includeLife&&!officialBreadth)){
   const calendar=await read('data/market/research-calendar.json',fetcher).then(({data})=>data).catch(()=>null);
   const hash=calendar?.verified===true&&calendar.sourceSnapshotDate===date&&calendar.dates?.at(-1)===date&&/^[a-f0-9]{64}$/.test(calendar.sourceSnapshotHash)?calendar.sourceSnapshotHash:null;
+  if(includeLife&&!officialBreadth)fallbackBreadth=await marketBreadthText(index,date,now,hash,fetcher,{twseOnly:true}).catch(()=> '上市廣度：當日完整資料尚未核驗。');
+  if(includeDailyContext){
   const position=r.ma20>0?(r.close/r.ma20-1)*100:0;
   lines.push(`20日均線位階：${position===0?'貼近':position>0?'高於':'低於'} ${fmt(Math.abs(position))}%`);
   const context=await Promise.all([
@@ -97,8 +121,13 @@ export async function getMarket(fetcher=runtimeFetch,now=new Date(),{includeDail
    marketFutureText(index,date,now,fetcher).catch(()=> 'Kronos 20交易日：當日模型尚未核驗。')
   ]);
   lines.push(...context);
+  }
  }
- return {date,text:[...lines,SITE+'market-outlook.html'].join('\n')};
+ if(includeLife){
+  const overview=(()=>{try{return marketLifeModel(index,now);}catch{return null;}})();
+  lines.push(lifeText(overview,{market:true}),turnover,officialBreadth||fallbackBreadth,marketTridentText(index,date));
+ }
+ return {date,text:[...(includeLife?lines.flatMap(line=>line.split('\n').map(decorateMarketLine)):lines),SITE+'market-outlook.html'].join('\n')};
 }
 // Match the website chart's tridentEngineV361 on the same verified OHLCV.
 // This affects manual stock replies only; it does not change signals or ranking.
@@ -117,13 +146,27 @@ export function stockTrident(rows,close){
  const support=below[0]?.value??null;
  return {pressure:above[0]?.value??null,support,preparatory:support===null?null:below.find(x=>x.value<support-Math.max(Math.abs(support),1)*0.001)?.value??null};
 }
+export function marketTridentText(index,date){
+ const missing='🔱 大盤三叉戟：同日量價不足，暫不列點位。';
+ if(index?.instrumentType!=='TAIEX'||index.symbol!=='TAIEX'||index.market!=='TWSE_INDEX'||index.completed!==true||index.closeDate!==date||
+    index.volumeUnit!=='shares'||index.priceAdjustment?.basis!=='OFFICIAL_INDEX_LEVEL'||index.priceAdjustment?.verified!==true||
+    index.dailySeriesMeta?.onlyCompletedBars!==true||index.dailySeriesMeta.readyForTrident!==true||index.dailySeriesMeta.volumeFetchError||
+    !/^[a-f0-9]{64}$/i.test(index.sourceReceipt?.sha256??'')||!Array.isArray(index.dailySeries)||
+    index.dailySeries.at(-1)?.date!==date||index.dailySeries.at(-1)?.close!==index.close||
+    index.dailySeries.some((row,i)=>!row||typeof row.date!=='string'||row.date>date||(i>0&&row.date<=index.dailySeries[i-1].date)))return missing;
+ const t=stockTrident(index.dailySeries,index.close);
+ if(Object.values(t).every(v=>v===null))return missing;
+ const fmt=v=>v===null?'尚未建立':v.toLocaleString('zh-TW',{minimumFractionDigits:2,maximumFractionDigits:2})+' 點';
+ return ['🔱 大盤三叉戟防線','🔥壓力線：'+fmt(t.pressure),'🔱支撐線：'+fmt(t.support),'⚠️預備線：'+fmt(t.preparatory)].join('\n');
+}
+
 export function stockTridentText(report){
  const levels=stockTrident(report.rows,report.close),line=value=>value===null?'尚未建立':value.toFixed(2)+' 元';
  if(Object.values(levels).every(x=>x===null))return '🔱 三叉戟：同日量價不足或無有效價位，暫不列價。';
  return ['🔱 三叉戟防線','壓力線：'+line(levels.pressure),'支撐線：'+line(levels.support),'預備防線：'+line(levels.preparatory)].join('\n');
 }
 
-export async function getStock(code,date,fetcher=runtimeFetch){if(!codeRx.test(code))throw Error('股票代號錯誤');const {data:m}=await read('data/research/manifest.json',fetcher);const e=m.stocks?.[code];if(m.schema!=='OFFICIAL_RESEARCH_MANIFEST_V1'||m.verified!==true||m.date!==date||e?.ready!==true||e.code!==code||e.path!==date+'/'+code+'.json'||!/^[a-f0-9]{64}$/.test(e.sha256))fail('STOCK_MANIFEST_OR_DATE_INVALID:'+code);const {data,bytes}=await read('data/research/'+e.path,fetcher);if(await sha256(bytes)!==e.sha256||data.market!==e.market||data.name!==e.name||data.officialArchiveEvidence?.date!==date||data.officialArchiveEvidence?.stock!==code||data.isComplete!==true)fail('STOCK_ARCHIVE_MISMATCH:'+code);const report=summarize(data,date,code);return facts(pickChineseCompanyName(e.name,data.name,data.companyName)+' '+code,report)+'\n'+stockTridentText(report)+'\n未還原歷史均價，除權息可能影響比較。\n'+SITE;}
+export async function getStock(code,date,fetcher=runtimeFetch){if(!codeRx.test(code))throw Error('股票代號錯誤');const {data:m}=await read('data/research/manifest.json',fetcher);const e=m.stocks?.[code];if(m.schema!=='OFFICIAL_RESEARCH_MANIFEST_V1'||m.verified!==true||m.date!==date||e?.ready!==true||e.code!==code||e.path!==date+'/'+code+'.json'||!/^[a-f0-9]{64}$/.test(e.sha256))fail('STOCK_MANIFEST_OR_DATE_INVALID:'+code);const {data,bytes}=await read('data/research/'+e.path,fetcher);if(await sha256(bytes)!==e.sha256||data.market!==e.market||data.name!==e.name||data.officialArchiveEvidence?.date!==date||data.officialArchiveEvidence?.stock!==code||data.isComplete!==true)fail('STOCK_ARCHIVE_MISMATCH:'+code);const report=summarize(data,date,code);return facts(pickChineseCompanyName(e.name,data.name,data.companyName)+' '+code,report)+'\n'+stockTridentText(report)+'\n'+lifeText((()=>{try{return stockLifeModel(data);}catch{return null;}})())+'\n未還原歷史均價，除權息可能影響比較。\n'+SITE;}
 export async function getStockByName(name,date,fetcher=runtimeFetch){const {data:m}=await read('data/research/manifest.json',fetcher);if(m.schema!=='OFFICIAL_RESEARCH_MANIFEST_V1'||m.verified!==true||m.date!==date)fail('STOCK_NAME_MANIFEST_INVALID');const matches=Object.entries(m.stocks||{}).filter(([code,e])=>codeRx.test(code)&&e?.code===code&&e.name===name);if(matches.length!==1)return '無法唯一確認此股票名稱，請輸入股票代號。';return getStock(matches[0][0],date,fetcher);}
 
 async function sameSessionRankSources(date,fetcher){
@@ -262,7 +305,7 @@ export async function response(cmd,fetcher=runtimeFetch,now=new Date(),retryFetc
  if(cmd.type==='help'||cmd.type==='start')return help;
  if(cmd.type==='strategy_menu')return strategyMenu;
  try{
-  const market=await getMarket(fetcher,now,{includeDailyContext:cmd.type==='daily'});
+  const market=await getMarket(fetcher,now,{includeDailyContext:cmd.type==='daily',includeLife:cmd.type==='market'});
   if(cmd.type==='market')return market.text;
   if(cmd.type==='daily'||cmd.type==='status'){
    const ranks=await manualDailyRanks(market.date,fetcher);

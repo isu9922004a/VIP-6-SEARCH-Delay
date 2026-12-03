@@ -1,0 +1,34 @@
+name: Telegram manual stock and TAIEX life-line verification
+on:
+  pull_request:
+    paths: ['telegram-bot/**', '.github/workflows/telegram-manual-lifeline.yml']
+permissions:
+  contents: read
+jobs:
+  manual-query:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - run: node --check telegram-bot/worker.mjs
+      - run: node --test telegram-bot/transport-v930.test.mjs telegram-bot/site-assets.test.mjs
+      - name: Verify production source data can produce a same-session market life-line
+        run: |
+          node --input-type=module <<'NODE'
+          import assert from 'node:assert/strict';
+          import {getMarket, taipei} from './telegram-bot/core.mjs';
+          const now=new Date();
+          const loc=taipei(now);
+          const report=await getMarket(undefined,now,{includeLife:true});
+          assert.match(report.date,/^\d{4}-\d{2}-\d{2}$/);
+          assert.equal(report.date<=loc.date,true);
+          assert.match(report.text,/臺灣加權指數/);
+          assert.match(report.text,/🛡️ 生命線/);
+          assert.match(report.text,/5 日均線|同日資料尚未核驗/);
+          assert.match(report.text,/Kronos/);
+          assert.match(report.text,/market-outlook\.html/);
+          console.log(report.text);
+          NODE
