@@ -51,9 +51,20 @@ export function rankStatus934(date,ranks){
  return {status,lines};
 }
 
-export function riskText934(snapshot,expectedDate){
+export function archiveVersion934(display,tested){
+ return display==='V9.34'&&tested==='V9.33'?'V9.33':display;
+}
+
+export function riskText934(snapshot,expectedDate,displayRows){
  const missing='🌡️ 台股多空情緒與波動率風險監控｜最近完成交易日資料尚未核驗。';
  if(!day.test(expectedDate)||snapshot?.date!==expectedDate||!Number.isFinite(snapshot.close)||snapshot.close<=0)return missing;
+ const title='🌡️ 台股多空情緒與波動率風險監控｜'+expectedDate+' 盤後';
+ const disclaimer='波動率是歷史風險指標，不是方向預測、勝率或個人下單指令。';
+ if(typeof displayRows==='function'){
+  const rows=displayRows(snapshot);
+  if(Array.isArray(rows)&&rows.length&&rows.every(r=>Array.isArray(r)&&r.length===2&&r.every(s=>typeof s==='string'&&s.trim())))
+    return [title,...rows.map(([label,value])=>label+'：'+value),disclaimer].join('\n');
+ }
  const {breadth:b,turnover:t,institutional:i,risk}=snapshot;
  const validScope=x=>typeof x==='string'&&x.trim().length>0;
  const count=n=>Number.isSafeInteger(n)&&n>=0;
@@ -65,7 +76,7 @@ export function riskText934(snapshot,expectedDate){
   TWSE_TPEX_STOCKS:'上市＋上櫃股票',ALL_STOCKS:'全市場股票'
  };
  const scope=s=>scopeText[s]||s;
- const lines=['🌡️ 台股多空情緒與波動率風險監控｜'+expectedDate+' 盤後',
+ const lines=[title,
   '加權指數 '+fixed(snapshot.close)+' 點｜MA20 '+fmt(snapshot.ma20)+'｜MA60 '+fmt(snapshot.ma60),
   'HV20（20 日年化歷史波動率）：'+(finite(snapshot.hv20Pct)?fixed(snapshot.hv20Pct)+'%':'尚未核驗')];
  if(b&&validScope(b.scope)&&[b.up,b.down].every(count)){
@@ -81,6 +92,6 @@ export function riskText934(snapshot,expectedDate){
   if([i.foreign,i.trust,i.dealer].every(Number.isFinite))lines.push('外資 '+signed(i.foreign)+'｜投信 '+signed(i.trust)+'｜自營商 '+signed(i.dealer));
  }else lines.push('三大法人：同日資料尚未核驗。');
  if(typeof risk?.label==='string'&&risk.label.trim())lines.push('風險觀察：'+risk.label.trim());
- lines.push('波動率是歷史風險指標，不是方向預測、勝率或個人下單指令。');
+ lines.push(disclaimer);
  return lines.join('\n');
 }

@@ -1,4 +1,4 @@
-import {augmentManualMarket934,rankStatus934,riskText934} from './manual-postclose-v934.mjs';
+import {augmentManualMarket934,rankStatus934,riskText934,archiveVersion934} from './manual-postclose-v934.mjs';
 import {pickChineseCompanyName} from './transport-v930.mjs';
 import {validateWebStrategyRank,webStrategyArchiveDigest,webStrategyNames,webStrategyRowText} from '../web-strategy-rank-archive-v932.mjs';
 import {loadNextDayRank} from '../nextday-daytrade-rank-v932.mjs';
@@ -212,7 +212,7 @@ export async function getWebStrategyRank(n,date,fetcher=runtimeFetch,{requireMan
   const {universe,snapshotHash,historyManifestHash}=await sameSessionRankSources(date,fetcher);
   const path='data/web-strategy-ranks/'+date+'/';
   const {data:r,bytes}=await read(path+'strategy-'+n+'.json',fetcher);
-  const identity={strategy:n,date,universe,snapshotHash,historyManifestHash,version:requireManifest?release.displayCode:undefined};
+  const identity={strategy:n,date,universe,snapshotHash,historyManifestHash,version:requireManifest?archiveVersion934(release.displayCode,r.testedVersion):undefined};
   if(!validateWebStrategyRank(r,identity))fail('WEB_RANK_INVALID');
   if(requireManifest){
    const {data}=await read(path+'manifest.json',fetcher);
@@ -274,10 +274,10 @@ export async function manualRisk934(fetcher=runtimeFetch,now=new Date(),builder)
   const [market,breadth,institutionalFacts,builder934]=await Promise.all([
    maybe('data/market/latest.json'),maybe('data/postmarket-brief/'+date+'.json'),
    maybe('data/market-risk-institutional/'+date+'.json'),
-   builder||import('../market-risk-snapshot-v934.mjs').then(m=>m.buildRiskSnapshot)
+   builder?{buildRiskSnapshot:builder}:import('../market-risk-snapshot-v934.mjs')
   ]);
   const verifiedMarketHash=(await lowBaseLifecycle.verifyArchive(market,date).catch(()=>null))?.fingerprint??null;
-  return riskText934(await builder934({index,market,verifiedMarketHash,breadth,institutionalFacts,now}),date);
+  return riskText934(await builder934.buildRiskSnapshot({index,market,verifiedMarketHash,breadth,institutionalFacts,now}),date,builder934.riskDisplayRows);
  }catch{return riskText934(null,null);}
 }
 export async function response(cmd,fetcher=runtimeFetch,now=new Date(),retryFetch){

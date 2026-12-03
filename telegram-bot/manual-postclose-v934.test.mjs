@@ -47,3 +47,11 @@ test('risk panel labels input scope and does not invent missing market evidence'
  assert.match(info,/三大法人：同日資料尚未核驗/);
  assert.doesNotMatch(info,/建議買|持倉|停損/);
 });
+
+test('V9.34 accepts only its explicitly compatible V9.33 archive version',async()=>{
+ const {archiveVersion934,riskText934}=await import('./manual-postclose-v934.mjs');
+ assert.equal(archiveVersion934('V9.34','V9.33'),'V9.33');
+ assert.equal(archiveVersion934('V9.34','V9.34'),'V9.34');
+ assert.equal(archiveVersion934('V9.34','V9.32'),'V9.34');
+ assert.match(riskText934({date,close:42043.09},date,()=>[['三大法人（上市＋上櫃）','+588.34 億元']]),/三大法人（上市＋上櫃）：[+]588[.]34 億元/);
+});
