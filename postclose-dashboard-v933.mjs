@@ -1,4 +1,4 @@
-import {archiveVersionForUi,readVerifiedWebRank,webStrategyArchiveDigest,webStrategyRowText} from './web-strategy-rank-archive-v932.mjs';
+import {archiveVersionForUi,readVerifiedWebRank,webStrategyArchiveDigest,independentWebRankDigest,webStrategyRowText} from './web-strategy-rank-archive-v932.mjs';
 import {buildRiskSnapshot,riskDisplayRows} from './market-risk-snapshot-v934.mjs';
 import {loadNextDayRank} from './nextday-daytrade-rank-v932.mjs';
 
@@ -74,6 +74,24 @@ export async function readDatedRank({strategy,market,date,version,readText,hash=
      return rankState(rank);
    }
  }catch{/* Missing or mismatched receipts are not zero candidates. */}
+ if(strategy===1||strategy===3){
+   try{
+     const stem=dir+'manual-strategy-'+strategy;
+     const [receiptText,historyText]=await Promise.all([readText(stem+'.receipt.json'),readText('data/research/manifest.json')]);
+     const history=JSON.parse(historyText),proof=JSON.parse(receiptText);
+     if(history.schema!=='OFFICIAL_RESEARCH_MANIFEST_V1'||history.verified!==true||history.date!==date||
+       history.snapshotContentSha256!==market.contentSha256||history.universe!==market.rows.length)throw Error('history scope');
+     const acceptedVersion=archiveVersionForUi(version,proof.version);
+     if(!acceptedVersion)throw Error('archive release');
+     const identity={strategy,date,version:acceptedVersion,snapshotHash:market.contentSha256,historyManifestHash:await hash(historyText),universe:market.rows.length};
+     const receipt=independentWebRankDigest(proof,identity);
+     if(receipt){
+       const {rank}=await readVerifiedWebRank({identity,receipt,digest:hash,readRaw:()=>readText(stem+'.json')});
+       return rankState(rank);
+     }
+   }catch{/* Do not substitute an older or unverified receipt. */}
+ }
+
  try{
    const src=nativeSources[strategy];
    if(!src)return rankState(null);

@@ -58,14 +58,19 @@ test('subscriptions are opt-in per storage and disabled release remains explicit
  assert.match(await preferenceReply(parse('/unsubscribe'),s,{},'123'),/取消/);assert.equal(map.get('subscribed'),false);
  assert.match(await preferenceReply(parse('/myid'),s,{},'123'),/123/);
 });
-test('stock name and daily use verified archive only',async()=>{
+test('stock name and daily use verified archive only',async t=>{
+ t.mock.method(globalThis,'fetch',async()=>{throw Error('do not use public network in fixture');});
  const {getStockByName}=await import('./core.mjs');const {readFile}=await import('node:fs/promises');
  const f=async u=>{const p=new URL(u).pathname.replace('/VIP-6-SEARCH-Delay/','');if(p.startsWith('data/web-strategy-ranks/'))return new Response('',{status:404});try{return new Response(await readFile(new URL('../'+p,import.meta.url)));}catch{return new Response('',{status:404});}};
  const ix=JSON.parse(await readFile(new URL('../data/index/TAIEX.json',import.meta.url),'utf8'));const d=ix.closeDate;
  assert.match(await getStockByName('台積電',d,f),/2330/);
  const now=new Date(d+'T09:00:00Z');
  const daily=await response(parse('/daily'),f,now);
- assert.match(daily,/盤後日報｜盤後日期：\d{4}-\d{2}-\d{2}\n同日正式榜單：[0-3]\/6 套已核驗/);
+ const header=daily.match(/^盤後日報｜盤後日期：(\d{4}-\d{2}-\d{2})\n同日正式榜單：([0-4])\/6 套已核驗/);
+ assert.equal(header?.[1],d);
+ const sections=[...daily.matchAll(/^[1-6]｜[^\n]+\n(正式候選 \d+ 檔｜資料不足 \d+ 檔|正式榜單尚未核驗，不使用舊資料。)$/gm)];
+ assert.equal(sections.length,6);
+ assert.equal(Number(header[2]),sections.filter(x=>x[1].startsWith('正式候選 ')).length);
  assert.match(daily,/2｜隔日做多現股當沖[\s\S]*?完整市場核驗/);
  for(const n of [1,3])assert.match(daily,new RegExp(`^${n}｜[^\n]+\n正式榜單尚未核驗`,'m'));
  assert.doesNotMatch(daily,/\\n/);

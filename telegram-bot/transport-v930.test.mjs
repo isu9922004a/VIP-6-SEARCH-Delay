@@ -33,7 +33,8 @@ test('aliases, menu, callbacks, Chinese name and safe HTML',()=>{
  for(const s of htmlChunks('<&>😀'.repeat(3000))){assert.ok(s.length<=4096);assert.doesNotMatch(s,/<(?!\/?(?:b|i|u|s|code|pre|a|blockquote)(?:\s|>))/);assert.doesNotMatch(s,/&(?!(?:amp|lt|gt|quot);)/);}
  assert.equal(constantTimeEqual('abc','abc'),true);assert.equal(constantTimeEqual('abc','ab'),false);
 });
-test('real archive read with public fetch blocked',async()=>{
+test('real archive read with public fetch blocked',async t=>{
+ t.mock.method(globalThis,'fetch',async()=>{throw Error('public backup blocked in this test');});
  const ix=JSON.parse(await readFile(new URL('../data/index/TAIEX.json',import.meta.url),'utf8'));
  const date=ix.closeDate,now=new Date(date+'T09:00:00Z');
  const external=[];
