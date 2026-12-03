@@ -1,0 +1,34 @@
+name: Publish verified Telegram market facts
+on:
+  schedule:
+    - cron: '11,26,41,56 7-14 * * 1-5'
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: publish-telegram-market-facts
+  cancel-in-progress: false
+jobs:
+  publish-verified-daily-facts:
+    if: github.ref_name == github.event.repository.default_branch
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - run: node telegram-bot/publish-market-facts.mjs
+      - name: Publish only the validated Taiwan-date archive
+        run: |
+          set -eu
+          day="$(TZ=Asia/Taipei date +%F)"
+          file="data/postmarket-brief/$day.json"
+          [ -f "$file" ] || exit 0
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -- "$file"
+          git diff --cached --quiet && exit 0
+          git commit -m "data: archive verified TWSE market facts for $day"
+          git pull --rebase
+          git push
