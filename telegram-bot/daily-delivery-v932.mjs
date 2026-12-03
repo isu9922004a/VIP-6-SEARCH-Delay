@@ -1,7 +1,7 @@
 // Candidate delivery helper. Caller must verify allowed subscribed chat, current completed session, full source archives, and use existing escaped HTML chunker. Storage is per recipient Durable Object. Acknowledged segments are not repeated; ambiguous network ACK may still duplicate after lease expiration.
-export function buildDailyParts({date,market,strategies,chunk}){
- if(!/^\d{4}-\d{2}-\d{2}$/.test(date||'')||market?.date!==date||market.verified!==true||!market.text?.trim()||!Array.isArray(strategies)||strategies.length!==6||typeof chunk!=='function')return null;
- const parts=chunk('🔔【每日盤後自動推播｜'+date+'】\n\n'+market.text);
+export function buildDailyParts({date,market,strategies,chunk,includeMarket=true}){
+ if(!/^\d{4}-\d{2}-\d{2}$/.test(date||'')||(includeMarket&&(market?.date!==date||market.verified!==true||!market.text?.trim()))||!Array.isArray(strategies)||strategies.length!==6||typeof chunk!=='function')return null;
+ const parts=chunk(includeMarket?'🔔【每日盤後自動推播｜'+date+'】\n\n'+market.text:'🔔 六套完整榜單｜'+date);
  for(let i=0;i<6;i++){
   const r=strategies[i];
   if(r?.strategy!==i+1||r.date!==date||r.verified!==true||typeof r.complete!=='boolean'||!Number.isSafeInteger(r.formal)||r.formal<0||!Number.isSafeInteger(r.unavailable)||r.unavailable<0||(r.complete&&r.unavailable!==0)||!Array.isArray(r.rows)||r.rows.length!==r.formal||!Array.isArray(r.observations)||typeof r.name!=='string'||!r.name.trim()||[...r.rows,...r.observations].some(x=>typeof x!=='string'||!x.trim()))return null;
@@ -15,9 +15,10 @@ export function buildDailyParts({date,market,strategies,chunk}){
 }
 // Freeze the report once per recipient/session. Each segment is a separate
 // storage value, so a large report does not exceed the per-value DO limit.
-export async function deliverDailyParts({storage,date,parts,send,now=Date.now,leaseMs=120000,maxParts=12,makeId=()=>crypto.randomUUID()}){
+export async function deliverDailyParts({storage,date,parts,send,stage='legacy',now=Date.now,leaseMs=120000,maxParts=12,makeId=()=>crypto.randomUUID()}){
+ if(!['legacy','market','strategies'].includes(stage))throw Error('INVALID_DAILY_STAGE');
  if(typeof date!=='string'||!/^\d{4}-\d{2}-\d{2}$/.test(date)||!Array.isArray(parts)||!parts.length||parts.length>512||parts.some(x=>typeof x!=='string'||!x.length||x.length>4096)||!Number.isInteger(maxParts)||maxParts<1||maxParts>32||!Number.isFinite(leaseMs)||leaseMs<30000)throw Error('INVALID_DAILY_PARTS');
- const key='daily-delivery-v932-split:'+date;
+ const key=dailyDeliveryKey(date,stage);
  const segment=i=>key+':part:'+String(i).padStart(4,'0');
  let delivered=0;
  // Initialize atomically; a retry must resume the original report, not a
@@ -51,4 +52,12 @@ export async function deliverDailyParts({storage,date,parts,send,now=Date.now,le
   delivered++;if(claim.index+1===claim.total)return {status:'complete',next:claim.total,total:claim.total,delivered};
  }
  const s=await storage.get(key);return {status:'pending',next:s.next,total:s.total,delivered};
+}
+
+export function dailyDeliveryKey(date,stage='legacy'){
+ return 'daily-delivery-v932-split:'+date+(stage==='legacy'?'':':'+stage);
+}
+export function buildStrategyParts({date,strategies,chunk}){
+ if(!Array.isArray(strategies)||strategies.length!==6||strategies.some(r=>r?.complete!==true||r.unavailable!==0))return null;
+ return buildDailyParts({date,strategies,chunk,includeMarket:false});
 }
