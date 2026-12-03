@@ -48,3 +48,42 @@ test('real archive read with public fetch blocked',async()=>{
  assert.match(daily,/盤後日報/);
  assert.ok(external.every(p=>p.startsWith(`/VIP-6-SEARCH-Delay/data/web-strategy-ranks/${date}/`)),JSON.stringify(external));
 });
+
+
+test('manual rank aliases retry fresh official data when bound archive is missing',async()=>{
+ const {sha256}=await import('./core.mjs');
+ const {webStrategyNames,webStrategyRules}=await import('../web-strategy-rank-archive-v932.mjs');
+ const version=(await import('../version-v50.js')).default.displayCode;
+ const ix=JSON.parse(await readFile(new URL('../data/index/TAIEX.json',import.meta.url),'utf8'));
+ const date=ix.closeDate,now=new Date(date+'T11:00:00Z'),snapshotHash='a'.repeat(64),universe=10;
+ const history=JSON.stringify({schema:'OFFICIAL_RESEARCH_MANIFEST_V1',verified:true,date,snapshotContentSha256:snapshotHash,universe});
+ const hash=async s=>sha256(new TextEncoder().encode(s)),historyManifestHash=await hash(history);
+ const archives={},ranks=Object.fromEntries([1,2,3,4,5,6].map(n=>[n,'b'.repeat(64)]));
+ for(const n of [1,3,4]){
+  const rows=n===1?[]:[{code:'2330',name:'台積電',date,close:100,...(n===4?{grade:'A',score:90,distancePct:2}:{})}];
+  archives[n]=JSON.stringify({schema:'WEB_STRATEGY_RANK_ARCHIVE_V1',strategy:n,date,snapshotHash,historyManifestHash,total:universe,scanned:universe,planned:universe,deferred:0,complete:n!==1,unavailable:n===1?1:0,formal:rows.length,rows,observations:[],top8:rows,coverage:{data:n===1?1:0,failed:0,pending:0,deferred:0,unparsed:0},testedVersion:version,auditMode:'production',strategyName:webStrategyNames[n],ruleVersion:webStrategyRules[n],generatedAt:date+'T11:00:00Z'});
+  ranks[n]=await hash(archives[n]);
+ }
+ const manifest={schema:'WEB_STRATEGY_RANK_MANIFEST_V1',date,version,snapshotHash,historyManifestHash,ranks};
+ const fresh=async u=>{
+  const path=new URL(u).pathname;
+  if(path.endsWith('/research-calendar.json'))return json({verified:true,sourceSnapshotDate:date,sourceSnapshotHash:snapshotHash,dates:[date]});
+  if(path.endsWith('/research/manifest.json'))return new Response(history);
+  if(path.endsWith('/web-strategy-ranks/'+date+'/manifest.json'))return json(manifest);
+  const match=path.match(/\/strategy-(\d)\.json$/);
+  if(match)return archives[match[1]]?new Response(archives[match[1]]):new Response('',{status:404});
+  if(path.endsWith('/data/index/TAIEX.json'))return json(ix);
+  return new Response('',{status:404});
+ };
+ const stale=async u=>new URL(u).pathname.includes('/web-strategy-ranks/')?new Response('',{status:404}):fresh(u);
+ for(const alias of ['/momentum','/s1','/strong','/s3','/mainforce','/s4']){
+  const cmd=parse(alias),expected=await response(cmd,fresh,now);
+  assert.match(expected,new RegExp(date));assert.doesNotMatch(expected,/尚未取得與網站相同/);
+  assert.equal(await response(cmd,stale,now,fresh),expected,alias);
+ }
+ assert.match(await response(parse('/momentum'),stale,now,fresh),/不代表全市場零入選/);
+ const status=await response(parse('/status'),stale,now,fresh);
+ assert.equal(status,await response(parse('/status'),fresh,now));
+ const invalid=async u=>new URL(u).pathname.endsWith('/web-strategy-ranks/'+date+'/manifest.json')?json({...manifest,ranks:{...ranks,1:'c'.repeat(64)}}):fresh(u);
+ assert.match(await response(parse('/s1'),stale,now,invalid),/尚未取得與網站相同/);
+});
