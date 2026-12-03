@@ -34,6 +34,17 @@ async function main() {
     const context = await browser.newContext({acceptDownloads: true, viewport: {width: 390, height: 844}, isMobile: true,
       hasTouch: true, permissions: ['clipboard-read', 'clipboard-write']});
     const page = await context.newPage();
+    // This smoke test counts fetches from the manual scan and tests its cache
+    // and revalidation. The separate post-close dashboard tests own its
+    // IntersectionObserver warmup; don't count that background consumer here.
+    await page.addInitScript(() => {
+      const NativeObserver = window.IntersectionObserver;
+      window.IntersectionObserver = class extends NativeObserver {
+        observe(target) {
+          if (!target.matches('.postclose-rank933')) super.observe(target);
+        }
+      };
+    });
     page.setDefaultTimeout(8_000);
     const base = process.env.NEXTDAY_LIVE_URL || 'http://127.0.0.1:' + server.address().port + '/';
     const origin = new URL(base).origin;
@@ -70,6 +81,18 @@ async function main() {
     if (!official.scan.candidates.length) {
       assert.match(await page.locator('#dayTradeList').innerText(), /全市場沒有符合條件/);
       assert.equal(await page.locator('#generateDayTradeImageButton').isDisabled(), true);
+    }
+    const observed = official.scan.auditRows.filter(row => row.status === 'FAIL' &&
+      row.reason === '無符合成本及停損條件的近端計畫');
+    const watch = page.locator('#dayTradeObservations');
+    if (observed.length) {
+      assert.match(await watch.locator('summary').innerText(), new RegExp('觀察名單 ' + observed.length + ' 檔'));
+      await watch.locator('summary').click();
+      assert.equal(await watch.locator('li').count(), observed.length);
+      for (const row of observed) assert.match(await watch.innerText(), new RegExp(row.code + ' ' + row.name));
+      assert.equal(await watch.locator('button').count(), 0);
+    } else {
+      assert.equal(await watch.count(), 0);
     }
     await page.locator('#copyDayTradeReportButton').click();
     await page.waitForFunction(() => document.querySelector('#dayTradeImageMessage').textContent, null, {timeout: 8_000});

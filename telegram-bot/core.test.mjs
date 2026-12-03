@@ -167,3 +167,27 @@ test('V9.32 primary ranks only accept production archive with explicit same-day 
   for(const patch of [{date:'2026-11-26'},{auditMode:'candidate-pages-replay'},{complete:true},{historyManifestHash:'b'.repeat(64)},{rows:rows.slice(0,8)},{top8:rows.slice(1)},{unavailable:0},{observations:[rows[0]]},{coverage:{...archive.coverage,pending:1}}])assert.equal((await getPrimaryRank(n,date,fake({...archive,...patch}))).ready,false);
  }
 });
+
+
+test('manual strategy 2 shows verified observations without promoting or pushing them',async()=>{
+ const {getWebStrategyRank}=await import('./core.mjs');
+ const {readFile}=await import('node:fs/promises');
+ const read=path=>readFile(new URL('../'+path,import.meta.url),'utf8');
+ const release=JSON.parse(await read('data/nextday-daytrade/latest.json'));
+ const raw=JSON.parse(await read(release.path)).scan;
+ const fetcher=async url=>new Response(await read(new URL(url).pathname.replace('/VIP-6-SEARCH-Delay/','')));
+ const manual=await getWebStrategyRank(2,release.date,fetcher,{requireManifest:true});
+ assert.equal(manual.ready,true);
+ assert.equal(manual.dailyRank.formal,raw.candidates.length);
+ assert.deepEqual(manual.dailyRank.observations,[]);
+ const watch=raw.auditRows.filter(row=>row.status==='FAIL'&&row.reason==='無符合成本及停損條件的近端計畫')
+  .sort((a,b)=>a.code.localeCompare(b.code,'en'));
+ if(watch.length){
+  assert.ok(manual.text.includes('觀察名單 '+watch.length+' 檔（不列正式候選）'));
+  for(const row of watch.slice(0,8))assert.ok(manual.text.includes(row.code+' '+row.name+'｜'+row.reason));
+ }
+ if(watch.length>8)assert.ok(manual.text.includes('其餘 '+(watch.length-8)+' 檔請見網站'));
+ const stale=await getWebStrategyRank(2,'2026-01-01',fetcher,{requireManifest:true});
+ assert.equal(stale.ready,false);
+ assert.doesNotMatch(stale.text,/觀察名單/);
+});

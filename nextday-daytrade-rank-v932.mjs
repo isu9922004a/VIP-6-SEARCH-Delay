@@ -17,6 +17,7 @@ export async function loadNextDayRank(date, readText) {
   return {date, snapshotHash: market.contentSha256, sourceDigest: scan.contentSha256,
     total: scan.total, planned: scan.total, scanned: scan.done, deferred: 0, complete: true,
     unavailable: scan.unavailable, formal: rows.length, rows, observations: [], top8: rows.slice(0, 8),
+    watchlist: scan.observations,
     coverage: {data: scan.unavailable, failed: 0, pending: 0, deferred: 0, unparsed: 0,
       insufficientHistory: scan.insufficientHistory, fullDataReady: true}};
 }
