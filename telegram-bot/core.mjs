@@ -238,8 +238,17 @@ export async function getAvailableRank(n,date,fetcher=runtimeFetch){
  if(n<4||n>6)return published;
  // Use each strategy's independently verified same-session archive while the combined archive is pending.
  try {
-  const native=await getStrategy(n,date,fetcher);
-  if(native.ready && native.dailyRank?.verified && native.dailyRank.date===date)
+  let native=await getStrategy(n,date,fetcher).catch(()=>null);
+  // Same archive, independent of GitHub Pages publication lag. The exact-date
+  // rank reader still verifies the market fingerprint and all existing gates.
+  if(!native?.ready&&(n===5||n===6)){
+   const archive=n===5?'data/low-base-breakout/latest.json':'data/enhanced-macd/latest.json';
+   native=await getStrategy(n,date,(url,options)=>new URL(url).pathname==='/VIP-6-SEARCH-Delay/'+archive
+    ? fetch('https://raw.githubusercontent.com/isu9922004a/VIP-6-SEARCH-Delay/main/'+archive,{
+       redirect:'manual',headers:{Accept:'application/json','Cache-Control':'no-cache'},signal:AbortSignal.timeout(5000)})
+    : fetcher(url,options));
+  }
+  if(native?.ready && native.dailyRank?.verified && native.dailyRank.date===date)
    return {...native,complete:native.dailyRank.complete};
  } catch {}
  return published;
