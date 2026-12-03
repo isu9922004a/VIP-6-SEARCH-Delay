@@ -1,0 +1,17 @@
+name: Telegram personal two-stage push verification
+on:
+  pull_request:
+    paths: ['telegram-bot/**', '.github/workflows/telegram-personal-two-stage.yml']
+permissions:
+  contents: read
+jobs:
+  two-stage-dry-run:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - run: node --check telegram-bot/worker.mjs
+      - run: node --test telegram-bot/daily-delivery-v932.test.mjs telegram-bot/transport-v930.test.mjs telegram-bot/site-assets.test.mjs
