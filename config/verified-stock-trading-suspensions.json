@@ -1,0 +1,16 @@
+{
+  "schema": "VERIFIED_STOCK_TRADING_SUSPENSIONS_V1",
+  "notices": [
+    {
+      "market": "TWSE",
+      "code": "2431",
+      "start": "2026-12-03",
+      "resume": "2026-12-14",
+      "announced": "2026-11-18",
+      "notice": "臺證上一字第1150023254號",
+      "source": "https://www.twse.com.tw/IIH2/zh/announce/",
+      "transcript": "https://newjust.masterlink.com.tw/z/zf/zfz/zfz_F92D291D-869C-457D-A8F5-9633E09401F8.djhtm",
+      "reason": "減資換發股票停止買賣"
+    }
+  ]
+}
