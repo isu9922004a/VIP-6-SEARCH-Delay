@@ -196,10 +196,10 @@ async function loadBundle({verifiedScan=false,signal,bind=true}={}){
      const archivePath='data/web-strategy-ranks/'+date+'/';
      const [manifestResponse,mod]=await Promise.all([
       fetch(new URL(archivePath+'manifest.json',d.baseURI),{cache:'no-cache',signal}),
-      import(new URL('web-strategy-rank-archive-v932.mjs?v='+root.ShitouReleaseV50.displayCode,d.baseURI).href)
+      import(new URL('web-strategy-rank-archive-v932.mjs',d.baseURI).href)
      ]);
      const identity={strategy,date,universe:bundle.snapshotRows,snapshotHash:bundle.meta.snapshotContentSha256,historyManifestHash:bundle.meta.historyManifestFingerprint,version:root.ShitouReleaseV50.displayCode};
-     let receipt,cache,key,raw,cacheHit=false;
+     let raw,cacheHit=false,websiteRank;
      let sourceRank;
      if(strategy===2){
       const {loadNextDayRank}=await import('./nextday-daytrade-rank-v932.mjs');
@@ -212,24 +212,27 @@ async function loadBundle({verifiedScan=false,signal,bind=true}={}){
       sourceRank={...sourceRank,strategy,strategyName:mod.webStrategyNames[strategy]};
      }
      if(!sourceRank && manifestResponse.ok){
-      receipt=mod.webStrategyArchiveDigest(await manifestResponse.json(),identity);
+      const manifest=await manifestResponse.json();
+      const acceptedVersion=mod.archiveVersionForUi(identity.version,manifest.version);
+      if(!acceptedVersion)throw Error('榜單版本尚未核驗');
+      identity.version=acceptedVersion;
+      const receipt=mod.webStrategyArchiveDigest(manifest,identity);
       if(!receipt)throw Error('榜單指紋未核驗');
-      if(root.indexedDB&&root.crypto?.subtle){
-       const {createIndexedStrategyScanCache}=await import(new URL('strategy-scan-cache-v932.mjs?v=V932-1',d.baseURI).href);
-       cache=createIndexedStrategyScanCache(root.indexedDB);
-       key={date,strategy,ruleVersion:mod.webStrategyRules[strategy],scope:'published-archive',
-        snapshotVersion:[identity.version,identity.snapshotHash,identity.historyManifestHash,receipt].join(':'),params:{}};
-       const saved=(await cache.read(key))?.result?.raw;
-       if(typeof saved==='string'&&await root.ShitouOfficialResearchHistory.digest(saved)===receipt){raw=saved;cacheHit=true;}
-      }
+      const verified=await mod.readVerifiedWebRank({
+       identity,receipt,digest:root.ShitouOfficialResearchHistory.digest,
+       readRaw:async()=>{
+        const response=await fetch(new URL(archivePath+'strategy-'+strategy+'.json',d.baseURI),{cache:'no-store',signal});
+        return response.ok?response.text():null;
+       }
+      });
+      websiteRank=verified.rank;cacheHit=verified.cacheHit;
      }else if(!sourceRank && manifestResponse.status!==404)throw Error('無法核對榜單指紋');
-     if(!sourceRank&&!raw){
+     if(!sourceRank&&!websiteRank&&strategy<=3){
       const response=await fetch(new URL(archivePath+'strategy-'+strategy+'.json',d.baseURI),{cache:'no-store',signal});
       if(response.ok)raw=await response.text();
-      if(receipt&&(!raw||await root.ShitouOfficialResearchHistory.digest(raw)!==receipt))throw Error('正式榜單指紋不符');
      }
-     const rank=sourceRank || (raw?JSON.parse(raw):null);
-     const valid=Boolean(sourceRank)||Boolean(receipt||(strategy<=3&&rank?.ruleVersion===undefined))&&mod.validateWebStrategyRank(rank,identity);
+     const rank=sourceRank||websiteRank||(raw?JSON.parse(raw):null);
+     const valid=Boolean(sourceRank||websiteRank)||Boolean(strategy<=3&&rank?.ruleVersion===undefined&&mod.validateWebStrategyRank(rank,identity));
      if(generation!==request)return;
      if(!valid){body.textContent=date+' 盤後正式榜單尚未核驗。';return;}
      const status=d.createElement('p');
@@ -252,7 +255,6 @@ async function loadBundle({verifiedScan=false,signal,bind=true}={}){
       for(const row of rows){const li=d.createElement('li');li.textContent=mod.webStrategyRowText(row,strategy);list.append(li);}
       body.append(heading,list);
      }
-     if(cache&&!cacheHit)await cache.write(key,{status:rank.complete?'complete':'partial-finalized',verified:true,result:{raw}});
     }catch(_){if(generation===request)body.textContent='盤後正式榜單尚未核驗。';}
    });
   }
@@ -361,6 +363,9 @@ function installReports(){
  }
 
 }
-function install(){installStrategies();installReports();}
+function install(){
+ installStrategies();installReports();
+ import(new URL('./postclose-dashboard-v933.mjs?v=V9.34-1',d.baseURI).href).catch(error=>console.warn('盤後摘要暫未載入',error?.message));
+}
 if(d.readyState==='loading')d.addEventListener('DOMContentLoaded',install,{once:true});else install();
 })(globalThis);
