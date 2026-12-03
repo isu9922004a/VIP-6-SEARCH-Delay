@@ -100,7 +100,30 @@ export async function getMarket(fetcher=runtimeFetch,now=new Date(),{includeDail
  }
  return {date,text:[...lines,SITE+'market-outlook.html'].join('\n')};
 }
-export async function getStock(code,date,fetcher=runtimeFetch){if(!codeRx.test(code))throw Error('股票代號錯誤');const {data:m}=await read('data/research/manifest.json',fetcher);const e=m.stocks?.[code];if(m.schema!=='OFFICIAL_RESEARCH_MANIFEST_V1'||m.verified!==true||m.date!==date||e?.ready!==true||e.code!==code||e.path!==date+'/'+code+'.json'||!/^[a-f0-9]{64}$/.test(e.sha256))fail('STOCK_MANIFEST_OR_DATE_INVALID:'+code);const {data,bytes}=await read('data/research/'+e.path,fetcher);if(await sha256(bytes)!==e.sha256||data.market!==e.market||data.name!==e.name||data.officialArchiveEvidence?.date!==date||data.officialArchiveEvidence?.stock!==code||data.isComplete!==true)fail('STOCK_ARCHIVE_MISMATCH:'+code);return facts(pickChineseCompanyName(e.name,data.name,data.companyName)+' '+code,summarize(data,date,code))+'\n未還原歷史均價，除權息可能影響比較。\n'+SITE;}
+// Match the website chart's tridentEngineV361 on the same verified OHLCV.
+// This affects manual stock replies only; it does not change signals or ranking.
+export function stockTrident(rows,close){
+ const empty={pressure:null,support:null,preparatory:null};
+ if(!Array.isArray(rows)||!positive(close))return empty;
+ const bars=rows.slice(-120);
+ if(bars.length<2||bars.some(r=>!['open','high','low','close'].every(k=>positive(r?.[k]))||!Number.isFinite(r?.volume)||r.volume<0))return empty;
+ const levels=[];
+ for(let i=1;i<bars.length;i++){
+  const b=bars[i];
+  if(b.volume>bars[i-1].volume && b.close!==b.open)levels.push({value:b.close>b.open?b.low:b.high,index:i});
+ }
+ const above=levels.filter(x=>x.value>close).sort((a,b)=>a.value-b.value||b.index-a.index);
+ const below=levels.filter(x=>x.value<close).sort((a,b)=>b.value-a.value||b.index-a.index);
+ const support=below[0]?.value??null;
+ return {pressure:above[0]?.value??null,support,preparatory:support===null?null:below.find(x=>x.value<support-Math.max(Math.abs(support),1)*0.001)?.value??null};
+}
+export function stockTridentText(report){
+ const levels=stockTrident(report.rows,report.close),line=value=>value===null?'尚未建立':value.toFixed(2)+' 元';
+ if(Object.values(levels).every(x=>x===null))return '🔱 三叉戟：同日量價不足或無有效價位，暫不列價。';
+ return ['🔱 三叉戟防線','壓力線：'+line(levels.pressure),'支撐線：'+line(levels.support),'預備防線：'+line(levels.preparatory)].join('\n');
+}
+
+export async function getStock(code,date,fetcher=runtimeFetch){if(!codeRx.test(code))throw Error('股票代號錯誤');const {data:m}=await read('data/research/manifest.json',fetcher);const e=m.stocks?.[code];if(m.schema!=='OFFICIAL_RESEARCH_MANIFEST_V1'||m.verified!==true||m.date!==date||e?.ready!==true||e.code!==code||e.path!==date+'/'+code+'.json'||!/^[a-f0-9]{64}$/.test(e.sha256))fail('STOCK_MANIFEST_OR_DATE_INVALID:'+code);const {data,bytes}=await read('data/research/'+e.path,fetcher);if(await sha256(bytes)!==e.sha256||data.market!==e.market||data.name!==e.name||data.officialArchiveEvidence?.date!==date||data.officialArchiveEvidence?.stock!==code||data.isComplete!==true)fail('STOCK_ARCHIVE_MISMATCH:'+code);const report=summarize(data,date,code);return facts(pickChineseCompanyName(e.name,data.name,data.companyName)+' '+code,report)+'\n'+stockTridentText(report)+'\n未還原歷史均價，除權息可能影響比較。\n'+SITE;}
 export async function getStockByName(name,date,fetcher=runtimeFetch){const {data:m}=await read('data/research/manifest.json',fetcher);if(m.schema!=='OFFICIAL_RESEARCH_MANIFEST_V1'||m.verified!==true||m.date!==date)fail('STOCK_NAME_MANIFEST_INVALID');const matches=Object.entries(m.stocks||{}).filter(([code,e])=>codeRx.test(code)&&e?.code===code&&e.name===name);if(matches.length!==1)return '無法唯一確認此股票名稱，請輸入股票代號。';return getStock(matches[0][0],date,fetcher);}
 
 async function sameSessionRankSources(date,fetcher){

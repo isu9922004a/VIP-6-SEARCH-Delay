@@ -1,8 +1,9 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
+import {runInNewContext} from 'node:vm';
 import {createDataFetcher,cachedFetcher,escapeHtml,htmlChunks,pickChineseCompanyName,constantTimeEqual} from './transport-v930.mjs';
-import {parse,commands,keyboardFor,callbackCommand,getMarket,getStock,getStrategy,response} from './core.mjs';
+import {parse,commands,keyboardFor,callbackCommand,getMarket,getStock,getStockByName,getStrategy,response,sha256,stockTrident,stockTridentText} from './core.mjs';
 const site='https://isu9922004a.github.io/VIP-6-SEARCH-Delay/';
 const json=x=>new Response(JSON.stringify(x));
 test('static binding first, external first for schedule, fallback and no redirects',async()=>{
@@ -86,4 +87,37 @@ test('manual rank aliases retry fresh official data when bound archive is missin
  assert.equal(status,await response(parse('/status'),fresh,now));
  const invalid=async u=>new URL(u).pathname.endsWith('/web-strategy-ranks/'+date+'/manifest.json')?json({...manifest,ranks:{...ranks,1:'c'.repeat(64)}}):fresh(u);
  assert.match(await response(parse('/s1'),stale,now,invalid),/尚未取得與網站相同/);
+});
+
+test('8039 manual lookup uses the same-session chart engine, never the next day screenshot',async()=>{
+ const date='2026-12-02',code='8039';
+ const bytes=await readFile(new URL('../data/research/'+date+'/'+code+'.json',import.meta.url));
+ const report=JSON.parse(bytes),html=await readFile(new URL('../index.html',import.meta.url),'utf8');
+ const extract=name=>{
+  const i=html.indexOf('function '+name+'('),j=html.indexOf('\n}',i);
+  assert.ok(i>=0&&j>i,'website renderer function '+name);return html.slice(i,j+2);
+ };
+ const web=runInNewContext([
+  'const TRIDENT_LOOKBACK_BARS_V3672=120;',
+  extract('normalizeDailyBarsV361'),extract('tridentBarsV3672'),extract('tridentEngineV361'),
+  'tridentEngineV361(report)'
+ ].join('\n'),{report,n:x=>x===null||x===undefined||x===''||!Number.isFinite(Number(x))?null:Number(x),fmt:x=>String(x),datefmt:x=>x,pctTextV367:x=>String(x)});
+ const values={pressure:web.pressure?.value??null,support:web.support?.value??null,preparatory:web.preparatory?.value??null};
+ assert.deepEqual(values,{pressure:169,support:163,preparatory:160});
+ assert.deepEqual(stockTrident(report.dailySeries,report.close),values);
+ const manifest={schema:'OFFICIAL_RESEARCH_MANIFEST_V1',verified:true,date,stocks:{[code]:{code,ready:true,path:date+'/'+code+'.json',name:report.name,market:report.market,sha256:await sha256(bytes)}}};
+ const fetcher=async url=>new URL(url).pathname.endsWith('/manifest.json')?json(manifest):new URL(url).pathname.endsWith('/'+date+'/'+code+'.json')?new Response(bytes):new Response('',{status:404});
+ const reply=await getStock('8039',date,fetcher);
+ assert.equal(await getStockByName(report.name,date,fetcher),reply);
+ assert.match(reply,/台虹 8039｜2026-12-02 盤後/);
+ assert.match(reply,/🔱 三叉戟防線\n壓力線：169\.00 元\n支撐線：163\.00 元\n預備防線：160\.00 元/);
+ await assert.rejects(()=>getStock('8039','2026-12-03',fetcher),/STOCK_MANIFEST_OR_DATE_INVALID/);
+});
+
+test('missing volume and incomplete trident slots never substitute moving averages or zero',()=>{
+ const bar=(open,high,low,close,volume)=>({open,high,low,close,volume});
+ const bars=[bar(101,103,100,102,10),bar(99,103,98,102,20)];
+ assert.deepEqual(stockTrident(bars,102),{pressure:null,support:98,preparatory:null});
+ assert.match(stockTridentText({rows:bars,close:102}),/壓力線：尚未建立\n支撐線：98\.00 元\n預備防線：尚未建立/);
+ assert.match(stockTridentText({rows:[...bars,bar(99,103,98,102,null)],close:102}),/同日量價不足/);
 });
