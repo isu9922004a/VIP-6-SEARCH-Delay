@@ -1,9 +1,9 @@
 {
   "schema": "KRONOS_AUTOMATION_V1",
-  "identity": "78ebeec5a26bf889d002c89d16d5b626e44ab53a121a05c353f15de91918ef5a",
+  "identity": "4c652edf3f00773375db138a3812601d2f2eb07e991fd9b78e6d9096d289479a",
   "asOf": "2026-12-03",
   "targetDate": "2026-12-04",
-  "generatedAt": "2026-12-03T09:12:47.924Z",
+  "generatedAt": "2026-12-03T12:55:44.135Z",
   "successCount": 1704,
   "unavailable": {
     "6669": "2026-09-02 價格基準斷點後只有62根日線，尚需1根；不混用斷點前價格"

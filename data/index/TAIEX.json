@@ -965,7 +965,7 @@
       "high": 42212.98,
       "low": 41034.21,
       "close": 42043.09,
-      "volume": 10093949570
+      "volume": 10118164570
     }
   ],
   "dailySeriesMeta": {
@@ -1252,7 +1252,7 @@
   "sourceReceipt": {
     "url": "https://shitou-taiwanmarket-api.d318426.workers.dev/?market=TAIEX",
     "officialRecovery": null,
-    "retrievedAt": "2026-12-03T08:59:59.521Z",
-    "sha256": "efcd490ebbef555533ccfee65dee15261197a9036f5daeff11bfbf282443b717"
+    "retrievedAt": "2026-12-03T12:39:32.657Z",
+    "sha256": "ca21ae575fe52c5d1f440ad9907163accad7a5acf4e5043dc86ede7b98b73c1b"
   }
 }
