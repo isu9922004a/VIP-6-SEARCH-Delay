@@ -59,7 +59,7 @@ async function officialStockBreadthText(date,change,fetcher=(url,options)=>globa
 
 // Run only on the verified current Taiwan session. Scheduled briefs are atomic:
  // index, listed-market turnover, and TWSE stock breadth must all be confirmed.
-export async function marketBrief({date,now,fetcher,turnoverFetcher,breadthFetcher}){
+export async function marketBrief({date,now,fetcher,turnoverFetcher,breadthFetcher,archiveFetcher}){
  const t=taipei(now);
  if(t.date!==date||t.minute<15*60)return null;
  try{
@@ -69,11 +69,39 @@ export async function marketBrief({date,now,fetcher,turnoverFetcher,breadthFetch
      index.priceAdjustment?.basis!=='OFFICIAL_INDEX_LEVEL'||index.priceAdjustment?.verified!==true||
      !/^[a-f0-9]{64}$/i.test(index.sourceReceipt?.sha256??''))return null;
   const r=summarize(index,date,'TAIEX');
-  const [turnover,breadth]=await Promise.all([
-   marketTurnoverText(date,r.close,turnoverFetcher),officialStockBreadthText(date,r.change,breadthFetcher)
+  const [directTurnover,directBreadth,archive]=await Promise.all([
+   marketTurnoverText(date,r.close,turnoverFetcher),officialStockBreadthText(date,r.change,breadthFetcher),
+   archivedTwseMarketFacts(index,date,now,archiveFetcher)
   ]);
-  if(!breadth||!turnover.startsWith('上市成交金額：')||!turnover.endsWith(' 億元（證交所）'))return null;
+  const turnover=directTurnover.endsWith(' 億元（證交所）')?directTurnover:archive?'上市成交金額：'+fixed(archive.turnover/1e8)+' 億元（證交所封存）':null;
+  const append=archive?.breadth;
+  const breadth=directBreadth||(append?'上市股票（證交所封存）：上漲 '+append.up+'／下跌 '+append.down+'／持平 '+append.flat+(r.change>0&&append.down>append.up?'｜指數上漲，但下跌家數較多。':''):null);
+  if(!breadth||!turnover)return null;
   return ['🔔 盤後快報｜'+date,'臺灣加權指數 '+fixed(r.close)+' 點（'+(r.change>=0?'+':'')+fixed(r.change)+' 點／'+(r.pct>=0?'+':'')+r.pct.toFixed(2)+'%）',
    turnover,breadth,'這則是大盤快報；六套完整榜單核驗後另發。'].join('\n');
+ }catch{return null;}
+}
+
+
+const shaHex=/^[a-f0-9]{64}$/;
+export function parseArchivedTwseMarketFacts(data,index,date,now){
+ const bits=data?.breadth,archiveTime=Date.parse(data?.publishedAt);
+ if(data?.schema!=='TELEGRAM_TWSE_MARKET_FACTS_V1'||data.date!==date||data.scope!=='TWSE_STOCKS'||
+    data.indexReceiptSha256!==index?.sourceReceipt?.sha256||!shaHex.test(data.indexReceiptSha256||'')||
+    !shaHex.test(data.fmtqikSha256||'')||!shaHex.test(data.miIndexSha256||'')||
+    data.close!==index.close||!Number.isFinite(archiveTime)||archiveTime<Date.parse(date+'T15:00:00+08:00')||archiveTime>+now||
+    !Number.isSafeInteger(data.turnover)||data.turnover<=0||
+    ![bits?.up,bits?.down,bits?.flat].every(n=>Number.isSafeInteger(n)&&n>=0)||bits.up+bits.down+bits.flat<=0)return null;
+ return {turnover:data.turnover,breadth:{up:bits.up,down:bits.down,flat:bits.flat}};
+}
+async function archivedTwseMarketFacts(index,date,now,fetcher=(url,options)=>globalThis.fetch(url,options)){
+ if(!/^\d{4}-\d{2}-\d{2}$/.test(date))return null;
+ try{
+  const url='https://raw.githubusercontent.com/isu9922004a/VIP-6-SEARCH-Delay/main/data/postmarket-brief/'+date+'.json';
+  const result=await fetcher(url,{redirect:'error',signal:AbortSignal.timeout(3000),headers:{Accept:'application/json'}});
+  if(!result.ok)return null;
+  const raw=await result.text();
+  if(raw.length>8192)return null;
+  return parseArchivedTwseMarketFacts(JSON.parse(raw),index,date,now);
  }catch{return null;}
 }
