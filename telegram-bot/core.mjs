@@ -119,7 +119,7 @@ export async function getMarket(fetcher=runtimeFetch,now=new Date(),{includeDail
  }
  if(includeLife){
   const overview=(()=>{try{return marketLifeModel(index,now);}catch{return null;}})();
-  lines.splice(1,0,lifeText(overview,{market:true}),turnover,officialBreadth||fallbackBreadth);
+  lines.splice(1,0,marketTridentText(index,date),lifeText(overview,{market:true}),turnover,officialBreadth||fallbackBreadth);
  }
  return {date,text:[...lines,SITE+'market-outlook.html'].join('\n')};
 }
@@ -140,6 +140,20 @@ export function stockTrident(rows,close){
  const support=below[0]?.value??null;
  return {pressure:above[0]?.value??null,support,preparatory:support===null?null:below.find(x=>x.value<support-Math.max(Math.abs(support),1)*0.001)?.value??null};
 }
+export function marketTridentText(index,date){
+ const missing='🔱 大盤三叉戟：同日量價不足，暫不列點位。';
+ if(index?.instrumentType!=='TAIEX'||index.symbol!=='TAIEX'||index.market!=='TWSE_INDEX'||index.completed!==true||index.closeDate!==date||
+    index.volumeUnit!=='shares'||index.priceAdjustment?.basis!=='OFFICIAL_INDEX_LEVEL'||index.priceAdjustment?.verified!==true||
+    index.dailySeriesMeta?.onlyCompletedBars!==true||index.dailySeriesMeta.readyForTrident!==true||index.dailySeriesMeta.volumeFetchError||
+    !/^[a-f0-9]{64}$/i.test(index.sourceReceipt?.sha256??'')||!Array.isArray(index.dailySeries)||
+    index.dailySeries.at(-1)?.date!==date||index.dailySeries.at(-1)?.close!==index.close||
+    index.dailySeries.some((row,i)=>!row||typeof row.date!=='string'||row.date>date||(i>0&&row.date<=index.dailySeries[i-1].date)))return missing;
+ const t=stockTrident(index.dailySeries,index.close);
+ if(Object.values(t).every(v=>v===null))return missing;
+ const fmt=v=>v===null?'尚未建立':v.toLocaleString('zh-TW',{minimumFractionDigits:2,maximumFractionDigits:2})+' 點';
+ return ['🔱 大盤三叉戟防線','壓力線：'+fmt(t.pressure),'支撐線：'+fmt(t.support),'預備防線：'+fmt(t.preparatory)].join('\n');
+}
+
 export function stockTridentText(report){
  const levels=stockTrident(report.rows,report.close),line=value=>value===null?'尚未建立':value.toFixed(2)+' 元';
  if(Object.values(levels).every(x=>x===null))return '🔱 三叉戟：同日量價不足或無有效價位，暫不列價。';
