@@ -195,7 +195,7 @@ test('TAIEX trident uses the website chart rule and never falls back to another 
  assert.deepEqual(levels,Object.fromEntries(['pressure','support','preparatory'].map(k=>[k,web[k]?.value??null])));
  const out=marketTridentText(index,index.closeDate);
  assert.match(out,/大盤三叉戟防線/);
- assert.match(out,/壓力線：.*\n支撐線：.*\n預備防線：/);
+ assert.match(out,/🔥壓力線：.*\n🔱支撐線：.*\n⚠️預備線：/u);
  for(const value of Object.values(levels))if(value!==null)assert.ok(out.includes(value.toLocaleString('zh-TW',{minimumFractionDigits:2,maximumFractionDigits:2})+' 點'));
  assert.doesNotMatch(out,/元/);
  assert.match(marketTridentText(index,'2000-01-01'),/暫不列點位/);
