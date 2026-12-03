@@ -70,3 +70,33 @@ test('full-only scheduled collector waits until 18:00 Taipei and all six verifie
  assert.equal(await collectDailyPush({...opts,loadStrategy:async n=>n===3?{ready:false}:({ready:true,dailyRank:strategies[n-1]})}),null);
  assert.equal(await collectDailyPush({...opts,loadStrategy:async n=>n===4?{ready:true}:({ready:true,dailyRank:strategies[n-1]})}),null);
 });
+
+
+test('single-recipient release schedules only the explicit private target and never falls back when invalid',async()=>{
+ const {default:worker,pushRecipients,preferenceReply,TelegramState}=await import('./worker.mjs');
+ const targeted='123456789',other='987654321';
+ const scheduled=[];
+ const env={TELEGRAM_BOT_TOKEN:'test-not-a-credential',TELEGRAM_WEBHOOK_SECRET:'test',TELEGRAM_CHAT_IDS:targeted+','+other,ALLOW_FULL_PUSH:'0',
+  TELEGRAM_STATE:{idFromName:id=>id,get:id=>({fetch:async(_url,req)=>{scheduled.push([id,JSON.parse(req.body)]);return new Response('ok');}})}};
+ const ctx={waitUntil:promise=>promise};
+ assert.deepEqual(pushRecipients(env),[]);
+ const personal={...env,TELEGRAM_PERSONAL_PUSH_ID:targeted};
+ assert.deepEqual(pushRecipients(personal),[targeted]);
+ assert.deepEqual(pushRecipients({...personal,ALLOW_FULL_PUSH:'1'}),[targeted]);
+ for(const invalid of ['-100','1,2','555',' ','9999999999999999'])assert.deepEqual(pushRecipients({...personal,TELEGRAM_PERSONAL_PUSH_ID:invalid,ALLOW_FULL_PUSH:'1'}),[]);
+ await worker.scheduled({},env,ctx);
+ await worker.scheduled({},{...personal,TELEGRAM_PERSONAL_PUSH_ID:'555',ALLOW_FULL_PUSH:'1'},ctx);
+ await worker.scheduled({},personal,ctx);
+ assert.deepEqual(scheduled,[[targeted,{kind:'push',id:targeted}]]);
+ const health=await (await worker.fetch(new Request('https://test.invalid/health'),personal,ctx)).json();
+ assert.equal(health.personalPushEnabled,true);
+ assert.equal(health.fullPushEnabled,false);
+ assert.ok(!JSON.stringify(health).includes(targeted));
+ let checks=0;
+ const storage={get:async()=>{checks++;return true;},put:async()=>{}};
+ assert.match(await preferenceReply({type:'subscribe'},storage,personal,targeted),/六套資料核驗/);
+ assert.match(await preferenceReply({type:'subscribe'},storage,personal,other),/尚未啟用/);
+ const directPush=new Request('https://internal/push',{method:'POST',body:JSON.stringify({kind:'push',id:other})});
+ await new TelegramState({storage},personal).fetch(directPush);
+ assert.equal(checks,0);
+});
