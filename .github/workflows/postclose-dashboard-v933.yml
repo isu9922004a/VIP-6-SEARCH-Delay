@@ -1,0 +1,24 @@
+name: Mobile postmarket dashboard acceptance
+on:
+  pull_request:
+    paths:
+      - 'strategy-extensions-v1.js'
+      - 'postclose-dashboard-v933.*'
+      - 'scripts/tests/postclose-dashboard-v933*'
+      - '.github/workflows/postclose-dashboard-v933.yml'
+permissions:
+  contents: read
+jobs:
+  mobile-dashboard:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - run: npm ci
+      - run: node --test scripts/tests/postclose-dashboard-v933.test.mjs
+      - run: node scripts/tests/postclose-dashboard-v933-browser.cjs
+        env:
+          CHROME_BIN: /usr/bin/google-chrome

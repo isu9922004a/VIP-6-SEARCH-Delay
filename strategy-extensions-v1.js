@@ -361,6 +361,9 @@ function installReports(){
  }
 
 }
-function install(){installStrategies();installReports();}
+function install(){
+ installStrategies();installReports();
+ import(new URL('./postclose-dashboard-v933.mjs?v=1',d.baseURI).href).catch(error=>console.warn('盤後摘要暫未載入',error?.message));
+}
 if(d.readyState==='loading')d.addEventListener('DOMContentLoaded',install,{once:true});else install();
 })(globalThis);
