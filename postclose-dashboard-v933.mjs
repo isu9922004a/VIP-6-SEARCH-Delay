@@ -1,6 +1,7 @@
 import {archiveVersionForUi,readVerifiedWebRank,webStrategyArchiveDigest,webStrategyRowText} from './web-strategy-rank-archive-v932.mjs';
 import {buildRiskSnapshot,riskDisplayRows} from './market-risk-snapshot-v934.mjs';
 import {loadNextDayRank} from './nextday-daytrade-rank-v932.mjs';
+import {readBrowserNextDayResult} from './nextday-daytrade-browser-cache-v934.mjs';
 
 const hashPattern=/^[a-f0-9]{64}$/;
 const datePattern=/^\d{4}-\d{2}-\d{2}$/;
@@ -58,7 +59,7 @@ export async function readDatedRank({strategy,market,date,version,readText,hash=
  if(!datePattern.test(date)||market?.tradeDateIso!==date||market.marketCoverageReady!==true||
     !hashPattern.test(market.contentSha256||'')||!Array.isArray(market.rows)||!market.rows.length)return rankState(null);
  if(strategy===2){
-   try{return rankState(await loadNextDayRank(date,readText));}catch{/* A dated website archive can still exist. */}
+   try{return rankState(await loadNextDayRank(date,readText,{readResult:readBrowserNextDayResult}));}catch{/* A dated website archive can still exist. */}
  }
  const dir='data/web-strategy-ranks/'+date+'/';
  try{
