@@ -44,7 +44,7 @@ function captureStockQuery(input,{activate=false}={}){
  const selector=by('researchKind');if(selector)selector.value=activeKind;
  render();return latestStockQuery;
 }
-function clearStockQuery(){root.ShitouDraxPriceReminder?.clear();previewSerial++;latestStockQuery=null;root.closeInfographicPreviewV3328?.();root.ShitouImageShareV1?.clear();by('researchStock')?.remove();if(activeKind==='STOCK_QUERY')render();}
+function clearStockQuery(){root.ShitouDraxPriceReminder?.clear();previewSerial++;latestStockQuery=null;root.closeInfographicPreviewV3328?.();root.ShitouImageShareV1?.clear();by('researchStock')?.remove();by('stockEngulfRange')?.remove();if(activeKind==='STOCK_QUERY')render();}
 function researchCard(a,number,prefix='研究',expanded=false){
  const details=el('details');details.className='research-stock-card';details.open=expanded;
  details.dataset.code=String(a.code||'');details.dataset.researchState=String(a.state||'');
@@ -251,7 +251,18 @@ async function preview(analyses,{stockMode=false,detail=false,chartOnly=false,wa
  if(chartOnly){const c=R.candlePage(a,{displayCode:root.ShitouReleaseV50.displayCode,watermark});return c?[c]:[];}
  return R.pages(a,{displayCode:root.ShitouReleaseV50.displayCode,stockMetrics:metrics,stockMode,detail,watermark});});
  return root.strongStockShowPagesV47(pages,{title:chartOnly?'四策略研究｜結構證據圖':'四策略研究｜白話行動指南',prefix:root.ShitouReleaseV50.displayCode+(stockMode?'_個股研究':'_研究')+(chartOnly?'_結構圖':''),date:analyses[0].date,kind:'v8-research',note:stockMode?'個股研究不列入濾網排名｜非買進訊號':'精簡摘要僅供研究觀察；原榜資格與排序保留。'});}
-function mountStock(){by('researchStock')?.remove();}
+function mountStock(report){
+ by('researchStock')?.remove();
+ by('stockEngulfRange')?.remove();
+ const result=by('result'),analysis=latestStockQuery?.analysis;
+ const code=String(report?.code||report?.stock||''),date=String(report?.closeDate||report?.marketDate||'');
+ if(etf912Mode||!result||result.style.display!=='block'||!code||!date||
+    String(analysis?.code||'')!==code||analysis?.date!==date||!root.ShitouEngulfRangeReport?.mount)return;
+ const panel=root.ShitouEngulfRangeReport.mount(document,analysis);
+ panel.id='stockEngulfRange';
+ // Keep the existing analysis and the four image actions in their current places.
+ result.prepend(panel);
+}
 function setFlags(next){flags=U.flags({...flags,...next});cache.clear();seen.clear();records.clear();revision++;try{localStorage.setItem('shitou-research-flags-v1',JSON.stringify(flags));}catch(_){}const snapshot=root.ShitouSelectionDataV2?.getSnapshot?.();if(snapshot){const results=[...sourceRecords].map(([code,data])=>({ok:true,code,data}));capture({snapshot,items:results.map(x=>({code:x.code})),results});}if(etf912Mode){if(etf912Report){captureStockQuery(etf912Report);mountStock(etf912Report);}}else if(typeof lastReportData!=='undefined'&&lastReportData){captureStockQuery(lastReportData);mountStock(lastReportData);}schedule();return {...flags};}
 function render(){by('researchPanel')?.remove();}
 function mount(){by('researchPanel')?.remove();}

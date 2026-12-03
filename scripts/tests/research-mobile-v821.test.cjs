@@ -31,7 +31,7 @@ test('frontend and report declare the current release and local assets use expli
  const assets=[...html.matchAll(/<(?:script|link)\b[^>]*(?:src|href)="(\.\/[^"\s]+)"/g)].map(m=>m[1]);
  const exact=(file,key)=>assert.deepEqual(assets.filter(x=>x.split('?')[0]==='./'+file),['./'+file+'?v='+key],file);
  exact('version-v50.js',v.displayCode+'-RELEASE1');
- for(const file of ['four-models-research-v1.js','research-integration-v1.js','research-report-v1.js','research-v83/market-simple-report.js','research-v83/market.js','research-v83/stock-simple-report.js','stock-audit-alert-v82.js','strategy-extensions-v1.js'])exact(file,v.displayCode+'-RESEARCH1');
+ for(const file of ['four-models-research-v1.js','research-integration-v1.js','research-report-v1.js','research-v83/market-simple-report.js','research-v83/market.js','research-v83/stock-simple-report.js','stock-audit-alert-v82.js','strategy-extensions-v1.js'])exact(file,v.displayCode+(file==='research-integration-v1.js'?'-ENGULF1':'-RESEARCH1'));
  for(const file of ['market-report-comfort-v864.js','market-report-refresh-v864.js'])exact(file,v.reportPreviewCacheVersion);
  const legacy=new Map([
   ...['research-v83/workspace-v831.css','ux-enhance-v1.js'].map(file=>['./'+file,'9.1LX']),
