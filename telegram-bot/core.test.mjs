@@ -65,7 +65,7 @@ test('stock name and daily use verified archive only',async()=>{
  assert.match(await getStockByName('台積電',d,f),/2330/);
  const now=new Date(d+'T09:00:00Z');
  const daily=await response(parse('/daily'),f,now);
- assert.match(daily,/盤後日報｜盤後日期：\d{4}-\d{2}-\d{2}\n同日正式榜單：[0-3]\/6 套已核驗/);
+ assert.match(daily,/盤後日報｜盤後日期：\d{4}-\d{2}-\d{2}\n六套同日榜單：[0-6]\/6 套完整核驗/);
  assert.match(daily,/2｜隔日做多現股當沖[\s\S]*?完整市場核驗/);
  for(const n of [1,3])assert.match(daily,new RegExp(`^${n}｜[^\n]+\n正式榜單尚未核驗`,'m'));
  assert.doesNotMatch(daily,/\\n/);
