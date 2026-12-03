@@ -111,7 +111,9 @@ fs.mkdirSync(out,{recursive:true});
   checks.push(result);console.log('PASS professional PNG',record.code,result.width,result.height);
   if(record.code==='9933'){
    // Exercise all four actual export controls, not merely the renderer.
-   await page.evaluate(()=>{ShitouWorkspaceV831.select('stock');ShitouWorkspaceV831.openReport('full');});
+   // The current stock tab renders the report and export panel inline, not in the legacy modal.
+   await page.evaluate(()=>{ShitouWorkspaceV831.select('stock');ShitouWorkspaceV831.renderSummary();});
+   await page.locator('#workspaceReportBackdrop').waitFor({state:'hidden'});
    const grid=page.locator('#stockReportActionsPanel .stock-image-generator-grid');
    await grid.waitFor({state:'visible'});
    for(const spec of [{width:1440,max:null,two:true},{width:1440,max:460,two:false},{width:428,max:null,two:false}]){
@@ -146,6 +148,7 @@ fs.mkdirSync(out,{recursive:true});
     }
     assert.notEqual(hashes[0],hashes[1],'watermark must change downloaded PNG bytes');
    }
+   await grid.evaluate(g=>{g.style.maxWidth='';});
    await page.evaluate(()=>ShitouWorkspaceV831.closeReport());
    console.log('PASS four actual stock image exports, watermark bytes, responsive cards and share');
   }
