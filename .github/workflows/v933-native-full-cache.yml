@@ -1,0 +1,34 @@
+name: V9.33 native full-market scanner cache acceptance
+on:
+  pull_request:
+    paths:
+      - 'scripts/audit-v932-web-ranks.cjs'
+      - '.github/workflows/v933-native-full-cache.yml'
+permissions:
+  contents: read
+jobs:
+  native:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        strategy: [1, 3]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: {node-version: '24'}
+      - run: npm ci
+      - run: node --check scripts/audit-v932-web-ranks.cjs
+      - env:
+          CHROME_BIN: /usr/bin/google-chrome
+          STRATEGY: ${{ matrix.strategy }}
+          RANK_AUDIT_MODE: candidate
+          RANK_NATIVE_CACHE_AUDIT: '1'
+        run: node scripts/audit-v932-web-ranks.cjs "$STRATEGY" "/tmp/native-cache/strategy-$STRATEGY.json"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: native-cache-${{ matrix.strategy }}
+          path: /tmp/native-cache/
+          if-no-files-found: warn
