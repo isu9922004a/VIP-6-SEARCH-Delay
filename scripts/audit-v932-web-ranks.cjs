@@ -132,6 +132,12 @@ async function verifyNativeCache(page, context, strategy, target, result, date) 
   const keys=await entries(page);
   if(!result.complete){
     assert.deepEqual(keys,[],'Incomplete native market must not produce a complete-scope cache entry');
+    // Retain the failed completeness gate, but expose the exact input rows so
+    // missing official history can be repaired rather than treated as rejection.
+    const problems=strategy===1?[...(cold.dataSkipped||[]),...(cold.failures||[])]:[...(cold.issues||[])];
+    const details=problems.map(x=>({code:String(x.code??x.stock??x.item?.code??''),status:x.status??x.state??null,reason:String(x.reason??x.error??x.message??x.failureReason??''),failureCode:x.failureCode??null}));
+    const official=(await readSource('data/research/manifest.json')).data;
+    console.error('NATIVE_CACHE_INPUT_DIAGNOSTIC='+JSON.stringify({strategy,date,coverage:result.coverage,issues:details.map(x=>{const e=official.stocks?.[x.code];return {...x,archive:e?{ready:e.ready??null,path:e.path??null,reason:e.reason??e.error??null,market:e.market??null}:null};})}));
     throw Error('NATIVE_CACHE_BLOCKED strategy='+strategy+' date='+date+' coverage='+JSON.stringify(result.coverage)+'; full-market verification not complete');
   }
   assert.equal(keys.length,1,'Complete native scan must persist exactly one all-scope cache identity');
