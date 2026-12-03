@@ -47,7 +47,7 @@ async function check(name,fn){try{console.log('START',name);const details=await 
    const panel=document.getElementById('stockEngulfRange');
    return {exists:panel?.parentElement?.id==='result',open:panel?.open,code:panel?.dataset.code,date:panel?.dataset.date,
     source:{code:query.analysis.code,date:query.analysis.date},modal:ShitouWorkspaceV831.getState().modal,
-    exports:document.querySelectorAll('#stockReportActionsPanel .stock-image-generator-actions button').length};
+    exports:['generateStockBeginnerImageButton','generateStockBeginnerWatermarkImageButton','generateStockProfessionalImageButton','generateStockProfessionalWatermarkImageButton'].filter(id=>document.querySelectorAll('#stockReportActionsPanel #'+id).length===1).length};
   },fixture);
   assert.deepEqual(x,{exists:true,open:false,code:x.source.code,date:x.source.date,source:x.source,modal:null,exports:4});
  });
