@@ -16,6 +16,7 @@ on:
       - 'macd-plus-*.js'
       - 'strategy-extensions-v1.*'
       - 'postclose-dashboard-v933.*'
+      - 'market-risk-snapshot-v934.mjs'
       - 'strategy-scan-cache-v932.mjs'
       - 'web-strategy-rank-archive-v932.mjs'
       - 'main-force-lifeline-*.js'
@@ -60,7 +61,7 @@ jobs:
           set -euo pipefail
           site='https://isu9922004a.github.io/VIP-6-SEARCH-Delay'
           release="$(node -p "require('./version-v50.js').displayCode")"
-          files=(postclose-dashboard-v933.mjs postclose-dashboard-v933.css strategy-extensions-v1.js nextday-daytrade-ui-v1.js nextday-daytrade-result-v1.mjs nextday-daytrade-archive-v1.mjs strong-stock-ui-v47.js research-official-history-v1.js data/nextday-daytrade/latest.json version-v50.js release-compact-v1.js mario-theme-v930.js elliott-wave-report-v1.js strategy-low-base-breakout-v929.js life-line-visual-v913.js market-life-visual-v913.js)
+          files=(market-risk-snapshot-v934.mjs postclose-dashboard-v933.mjs postclose-dashboard-v933.css strategy-extensions-v1.js nextday-daytrade-ui-v1.js nextday-daytrade-result-v1.mjs nextday-daytrade-archive-v1.mjs strong-stock-ui-v47.js research-official-history-v1.js data/nextday-daytrade/latest.json version-v50.js release-compact-v1.js mario-theme-v930.js elliott-wave-report-v1.js strategy-low-base-breakout-v929.js life-line-visual-v913.js market-life-visual-v913.js)
           if [[ -f data/low-base-breakout/latest.json ]]; then
             files+=(data/low-base-breakout/latest.json)
           fi

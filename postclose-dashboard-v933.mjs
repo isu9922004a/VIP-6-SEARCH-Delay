@@ -1,4 +1,5 @@
 import {archiveVersionForUi,readVerifiedWebRank,webStrategyArchiveDigest,webStrategyRowText} from './web-strategy-rank-archive-v932.mjs';
+import {buildRiskSnapshot,riskDisplayRows} from './market-risk-snapshot-v934.mjs';
 import {loadNextDayRank} from './nextday-daytrade-rank-v932.mjs';
 
 const hashPattern=/^[a-f0-9]{64}$/;
@@ -98,6 +99,48 @@ function mount(document,window){
  };
  const readJSON=async path=>JSON.parse(await read(path));
  const indexPath='data/index/TAIEX.json';
+ async function mountRisk(host){
+  const panel=element('details',null,'postclose-brief933 postclose-risk-panel934');
+  panel.id='market-risk-v934';
+  const title=element('summary','🌡️ 情緒波動｜台股多空情緒與波動率風險監控');
+  const status=element('p','展開後核對最近完成交易日。','postclose-status933');
+  status.setAttribute('role','status');
+  panel.append(title,status);host.after(panel);
+  let job;
+  panel.addEventListener('toggle',()=>{
+   if(!panel.open||job)return;
+   status.textContent='核對同日行情與官方法人資料…';
+   job=(async()=>{
+    const index=await readJSON(indexPath);
+    const day=index?.closeDate;
+    if(!datePattern.test(day||''))throw Error('交易日未核驗');
+    const [market,institutionalFacts]=await Promise.all([
+     readJSON('data/market/latest.json').catch(()=>null),
+     readJSON('data/market-risk-institutional/'+day+'.json').catch(async()=>{
+      const response=await window.fetch('https://raw.githubusercontent.com/isu9922004a/VIP-6-SEARCH-Delay/main/data/market-risk-institutional/'+day+'.json',{signal:AbortSignal.timeout(10000)});
+      return response.ok?response.json():null;
+     }).catch(()=>null)
+    ]);
+    let verifiedMarketHash;
+    try{
+     const verified=await window.ShitouLowBaseLifecycleV929?.verifyArchive(market,day);
+     verifiedMarketHash=verified?.fingerprint;
+    }catch{/* Keep the verified index facts, not a partial market breadth. */}
+    const snapshot=buildRiskSnapshot({index,market,verifiedMarketHash,institutionalFacts});
+    if(!snapshot)throw Error('最近完成交易日尚未核驗');
+    status.textContent=snapshot.date+' 盤後｜與 Telegram /risk 使用相同資料口徑';
+    const grid=element('dl',null,'postclose-grid933 postclose-risk-grid934');
+    for(const [label,value] of riskDisplayRows(snapshot)){
+     const cell=element('div');cell.append(element('dt',label),element('dd',value));grid.append(cell);
+    }
+    panel.append(grid,element('small','黃燈為 HV20 ≥30% 的歷史波動警戒。不是勝率、交易建議或個人部位設定。','postclose-status933'));
+   })().catch(()=>{
+    status.textContent='最近完成交易日的資料尚未核驗，不使用昨天的數值。';
+    job=null;
+   });
+  });
+ }
+
  const host=document.getElementById('marketOutlookNative');
  const archiveSources=['TWSE集中市場成交股數（FMTQIK）','上市股票廣度（不含上櫃）'];
  const section=element('section',null,'postclose-brief933');
@@ -146,7 +189,7 @@ function mount(document,window){
   }
  }
  if(host){
-  refreshMarket();
+  refreshMarket();mountRisk(section);
   document.getElementById('market-refresh')?.addEventListener('click',()=>{shared.delete(indexPath);refreshMarket();});
  }
 

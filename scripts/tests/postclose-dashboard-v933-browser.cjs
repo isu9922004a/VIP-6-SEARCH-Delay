@@ -34,6 +34,15 @@ const server=http.createServer((req,res)=>{
   assert.ok(overflow<=1,'Mobile summary must not introduce horizontal overflow');
   assert.equal(await page.locator('#marketLifeReportButton').count(),1);
   assert.equal(await page.locator('#marketMagicKlineReportButton').count(),1);
+  const risk=page.locator('#market-risk-v934');
+  await risk.locator('summary').click();
+  await risk.locator('dl').waitFor({timeout:20000});
+  if(history.closeDate==='2026-12-03'){
+    const text=await risk.innerText();
+    assert.match(text,/64[.]4%/);assert.match(text,/44,817[.]15/);
+    assert.match(text,/非官方鎖停/);assert.match(text,/588[.]34 億元/);
+    assert.match(text,/1613 漲／244 跌/);
+  }
   await page.evaluate(()=>globalThis.ShitouWorkspaceV831?.select('filters','daytrade'));
   const second=page.locator('.postclose-rank933[data-strategy="2"]');
   await second.scrollIntoViewIfNeeded();

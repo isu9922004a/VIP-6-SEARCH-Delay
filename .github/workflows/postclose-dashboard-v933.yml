@@ -4,6 +4,8 @@ on:
     paths:
       - 'strategy-extensions-v1.js'
       - 'postclose-dashboard-v933.*'
+      - 'market-risk-snapshot-v934.mjs'
+      - 'scripts/publish-market-risk-institutional-v934.mjs'
       - 'scripts/tests/postclose-dashboard-v933*'
       - '.github/workflows/postclose-dashboard-v933.yml'
 permissions:
@@ -18,7 +20,7 @@ jobs:
         with:
           node-version: '24'
       - run: npm ci
-      - run: node --test scripts/tests/postclose-dashboard-v933.test.mjs
+      - run: node --test scripts/tests/postclose-dashboard-v933.test.mjs scripts/tests/postclose-dashboard-v933-risk.test.mjs
       - run: node scripts/tests/postclose-dashboard-v933-browser.cjs
         env:
           CHROME_BIN: /usr/bin/google-chrome
