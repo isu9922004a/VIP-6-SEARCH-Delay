@@ -28,7 +28,7 @@
     return node;
   };
 
-  let controller, result, identity, archiveCache;
+  let controller, result;
   const exports = [...by('dayTradeResult').querySelectorAll('button[data-nextday-export]')];
 
   function show(scan) {
@@ -93,8 +93,8 @@
       return response.text();
     };
     try {
-      const [{readNextDayResult}, marketText, indexText] = await Promise.all([
-        import('./nextday-daytrade-result-v1.mjs?v=2'),
+      const [{readBrowserNextDayResult}, marketText, indexText] = await Promise.all([
+        import('./nextday-daytrade-browser-cache-v934.mjs'),
         readText('data/market/latest.json'),
         readText('data/index/TAIEX.json'),
       ]);
@@ -102,40 +102,17 @@
       const expected = root.ShitouMainForceLife97.latestSession(JSON.parse(indexText).tradingCalendar, new Date());
       if (!expected || market.tradeDateIso !== expected) throw Error('最近完成交易日行情尚未對齊');
       const release = JSON.parse(await readText('data/nextday-daytrade/latest.json'));
-      const current = release.date + '/' + release.rules + '/' + release.contentSha256;
-      if (force || current !== identity) result = null;
-      const {createIndexedStrategyScanCache} = await import('./strategy-scan-cache-v932.mjs');
-      archiveCache ||= createIndexedStrategyScanCache(root.indexedDB);
-      const key = {strategy:2, scope:'all', date:release.date, ruleVersion:release.rules,
-        snapshotVersion:market.contentSha256, params:{archive:release.contentSha256}};
-      let rawArchive;
-      async function readArchive(path) {
-        const saved = await archiveCache.read(key,{force});
-        if (typeof saved?.result?.raw === 'string') {
-          const bytes = new TextEncoder().encode(saved.result.raw);
-          const hash = Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',bytes)),
-            value=>value.toString(16).padStart(2,'0')).join('');
-          if (hash === release.contentSha256) return saved.result.raw;
-        }
-        rawArchive = await readText(path);
-        return rawArchive;
-      }
-      const scan = await readNextDayResult({
+      const scan = await readBrowserNextDayResult({
         market, release, verifyMarket: root.ShitouLowBaseLifecycleV929.verifyArchive,
-        readText:readArchive, cached: result,
+        readText, force, signal,
       });
-      if (scan.complete && rawArchive && !signal.aborted) {
-        await archiveCache.write(key,{verified:true,status:'complete',result:{raw:rawArchive}});
-      }
       signal.throwIfAborted();
       result = scan.complete ? scan : null;
-      identity = result ? current : null;
       show(scan);
       progress('已完成 ' + scan.done + '/' + scan.total + ' 檔核對', 100);
       by('dayTradeResult').scrollIntoView({block: 'start'});
     } catch (error) {
       result = null;
-      identity = null;
       const message = signal.aborted ? '已停止，未發布本輪結果。' : error.message;
       by('dayTradeError').textContent = message;
       progress(message, 0);
