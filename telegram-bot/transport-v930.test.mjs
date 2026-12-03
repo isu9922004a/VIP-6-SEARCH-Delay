@@ -121,3 +121,64 @@ test('missing volume and incomplete trident slots never substitute moving averag
  assert.match(stockTridentText({rows:bars,close:102}),/壓力線：尚未建立\n支撐線：98\.00 元\n預備防線：尚未建立/);
  assert.match(stockTridentText({rows:[...bars,bar(99,103,98,102,null)],close:102}),/同日量價不足/);
 });
+
+test('2471 life-line agrees with the archived 11/24 website image, independently of trident',async()=>{
+ const {stockLifeModel,lifeText}=await import('./lifeline.mjs');
+ const date='2026-11-24',code='2471';
+ const bytes=await readFile(new URL('../data/research/'+date+'/'+code+'.json',import.meta.url));
+ const raw=JSON.parse(bytes);
+ const model=stockLifeModel(raw);
+ assert.equal(model.close,60.60);
+ assert.equal(model.line,59.60);
+ assert.equal(model.event.k3Date,'2026-11-12');
+ assert.equal(model.referenceOnly,false);
+ assert.equal(model.lifecycleState,'SUPPORT_RECLAIMED');
+ assert.equal(model.ma[5].toFixed(2),"60.62");
+ assert.equal(model.observation.shortTerm.historicalResistance,66);
+ assert.equal(model.range.low,53.70);
+ assert.match(lifeText(model),/已站回生命線，尚未確認轉強/);
+ assert.match(lifeText(model),/收盤比生命線高 1\.00 元/);
+ assert.match(lifeText(model),/收盤比 5 日均線低 0\.02 元/);
+ assert.match(lifeText(model),/16,504 張｜前 5 日均量的 1\.29 倍/);
+ const manifest={schema:'OFFICIAL_RESEARCH_MANIFEST_V1',verified:true,date,stocks:{[code]:{code,ready:true,path:date+'/'+code+'.json',name:raw.name,market:raw.market,sha256:await sha256(bytes)}}};
+ const fetcher=async url=>url.endsWith('/manifest.json')?Response.json(manifest):new Response(bytes);
+ const reply=await getStock(code,date,fetcher);
+ assert.match(reply,/🔱 三叉戟[\s\S]*🛡️ 生命線/);
+ assert.match(keyboardFor({type:'stock_name',name:raw.name},reply).inline_keyboard.at(-1)[0].url,/2471/);
+ assert.equal(keyboardFor({type:'stock_name',name:raw.name},'無法唯一確認名稱'),undefined);
+ assert.equal(stockLifeModel({...raw,priceAdjustment:{verified:false}}),null);
+ assert.equal(stockLifeModel({...raw,closeDate:'2026-11-25'}),null);
+ assert.doesNotMatch(lifeText({...model,referenceOnly:true}),/收盤跌破 59\.60 元，支撐失守/);
+});
+
+test('TAIEX manual life-line uses verified points; turnover and breadth fail closed on date mismatch',async()=>{
+ const {getMarket}=await import('./core.mjs');
+ const {lifeText,marketLifeModel,officialMarketAmount,officialStockBreadth}=await import('./lifeline.mjs');
+ const index=JSON.parse(await readFile(new URL('../data/index/TAIEX.json',import.meta.url)));
+ const now=new Date(index.closeDate+'T09:00:00Z'),date=index.closeDate;
+ const [y,m,d]=date.split('-'),roc=(Number(y)-1911)+'/'+m+'/'+d;
+ const payload={stat:'OK',fields:['日期','成交金額','發行量加權股價指數'],data:[[roc,'783,412,230,305',index.close.toFixed(2)]]};
+ const fetcher=async url=>url.endsWith('/data/index/TAIEX.json')?Response.json(index):new Response('',{status:404});
+ const turnoverFetcher=async (url)=>{assert.match(url,/^https:\/\/www\.twse\.com\.tw\/rwd\/zh\/afterTrading\/FMTQIK/);return Response.json(payload);};
+ const result=await getMarket(fetcher,now,{includeLife:true,turnoverFetcher,breadthFetcher:async()=>new Response('',{status:502})});
+ assert.equal(result.date,date);
+ assert.match(result.text,/🛡️ 生命線[\s\S]* 點/);
+ assert.match(result.text,/上市成交金額：7,834\.12 億元/);
+ assert.match(result.text,/上市廣度：當日完整資料尚未核驗/);
+ assert.doesNotMatch(result.text,/均量| 張| 元/);
+ assert.doesNotMatch((await getMarket(fetcher,now,{turnoverFetcher:async()=>{throw Error('nonmanual must not fetch turnover');}})).text,/🛡️|成交金額/);
+ assert.match(lifeText(marketLifeModel({...index,sourceReceipt:null},now),{market:true}),/暫不列價/);
+ assert.equal(officialMarketAmount(payload,date,index.close+1),null);
+ assert.equal(officialMarketAmount(payload,'2026-01-01',index.close),null);
+ assert.equal(officialMarketAmount({...payload,data:[...payload.data,...payload.data]},date,index.close),null);
+ const report={date:date.replaceAll('-',''),stat:'OK',tables:[{title:'漲跌證券數合計',fields:['類型','整體市場','股票'],data:[['上漲(漲停)','8,574(180)','907(47)'],['下跌(跌停)','3,543(105)','111(1)'],['持平','714','64']]}]};
+ assert.deepEqual(officialStockBreadth(report,date),{up:907,down:111,flat:64});
+ assert.equal(officialStockBreadth({...report,date:'20250101'},date),null);
+ assert.equal(officialStockBreadth({...report,tables:[{...report.tables[0],fields:['類型','整體市場','ETF']}]},date),null);
+ const liveBreadth=await getMarket(fetcher,now,{includeLife:true,turnoverFetcher,breadthFetcher:async url=>{
+  assert.match(url,/MI_INDEX\?type=MS/);return Response.json(report);
+ }});
+ assert.match(liveBreadth.text,/上市股票（證交所）：上漲 907／下跌 111／持平 64/);
+ assert.doesNotMatch(liveBreadth.text,/8,574|3,543/);
+ assert.match(keyboardFor({type:'market'}).inline_keyboard[0][0].url,/market-outlook\.html$/);
+});
