@@ -1,3 +1,4 @@
+import {createIndexedStrategyScanCache} from './strategy-scan-cache-v932.mjs';
 import {RULE_VERSION} from './nextday-daytrade-v1.mjs';
 const datePattern = /^\d{4}-\d{2}-\d{2}$/;
 const hashPattern = /^[a-f0-9]{64}$/;
@@ -79,4 +80,37 @@ export function validateWebStrategyRank(archive, {strategy, date, universe, snap
     const fields=rules ? Object.keys(original) : rowFields;
     return fields.every(key=>row?.[key]===original[key]);
   });
+}
+
+
+// V9.34 changes only presentation. The unchanged engines can replay a matching
+// V9.33 receipt while the producer starts stamping new archives V9.34.
+export function archiveVersionForUi(ui,archive){
+  return typeof archive==='string'&&(archive===ui||(ui==='V9.34'&&archive==='V9.33'))?archive:null;
+}
+
+const pendingReads=new Map();
+export async function readVerifiedWebRank({identity,receipt,digest,readRaw,indexedDB=globalThis.indexedDB}){
+  if(!hashPattern.test(receipt||''))throw Error('正式榜單指紋未核驗');
+  const {date,strategy,version,snapshotHash,historyManifestHash}=identity;
+  const key={date,strategy,ruleVersion:webStrategyRules[strategy],scope:'published-archive',
+    snapshotVersion:[version,snapshotHash,historyManifestHash,receipt].join(':'),params:{}};
+  const handle=JSON.stringify(key);
+  if(pendingReads.has(handle))return pendingReads.get(handle);
+  const job=(async()=>{
+    const cache=indexedDB?createIndexedStrategyScanCache(indexedDB):null;
+    const saved=(await cache?.read(key))?.result?.raw;
+    const verified=async raw=>{
+      if(typeof raw!=='string'||await digest(raw)!==receipt)return null;
+      try{const parsed=JSON.parse(raw);return validateWebStrategyRank(parsed,identity)?parsed:null;}catch{return null;}
+    };
+    const cached=await verified(saved);
+    if(cached)return {rank:cached,cacheHit:true};
+    const raw=await readRaw(),rank=await verified(raw);
+    if(!rank)throw Error('正式榜單指紋或資料合約不符');
+    await cache?.write(key,{status:rank.complete?'complete':'partial-finalized',verified:true,result:{raw}});
+    return {rank,cacheHit:false};
+  })();
+  pendingReads.set(handle,job);
+  try{return await job;}finally{pendingReads.delete(handle);}
 }

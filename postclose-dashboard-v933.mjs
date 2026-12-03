@@ -1,4 +1,4 @@
-import {validateWebStrategyRank,webStrategyArchiveDigest,webStrategyRowText} from './web-strategy-rank-archive-v932.mjs';
+import {archiveVersionForUi,readVerifiedWebRank,webStrategyArchiveDigest,webStrategyRowText} from './web-strategy-rank-archive-v932.mjs';
 import {loadNextDayRank} from './nextday-daytrade-rank-v932.mjs';
 
 const hashPattern=/^[a-f0-9]{64}$/;
@@ -61,13 +61,17 @@ export async function readDatedRank({strategy,market,date,version,readText,hash=
  }
  const dir='data/web-strategy-ranks/'+date+'/';
  try{
-   const [manifestText,historyText,rankText]=await Promise.all([readText(dir+'manifest.json'),readText('data/research/manifest.json'),readText(dir+'strategy-'+strategy+'.json')]);
-   const history=JSON.parse(historyText);
+   const [manifestText,historyText]=await Promise.all([readText(dir+'manifest.json'),readText('data/research/manifest.json')]);
+   const history=JSON.parse(historyText),manifest=JSON.parse(manifestText);
    if(history.snapshotContentSha256!==market.contentSha256||history.universe!==market.rows.length)throw Error('history scope');
-   const context={strategy,date,version,snapshotHash:market.contentSha256,historyManifestHash:await hash(historyText),universe:market.rows.length};
-   const expected=webStrategyArchiveDigest(JSON.parse(manifestText),context);
-   const rank=JSON.parse(rankText);
-   if(expected&&await hash(rankText)===expected&&validateWebStrategyRank(rank,context))return rankState(rank);
+   const acceptedVersion=archiveVersionForUi(version,manifest.version);
+   if(!acceptedVersion)throw Error('archive release');
+   const identity={strategy,date,version:acceptedVersion,snapshotHash:market.contentSha256,historyManifestHash:await hash(historyText),universe:market.rows.length};
+   const receipt=webStrategyArchiveDigest(manifest,identity);
+   if(receipt){
+     const {rank}=await readVerifiedWebRank({identity,receipt,digest:hash,readRaw:()=>readText(dir+'strategy-'+strategy+'.json')});
+     return rankState(rank);
+   }
  }catch{/* Missing or mismatched receipts are not zero candidates. */}
  try{
    const src=nativeSources[strategy];
