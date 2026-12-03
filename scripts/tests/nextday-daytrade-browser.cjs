@@ -34,6 +34,17 @@ async function main() {
     const context = await browser.newContext({acceptDownloads: true, viewport: {width: 390, height: 844}, isMobile: true,
       hasTouch: true, permissions: ['clipboard-read', 'clipboard-write']});
     const page = await context.newPage();
+    // This smoke test counts fetches from the manual scan and tests its cache
+    // and revalidation. The separate post-close dashboard tests own its
+    // IntersectionObserver warmup; don't count that background consumer here.
+    await page.addInitScript(() => {
+      const NativeObserver = window.IntersectionObserver;
+      window.IntersectionObserver = class extends NativeObserver {
+        observe(target) {
+          if (!target.matches('.postclose-rank933')) super.observe(target);
+        }
+      };
+    });
     page.setDefaultTimeout(8_000);
     const base = process.env.NEXTDAY_LIVE_URL || 'http://127.0.0.1:' + server.address().port + '/';
     const origin = new URL(base).origin;
