@@ -321,10 +321,23 @@ async function reconcileMissingHistory(stocks, sessions, histories, fetcher) {
     a.market.localeCompare(b.market) || a.source.localeCompare(b.source));
 }
 
+// The ordinary halt feed does not cover every corporate-action suspension.
+export function reviewedSuspension(notices,{market,code,date,officialQuote,archivedBar}){
+  if(officialQuote!=null||archivedBar!=null||!Core.validDate(date))return null;
+  const rows=notices.filter(row=>
+    row.market===market&&row.code===code&&/^[1-9]\d{3}$/.test(code)&&
+    row.market==='TWSE'&&row.source==='https://www.twse.com.tw/IIH2/zh/announce/'&&
+    /^臺證[\p{Script=Han}]+字第\d+號$/u.test(row.notice||'')&&
+    [row.announced,row.start,row.resume].every(Core.validDate)&&
+    row.announced<row.start&&row.start<=date&&date<row.resume);
+  return rows.length===1?rows[0]:null;
+}
+
 export async function collect(root, fetcher = fetch, now = new Date(), {captureBreadth = false} = {}) {
-  const [calendar, snapshot] = await Promise.all([
+  const [calendar, snapshot, suspensionEvidence] = await Promise.all([
     json(path.join(root, 'data/market/research-calendar.json')),
-    json(path.join(root, 'data/market/latest.json'))
+    json(path.join(root, 'data/market/latest.json')),
+    json(path.join(root, 'config/verified-stock-trading-suspensions.json')).catch(error=>{if(error.code==='ENOENT')return null;throw error;})
   ]);
   const date = snapshot.tradeDateIso;
   const sessions = calendar.dates?.slice(-Core.HISTORY_SESSIONS) ?? [];
@@ -352,6 +365,8 @@ export async function collect(root, fetcher = fetch, now = new Date(), {captureB
   const histories = await historyPromise;
   const universe = [];
   const volumeRevisions = [];
+  const suspensionNoticesUsed = [];
+  const reviewed = suspensionEvidence?.schema==='VERIFIED_STOCK_TRADING_SUSPENSIONS_V1'&&Array.isArray(suspensionEvidence.notices)?suspensionEvidence.notices:[];
   const quoteStates = captureBreadth ? new Map() : null;
   for (const market of markets) {
     try {
@@ -403,8 +418,11 @@ export async function collect(root, fetcher = fetch, now = new Date(), {captureB
               archivedSourceSha256:histories[market].get(date).sha256});
           }
         }
-        universe.push({ ...stock, name: stock.name || quoteName || code, suspended: halted.has(code) || volume === 0, quoteVolume: volume, bars });
-        if (quoteStates) quoteStates.set(`${market}:${code}`,{...officialBreadthQuote(market,raw),halted:halted.has(code)});
+        const notice=reviewedSuspension(reviewed,{market,code,date,officialQuote:raw,archivedBar:sameDay});
+        if (notice) suspensionNoticesUsed.push(notice);
+        const suspended=halted.has(code) || volume === 0 || !!notice;
+        universe.push({ ...stock, name: stock.name || quoteName || code, suspended, quoteVolume: volume, bars });
+        if (quoteStates) quoteStates.set(`${market}:${code}`,{...officialBreadthQuote(market,raw),halted:halted.has(code)||!!notice});
       }
     } catch (error) {
       errors.push(market + '：' + error.message);
@@ -468,7 +486,7 @@ export async function collect(root, fetcher = fetch, now = new Date(), {captureB
     snapshotHash: snapshot.contentSha256, calendarSource: calendar.source, sessions,
     priceBasis: 'UNADJUSTED_OFFICIAL_OHLC', volumeUnit: 'shares', capitalUnit: 'NTD',
     sources: receipts.sort((a, b) => a.market.localeCompare(b.market) || a.dataset.localeCompare(b.dataset)),
-    historySources, recoverySources, volumeRevisions, result
+    historySources, recoverySources, volumeRevisions, ...(suspensionNoticesUsed.length?{suspensionNoticesUsed}:{}), result
   };
   const breadth = quoteStates && result.complete ? buildPostmarketBreadth({date,snapshotHash:snapshot.contentSha256,
     sessions,receipts,universe,quoteStates}) : null;
