@@ -133,14 +133,19 @@ fs.mkdirSync(out,{recursive:true});
     assert.deepEqual(geometry,{cards:2,buttons:4,inside:true,overflow:false});
    }
    for(const mode of ['Beginner','Professional']){
+    // The retained legacy beginner renderer is 1152x2304 plus its 154px stage card.
+    // The independent V84 professional renderer is 1284x2778. Do not confuse these
+    // two historical exports with the separate 1284x2778 life-line reports.
+    const dimensions=mode==='Beginner'?{width:1152,height:2458}:{width:1284,height:2778};
     const hashes=[];
     for(const suffix of ['','Watermark']){
      const id='generateStock'+mode+suffix+'ImageButton';
      await revealExport(id);assert.equal(await page.locator('#'+id).count(),1);await page.locator('#'+id).click();
-     await page.waitForFunction(()=>{const img=document.querySelector('#imagePreviewImg');return img?.complete&&img.naturalWidth===1284&&img.naturalHeight>0&&ShitouImageShareV1.getState()?.files?.length>0&&document.querySelector('#imagePreviewModal')?.classList.contains('show');},null,{timeout:60000});
+     await page.waitForFunction(()=>{const img=document.querySelector('#imagePreviewImg');return img?.complete&&img.naturalWidth>0&&img.naturalHeight>0&&ShitouImageShareV1.getState()?.files?.length>0&&document.querySelector('#imagePreviewModal')?.classList.contains('show');},null,{timeout:60000}).catch(async error=>{console.error('STOCK_EXPORT_NOT_READY',id,await page.evaluate(()=>({note:document.getElementById('imagePreviewNote')?.textContent,message:document.getElementById('copyMessage')?.textContent,width:document.getElementById('imagePreviewImg')?.naturalWidth,height:document.getElementById('imagePreviewImg')?.naturalHeight,modal:document.getElementById('imagePreviewModal')?.classList.contains('show'),shareFiles:ShitouImageShareV1.getState()?.files?.length||0})));throw error;});
+     assert.deepEqual(await page.locator('#imagePreviewImg').evaluate(img=>({width:img.naturalWidth,height:img.naturalHeight})),dimensions,id+' original renderer dimensions');
      const [download]=await Promise.all([page.waitForEvent('download',{timeout:15000}),page.locator('#imageDownloadLink').click()]);
      const file=path.join(out,id+'.png');await download.saveAs(file);const bytes=fs.readFileSync(file);
-     assert.equal(bytes.readUInt32BE(0),0x89504e47);assert.equal(bytes.readUInt32BE(16),1284);
+     assert.equal(bytes.readUInt32BE(0),0x89504e47);assert.equal(bytes.readUInt32BE(16),dimensions.width);assert.equal(bytes.readUInt32BE(20),dimensions.height);
      assert.equal(download.suggestedFilename().includes('防盜浮水印版'),suffix==='Watermark');
      hashes.push(crypto.createHash('sha256').update(bytes).digest('hex'));
      checks.push({button:id,status:'PASS_ACTUAL_STOCK_EXPORT',share:await verifyShare()});
