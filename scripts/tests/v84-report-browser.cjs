@@ -133,20 +133,35 @@ fs.mkdirSync(out,{recursive:true});
     assert.deepEqual(geometry,{cards:2,buttons:4,inside:true,overflow:false});
    }
    for(const mode of ['Beginner','Professional']){
-    // The retained legacy beginner renderer is 1152x2304 plus its 154px stage card.
-    // The independent V84 professional renderer is 1284x2778. Do not confuse these
-    // two historical exports with the separate 1284x2778 life-line reports.
-    const dimensions=mode==='Beginner'?{width:1152,height:2458}:{width:1284,height:2778};
+    // The actual stock controls export a complete long image with the K-line
+    // evidence appended. Measure the report and appendix independently of the
+    // button/preview/download, since the appendix height depends on wrapped text.
+    const oracle=await page.evaluate(async mode=>{
+     await document.fonts.ready;
+     const report=shitouGetLastReportV82();
+     const base=(mode==='Beginner'?renderStockInfographicV46:renderStockProfessionalInfographicV51)(report);
+     const full=ShitouKlineAttackReport.appendStockCanvas(base,report);
+     const appendix=JSON.parse(full.dataset.klineAttackAudit||'null');
+     return {base:{width:base.width,height:base.height},appendix,full:{width:full.width,height:full.height}};
+    },mode);
+    assert.equal(oracle.base.width,mode==='Beginner'?1152:1284,mode+' base report width');
+    if(mode==='Professional')assert.equal(oracle.base.height,2778,'professional base report height');
+    assert.ok(oracle.appendix?.appendHeight>0,mode+' retains the K-line evidence section');
+    assert.equal(oracle.appendix.noClipping,true,mode+' K-line evidence must fit its appendix');
+    assert.equal(oracle.appendix.noOverlap,true,mode+' K-line evidence must not overlap');
+    assert.equal(oracle.appendix.appendTop,oracle.base.height,mode+' evidence starts after the report');
+    const dimensions={width:oracle.base.width,height:oracle.base.height+oracle.appendix.appendHeight};
+    assert.deepEqual(oracle.full,dimensions,mode+' complete report and appendix dimensions');
     const hashes=[];
     for(const suffix of ['','Watermark']){
      const id='generateStock'+mode+suffix+'ImageButton';
      await revealExport(id);assert.equal(await page.locator('#'+id).count(),1);await page.locator('#'+id).click();
      await page.waitForFunction(()=>{const img=document.querySelector('#imagePreviewImg');return img?.complete&&img.naturalWidth>0&&img.naturalHeight>0&&ShitouImageShareV1.getState()?.files?.length>0&&document.querySelector('#imagePreviewModal')?.classList.contains('show');},null,{timeout:60000}).catch(async error=>{console.error('STOCK_EXPORT_NOT_READY',id,await page.evaluate(()=>({note:document.getElementById('imagePreviewNote')?.textContent,message:document.getElementById('copyMessage')?.textContent,width:document.getElementById('imagePreviewImg')?.naturalWidth,height:document.getElementById('imagePreviewImg')?.naturalHeight,modal:document.getElementById('imagePreviewModal')?.classList.contains('show'),shareFiles:ShitouImageShareV1.getState()?.files?.length||0})));throw error;});
-     assert.deepEqual(await page.locator('#imagePreviewImg').evaluate(img=>({width:img.naturalWidth,height:img.naturalHeight})),dimensions,id+' original renderer dimensions');
+     assert.deepEqual(await page.locator('#imagePreviewImg').evaluate(img=>({width:img.naturalWidth,height:img.naturalHeight})),dimensions,id+' complete report dimensions');
      const [download]=await Promise.all([page.waitForEvent('download',{timeout:15000}),page.locator('#imageDownloadLink').click()]);
      const file=path.join(out,id+'.png');await download.saveAs(file);const bytes=fs.readFileSync(file);
      assert.equal(bytes.readUInt32BE(0),0x89504e47);assert.equal(bytes.readUInt32BE(16),dimensions.width);assert.equal(bytes.readUInt32BE(20),dimensions.height);
-     assert.equal(download.suggestedFilename().includes('防盜浮水印版'),suffix==='Watermark');
+     assert.equal(/_防盜浮水印(?:版)?_/.test(download.suggestedFilename()),suffix==='Watermark');
      hashes.push(crypto.createHash('sha256').update(bytes).digest('hex'));
      checks.push({button:id,status:'PASS_ACTUAL_STOCK_EXPORT',share:await verifyShare()});
      await page.evaluate(()=>closeInfographicPreviewV3328());
