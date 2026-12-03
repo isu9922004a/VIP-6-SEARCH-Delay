@@ -89,6 +89,12 @@ async function marketFutureText(index,date,now,fetcher){
  const last=result.bands.at(-1);
  return `Kronos 20交易日（${last.date}）：模擬收盤中位 ${fmt(last.median)}｜中間八成 ${fmt(last.p10)}～${fmt(last.p90)}｜${result.sampleCount} 條路徑`;
 }
+function decorateMarketLine(line){
+ if(line.startsWith('收盤 '))return '🟡'+line;
+ if(line.startsWith('收盤比生命線'))return '💡'+line;
+ if(line.endsWith(' K3）')&&line.includes('｜'))return line.replace('｜','｜🛡️ ');
+ return line;
+}
 export async function getMarket(fetcher=runtimeFetch,now=new Date(),{includeDailyContext=false,includeLife=false,turnoverFetcher,breadthFetcher}={}){
  const {data:index}=await read('data/index/TAIEX.json',fetcher);
  const date=expectedSession(index,now);
@@ -119,9 +125,9 @@ export async function getMarket(fetcher=runtimeFetch,now=new Date(),{includeDail
  }
  if(includeLife){
   const overview=(()=>{try{return marketLifeModel(index,now);}catch{return null;}})();
-  lines.splice(1,0,marketTridentText(index,date),lifeText(overview,{market:true}),turnover,officialBreadth||fallbackBreadth);
+  lines.push(lifeText(overview,{market:true}),turnover,officialBreadth||fallbackBreadth,marketTridentText(index,date));
  }
- return {date,text:[...lines,SITE+'market-outlook.html'].join('\n')};
+ return {date,text:[...(includeLife?lines.flatMap(line=>line.split('\n').map(decorateMarketLine)):lines),SITE+'market-outlook.html'].join('\n')};
 }
 // Match the website chart's tridentEngineV361 on the same verified OHLCV.
 // This affects manual stock replies only; it does not change signals or ranking.
