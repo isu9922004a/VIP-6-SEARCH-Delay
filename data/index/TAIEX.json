@@ -3,18 +3,10 @@
   "symbol": "TAIEX",
   "market": "TWSE_INDEX",
   "name": "臺灣加權股價指數",
-  "closeDate": "2026-12-03",
-  "close": 42043.09,
+  "closeDate": "2026-12-04",
+  "close": 40963.46,
   "completed": true,
   "dailySeries": [
-    {
-      "date": "2026-06-10",
-      "open": 44581.45,
-      "high": 44676.49,
-      "low": 43225.54,
-      "close": 43225.54,
-      "volume": 15773244263
-    },
     {
       "date": "2026-06-11",
       "open": 43172.21,
@@ -966,6 +958,14 @@
       "low": 41034.21,
       "close": 42043.09,
       "volume": 10118164570
+    },
+    {
+      "date": "2026-12-04",
+      "open": 42348.64,
+      "high": 42466.63,
+      "low": 40937.9,
+      "close": 40963.46,
+      "volume": 10752044769
     }
   ],
   "dailySeriesMeta": {
@@ -973,10 +973,10 @@
     "requestedBars": 120,
     "minRecommendedBars": 60,
     "returnedBars": 120,
-    "taiexOhlcRowsAvailable": 465,
-    "fmtqikVolumeRowsAvailable": 147,
-    "firstDate": "2026-06-10",
-    "lastDate": "2026-12-03",
+    "taiexOhlcRowsAvailable": 466,
+    "fmtqikVolumeRowsAvailable": 148,
+    "firstDate": "2026-06-11",
+    "lastDate": "2026-12-04",
     "ascending": true,
     "onlyCompletedBars": true,
     "readyForTrident": true,
@@ -1245,14 +1245,14 @@
     "futureSessionPolicy": "官方年度API已更新下一年度；本年度沿用有來源指紋的既有核驗交易日曆，並核對當期實際交易日",
     "sourceSha256": "fb3c71ce62aa4819e58d422fa08be383161a830230f84e9a50560e019eee577c",
     "historicalSource": "https://www.twse.com.tw/exchangeReport/FMTQIK",
-    "historicalSnapshotHash": "8bb59dbabc0b36db446b18dc100dbaa0f71c6992e277dc159e0a381d8c4d6e10",
+    "historicalSnapshotHash": "cb246f6399e0c0707cc6e25f2555b56eadd4cdc6deded5deaf5bf57d938bd681",
     "annualSourceStatus": "VERIFIED_SAME_YEAR_CACHE",
     "officialEndpointCoverageYear": "2027"
   },
   "sourceReceipt": {
     "url": "https://shitou-taiwanmarket-api.d318426.workers.dev/?market=TAIEX",
     "officialRecovery": null,
-    "retrievedAt": "2026-12-03T12:39:32.657Z",
-    "sha256": "ca21ae575fe52c5d1f440ad9907163accad7a5acf4e5043dc86ede7b98b73c1b"
+    "retrievedAt": "2026-12-04T08:07:46.806Z",
+    "sha256": "343000b11894219ce4bd29b64806444b1ae852f8513ce39544835cf3b63d895c"
   }
 }
