@@ -1252,7 +1252,7 @@
   "sourceReceipt": {
     "url": "https://shitou-taiwanmarket-api.d318426.workers.dev/?market=TAIEX",
     "officialRecovery": null,
-    "retrievedAt": "2026-12-04T08:07:46.806Z",
+    "retrievedAt": "2026-12-04T08:01:24.219Z",
     "sha256": "343000b11894219ce4bd29b64806444b1ae852f8513ce39544835cf3b63d895c"
   }
 }
