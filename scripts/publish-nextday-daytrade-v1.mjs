@@ -2,6 +2,7 @@ import {readFile, writeFile, mkdir, rename} from 'node:fs/promises';
 import {createHash} from 'node:crypto';
 import {resolve} from 'node:path';
 import lifecycle from '../strategy-low-base-lifecycle-v929.js';
+import officialTurnover from './update-lifeline-liquidity-v97.cjs';
 import {normalizeNextDayArchive, makeNextDayHistoryLoader} from '../nextday-daytrade-archive-v1.mjs';
 import {buildNextDayEligibility, officialEligibilityUrls} from '../nextday-daytrade-eligibility-v1.mjs';
 import {scanNextDay} from '../nextday-daytrade-scan-v1.mjs';
@@ -17,14 +18,13 @@ const [manifest, exclusions, liquidity] = await Promise.all([
   readJson('data/market/exclusions/' + date + '.json'),
   readJson('lifeline-liquidity-v97.json'),
 ]);
-const quotes = await normalizeNextDayArchive({
-  archive, date, liquidity, verifyArchive: async (...args) => Boolean(await lifecycle.verifyArchive(...args)),
-});
-async function fetchOfficial(market, url) {
+const verifyArchive = async (...args) => Boolean(await lifecycle.verifyArchive(...args));
+let quotes = await normalizeNextDayArchive({archive, date, liquidity, verifyArchive});
+async function fetchOfficial(market, url, kind = '官方資格') {
   const failures = [];
   for (let attempt = 0; attempt < 3; attempt++) {
     try {
-      const response = await fetch(url, {signal: AbortSignal.timeout(30_000)});
+      const response = await fetch(url, {redirect: 'error', signal: AbortSignal.timeout(30_000)});
       if (!response.ok) throw Error('HTTP ' + response.status);
       return await response.text();
     } catch (error) {
@@ -32,7 +32,7 @@ async function fetchOfficial(market, url) {
     }
     await new Promise(resolve => setTimeout(resolve, 2000 * (attempt + 1)));
   }
-  throw Error(market + ' 官方資格：' + failures.join('、'));
+  throw Error(market + ' ' + kind + '：' + failures.join('、'));
 }
 
 const urls = officialEligibilityUrls(date);
@@ -46,6 +46,36 @@ await Promise.all(Object.entries(urls).map(async ([market, url]) => {
   receipts[market] = {url, sha256: digest(text)};
 }));
 const eligibility = buildNextDayEligibility({date, quotes, exclusions, sources});
+// Day-trade eligibility is independently verified above. Date-matched official
+// quantity and value do not need to wait for the unrelated ISIN master refresh.
+// Preserve the existing same-day, price-match, hash and full-scan checks.
+const marketsMissingTurnover = new Set(quotes.filter(q => {
+  const status = eligibility.membership.get(q.code);
+  return status?.eligible === true && status?.restricted === false &&
+    (!Number.isFinite(q.volume) || !Number.isFinite(q.tradeValue));
+}).map(q => q.market));
+if (marketsMissingTurnover.size) {
+  const current = await Promise.all([...marketsMissingTurnover].map(async market => {
+    const url = market === 'TWSE'
+      ? 'https://www.twse.com.tw/exchangeReport/MI_INDEX?response=json&date=' + date.replaceAll('-', '') + '&type=ALLBUT0999'
+      : 'https://www.tpex.org.tw/www/zh-tw/afterTrading/dailyQuotes?date=' + date.replaceAll('-', '/') + '&type=EW&response=json';
+    return officialTurnover.parse(await fetchOfficial(market, url, '官方量額'), market, date);
+  }));
+  const legacyIsCurrent = liquidity?.schema === 'LIFELINE_OFFICIAL_TURNOVER_V97' &&
+    liquidity.verified === true && liquidity.date === date &&
+    liquidity.snapshotContentSha256 === archive.contentSha256;
+  const fallback = {
+    schema: 'LIFELINE_OFFICIAL_TURNOVER_V97',
+    verified: true, date, snapshotContentSha256: archive.contentSha256,
+    sources: [
+      ...(legacyIsCurrent && Array.isArray(liquidity.sources)
+        ? liquidity.sources.filter(source => !marketsMissingTurnover.has(source?.market)) : []),
+      ...current.map(x => x.source),
+    ],
+    records: Object.assign({}, legacyIsCurrent ? liquidity.records : null, ...current.map(x => x.records)),
+  };
+  quotes = await normalizeNextDayArchive({archive, date, liquidity: fallback, verifyArchive});
+}
 const loadVerifiedBars = makeNextDayHistoryLoader({manifest, archive, date, readText, digest});
 const scan = await scanNextDay({date, quotes, loadVerifiedBars, eligibility: eligibility.membership});
 const summary = {
