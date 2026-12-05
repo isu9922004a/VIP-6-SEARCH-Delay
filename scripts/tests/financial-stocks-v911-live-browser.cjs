@@ -49,11 +49,11 @@ async function published(p){
    assert.equal(await button.count(),1);
    assert.ok(await button.isVisible(),code+' must have its current independent report entry');
    await button.click();
-   await page.waitForFunction(()=>{const i=document.getElementById('imagePreviewImg');return i?.complete&&i.naturalWidth===1284&&document.getElementById('imagePreviewModal')?.classList.contains('show')&&ShitouLifeViewer94.getState()?.pages?.length===4&&ShitouImageShareV1.getState()?.files?.length>0;},null,{timeout:60000});
+   await page.waitForFunction(()=>{const i=document.getElementById('imagePreviewImg');return i?.complete&&i.naturalWidth===1284&&document.getElementById('imagePreviewModal')?.classList.contains('show')&&((pages)=>pages?.length===4||(pages?.length===5&&!!pages[4].dataset.v936StructureAudit))(ShitouLifeViewer94.getState()?.pages)&&ShitouImageShareV1.getState()?.files?.length>0;},null,{timeout:60000});
    assert.match(await page.locator('#restoredStockImageStatus').textContent(),new RegExp(code+'｜'+manifest.date));
    const pages=await page.evaluate(async()=>{
     const out=[];
-    for(const item of ShitouLifeViewer94.getState().pages){
+    for(const item of ShitouLifeViewer94.getState().pages.slice(0,4)){
      const audit=JSON.parse(item.dataset.life98Audit),canvas=item.renderExportRegion();
      const blob=await new Promise(resolve=>canvas.toBlob(resolve,'image/png'));
      if(!blob)throw Error('PNG encode returned null');

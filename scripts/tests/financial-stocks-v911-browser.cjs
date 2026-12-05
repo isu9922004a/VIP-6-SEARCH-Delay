@@ -48,11 +48,11 @@ const server=http.createServer((req,res)=>{const name=decodeURIComponent(new URL
      output.push({code:q.code,status:'PASS',ready:item.ready,history:item.bars,report:'INSUFFICIENT_DATA_REJECTED'});
      continue;
     }
-    await page.waitForFunction(()=>{const i=document.getElementById('imagePreviewImg');return i?.complete&&i.naturalWidth===1284&&ShitouLifeViewer94.getState()?.pages?.length===4&&ShitouImageShareV1.getState()?.files?.length>0;},null,{timeout:60000});
+    await page.waitForFunction(()=>{const i=document.getElementById('imagePreviewImg');return i?.complete&&i.naturalWidth===1284&&((pages)=>pages?.length===4||(pages?.length===5&&!!pages[4].dataset.v936StructureAudit))(ShitouLifeViewer94.getState()?.pages)&&ShitouImageShareV1.getState()?.files?.length>0;},null,{timeout:60000});
     assert.match(await page.locator('#restoredStockImageStatus').textContent(),new RegExp(q.code+'｜'+manifest.date));
     const pages=await page.evaluate(async()=>{
      const output=[];
-     for(const p of ShitouLifeViewer94.getState().pages){
+     for(const p of ShitouLifeViewer94.getState().pages.slice(0,4)){
       const audit=JSON.parse(p.dataset.life98Audit),canvas=p.renderExportRegion();
       const blob=await new Promise(resolve=>canvas.toBlob(resolve,'image/png'));
       if(!blob)throw Error('PNG export returned null');
