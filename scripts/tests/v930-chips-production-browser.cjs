@@ -14,7 +14,7 @@ const mime={'.html':'text/html','.js':'application/javascript','.mjs':'applicati
   browser=engine==='webkit'?await webkit.launch({headless:true}):await chromium.launch({headless:true,executablePath:process.env.CHROME_BIN||'/usr/bin/google-chrome',args:['--no-sandbox']});
   for(const width of engine==='webkit'?[428]:[375,390,428,768,1440]){
    const p=await browser.newPage({...engine==='webkit'?iphone:{viewport:{width,height:width>=1000?1000:926}},acceptDownloads:true}),errors=[];
-   let cohortRequests=0,relativeVerified=false,institutionVerified=false,institutionRequests=0,institutionStockRequests=0,institutionStockVerified=false,ma20BreadthVerified=false,stockIndustryTested=null,stockRelativeVerified=false,sentimentVerified=false,resonanceVerified=false,relativeBubbleVerified=false,sentimentHistoryVerified=false,sectorRanksVerified=false,riskVerified=false,watchVerified=false,qualityVerified=false,reportsVerified=false,creditVerified=false,holdersVerified=false,falseBreakVerified=false;
+   let cohortRequests=0,relativeVerified=false,institutionVerified=false,institutionRequests=0,institutionStockRequests=0,institutionStockVerified=false,ma20BreadthVerified=false,stockIndustryTested=null,stockRelativeVerified=false,sentimentVerified=false,resonanceVerified=false,relativeBubbleVerified=false,sentimentHistoryVerified=false,sectorRanksVerified=false,riskVerified=false,watchVerified=false,qualityVerified=false,reportsVerified=false,creditVerified=false,holdersVerified=false,borrowVerified=false,falseBreakVerified=false;
    const activate=loc=>engine==='webkit'?loc.tap():loc.click();
    p.on('request',r=>{if(new URL(r.url()).pathname.endsWith('/institution-flow.json'))institutionRequests++;if(/\/institution-stocks\/\d\d\.json$/.test(new URL(r.url()).pathname))institutionStockRequests++;if(/\/data\/chips\/releases\/[a-f0-9]+\/stocks-latest\.json$/.test(new URL(r.url()).pathname))cohortRequests++;});p.on('pageerror',e=>errors.push(e.stack));await p.route('**/*',r=>new URL(r.request().url()).origin===origin?r.continue():r.abort());await p.addInitScript(()=>{globalThis.chipsShareCalls=[];Object.defineProperty(navigator,'canShare',{configurable:true,value:()=>true});Object.defineProperty(navigator,'share',{configurable:true,value:async x=>{globalThis.chipsShareCalls.push({keys:Object.keys(x),files:x.files?.map(f=>({name:f.name,size:f.size,type:f.type}))});}});});await p.goto(base,{waitUntil:'load'});
    await p.evaluate(()=>ShitouWorkspaceV831.select('filters','chips'));await p.waitForSelector('.chips-bubble-node',{timeout:25000});
@@ -130,6 +130,23 @@ const mime={'.html':'text/html','.js':'application/javascript','.mjs':'applicati
          institutionStockVerified=true;stockIndustryTested=group;
        }else assert.equal(await stockSection.count(),0);
        assert.equal(institutionRequests,1);
+       if(process.env.V935_REQUIRE_BORROW==='1'&&info.date==='2026-12-04'){
+         const m=JSON.parse(fs.readFileSync(path.join(site,'data/chips/manifest.json')));
+         const s=JSON.parse(fs.readFileSync(path.join(site,'data/chips',m.files.stocks.path)));
+         const selected=['3581','2330'].map(code=>s.stocks[code].industry);
+         const selectStock=inst.getByLabel('個股法人統計');
+         const borrow=inst.locator('[data-stock-borrow]');
+         for(const [i,code] of ['3581','2330'].entries()){
+           await groups.selectOption(selected[i]);await activate(stockSection);
+           await selectStock.waitFor();await selectStock.selectOption(code);
+           if(i===0){
+             assert.match(await borrow.innerText(),/上櫃.*696,000 股.*\+2,000 股/);
+             assert.equal(await borrow.locator('a').getAttribute('href'),'https://data.gov.tw/dataset/11632');
+           }else assert.match(await borrow.innerText(),/上市資料轉載尚未核驗/);
+         }
+         borrowVerified=true;
+       }
+
        assert.equal(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),true,'institution panel mobile overflow');
        institutionVerified=true;
      }else{
@@ -479,7 +496,7 @@ const mime={'.html':'text/html','.js':'application/javascript','.mjs':'applicati
      assert.equal((await p.evaluate(()=>chipsShareCalls)).length,2);
      reportsVerified=true;
    }
-   assert.deepEqual(errors,[]);results.push({engine,width,...info,stock:code,allSectors:info.sectors,noBubbleOverlap:true,relativeVerified,institutionVerified,institutionStockVerified,ma20BreadthVerified,stockRelativeVerified,sentimentVerified,resonanceVerified,relativeBubbleVerified,sentimentHistoryVerified,sectorRanksVerified,riskVerified,watchVerified,qualityVerified,reportsVerified,creditVerified,holdersVerified,falseBreakVerified});await p.close();
+   assert.deepEqual(errors,[]);results.push({engine,width,...info,stock:code,allSectors:info.sectors,noBubbleOverlap:true,relativeVerified,institutionVerified,institutionStockVerified,ma20BreadthVerified,stockRelativeVerified,sentimentVerified,resonanceVerified,relativeBubbleVerified,sentimentHistoryVerified,sectorRanksVerified,riskVerified,watchVerified,qualityVerified,reportsVerified,creditVerified,holdersVerified,borrowVerified,falseBreakVerified});await p.close();
   }
   fs.writeFileSync(path.join(out,'results.json'),JSON.stringify({site:base,packaged:fs.existsSync(path.join(site,'frontend-v924-manifest.json')),results},null,2));console.log('V930_CHIPS_PRODUCTION_PASS '+JSON.stringify(results));
  }finally{await browser?.close();await new Promise(r=>server.close(r));}

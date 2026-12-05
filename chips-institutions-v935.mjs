@@ -1,3 +1,4 @@
+import {validateBorrow,borrowStockSummary} from './chips-borrow-v935.mjs';
 import {validateCreditAsset,creditStockSummary} from './chips-margin-v935.mjs';
 import {holdersCatalog,validateHolders,holderStockSummary,holderChangeSummary} from './chips-holders-v935.mjs';
 export const periods=[1,3,5,10,20];
@@ -146,6 +147,7 @@ export function mountInstitutions(host,{load,health,loadStocks}){
    const credit=validateCreditAsset(d,health),creditNote=add(body,'p');creditNote.hidden=true;creditNote.setAttribute('data-stock-credit','');
    const ownership=validateHolders(d,health),holdersNote=add(body,'p');
    holdersNote.hidden=true;holdersNote.setAttribute('data-stock-holders','');
+   const borrow=validateBorrow(d,health),borrowNote=add(body,'p');borrowNote.hidden=true;borrowNote.setAttribute('data-stock-borrow','');
    if(loadStocks){
     const control=add(body,'div');
     const button=add(control,'button','核對所選產業個股');button.type='button';button.disabled=true;
@@ -231,10 +233,12 @@ export function mountInstitutions(host,{load,health,loadStocks}){
    function paint(){
     const b=d.sectors.find(x=>x.name===menu.value),n=Number(win.value);
     const stock=stockData?.stocks.find(s=>s.code===stockMenu?.value);
-    creditNote.hidden=!stock;holdersNote.hidden=!stock;
+    creditNote.hidden=!stock;holdersNote.hidden=!stock;borrowNote.hidden=!stock;
     if(stock){
       const c=credit?.rows.get(stock.code);
       creditNote.textContent=(c?credit.data.tradeDate+'｜證交所／櫃買中心｜'+creditStockSummary(c)+' 信用餘額每日盤後更新；融券不等於借券賣出餘額。':'融資融券：同日資料尚未核驗；不引用其他交易日。');
+      const loan=borrowStockSummary(stock,borrow);borrowNote.textContent=loan.text;
+      if(loan.link){const a=add(borrowNote,'a',' '+loan.label);a.href=loan.link;}
       const holding=ownership?.rows.get(stock.code);
       holdersNote.textContent=holding?'集保股權分散｜'+ownership.data.dataDate+'｜'+holderStockSummary(holding)+
         ' 分母是集保庫存股數，不是公司總股本；每週最後營業日統計。'+holderChangeSummary(ownership,stock.code):

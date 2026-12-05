@@ -1,3 +1,4 @@
+import {assembleBorrow} from './v935-chips-borrow.mjs';
 import {buildFalseBreakBoard} from './v935-chips-false-breakout-board.mjs';
 import {findPriorHolders} from './v935-chips-holders-history.mjs';
 import {assembleHolders} from './v935-chips-holders.mjs';
@@ -19,7 +20,7 @@ import {buildSentiment} from './v935-chips-sentiment.mjs';
 import {movementBasis,verifyMovement} from './v935-chips-movement.mjs';
 const sha=b=>crypto.createHash('sha256').update(b).digest('hex');
 const close=(a,b)=>Number.isFinite(a)&&Number.isFinite(b)&&Math.abs(a-b)<=1e-8*Math.max(1,Math.abs(a),Math.abs(b));
-export async function publish(dir,{destination='data/chips',relative=false,institution=false,institutionStocks=false,credit=false,holders=false,falseBreak=false}={}){
+export async function publish(dir,{destination='data/chips',relative=false,institution=false,institutionStocks=false,credit=false,holders=false,borrow=false,falseBreak=false}={}){
  const read=async p=>JSON.parse(await fs.readFile(path.join(dir,p),'utf8'));
  const candidate=path.join('candidate','data','chips'),names=['sector-flow.json','stocks-latest.json'],bytes=await Promise.all(names.map(f=>fs.readFile(path.join(dir,candidate,f)))),[sector,stocks]=bytes.map(b=>JSON.parse(b));
  const ui=await read('chips-ui-results.json'),source=await read('manifest.json'),coverage=await read('price-coverage-report.json'),calendar=JSON.parse(await fs.readFile('data/market/research-calendar.json')),market=JSON.parse(await fs.readFile('data/market/latest.json'));
@@ -104,6 +105,15 @@ export async function publish(dir,{destination='data/chips',relative=false,insti
      const previous=await findPriorHolders({destination,dates:sector.dates,current:d});
      if(previous)d.previous=previous;
      console.log('V935_HOLDERS_CHECK '+JSON.stringify({dataDate:d.dataDate,tradeDate:d.tradeDate,matched:d.rows.length,cohort:d.cohort,priorPeriod:previous?.dataDate??null,pairedPrior:previous?.rows.length??0}));
+   }
+   if(borrow){
+     // Supplemental market-scoped source: upstream delay does not make the other dated receipts stale.
+     try{
+       const d=await assembleBorrow({tradeDate:sector.tradeDate,stocks:stocks.stocks,inputs:watchInputs});
+       institutionData.borrow=d;
+       console.log('V935_BORROW_CHECK '+JSON.stringify({tradeDate:d.tradeDate,market:d.market,unit:d.unit,
+         cohort:d.cohort,tpexCohort:d.marketCohort,matched:d.rows.length,source:d.source}));
+     }catch(err){console.warn('V935_BORROW_UNVERIFIED '+String(err.message??err));}
    }
    if(falseBreak){
      const d=await buildFalseBreakBoard({dates:sector.dates,market,inputs:watchInputs,stockMap:stocks.stocks,dir});
