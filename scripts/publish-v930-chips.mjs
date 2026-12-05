@@ -7,11 +7,11 @@ import {normalize} from './normalize-v930-chips.mjs';
 import {chipsReleaseId,writeVerifiedChipsRelease} from './v935-chips-archive.mjs';
 import Flow from '../chips-flow-math-v930.js';
 import {verifyRelativePublication} from './v935-chips-relative-release.mjs';
-import {assembleInstitution,bindInstitution} from './v935-chips-institutions.mjs';
+import {assembleInstitution,bindInstitution,assembleStockInstitution,bindStockInstitution} from './v935-chips-institutions.mjs';
 import {movementBasis,verifyMovement} from './v935-chips-movement.mjs';
 const sha=b=>crypto.createHash('sha256').update(b).digest('hex');
 const close=(a,b)=>Number.isFinite(a)&&Number.isFinite(b)&&Math.abs(a-b)<=1e-8*Math.max(1,Math.abs(a),Math.abs(b));
-export async function publish(dir,{destination='data/chips',relative=false,institution=false}={}){
+export async function publish(dir,{destination='data/chips',relative=false,institution=false,institutionStocks=false}={}){
  const read=async p=>JSON.parse(await fs.readFile(path.join(dir,p),'utf8'));
  const candidate=path.join('candidate','data','chips'),names=['sector-flow.json','stocks-latest.json'],bytes=await Promise.all(names.map(f=>fs.readFile(path.join(dir,candidate,f)))),[sector,stocks]=bytes.map(b=>JSON.parse(b));
  const ui=await read('chips-ui-results.json'),source=await read('manifest.json'),coverage=await read('price-coverage-report.json'),calendar=JSON.parse(await fs.readFile('data/market/research-calendar.json')),market=JSON.parse(await fs.readFile('data/market/latest.json'));
@@ -41,7 +41,7 @@ export async function publish(dir,{destination='data/chips',relative=false,insti
    assert.equal(r.date,date);assert.ok(!rows.has(r.code));
    const quote=quotes.get(r.code);
    assert.equal(quote?.market,r.market);assert.equal(String(quote?.industryName||quote?.industry||'').trim(),r.industry);
-   const original=rawByCode.get(r.market+':'+r.code);assert.ok(original);assert.ok(r.close>0&&r.volumeShares>0);assert.equal(r.industryAsOf,market.tradeDateIso);
+   const original=rawByCode.get(r.market+':'+r.code);assert.ok(original);if(institutionStocks)assert.equal(r.name,original.name);assert.ok(r.close>0&&r.volumeShares>0);assert.equal(r.industryAsOf,market.tradeDateIso);
    for(const k of ['foreign','trust','dealer','total']){assert.equal(r[k+'Shares'],original[k+'Shares']);assert.ok(close(r.estimatedNetYi[k+'Yi'],r[k+'Shares']*r.close/1e8));}
    assert.match(r.archiveSha256,/^[a-f0-9]{64}$/);assert.match(r.priceSourceSha256,/^[a-f0-9]{64}$/);rows.set(r.code,r);
   }
@@ -68,7 +68,9 @@ export async function publish(dir,{destination='data/chips',relative=false,insti
  else assert.ok(!sector.movement,'movement without a verified 21st date');
  const checked=relative?await verifyRelativePublication({dir,sector,stocks,priced,historical,officialEvidence:receipts}):null;
  const institutionData=institution?assembleInstitution({priced,common,sector}):null;
- const releaseId=chipsReleaseId(market.contentSha256,[...bytes,...[checked,institutionData].filter(Boolean).map(x=>Buffer.from(JSON.stringify(x)))]),formal=[sector,stocks].map((d,i)=>({...d,schema:i?'V930_CHIPS_STOCKS_V1':'V930_CHIPS_SECTOR_V1',productionReady:true,releaseId,sourceSnapshotHash:market.contentSha256})),bodies=formal.map(d=>Buffer.from(JSON.stringify(d)+'\n'));
+ assert.ok(!institutionStocks||institutionData,'institutional stock ledgers need verified sector totals');
+ const ledgers=institutionStocks?assembleStockInstitution({priced,common,stocks:stocks.stocks,parent:institutionData}):null;
+ const releaseId=chipsReleaseId(market.contentSha256,[...bytes,...[checked,institutionData,ledgers].filter(Boolean).map(x=>Buffer.from(JSON.stringify(x)))]),formal=[sector,stocks].map((d,i)=>({...d,schema:i?'V930_CHIPS_STOCKS_V1':'V930_CHIPS_SECTOR_V1',productionReady:true,releaseId,sourceSnapshotHash:market.contentSha256})),bodies=formal.map(d=>Buffer.from(JSON.stringify(d)+'\n'));
  const missingLatest=market.rows.filter(q=>!priced.at(-1).rows.has(q.code)).map(q=>({code:q.code,market:q.market,reason:priced.at(-1).issues.find(x=>x.code===q.code)?.reason||'官方法人表未提供可配對的同日普通股紀錄；不視為零'}));
  const manifestBase={schema:'V930_CHIPS_MANIFEST_V1',contractVersion:'V930_CHIPS_V1',releaseId,tradeDate:sector.tradeDate,historyDates:sector.dates,sourceDates:sector.dates,sourceSnapshotHash:market.contentSha256,universe:market.rows.length,matched:sector.latestMatched,missing:missingLatest.length,missingReasons:missingLatest,complete20DayCohort:common.length,excludedFromCommonCohort:priced.at(-1).rows.size-common.length,sectorCount:sector.sectors.length,quadrantCounts:quadrants,industryAsOf:sector.industryAsOf,industryHistoricalVerified:false,estimatedValueDefinition:sector.valueBasis,zeroBoundary:Flow.zeroBoundary,officialEvidence:receipts,...(movementDate?{movementEvidence:movementReceipts}:{}),candidateHashes:Object.fromEntries(names.map((n,i)=>[n,sha(bytes[i])])),browserValidation:{viewports:ui.results.map(x=>x.viewport),candidateHashes:ui.candidateHashes},generatedAt:new Date().toISOString(),verified:true,productionReady:true,releaseApproved:true,files:{}};
  const extra=checked?{relative:Buffer.from(JSON.stringify({...checked,schema:'V935_CHIPS_RELATIVE_RELEASE_V1',
@@ -76,6 +78,12 @@ export async function publish(dir,{destination='data/chips',relative=false,insti
  if(institutionData){
    const doc=bindInstitution(institutionData,manifestBase,formal[0]);
    extra.institution=Buffer.from(JSON.stringify(doc)+'\n');
+   if(ledgers){
+    const documents=bindStockInstitution(ledgers,doc);
+    extra.institutionStocks=documents.map(d=>Buffer.from(JSON.stringify(d)+'\n'));
+    console.log('V935_INSTITUTION_STOCKS_CHECK '+JSON.stringify({date:doc.tradeDate,ledgers:documents.length,
+      stocks:documents.reduce((n,d)=>n+d.stocks.length,0),dates:doc.dates.length}));
+   }
    console.log('V935_INSTITUTION_RELEASE_CHECK '+JSON.stringify({date:doc.tradeDate,cohort:doc.cohort,dates:doc.dates.length,sectors:doc.sectors.length}));
  }
  const manifest=await writeVerifiedChipsRelease(destination,manifestBase,{sector:bodies[0],stocks:bodies[1],...extra});

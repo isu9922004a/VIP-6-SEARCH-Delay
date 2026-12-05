@@ -1,14 +1,14 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {webcrypto,createHash} from 'node:crypto';
-import {assembleInstitution,bindInstitution} from '../v935-chips-institutions.mjs';
-import {loadInstitution,summarizeInstitution,verifyInstitution,periods,buildInstitutionPlot,mountInstitutions} from '../../chips-institutions-v935.mjs';
+import {assembleInstitution,bindInstitution,assembleStockInstitution,bindStockInstitution} from '../v935-chips-institutions.mjs';
+import {loadInstitution,summarizeInstitution,verifyInstitution,periods,buildInstitutionPlot,mountInstitutions,verifyStockInstitution,loadStockInstitution} from '../../chips-institutions-v935.mjs';
 
 const dates=Array.from({length:20},(_,i)=>'2026-11-'+String(i+1).padStart(2,'0'));
 const base={dates,tradeDate:dates.at(-1),releaseId:'a'.repeat(20),sourceSnapshotHash:'b'.repeat(64),sectors:[{name:'甲'},{name:'乙'}],completeCohortCount:2};
 const manifest={...base,historyDates:dates,complete20DayCohort:2};
 const codeA='1234',codeB='5678';
-const row=(code,industry,date,close,foreignShares,trustShares,dealerShares)=>({code,industry,date,close,foreignShares,trustShares,dealerShares,totalShares:foreignShares+trustShares+dealerShares});
+const row=(code,industry,date,close,foreignShares,trustShares,dealerShares)=>({code,name:industry,market:'TWSE',industry,date,close,foreignShares,trustShares,dealerShares,totalShares:foreignShares+trustShares+dealerShares});
 function inputs(){return{common:[codeA,codeB],sector:base,priced:dates.map(date=>({date,rows:new Map([
  [codeA,row(codeA,'甲',date,100,1000000,-1500000,500000)],
  [codeB,row(codeB,'乙',date,200,-1000000,500000,-1500000)]
@@ -98,4 +98,33 @@ test('mount draws four lines, reads slider input and redraws after the industry 
  assert.equal(count(),4);
  assert.match(point.textContent,/外資 \+19\.00 億/);
  assert.equal(slider.getAttribute('aria-valuetext'),rest.dates[18]);
+});
+
+function stockDocs(){
+ const parent=doc();
+ const stocks={'1234':{n:'甲',market:'TWSE',industry:'甲'},'5678':{n:'乙',market:'TWSE',industry:'乙'}};
+ const ledgers=assembleStockInstitution({...inputs(),stocks,parent});
+ return {parent,documents:bindStockInstitution(ledgers,parent)};
+}
+test('stock packets use exact cohort and reconcile every signed component to its industry',()=>{
+ const {parent,documents}=stockDocs();
+ assert.deepEqual(documents[0].stocks[0].rows.at(-1),[1,-1.5,.5,0]);
+ assert.deepEqual(documents[1].stocks[0].rows.at(-1),[-2,1,-3,-4]);
+ for(const change of [x=>x.sector='乙',x=>x.dates=x.dates.slice(1),x=>x.stocks=[],x=>{x.stocks[0].rows[0][0]++;x.stocks[0].rows[0][3]++;}]){
+   const testDoc=structuredClone(documents[0]);change(testDoc);assert.throws(()=>verifyStockInstitution(testDoc,parent,'甲'));
+ }
+});
+test('stock packet route is bound to verified sector index and digest, with no old-release fallback',async()=>{
+ const {parent,documents}=stockDocs();
+ const bytes=Buffer.from(JSON.stringify(documents[1]));
+ const sha256=createHash('sha256').update(bytes).digest('hex');
+ globalThis.crypto??=webcrypto;
+ const entry={path:'releases/'+parent.releaseId+'/institution-stocks/01.json',sha256,bytes:bytes.length};
+ const scoped={...manifest,files:{institutionStocks:{'01':entry}}};
+ const fetcher=async v=>{assert.equal(v,'./data/chips/'+entry.path);return new Response(bytes);};
+ assert.equal(await loadStockInstitution(manifest,parent,'乙'),null);
+ assert.deepEqual(await loadStockInstitution(scoped,parent,'乙',{fetcher}),documents[1]);
+ await assert.rejects(loadStockInstitution(scoped,parent,'甲',{fetcher}));
+ scoped.files.institutionStocks['01'].sha256='0'.repeat(64);
+ await assert.rejects(loadStockInstitution(scoped,parent,'乙',{fetcher}),/雜湊/);
 });

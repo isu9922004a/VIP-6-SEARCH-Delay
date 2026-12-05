@@ -117,8 +117,14 @@
           const summary=doc.createElement('summary'),note=doc.createElement('p');
           summary.textContent=section;note.textContent='無法載入此區塊，請重新整理頁面。';target.replaceChildren(summary,note);
         }
-        import('./chips-institutions-v935.mjs?v=V9.35-P2I3').then(module=>{
-          if(inst.isConnected)module.mountInstitutions(inst,{health,load:async()=>{
+        import('./chips-institutions-v935.mjs?v=V9.35-P2I4').then(module=>{
+          if(inst.isConnected)module.mountInstitutions(inst,{health,
+          loadStocks:manifest.files?.institutionStocks?async(parent,name)=>{
+            const c=new AbortController(),timer=setTimeout(()=>c.abort(),10000);
+            try{return await module.loadStockInstitution(manifest,parent,name,{fetcher:path=>fetch(path,{cache:'no-store',signal:c.signal})});}
+            finally{clearTimeout(timer);}
+          }:null,
+          load:async()=>{
             const c=new AbortController(),timer=setTimeout(()=>c.abort(),10000);
             try{return await module.loadInstitution(manifest,sector,{fetcher:path=>fetch(path,{cache:'no-store',signal:c.signal})});}
             finally{clearTimeout(timer);}

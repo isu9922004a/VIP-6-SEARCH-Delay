@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import {keys,verifyInstitution} from '../chips-institutions-v935.mjs';
+import {keys,verifyInstitution,verifyStockInstitution} from '../chips-institutions-v935.mjs';
 
 // Called only after official institutional shares and unadjusted close are
 // independently matched by the publisher. Do not reconstruct close using net
@@ -30,4 +30,32 @@ export function bindInstitution(payload,manifest,sector){
  const doc={...payload,schema:'V935_CHIPS_INSTITUTION_RELEASE_V1',tradeDate:manifest.tradeDate,
    releaseId:manifest.releaseId,sourceSnapshotHash:manifest.sourceSnapshotHash,productionReady:true};
  return verifyInstitution(doc,manifest,sector);
+}
+
+export function assembleStockInstitution({priced,common,stocks,parent}){
+ assert.deepEqual(priced.map(p=>p.date),parent.dates);
+ assert.equal(common.length,parent.cohort);
+ assert.equal(new Set(common).size,common.length);
+ const groups=new Map(parent.sectors.map(b=>[b.name,[]]));
+ for(const code of [...common].sort()){
+  const meta=stocks[code],name=meta?.n;
+  assert.ok(groups.has(meta?.industry)&&typeof name==='string'&&name.trim()&&priced.at(-1).rows.get(code)?.name===name,'個股識別未核對');
+  const rows=priced.map(({date,rows})=>{
+   const r=rows.get(code);
+   assert.ok(r&&r.date===date&&r.code===code&&r.industry===meta.industry&&r.market===meta.market&&r.close>0);
+   const shares=keys.map(k=>r[k+'Shares']);
+   assert.ok(shares.every(Number.isSafeInteger)&&shares[0]+shares[1]+shares[2]===shares[3]);
+   return shares.map(n=>n*r.close/1e8);
+  });
+  groups.get(meta.industry).push({code,name,market:meta.market,rows});
+ }
+ return parent.sectors.map(({name})=>({sector:name,stocks:groups.get(name)}));
+}
+export function bindStockInstitution(ledgers,parent){
+ return ledgers.map((data,i)=>{
+  assert.equal(data.sector,parent.sectors[i].name);
+  const doc={...data,schema:'V935_CHIPS_INSTITUTION_STOCKS_V1',productionReady:true,releaseId:parent.releaseId,
+    tradeDate:parent.tradeDate,sourceSnapshotHash:parent.sourceSnapshotHash,dates:parent.dates};
+  return verifyStockInstitution(doc,parent,data.sector);
+ });
 }

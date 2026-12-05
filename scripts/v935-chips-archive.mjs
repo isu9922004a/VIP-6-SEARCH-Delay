@@ -25,7 +25,7 @@ async function atomicWrite(filename,bytes,immutable=false){
 
 export function chipsReleaseId(snapshotHash,candidateBytes){
   assert.match(snapshotHash,hashRx);
-  assert.ok([2,3,4].includes(candidateBytes.length));
+  assert.ok([2,3,4,5].includes(candidateBytes.length));
   return sha(Buffer.from(JSON.stringify({
     schema:'V935_CHIPS_RELEASE_ID_V1',snapshotHash,payload:candidateBytes.map(sha)
   }))).slice(0,20);
@@ -56,6 +56,18 @@ export async function writeVerifiedChipsRelease(destination,manifest,assets){
     return {key,name,bytes,entry:{path:'releases/'+releaseId+'/'+name,sha256:sha(bytes),bytes:bytes.length}};
   });
   const files=Object.fromEntries(io.map(e=>[e.key,e.entry]));
+  if(assets.institutionStocks){
+    assert.ok(assets.institution&&Array.isArray(assets.institutionStocks)&&assets.institutionStocks.length===manifest.sectorCount&&manifest.sectorCount<100);
+    files.institutionStocks={};
+    for(const [i,bytes] of assets.institutionStocks.entries()){
+      assert.ok(Buffer.isBuffer(bytes)&&bytes.length>0&&bytes.length<1e6);
+      const doc=JSON.parse(bytes),id=String(i).padStart(2,'0');
+      assert.equal(doc.schema,'V935_CHIPS_INSTITUTION_STOCKS_V1');assert.equal(doc.tradeDate,tradeDate);assert.equal(doc.releaseId,releaseId);
+      assert.equal(doc.sourceSnapshotHash,sourceSnapshotHash);assert.equal(doc.productionReady,true);
+      const entry={path:'releases/'+releaseId+'/institution-stocks/'+id+'.json',sha256:sha(bytes),bytes:bytes.length};
+      files.institutionStocks[id]=entry;io.push({entry,bytes});
+    }
+  }
   const archivedPath=path.join(destination,'archive',tradeDate,releaseId+'.json');
   const priorReceipt=await readOptional(archivedPath);
   let next={...manifest,files};

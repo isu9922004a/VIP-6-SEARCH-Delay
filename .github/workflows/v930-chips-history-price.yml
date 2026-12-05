@@ -60,7 +60,7 @@ jobs:
         run: |
           node --input-type=module <<'NODE'
           import {publish} from './scripts/publish-v930-chips.mjs';
-          await publish('/tmp/v930-chips-history',{destination:'/tmp/v930-chips-history/staged/data/chips',relative:true,institution:true});
+          await publish('/tmp/v930-chips-history',{destination:'/tmp/v930-chips-history/staged/data/chips',relative:true,institution:true,institutionStocks:true});
           NODE
       - name: Preserve official candidate files for browser acceptance
         run: |
@@ -79,11 +79,13 @@ jobs:
           if [ -n "$relative_file" ]; then cp "$stage/data/chips/$relative_file" /tmp/v930-chips-history/turnover-audit/staged-relative-flow.json; fi
           institution_file=$(node -p "require('$stage/data/chips/manifest.json').files.institution.path")
           cp "$stage/data/chips/$institution_file" /tmp/v930-chips-history/turnover-audit/staged-institution-flow.json
+          cp -R "$stage/data/chips/$(dirname "$institution_file")/institution-stocks" /tmp/v930-chips-history/turnover-audit/staged-institution-stocks
       - name: Verify movement and heatmap on the dated release in Chromium
         env:
           CHROME_BIN: /usr/bin/google-chrome
           V935_REQUIRE_RELATIVE: '1'
           V935_REQUIRE_INSTITUTION: '1'
+          V935_REQUIRE_INSTITUTION_STOCKS: '1'
         run: node scripts/tests/v930-chips-production-browser.cjs /tmp/v930-chips-history/staged /tmp/v930-chips-history/staged-evidence
       - name: Install WebKit and its runner dependencies
         run: npx --no-install playwright-core install --with-deps webkit
@@ -92,6 +94,7 @@ jobs:
           V935_CHIPS_ENGINE: webkit
           V935_REQUIRE_RELATIVE: '1'
           V935_REQUIRE_INSTITUTION: '1'
+          V935_REQUIRE_INSTITUTION_STOCKS: '1'
         run: node scripts/tests/v930-chips-production-browser.cjs /tmp/v930-chips-history/staged /tmp/v930-chips-history/webkit-evidence
       - uses: actions/upload-artifact@v4
         if: always()

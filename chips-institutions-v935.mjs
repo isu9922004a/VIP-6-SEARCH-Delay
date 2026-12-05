@@ -16,6 +16,7 @@ export function summarizeInstitution(rows,period){
   return {yi:sum(rows.slice(-period),k),direction,streak,trend:rows.map(r=>cumulative+=r[k])};
  });
 }
+const validRows=rows=>Array.isArray(rows)&&rows.length===20&&rows.every(r=>Array.isArray(r)&&r.length===4&&r.every(Number.isFinite)&&near(r[0]+r[1]+r[2],r[3]));
 export function verifyInstitution(doc,manifest,sector){
  require(doc?.schema==='V935_CHIPS_INSTITUTION_RELEASE_V1'&&doc.productionReady===true&&
  doc.releaseId===manifest.releaseId&&doc.releaseId===sector.releaseId&&doc.tradeDate===manifest.tradeDate&&
@@ -25,7 +26,7 @@ export function verifyInstitution(doc,manifest,sector){
  const buckets=Array.isArray(doc.sectors)?doc.sectors:[];
  const by=new Map(buckets.map(b=>[b.name,b]));
  require(buckets.length===sector.sectors.length&&by.size===buckets.length&&sector.sectors.every(x=>by.has(x.name)),'法人板塊不完整');
- const check=rows=>require(Array.isArray(rows)&&rows.length===20&&rows.every(r=>Array.isArray(r)&&r.length===4&&r.every(Number.isFinite)&&near(r[0]+r[1]+r[2],r[3])),'法人分項缺漏或合計不一致');
+ const check=rows=>require(validRows(rows),'法人分項缺漏或合計不一致');
  check(doc.market);
  let members=0;
  for(const b of buckets){require(Number.isSafeInteger(b.count)&&b.count>0,'共同樣本不符');members+=b.count;check(b.rows);}
@@ -33,18 +34,48 @@ export function verifyInstitution(doc,manifest,sector){
  for(const [i,row] of doc.market.entries()) require(row.every((v,k)=>near(v,buckets.reduce((a,b)=>a+b.rows[i][k],0))),'市場與產業合計不符');
  return doc;
 }
+export function verifyStockInstitution(doc,parent,group){
+ const bucket=parent.sectors.find(x=>x.name===group);
+ require(bucket&&doc?.schema==='V935_CHIPS_INSTITUTION_STOCKS_V1'&&doc.productionReady===true&&doc.sector===group&&
+   doc.tradeDate===parent.tradeDate&&doc.releaseId===parent.releaseId&&doc.sourceSnapshotHash===parent.sourceSnapshotHash&&
+   doc.dates?.length===20&&doc.dates.every((d,i)=>d===parent.dates[i]),'個股法人日期或產業不符');
+ require(Array.isArray(doc.stocks)&&doc.stocks.length===bucket.count,'個股法人母體不符');
+ const seen=new Set(),totals=doc.dates.map(()=>[0,0,0,0]);
+ for(const s of doc.stocks){
+  require(/^\d{4}$/.test(s.code)&&typeof s.name==='string'&&s.name.trim()&&['TWSE','TPEX'].includes(s.market)&&
+    !seen.has(s.code)&&validRows(s.rows),'個股法人分項缺少、重複或無效');
+  seen.add(s.code);
+  for(const [i,row] of s.rows.entries())row.forEach((v,k)=>totals[i][k]+=v);
+ }
+ require(bucket.rows.every((r,i)=>r.every((v,k)=>near(v,totals[i][k]))),'個股合計對不上產業');
+ return doc;
+}
+async function readCheckedAsset(entry,path,fetcher){
+ require(entry?.path===path&&/^[a-f0-9]{64}$/.test(entry.sha256)&&Number.isSafeInteger(entry.bytes)&&
+  entry.bytes>0&&entry.bytes<1e6,'法人檔案驗證欄位錯誤');
+ const res=await fetcher('./data/chips/'+path);
+ require(res.ok,'法人檔案讀取失敗');
+ const bytes=await res.arrayBuffer();
+ require(bytes.byteLength===entry.bytes,'法人封存大小不符');
+ const hash=Array.from(new Uint8Array(await globalThis.crypto.subtle.digest('SHA-256',bytes)),b=>b.toString(16).padStart(2,'0')).join('');
+ require(hash===entry.sha256,'法人封存雜湊不符');
+ return JSON.parse(new TextDecoder().decode(bytes));
+}
+export async function loadStockInstitution(manifest,parent,sector,{fetcher=fetch}={}){
+ const entries=manifest.files?.institutionStocks;
+ if(!entries)return null;
+ const index=parent.sectors.findIndex(s=>s.name===sector);
+ require(index>=0&&index<100&&/^[a-f0-9]{20}$/.test(manifest.releaseId)&&parent.releaseId===manifest.releaseId,'無法核對個股法人母體');
+ const id=String(index).padStart(2,'0');
+ const receipt=await readCheckedAsset(Object.hasOwn(entries,id)?entries[id]:null,
+    'releases/'+manifest.releaseId+'/institution-stocks/'+id+'.json',fetcher);
+ return verifyStockInstitution(receipt,parent,sector);
+}
 export async function loadInstitution(manifest,sector,{fetcher=fetch}={}){
  const f=manifest.files?.institution;
  if(!f)return null;
- require(/^[a-f0-9]{20}$/.test(manifest.releaseId)&&f.path==='releases/'+manifest.releaseId+'/institution-flow.json'&&
- /^[a-f0-9]{64}$/.test(f.sha256)&&Number.isSafeInteger(f.bytes)&&f.bytes>0&&f.bytes<1e6,'法人檔案驗證欄位錯誤');
- const res=await fetcher('./data/chips/'+f.path);
- require(res.ok,'法人檔案讀取失敗');
- const bytes=await res.arrayBuffer();
- require(bytes.byteLength===f.bytes,'法人封存大小不符');
- const hash=Array.from(new Uint8Array(await globalThis.crypto.subtle.digest('SHA-256',bytes)),b=>b.toString(16).padStart(2,'0')).join('');
- require(hash===f.sha256,'法人封存雜湊不符');
- return verifyInstitution(JSON.parse(new TextDecoder().decode(bytes)),manifest,sector);
+ require(/^[a-f0-9]{20}$/.test(manifest.releaseId),'法人檔案驗證欄位錯誤');
+ return verifyInstitution(await readCheckedAsset(f,'releases/'+manifest.releaseId+'/institution-flow.json',fetcher),manifest,sector);
 }
 
 // Common linear, zero-anchored axis for all four series. The leading zero
@@ -57,7 +88,7 @@ export function buildInstitutionPlot(series){
  return {min,max,x,y,zero:y(0),lines:series.map(({trend})=>[0,...trend].map((v,i)=>[x(i),y(v)]))};
 }
 
-export function mountInstitutions(host,{load,health}){
+export function mountInstitutions(host,{load,health,loadStocks}){
  const add=(to,t,txt)=>{const x=host.ownerDocument.createElement(t);if(txt!==undefined)x.textContent=txt;to.append(x);return x;};
  add(host,'summary','04｜三大法人籌碼結構');
  const status=add(host,'p','展開才核對資料。');status.setAttribute('role','status');
@@ -77,6 +108,37 @@ export function mountInstitutions(host,{load,health}){
    for(const b of d.sectors)add(menu,'option',b.name).value=b.name;
    const win=add(add(body,'label',' 統計天數 '),'select');
    for(const n of periods)add(win,'option',n+' 日').value=String(n);
+   let stockMenu=null, stockData=null, stockLoadKey=0;
+   if(loadStocks){
+    const control=add(body,'div');
+    const button=add(control,'button','核對所選產業個股');button.type='button';button.disabled=true;
+    const state=add(control,'p','先選擇產業，再載入同一期個股。');state.setAttribute('role','status');
+    const label=add(control,'label',' 個股法人統計 ');
+    stockMenu=add(label,'select');stockMenu.style.maxWidth='100%';label.hidden=true;
+    function stockPlaceholder(){
+     stockMenu.replaceChildren();add(stockMenu,'option','整個產業').value='';stockMenu.value='';
+    }
+    menu.addEventListener('change',()=>{
+     stockLoadKey++;stockData=null;stockPlaceholder();label.hidden=true;button.disabled=!menu.value;
+     state.textContent=menu.value?'可核對此產業內有完整 20 日資料的個股。':'先選擇產業，再載入同一期個股。';
+    });
+    button.addEventListener('click',async()=>{
+     if(!menu.value)return;
+     const n=++stockLoadKey,group=menu.value;
+     button.disabled=true;state.textContent='正在核對 '+group+' 的同一期個股資料。';
+     try{
+      const verified=await loadStocks(d,group);
+      if(n!==stockLoadKey||!host.isConnected)return;
+      if(!verified){state.textContent='這一期未封存個股分項，保留產業統計，不用其他日期補齊。';return;}
+      stockData=verified;stockPlaceholder();
+      for(const s of verified.stocks)add(stockMenu,'option',s.code+' '+s.name).value=s.code;
+      label.hidden=false;state.textContent='已核對 '+verified.stocks.length+' 檔；名單只含 20 日共同樣本。';
+     }catch(_){
+      if(n===stockLoadKey&&host.isConnected)state.textContent='個股分項未通過核驗，可重試；不影響產業統計。';
+     }finally{if(n===stockLoadKey&&host.isConnected)button.disabled=false;}
+    });
+    stockMenu.addEventListener('change',()=>paint());
+   }
    const summary=add(body,'p');summary.setAttribute('data-institution-summary','');
    const figures=add(body,'ul');
    add(body,'p','把各股當日官方收盤價乘法人淨買賣股數後加總，這是估算金額，並非實際成交金額，也不能據此推測法人意圖。連續天數按最近交易日往回數，遇持平即中斷，最多 20 日。');
@@ -131,10 +193,11 @@ export function mountInstitutions(host,{load,health}){
    }
    function paint(){
     const b=d.sectors.find(x=>x.name===menu.value),n=Number(win.value);
-    const result=summarizeInstitution(b?.rows??d.market,n);
+    const stock=stockData?.stocks.find(s=>s.code===stockMenu?.value);
+    const result=summarizeInstitution(stock?.rows??b?.rows??d.market,n);
     const directions=result.slice(0,3).map(r=>sign(r.yi));
     const aligned=directions.every(s=>s===directions[0])&&directions[0]!==0;
-    summary.textContent=(b?b.name+'｜'+b.count+' 檔':'固定市場樣本')+'｜'+d.dates.at(-n)+' 至 '+d.tradeDate+'｜'+
+    summary.textContent=(stock?stock.code+' '+stock.name+'｜'+b.name:b?b.name+'｜'+b.count+' 檔':'固定市場樣本')+'｜'+d.dates.at(-n)+' 至 '+d.tradeDate+'｜'+
       (aligned?'三類法人這段期間的淨買賣方向一致。':'三類法人這段期間的淨買賣方向不一致，或有持平。')+
       ' 下個交易日可觀察資金方向是否延續，並比對價格表現。';
     figures.replaceChildren();trends.replaceChildren();drawChart(result);
