@@ -8,6 +8,7 @@ on:
       - 'scripts/publish-v930-chips.mjs'
       - 'scripts/v935-chips-movement.mjs'
       - 'chips-periodic-v935.mjs'
+      - 'chips-heatmap-v935.mjs'
       - 'chips-sector-ui-v1.js'
       - 'scripts/tests/v930-chips-ui-browser.cjs'
       - '.github/workflows/v930-chips-history-price.yml'
@@ -42,7 +43,7 @@ jobs:
           import {publish} from './scripts/publish-v930-chips.mjs';
           await publish('/tmp/v930-chips-history',{destination:'/tmp/v930-chips-history/staged/data/chips'});
           NODE
-      - name: Verify movement on the dated release in Chromium
+      - name: Verify movement and heatmap on the dated release in Chromium
         env:
           CHROME_BIN: /usr/bin/google-chrome
         run: |

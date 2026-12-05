@@ -84,15 +84,35 @@
         const opened=panel.hasChildNodes()?panel.open:true;
         module.renderWarRoom(panel,health,sector);
         panel.open=opened;
-        const periodId='chipsPeriodicV935',prior=$(periodId),periodKey=[health.chipsDate,health.latest,sector?.releaseId].join('|');
-        if(!sector||!manifest||!calendar||!health.chipsDate){prior?.remove();return;}
-        if(prior?.dataset.key===periodKey)return;
-        import('./chips-periodic-v935.mjs?v=V9.35-P1').then(({mountPeriodicChips})=>{
-          if(key!==revision)return;
-          $(periodId)?.remove();
-          const el=doc.createElement('details');el.id=periodId;el.dataset.key=periodKey;panel.after(el);
-          mountPeriodicChips(el,{sector,manifest,calendar,health,math:root.ShitouChipsMath930,validate:root.ShitouChipsUiV1.validatePayload});
-        }).catch(()=>{});
+        const periodId='chipsPeriodicV935',heatId='chipsHeatmapV935',prior=$(periodId),periodKey=[health.chipsDate,health.latest,sector?.releaseId].join('|');
+        if(!sector||!manifest||!calendar||!health.chipsDate){prior?.remove();$(heatId)?.remove();return;}
+        if(prior?.dataset.key===periodKey&&$(heatId))return;
+        prior?.remove();$(heatId)?.remove();
+        const el=doc.createElement('details');el.id=periodId;el.dataset.key=periodKey;panel.after(el);
+        const heat=doc.createElement('details');heat.id=heatId;heat.className='chips-detail-panel';el.after(heat);
+        const periodic=import('./chips-periodic-v935.mjs?v=V9.35-P2');
+        let request=null;
+        function loadPeriods(){
+          if(request)return request;
+          const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),12000);
+          request=periodic.then(module=>module.loadChipPeriods(sector,manifest,calendar,{
+            validate:root.ShitouChipsUiV1.validatePayload,
+            fetcher:path=>fetch(path,{cache:'no-store',signal:controller.signal})
+          })).catch(error=>{request=null;throw error;}).finally(()=>clearTimeout(timer));
+          return request;
+        }
+        function moduleError(target,section){
+          if(!target.isConnected)return;
+          target.className='chips-detail-panel';
+          const summary=doc.createElement('summary'),note=doc.createElement('p');
+          summary.textContent=section;note.textContent='無法載入此區塊，請重新整理頁面。';target.replaceChildren(summary,note);
+        }
+        periodic.then(({mountPeriodicChips})=>{
+          if(el.isConnected)mountPeriodicChips(el,{sector,health,loadPeriods,math:root.ShitouChipsMath930});
+        }).catch(()=>moduleError(el,'05｜板塊泡泡圖 2.0'));
+        import('./chips-heatmap-v935.mjs?v=V9.35-P2').then(({mountChipsHeatmap})=>{
+          if(heat.isConnected)mountChipsHeatmap(heat,{health,loadPeriods});
+        }).catch(()=>moduleError(heat,'07｜20 日板塊資金輪動熱力圖'));
 
       }).catch(()=>{});
     });

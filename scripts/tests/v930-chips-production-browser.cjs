@@ -8,7 +8,8 @@ const mime={'.html':'text/html','.js':'application/javascript','.mjs':'applicati
  const base=process.env.V930_CHIPS_LIVE_URL||'http://127.0.0.1:'+server.address().port+'/',origin=new URL(base).origin,results=[];const browser=await chromium.launch({headless:true,executablePath:process.env.CHROME_BIN||'/usr/bin/google-chrome',args:['--no-sandbox']});
  try{
   for(const width of [375,390,428,768,1440]){
-   const p=await browser.newPage({viewport:{width,height:width>=1000?1000:926},acceptDownloads:true}),errors=[];p.on('pageerror',e=>errors.push(e.stack));await p.route('**/*',r=>new URL(r.request().url()).origin===origin?r.continue():r.abort());await p.addInitScript(()=>{globalThis.chipsShareCalls=[];Object.defineProperty(navigator,'canShare',{configurable:true,value:()=>true});Object.defineProperty(navigator,'share',{configurable:true,value:async x=>{globalThis.chipsShareCalls.push({keys:Object.keys(x),files:x.files?.map(f=>({name:f.name,size:f.size,type:f.type}))});}});});await p.goto(base,{waitUntil:'load'});
+   const p=await browser.newPage({viewport:{width,height:width>=1000?1000:926},acceptDownloads:true}),errors=[];let cohortRequests=0;
+   p.on('request',r=>{if(/\/data\/chips\/releases\/[a-f0-9]+\/stocks-latest\.json$/.test(new URL(r.url()).pathname))cohortRequests++;});p.on('pageerror',e=>errors.push(e.stack));await p.route('**/*',r=>new URL(r.request().url()).origin===origin?r.continue():r.abort());await p.addInitScript(()=>{globalThis.chipsShareCalls=[];Object.defineProperty(navigator,'canShare',{configurable:true,value:()=>true});Object.defineProperty(navigator,'share',{configurable:true,value:async x=>{globalThis.chipsShareCalls.push({keys:Object.keys(x),files:x.files?.map(f=>({name:f.name,size:f.size,type:f.type}))});}});});await p.goto(base,{waitUntil:'load'});
    await p.evaluate(()=>ShitouWorkspaceV831.select('filters','chips'));await p.waitForSelector('.chips-bubble-node',{timeout:25000});
    const info=await p.evaluate(()=>{const s=ShitouChipsUiV1.getState();return {date:s.sectorDoc.tradeDate,cohort:s.sectorDoc.completeCohortCount,sectors:s.sectorDoc.sectors.length,ready:s.sectorDoc.productionReady,overflow:document.documentElement.scrollWidth>innerWidth+1};});assert.equal(info.ready,true);assert.equal(info.overflow,false);
    await p.waitForFunction(()=>document.querySelector('#chipsHealthStatusV935')?.dataset.state);
@@ -29,8 +30,31 @@ const mime={'.html':'text/html','.js':'application/javascript','.mjs':'applicati
    await p.locator('#chipsWarRoomV935 summary').filter({hasText:'資金流入 TOP 8'}).click();
    assert.ok(await p.locator('#chipsWarRoomV935 details[open] li').count()>0 || (await p.locator('#chipsWarRoomV935 details[open]').innerText()).includes('沒有符合此條件'));
    if(width===428){
+     const heat=p.locator('#chipsHeatmapV935');
+     await heat.locator('summary').filter({hasText:'20 日板塊資金輪動熱力圖'}).waitFor();
+     assert.equal(await heat.getAttribute('open'),null,'heatmap must be collapsed by default');
+     assert.equal(cohortRequests,0,'neither lazy view may request the stock cohort while closed');
+     await heat.locator('summary').click();
+     await heat.locator('[data-heat-grid]').waitFor();
+     assert.equal(await heat.locator('[data-heat-sector]').count(),info.sectors*20);
+     assert.equal(await heat.locator('[data-heat-day]').first().getAttribute('data-heat-day'),info.date);
+     assert.match(await heat.innerText(),/同一批有完整資料的股票/);
+     assert.match(await heat.innerText(),/相對資金強度暫不顯示/);
+     if(await p.evaluate(()=>ShitouChipsUiV1.getState().sectorDoc.stale))
+       assert.match(await heat.innerText(),/歷史資料，非最新交易日/);
+     const cell=heat.locator('[data-heat-sector]').first(),next=heat.locator('[data-heat-sector]').nth(1);
+     const secondDate=await next.getAttribute('data-heat-day');
+     await cell.focus();
+     await cell.press('ArrowRight');
+     assert.equal(await next.evaluate(x=>x===document.activeElement),true);
+     assert.ok((await heat.locator('[data-heat-detail]').innerText()).includes(secondDate));
+     await heat.getByLabel('板塊排序').selectOption('week');
+     assert.equal(await heat.locator('[data-heat-sector][tabindex="0"]').count(),1);
+     assert.equal(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),true,'open heatmap must not overflow on the mobile page');
+     await heat.locator('summary').click();
      const periodic=p.locator('#chipsPeriodicV935');await periodic.locator('summary').filter({hasText:'期間切換'}).click();
      await p.waitForSelector('#chipsPeriodSelectV935');
+     assert.equal(cohortRequests,1,'heatmap and bubble chart use one verified cohort download');
      for(const n of [1,3,5,10,20]){
        await p.locator('#chipsPeriodSelectV935').selectOption(String(n));
        assert.match(await p.locator('#chipsPeriodAxesV935').innerText(),new RegExp('近 '+n+' 日'));

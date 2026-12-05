@@ -97,7 +97,7 @@ const SYMLOG=value=>Math.sign(value)*Math.log10(1+Math.abs(value)); // unit = �
 const signs=value=>(value>0?'+':'')+new Intl.NumberFormat('zh-TW',{maximumFractionDigits:2,minimumFractionDigits:2}).format(value);
 const order=(a,b)=>Math.abs(b.net)-Math.abs(a.net)||a.name.localeCompare(b.name,'zh-TW');
 
-export function mountPeriodicChips(host,{sector,manifest,calendar,health,validate,math}){
+export function mountPeriodicChips(host,{sector,health,loadPeriods,math}){
   const d=host.ownerDocument;
   const add=(to,tag,text)=>{const node=d.createElement(tag);if(text)node.textContent=text;to.append(node);return node;};
   const option=(el,value,text)=>{const o=add(el,'option',text);o.value=value;};
@@ -112,14 +112,13 @@ export function mountPeriodicChips(host,{sector,manifest,calendar,health,validat
   const load=async()=>{
     if(!host.open||data||pending)return;
     pending=true;button.hidden=true;note.textContent='正在驗證盤後個股資料與原始板塊金額。';
-    const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),12000);
     try{
-      data=await loadChipPeriods(sector,manifest,calendar,{validate,fetcher:path=>fetch(path,{cache:'no-store',signal:controller.signal})});
+      data=await loadPeriods();
       if(host.isConnected)draw();
     }catch(_){
       note.textContent='板塊期間資料尚未核驗，沒有補零或使用其他日期。仍可查看原有泡泡圖。';
       button.hidden=false;
-    }finally{clearTimeout(timer);pending=false;}
+    }finally{pending=false;}
   };
   host.addEventListener('toggle',load);button.addEventListener('click',load);
   function draw(){
