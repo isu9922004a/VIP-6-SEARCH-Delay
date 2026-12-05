@@ -14,7 +14,7 @@ const mime={'.html':'text/html','.js':'application/javascript','.mjs':'applicati
   browser=engine==='webkit'?await webkit.launch({headless:true}):await chromium.launch({headless:true,executablePath:process.env.CHROME_BIN||'/usr/bin/google-chrome',args:['--no-sandbox']});
   for(const width of engine==='webkit'?[428]:[375,390,428,768,1440]){
    const p=await browser.newPage({...engine==='webkit'?iphone:{viewport:{width,height:width>=1000?1000:926}},acceptDownloads:true}),errors=[];
-   let cohortRequests=0,relativeVerified=false,institutionVerified=false,institutionRequests=0,institutionStockRequests=0,institutionStockVerified=false,ma20BreadthVerified=false,stockIndustryTested=null,stockRelativeVerified=false,sentimentVerified=false,resonanceVerified=false,relativeBubbleVerified=false,sentimentHistoryVerified=false;
+   let cohortRequests=0,relativeVerified=false,institutionVerified=false,institutionRequests=0,institutionStockRequests=0,institutionStockVerified=false,ma20BreadthVerified=false,stockIndustryTested=null,stockRelativeVerified=false,sentimentVerified=false,resonanceVerified=false,relativeBubbleVerified=false,sentimentHistoryVerified=false,sectorRanksVerified=false;
    const activate=loc=>engine==='webkit'?loc.tap():loc.click();
    p.on('request',r=>{if(new URL(r.url()).pathname.endsWith('/institution-flow.json'))institutionRequests++;if(/\/institution-stocks\/\d\d\.json$/.test(new URL(r.url()).pathname))institutionStockRequests++;if(/\/data\/chips\/releases\/[a-f0-9]+\/stocks-latest\.json$/.test(new URL(r.url()).pathname))cohortRequests++;});p.on('pageerror',e=>errors.push(e.stack));await p.route('**/*',r=>new URL(r.request().url()).origin===origin?r.continue():r.abort());await p.addInitScript(()=>{globalThis.chipsShareCalls=[];Object.defineProperty(navigator,'canShare',{configurable:true,value:()=>true});Object.defineProperty(navigator,'share',{configurable:true,value:async x=>{globalThis.chipsShareCalls.push({keys:Object.keys(x),files:x.files?.map(f=>({name:f.name,size:f.size,type:f.type}))});}});});await p.goto(base,{waitUntil:'load'});
    await p.evaluate(()=>ShitouWorkspaceV831.select('filters','chips'));await p.waitForSelector('.chips-bubble-node',{timeout:25000});
@@ -282,6 +282,29 @@ const mime={'.html':'text/html','.js':'application/javascript','.mjs':'applicati
        assert.equal(cohortRequests,1,'relative plotting must reuse the stock cohort');
        relativeBubbleVerified=true;
      }
+     if(process.env.V935_REQUIRE_SECTOR_RANKS==='1'){
+       const board=p.locator('#chipsSectorRankingV935');
+       assert.notEqual(await board.getAttribute('open'),null);
+       await activate(board.getByRole('button',{name:'載入六種完整榜單'}));
+       const menu=board.getByLabel('排行榜類型');
+       const status=board.locator('[role=status]'),list=board.locator('[data-sector-ranking-results]');
+       assert.equal(await menu.locator('option').count(),6);
+       for(const k of ['inflow','outflow','acceleration','relative','sustained','low']){
+         await menu.selectOption(k);
+         assert.match(await status.innerText(),/個板塊符合/);
+         assert.ok(await list.locator('li').count()<=8);
+       }
+       assert.match(await board.locator('[data-sector-ranking-rule]').innerText(),/近 5 日.*中位數/);
+       await menu.selectOption('inflow');
+       assert.match(await list.innerText(),/站上月線 \d+(?:\.\d+)?%/);
+       await board.getByLabel('顯示完整榜單').selectOption('all');
+       const expected=parseInt((await status.innerText()).match(/(\d+) 個板塊符合/)[1],10);
+       assert.equal(await list.locator('li').count(),expected);
+       await board.getByLabel('排行統計期間').selectOption('20');
+       assert.match(await list.innerText(),/20 日/);
+       assert.equal(cohortRequests,1,'sector ranks reuse already verified shared data');
+       sectorRanksVerified=true;
+     }
      await periodic.locator('summary').filter({hasText:'期間切換'}).click();
    }
    await p.locator('#chipsHealthV935 summary').click();
@@ -345,7 +368,7 @@ const mime={'.html':'text/html','.js':'application/javascript','.mjs':'applicati
    await p.screenshot({path:path.join(out,'stock-chips-'+width+'.png'),fullPage:false});await p.evaluate(()=>ShitouWorkspaceV831.select('filters','chips'));assert.equal(await p.locator('#stockChipsInlineHostV930').isVisible(),false);await p.screenshot({path:path.join(out,'sector-'+width+'.png'),fullPage:false});
    if(width===428){await p.locator('#chipsImage930').click();await p.waitForFunction(()=>document.getElementById('imagePreviewImg')?.naturalWidth===1284&&!document.getElementById('imageShareButton')?.disabled);await p.screenshot({path:path.join(out,'chips-image-preview.png')});const download=p.waitForEvent('download',{timeout:12000}).catch(()=>null);await p.locator('#imageDownloadLink').click();const file=await download;if(!file){console.log('CHIPS_DOWNLOAD_FAILED',await p.evaluate(()=>({url:location.href,link:document.getElementById('imageDownloadLink').outerHTML,note:document.getElementById('imagePreviewNote').textContent,modal:document.getElementById('imagePreviewModal').className})));throw Error('Download click did not produce a file');}await file.saveAs(path.join(out,'sector-report.png'));const bytes=fs.readFileSync(path.join(out,'sector-report.png'));assert.equal(bytes.readUInt32BE(16),1284);assert.ok(bytes.length>15000);await p.locator('#imageShareButton').click();const shares=await p.evaluate(()=>chipsShareCalls);assert.equal(shares.length,1);assert.deepEqual(shares[0].keys,['files']);assert.ok(shares[0].files.every(f=>f.size>0&&/^image\//.test(f.type)));await p.locator('#imagePreviewModal .image-modal-close').click();}
    if(width<=428){assert.deepEqual(await p.locator('#mobileBottomDockV90 [data-mdock] span').allTextContents(),['大盤','個股','籌碼','策略']);assert.equal(await p.locator('.up-nav').isVisible(),false);}
-   assert.deepEqual(errors,[]);results.push({engine,width,...info,stock:code,allSectors:info.sectors,noBubbleOverlap:true,relativeVerified,institutionVerified,institutionStockVerified,ma20BreadthVerified,stockRelativeVerified,sentimentVerified,resonanceVerified,relativeBubbleVerified,sentimentHistoryVerified});await p.close();
+   assert.deepEqual(errors,[]);results.push({engine,width,...info,stock:code,allSectors:info.sectors,noBubbleOverlap:true,relativeVerified,institutionVerified,institutionStockVerified,ma20BreadthVerified,stockRelativeVerified,sentimentVerified,resonanceVerified,relativeBubbleVerified,sentimentHistoryVerified,sectorRanksVerified});await p.close();
   }
   fs.writeFileSync(path.join(out,'results.json'),JSON.stringify({site:base,packaged:fs.existsSync(path.join(site,'frontend-v924-manifest.json')),results},null,2));console.log('V930_CHIPS_PRODUCTION_PASS '+JSON.stringify(results));
  }finally{await browser?.close();await new Promise(r=>server.close(r));}

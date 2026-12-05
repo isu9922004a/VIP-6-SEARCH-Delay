@@ -83,7 +83,7 @@
         health.status='error';health.message='籌碼來源未通過核驗，暫不顯示板塊資料與覆蓋率。';
       }
       showDataHealth(health);
-      import('./chips-war-room-v935.mjs?v=V9.35-P1S').then(module=>{
+      import('./chips-war-room-v935.mjs?v=V9.35-P1R').then(module=>{
         if(key!==revision)return;
         let panel=$('chipsWarRoomV935');
         if(!panel){
@@ -93,14 +93,15 @@
         const opened=panel.hasChildNodes()?panel.open:true;
         module.renderWarRoom(panel,health,sector);
         panel.open=opened;
-        const periodId='chipsPeriodicV935',sentId='chipsSentimentV935',instId='chipsInstitutionsV935',heatId='chipsHeatmapV935',concId='chipsConcentrationV935',resId='chipsResonanceV935',prior=$(periodId),periodKey=[health.chipsDate,health.latest,sector?.releaseId].join('|');
-        if(!sector||!manifest||!calendar||!health.chipsDate){prior?.remove();$(sentId)?.remove();$(instId)?.remove();$(heatId)?.remove();$(concId)?.remove();$(resId)?.remove();return;}
-        if(prior?.dataset.key===periodKey&&$(sentId)&&$(instId)&&$(heatId)&&$(concId)&&$(resId))return;
-        prior?.remove();$(sentId)?.remove();$(instId)?.remove();$(heatId)?.remove();$(concId)?.remove();$(resId)?.remove();
+        const periodId='chipsPeriodicV935',sentId='chipsSentimentV935',instId='chipsInstitutionsV935',heatId='chipsHeatmapV935',sectorRankId='chipsSectorRankingV935',concId='chipsConcentrationV935',resId='chipsResonanceV935',prior=$(periodId),periodKey=[health.chipsDate,health.latest,sector?.releaseId].join('|');
+        if(!sector||!manifest||!calendar||!health.chipsDate){prior?.remove();$(sentId)?.remove();$(instId)?.remove();$(heatId)?.remove();$(sectorRankId)?.remove();$(concId)?.remove();$(resId)?.remove();return;}
+        if(prior?.dataset.key===periodKey&&$(sentId)&&$(instId)&&$(heatId)&&$(sectorRankId)&&$(concId)&&$(resId))return;
+        prior?.remove();$(sentId)?.remove();$(instId)?.remove();$(heatId)?.remove();$(sectorRankId)?.remove();$(concId)?.remove();$(resId)?.remove();
         const el=doc.createElement('details');el.id=periodId;el.dataset.key=periodKey;panel.after(el);
         const inst=doc.createElement('details');inst.id=instId;inst.className='chips-detail-panel';el.before(inst);
         const sent=doc.createElement('details');sent.id=sentId;sent.className='chips-detail-panel';inst.before(sent);sent.open=true;
-        const heat=doc.createElement('details');heat.id=heatId;heat.className='chips-detail-panel';el.after(heat);
+        const board=doc.createElement('details');board.id=sectorRankId;board.className='chips-detail-panel';board.open=true;el.after(board);
+        const heat=doc.createElement('details');heat.id=heatId;heat.className='chips-detail-panel';board.after(heat);
         const conc=doc.createElement('details');conc.id=concId;conc.className='chips-detail-panel';heat.after(conc);
         const res=doc.createElement('details');res.id=resId;res.className='chips-detail-panel';conc.after(res);
         const periodic=import('./chips-periodic-v935.mjs?v=V9.35-P1B');
@@ -169,6 +170,9 @@
         periodic.then(({mountPeriodicChips})=>{
           if(el.isConnected)mountPeriodicChips(el,{sector,health,loadPeriods,loadRelative,math:root.ShitouChipsMath930});
         }).catch(()=>moduleError(el,'05｜板塊泡泡圖 2.0'));
+        import('./chips-sector-ranks-v935.mjs?v=V9.35-P1R').then(({mountSectorRanks})=>{
+          if(board.isConnected)mountSectorRanks(board,{health,sector,math:root.ShitouChipsMath930,loadPeriods,loadRelative,loadInstitution});
+        }).catch(()=>moduleError(board,'06｜板塊資金強弱 TOP 8'));
         import('./chips-heatmap-v935.mjs?v=V9.35-P2R').then(({mountChipsHeatmap})=>{
           if(heat.isConnected)mountChipsHeatmap(heat,{health,loadPeriods,loadRelative});
         }).catch(()=>moduleError(heat,'07｜20 日板塊資金輪動熱力圖'));

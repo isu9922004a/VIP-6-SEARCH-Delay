@@ -15,6 +15,8 @@ on:
       - 'chips-institutions-v935.mjs'
       - 'chips-sentiment-v935.mjs'
       - 'chips-sentiment-history-v935.mjs'
+      - 'chips-sector-ranks-v935.mjs'
+      - 'scripts/tests/v935-chips-sector-ranks.test.mjs'
       - 'scripts/tests/v935-chips-sentiment-history.test.mjs'
       - 'chips-resonance-v935.mjs'
       - 'chips-rank-health-v935.mjs'
@@ -63,7 +65,7 @@ jobs:
           CHROME_BIN: /usr/bin/google-chrome
       - name: Audit dated official turnover on the same stock cohort (read-only)
         run: |
-          node --test scripts/tests/v935-chips-turnover-audit.test.mjs scripts/tests/v935-chips-relative-candidate.test.mjs scripts/tests/v935-chips-relative-release.test.mjs scripts/tests/v935-chips-concentration.test.mjs scripts/tests/v935-chips-institutions.test.mjs scripts/tests/v935-chips-source-retry.test.mjs scripts/tests/v935-chips-sentiment.test.mjs scripts/tests/v935-chips-sentiment-history.test.mjs scripts/tests/v935-chips-resonance.test.mjs scripts/tests/v935-chips-rank-health.test.mjs scripts/tests/v935-chips-periodic.test.mjs
+          node --test scripts/tests/v935-chips-turnover-audit.test.mjs scripts/tests/v935-chips-relative-candidate.test.mjs scripts/tests/v935-chips-relative-release.test.mjs scripts/tests/v935-chips-concentration.test.mjs scripts/tests/v935-chips-institutions.test.mjs scripts/tests/v935-chips-source-retry.test.mjs scripts/tests/v935-chips-sentiment.test.mjs scripts/tests/v935-chips-sentiment-history.test.mjs scripts/tests/v935-chips-resonance.test.mjs scripts/tests/v935-chips-rank-health.test.mjs scripts/tests/v935-chips-periodic.test.mjs scripts/tests/v935-chips-sector-ranks.test.mjs
           node scripts/v935-chips-turnover-audit.mjs /tmp/v930-chips-history
       - name: Validate the dated release without updating production
         run: |
@@ -100,6 +102,7 @@ jobs:
           V935_REQUIRE_SENTIMENT: '1'
           V935_REQUIRE_SENTIMENT_HISTORY: '1'
           V935_REQUIRE_RESONANCE: '1'
+          V935_REQUIRE_SECTOR_RANKS: '1'
           V935_REQUIRE_RELATIVE_BUBBLE: '1'
         run: node scripts/tests/v930-chips-production-browser.cjs /tmp/v930-chips-history/staged /tmp/v930-chips-history/staged-evidence
       - name: Install WebKit and its runner dependencies
@@ -115,6 +118,7 @@ jobs:
           V935_REQUIRE_SENTIMENT: '1'
           V935_REQUIRE_SENTIMENT_HISTORY: '1'
           V935_REQUIRE_RESONANCE: '1'
+          V935_REQUIRE_SECTOR_RANKS: '1'
           V935_REQUIRE_RELATIVE_BUBBLE: '1'
         run: node scripts/tests/v930-chips-production-browser.cjs /tmp/v930-chips-history/staged /tmp/v930-chips-history/webkit-evidence
       - uses: actions/upload-artifact@v4

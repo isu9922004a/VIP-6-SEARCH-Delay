@@ -45,7 +45,7 @@ export function renderWarRoom(host,health,sector){
   const improving=summary.acceleration.find(row=>row.net5dYi>0);
   if(improving)add(host,'p','【加速流入】'+improving.name+'近 5 日呈買超，且日均買超高於近 20 日；仍須留意是否集中在少數股票。');
   if(recede)add(host,'p','【資金退潮】'+recede.name+'近 5 日仍賣超，且日均動能低於近 20 日；這不等於股價必跌。');
-  add(host,'p','市場情緒看下方同日核驗結果；沒有足夠資料便不顯示分數。低位階排名尚待核驗。');
+  add(host,'p','市場情緒看下方同日核驗結果；沒有足夠資料便不顯示分數。六種排行榜與低位階條件請看第 06 區；未核驗就不顯示。');
   for(const [title,rows,key,unit] of [
     ['資金流入',summary.buy,'net1dYi',' 億元'],['資金流出',summary.sell,'net1dYi',' 億元'],
     ['資金加速度',summary.acceleration,'accelYiPerDay',' 億元／日']

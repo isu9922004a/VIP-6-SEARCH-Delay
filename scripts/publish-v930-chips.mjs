@@ -1,3 +1,4 @@
+import {computeSectorSignals} from '../chips-sector-ranks-v935.mjs';
 // Promote only data independently matched to raw official receipts and browser-tested candidate bytes.
 import fs from 'node:fs/promises';
 import path from 'node:path';
@@ -74,6 +75,9 @@ export async function publish(dir,{destination='data/chips',relative=false,insti
  assert.ok(!institutionStocks||institutionData,'institutional stock ledgers need verified sector totals');
  const ledgers=institutionStocks?assembleStockInstitution({priced,common,stocks:stocks.stocks,parent:institutionData,stockPairs}):null;
  if(institutionData&&ledgers){
+   const signals=computeSectorSignals(ledgers);
+   assert.equal(signals?.cohort,common.length,'板塊排行口徑不一致');
+   institutionData.sectorSignals=signals;
    const sentiment=buildSentiment({tradeDate:sector.tradeDate,dates:sector.dates,universe:market.rows.length,cohort:common.length,ledgers});
    if(sentiment){
      institutionData.sentiment=sentiment;
