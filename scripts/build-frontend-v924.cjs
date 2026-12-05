@@ -9,7 +9,10 @@ function stampRelease(html){
   if(!['V9.35','V9.36'].includes(release.displayCode))return html;
   const v=release.displayCode;
   const stamp=(a,b)=>{
-    assert.equal(html.split(a).length,2,'release template marker must be unique: '+a);
+    const oldCount=html.split(a).length-1,newCount=html.split(b).length-1;
+    if(a!==b&&oldCount===0&&newCount===1)return;
+    assert.equal(oldCount,1,'release template marker must be unique: '+a);
+    assert.equal(newCount,a===b?1:0,'display release marker must not be duplicated: '+b);
     html=html.replace(a,b);
   };
   stamp('<title>石頭少爺Agent V9.34</title>','<title>石頭少爺Agent '+v+'</title>');
