@@ -40,3 +40,25 @@ test('industry cross includes one formal hit, excludes observations, stale ranks
  assert.equal(actual.coverage.find(t=>t.strategy===3).status,'unverified');
  assert.equal(measureIndustryStrategies(prev,x,periods),null);
 });
+
+test('resonance detail reuses unbacktested quality and verified risk only for the exact close and release',async()=>{
+ const {buildResonanceDetail}=await import('../../chips-resonance-v935.mjs');
+ const {riskVersion}=await import('../../chips-risk-v935.mjs');
+ const dates=Array.from({length:20},(_,i)=>'2026-11-'+(i+1).toString().padStart(2,'0'));
+ const date=dates.at(-1),health={latest:date,chipsDate:date},sector='半導體';
+ const code='2330',stock={code,sector,close:119};
+ const bind={releaseId:'bundle',sourceSnapshotHash:'fingerprint',tradeDate:date,dates};
+ const ledger={...bind,sector,stocks:[{code,name:'測試個股',closes:dates.map((_,i)=>100+i),
+   rows:dates.map(()=>[0,1,0,1]),turnovers:dates.map(()=>100e8)}]};
+ const parent={...bind,cohort:1,sectors:[{name:sector,count:1}],
+   risk:{schema:riskVersion,tradeDate:date,historyValidated:false,cohort:1,stocks:[],sectors:[]}};
+ const get=(over={})=>buildResonanceDetail({stock,ledger,parent,health,date,...over});
+ const d=get();
+ assert.equal(d.quality.historyValidated,false);
+ assert.equal(d.quality.code,code);assert.ok(d.dailyPct>0);
+ assert.equal(d.riskVerified,true);assert.equal(d.margin,'unverified');assert.equal(d.breakout,null);
+ assert.equal(get({stock:{...stock,close:120}}),null);
+ assert.equal(get({health:{...health,latest:'2026-11-23'}}),null);
+ assert.equal(get({ledger:{...ledger,releaseId:'elsewhere'}}),null);
+ assert.equal(get({parent:{...parent,risk:undefined}}).riskVerified,false);
+});

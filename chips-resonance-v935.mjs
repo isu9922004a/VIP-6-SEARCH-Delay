@@ -1,3 +1,7 @@
+import {calculateChipQuality} from './chips-quality-v935.mjs';
+import {verifyRisk,riskRules} from './chips-risk-v935.mjs';
+import {validateCreditAsset} from './chips-margin-v935.mjs';
+import {verifyFalseBreakBoard} from './chips-false-breakout-v935.mjs';
 import {webStrategyNames} from './web-strategy-rank-archive-v932.mjs';
 
 const IDs=Object.keys(webStrategyNames).map(Number);
@@ -47,7 +51,29 @@ export function measureResonance(date,ranks,periods,{minimumMatches=2}={}){
   return {date,cohort:stocks.size,coverage,matches,inconsistent:inconsistent.size};
 }
 
-export function mountResonance(host,{health,loadRanks,loadPeriods,openStock}){
+// Use only the date/hash-validated industry ledger already loaded by the official chips view.
+export function buildResonanceDetail({stock,ledger,parent,health,date}){
+  if(!stock||date!==health?.latest||date!==health.chipsDate||parent?.tradeDate!==date||ledger?.tradeDate!==date||
+    stock.sector!==ledger.sector||ledger.releaseId!==parent.releaseId||ledger.sourceSnapshotHash!==parent.sourceSnapshotHash||
+    !Array.isArray(parent.dates)||parent.dates.length!==20||parent.dates.some((d,i)=>ledger.dates?.[i]!==d))return null;
+  const exact=ledger.stocks?.filter(s=>s.code===stock.code);
+  const quote=exact?.length===1?exact[0]:null,closes=quote?.closes;
+  if(closes?.length!==20||closes.at(-1)!==stock.close||!Number.isFinite(closes.at(-2))||closes.at(-2)<=0)return null;
+  const quality=calculateChipQuality(ledger,stock.code,date);
+  const risk=verifyRisk(parent,health);
+  const hit=risk?.stocks.find(x=>x.code===stock.code);
+  const matchedRisk=hit?hit.sector===stock.sector&&hit.raw.close===stock.close:!!risk;
+  const flags=matchedRisk?(hit?.hits??[]).filter(x=>x!=='recovery'):[];
+  const concentration=risk?.sectors.some(x=>x.sector===stock.sector)??null;
+  const credit=validateCreditAsset(parent,health),row=credit?.rows.get(stock.code);
+  const margin=credit?.data.alerts.some(x=>x.code===stock.code&&x.sector===stock.sector)?'alert':row?.[4]>0?'not-triggered':'unverified';
+  const breakout=verifyFalseBreakBoard(parent,health)?.alerts
+    .find(x=>x.code===stock.code&&x.sector===stock.sector&&x.raw.close===stock.close)??null;
+  return {date,code:stock.code,close:stock.close,dailyPct:100*(stock.close/closes.at(-2)-1),
+    quality,flags,riskVerified:matchedRisk,concentration,margin,breakout};
+}
+
+export function mountResonance(host,{health,loadRanks,loadPeriods,loadInstitution,loadStocks,openStock}){
   const add=(to,tag,text)=>{const node=host.ownerDocument.createElement(tag);if(text!==undefined)node.textContent=text;to.append(node);return node;};
   add(host,'summary','11｜六套策略籌碼共振');
   const note=add(host,'p','展開才核對當日榜單。');note.setAttribute('role','status');
@@ -84,6 +110,32 @@ export function mountResonance(host,{health,loadRanks,loadPeriods,openStock}){
           add(li,'span','｜榜單收盤 '+number.format(x.close)+' 元｜'+x.sector);
           add(li,'p','【目前狀況】'+x.strategies.map(m=>webStrategyNames[m.strategy]+(m.status==='partial'?'（部分市場）':'')).join('、')+'。');
           add(li,'p','【白話解讀】個股近 5 日'+flow(x.net5)+'；同行業近 5 日'+flow(x.sectorNet5)+'（共同樣本）。兩者不一定同方向。');
+          if(loadInstitution&&loadStocks){
+            const panel=add(li,'details');panel.dataset.resonanceDetail=x.code;
+            add(panel,'summary','核對同日籌碼品質與風險');
+            const detail=add(panel,'div');let loading=false,done=false;
+            panel.addEventListener('toggle',async()=>{
+              if(!panel.open||loading||done)return;
+              loading=true;detail.textContent='正在核對同日收盤與品質資料。';
+              try{
+                const parent=await loadInstitution();
+                if(parent?.tradeDate!==r.date)throw Error('日期不符');
+                const ledger=await loadStocks(parent,x.sector);
+                if(!panel.isConnected)return;
+                const q=buildResonanceDetail({stock:x,ledger,parent,health,date:r.date});
+                if(!q)throw Error('無同日個股資料');
+                detail.replaceChildren();detail.dataset.date=q.date;
+                add(detail,'p','收盤漲跌 '+(q.dailyPct>0?'+':'')+number.format(q.dailyPct)+'%（未還原收盤價比較）。');
+                add(detail,'p',q.quality?'籌碼品質 '+q.quality.score+'／100（'+q.quality.grade+' 級，實驗性評分，不是上漲機率）。':'籌碼品質：同日成交金額不足，不予評級。');
+                add(detail,'p',q.riskVerified?'價格與籌碼警示：'+(q.flags.length?q.flags.map(k=>riskRules[k][0]).join('、'):'這次未觸發末升段、籌碼背離或爆量滯漲')+'。':'價格與籌碼警示：同日資料未核驗。');
+                if(q.concentration)add(detail,'p','產業警示：產業資金集中在少數股票，不代表所有成員同步轉強。');
+                add(detail,'p','融資過熱：'+{alert:'觸發本模型警示', 'not-triggered':'已核對，未觸發',unverified:'尚未核驗'}[q.margin]+'。');
+                add(detail,'p',q.breakout?'假突破：已核驗觸發；盤後收盤低於頸線 '+number.format(q.breakout.raw.neckline)+' 元及前期生命線 '+number.format(q.breakout.raw.life)+' 元。':'假突破：這裡沒有可逐股核驗的警示，不視為安全。');
+                done=true;
+              }catch(_){detail.textContent='尚未取得一致的同日個股資料，不顯示分數或風險判斷。';}
+              finally{loading=false;}
+            });
+          }
           add(li,'p','【後續觀察】下一交易日重查價格是否守住生命線；神奇 K 線、三叉戟與突破品質請點個股查詢，本區尚未核驗這些價位。');
         }
       };

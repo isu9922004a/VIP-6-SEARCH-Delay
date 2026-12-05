@@ -205,8 +205,9 @@
         import('./chips-watchlist-v935.mjs?v=V9.35-P3W').then(({mountWatchlist})=>{
           if(watch.isConnected)mountWatchlist(watch,{health,loadInstitution,openStock});
         }).catch(()=>moduleError(watch,'12｜下一交易日籌碼觀察名單'));
-        import('./chips-resonance-v935.mjs?v=V9.35-P3R').then(({mountResonance})=>{
-          if(res.isConnected)mountResonance(res,{health,loadPeriods,loadRanks:()=>loadStrategies(health),openStock});
+        import('./chips-resonance-v935.mjs?v=V9.35-P4D').then(({mountResonance})=>{
+          if(res.isConnected)mountResonance(res,{health,loadPeriods,loadRanks:()=>loadStrategies(health),openStock,
+            loadInstitution,loadStocks:manifest.files?.institutionStocks?loadStocks:null});
         }).catch(()=>moduleError(res,'11｜六套策略籌碼共振'));
 
 
