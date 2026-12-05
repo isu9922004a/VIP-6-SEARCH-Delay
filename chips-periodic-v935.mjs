@@ -67,6 +67,25 @@ export function periodPoints(data,n,math){
   });
   return {date:data.date,start:data.dates.at(-n),n,cohort:data.cohort,points};
 }
+// Only supply a document returned by the dated relative release validator.
+export function relativePeriodPoints(data,relative,n,math){
+  if(!CHIPS_PERIODS.includes(n)||!data?.date||relative?.date!==data.date||!data.cohort||
+     relative.cohort!==data.cohort||relative.dates?.length!==20||
+     relative.dates.some((day,i)=>day!==data.dates[i])||!Array.isArray(relative.rows)||
+     relative.rows.length!==data.buckets.length)return null;
+  const index=new Map(relative.rows.map(row=>[row.name,row]));
+  if(index.size!==relative.rows.length)return null;
+  const points=[];
+  for(const {name,members} of data.buckets){
+    const r=index.get(name),period=r?.periods?.[n],baseline=r?.periods?.[20];
+    if(r?.members!==members||!Number.isFinite(period?.pct)||!Number.isFinite(baseline?.pct)||
+       !Number.isSafeInteger(period.turnoverTwd)||period.turnoverTwd<=0)return null;
+    const net=period.pct,accel=net-baseline.pct;
+    points.push({name,members,net,accel,turnoverTwd:period.turnoverTwd,quadrant:math.quadrant(net,accel),previous:null});
+  }
+  return {date:data.date,start:data.dates.at(-n),n,cohort:data.cohort,points};
+}
+
 export async function loadChipPeriods(sector,manifest,calendar,{fetcher=fetch,validate}={}){
   const entry=manifest?.files?.stocks;
   assert(manifest?.verified===true&&manifest.productionReady===true&&manifest.releaseApproved===true&&
@@ -100,7 +119,7 @@ const SYMLOG=value=>Math.sign(value)*Math.log10(1+Math.abs(value)); // unit = �
 const signs=value=>(value>0?'+':'')+new Intl.NumberFormat('zh-TW',{maximumFractionDigits:2,minimumFractionDigits:2}).format(value);
 const order=(a,b)=>Math.abs(b.net)-Math.abs(a.net)||a.name.localeCompare(b.name,'zh-TW');
 
-export function mountPeriodicChips(host,{sector,health,loadPeriods,math}){
+export function mountPeriodicChips(host,{sector,health,loadPeriods,loadRelative,math}){
   const d=host.ownerDocument;
   const add=(to,tag,text)=>{const node=d.createElement(tag);if(text)node.textContent=text;to.append(node);return node;};
   const option=(el,value,text)=>{const o=add(el,'option',text);o.value=value;};
@@ -132,6 +151,8 @@ export function mountPeriodicChips(host,{sector,health,loadPeriods,math}){
     };
     const period=control('交易日', 'select');period.id='chipsPeriodSelectV935';
     for(const n of CHIPS_PERIODS)option(period,n,'近 '+n+' 日');period.value='5';
+    const units=control('資金座標','select');option(units,'amount','估算金額');option(units,'relative','相對資金強度（%）');
+    const unitStatus=add(area,'p');unitStatus.setAttribute('aria-live','polite');
     const quadrant=control('象限','select');option(quadrant,'all','全部象限');
     for(const [key,label] of Object.entries(labels))option(quadrant,key,label);
     const mode=control('顯示方式','select');option(mode,'all','全部板塊');option(mode,'focus','四角重點（最多 12 個）');
@@ -147,15 +168,23 @@ export function mountPeriodicChips(host,{sector,health,loadPeriods,math}){
     const svgNode=(tag,attributes={})=>{
       const n=d.createElementNS('http://www.w3.org/2000/svg',tag);for(const [key,v] of Object.entries(attributes))n.setAttribute(key,v);return n;
     };
-    let lastSelected='';
+    let lastSelected='',relative=null,relativeLoading=false;
     const change=()=>{
-      const {date,start,n,points,cohort}=periodPoints(data,Number(period.value),math);
+      const inRelative=units.value==='relative'&&relative!==null;
+      const nDays=Number(period.value);
+      const selectedData=inRelative?relativePeriodPoints(data,relative,nDays,math):periodPoints(data,nDays,math);
+      if(!selectedData){
+        plot.replaceChildren();list.replaceChildren();info.textContent='相對資金強度未通過核驗，不顯示座標。';return;
+      }
+      const {date,start,n,points,cohort}=selectedData;
+      const netUnit=inRelative?'%':' 億',accelUnit=inRelative?' 個百分點':' 億／日';
+      arrows.disabled=inRelative;
       let visible=points.filter(x=>(quadrant.value==='all'||x.quadrant===quadrant.value)&&x.name.includes(search.value.trim()));
       if(mode.value==='focus')visible=Object.keys(labels).filter(k=>k!=='neutral').flatMap(k=>visible.filter(x=>x.quadrant===k).sort(order).slice(0,3));
       visible.sort(order);
       note.textContent='籌碼日期 '+date+'｜'+cohort.toLocaleString('zh-TW')+' 檔共同樣本｜顯示 '+visible.length+'／'+points.length+' 板塊'+(health.latest!==date?'｜舊資料，非最新交易日':'');
-      const withArrows=arrows.checked,previousVisible=visible.filter(p=>p.previous);
-      axes.textContent='近 '+n+' 日（'+start+' 至 '+date+'）：橫軸＝累計估算淨買賣超（億元）；縱軸＝此期間日均減近 20 日均額（億元／日）。兩軸採對稱對數刻度；圈越大，樣本股票數越多。'+(n===20?' 20 日平均與自身相比，縱軸為 0，不代表各產業沒有買賣超。':'')+(withArrows?(previousVisible.length?' 空心圈為前一交易日；箭頭指向本日。相同股票母體通過核驗 '+previousVisible.length+'／'+visible.length+' 板塊。':' 資料不足：沒有同一母體的完整前日基準，不畫箭頭。'):'');
+      const withArrows=arrows.checked&&!inRelative,previousVisible=visible.filter(p=>p.previous);
+      axes.textContent='近 '+n+' 日（'+start+' 至 '+date+'）：'+(inRelative?'橫軸＝此期間估算淨額 ÷ 同母體同期官方實際成交額（%）；縱軸＝此比例減近 20 日比例（百分點）。前日同母體成交額基準尚未核驗，不畫移動箭頭。':'橫軸＝累計估算淨買賣超（億元）；縱軸＝此期間日均減近 20 日均額（億元／日）。')+'兩軸採對稱對數刻度；圈越大，樣本股票數越多。'+(n===20?' 20 日統計與自身相比，縱軸為 0，不代表各產業沒有買賣超。':'')+(withArrows?(previousVisible.length?' 空心圈為前一交易日；箭頭指向本日。相同股票母體通過核驗 '+previousVisible.length+'／'+visible.length+' 板塊。':' 資料不足：沒有同一母體的完整前日基準，不畫箭頭。'):'');
       const w=520,h=340,midX=w/2,midY=h/2;
       const scale=withArrows?[...points,...points.flatMap(p=>p.previous?[p.previous]:[])]:points;
       const mx=Math.max(.001,...scale.map(p=>Math.abs(SYMLOG(p.net)))),my=Math.max(.001,...scale.map(p=>Math.abs(SYMLOG(p.accel))));
@@ -164,9 +193,13 @@ export function mountPeriodicChips(host,{sector,health,loadPeriods,math}){
       const svg=svgNode('svg',{viewBox:`${midX-vw/2} ${midY-vh/2} ${vw} ${vh}`,role:'group','aria-label':'板塊資金泡泡圖，近 '+n+' 日',width:'100%',style:'display:block;max-height:440px;touch-action:pan-y;'});
       svg.append(svgNode('line',{x1:0,x2:w,y1:midY,y2:midY,stroke:'#8496a6','stroke-dasharray':'4 4'}),svgNode('line',{x1:midX,x2:midX,y1:0,y2:h,stroke:'#8496a6','stroke-dasharray':'4 4'}));
       const selected=visible.find(x=>x.name===lastSelected)||visible[0],legend=svgNode('text',{x:midX,y:midY-vh/2+18,fill:'#f5dcaa','text-anchor':'middle','font-size':12,'pointer-events':'none'});
+      function describe(row){
+        if(!inRelative)return explanations[row.quadrant];
+        return '正值是相對樣本成交額的估算買超，負值是估算賣超；動能差為正代表比例高於 20 日基準。這不是股價漲幅。同期實際成交 '+signs(row.turnoverTwd/1e8).replace(/^\+/,'')+' 億元。';
+      }
       function show(row){
         lastSelected=row.name;legend.textContent=row.name;
-        info.textContent=row.name+'｜'+labels[row.quadrant]+'｜估算 '+signs(row.net)+' 億｜動能差 '+signs(row.accel)+' 億／日。'+explanations[row.quadrant]+(withArrows?(row.previous?' 前日 '+row.previous.date+'：估算 '+signs(row.previous.net)+' 億，動能差 '+signs(row.previous.accel)+' 億／日。':' 前日資料不足，不畫箭頭。'):'');
+        info.textContent=row.name+'｜'+labels[row.quadrant]+'｜估算 '+signs(row.net)+netUnit+'｜動能差 '+signs(row.accel)+accelUnit+'。'+describe(row)+(withArrows?(row.previous?' 前日 '+row.previous.date+'：估算 '+signs(row.previous.net)+' 億，動能差 '+signs(row.previous.accel)+' 億／日。':' 前日資料不足，不畫箭頭。'):'');
       }
       if(selected)show(selected);
       else info.textContent='沒有符合目前篩選的板塊。';
@@ -185,10 +218,10 @@ export function mountPeriodicChips(host,{sector,health,loadPeriods,math}){
       for(const row of visible){
         const [x,y]=coord(row);
         const g=svgNode('g',{role:'button',tabindex:0,'aria-label':row.name+' '+labels[row.quadrant],'data-period-bubble':row.name});
-        const title=svgNode('title');title.textContent=row.name+'：'+signs(row.net)+' 億、'+signs(row.accel)+' 億／日';
+        const title=svgNode('title');title.textContent=row.name+'：'+signs(row.net)+netUnit+'、'+signs(row.accel)+accelUnit;
         g.append(title,svgNode('circle',{cx:x,cy:y,r:Math.min(14,5+.55*Math.sqrt(row.members)),fill:colors[row.quadrant],opacity:.86,stroke:'#09131f','stroke-width':1}));
         g.addEventListener('click',()=>show(row));g.addEventListener('keydown',ev=>{if(ev.key==='Enter'||ev.key===' '){ev.preventDefault();show(row);}});svg.append(g);
-        const li=add(list,'li'),btn=add(li,'button',row.name+'｜'+labels[row.quadrant]+'｜'+signs(row.net)+' 億');btn.type='button';btn.setAttribute('style',style);btn.addEventListener('click',()=>show(row));
+        const li=add(list,'li'),btn=add(li,'button',row.name+'｜'+labels[row.quadrant]+'｜'+signs(row.net)+netUnit);btn.type='button';btn.setAttribute('style',style);btn.addEventListener('click',()=>show(row));
       }
       if(selected)svg.append(legend);
       plot.replaceChildren(svg);
@@ -206,9 +239,27 @@ export function mountPeriodicChips(host,{sector,health,loadPeriods,math}){
       const finish=()=>{if(pinch){zoom.value=String(pinch.value);pinch=null;change();}};
       svg.addEventListener('touchend',finish);svg.addEventListener('touchcancel',finish);
     };
+    units.addEventListener('change',async()=>{
+      unitStatus.textContent='';
+      if(units.value==='amount'||relative){change();return;}
+      if(relativeLoading)return;
+      relativeLoading=true;units.disabled=true;
+      unitStatus.textContent='正在核對同母體的實際成交金額，暫顯示金額座標。';
+      try{
+        const candidate=await loadRelative?.(data);
+        if(!candidate||!relativePeriodPoints(data,candidate,Number(period.value),math))throw Error('相對分母未核驗');
+        relative=candidate;unitStatus.textContent='';
+      }catch(_){
+        units.value='amount';
+        unitStatus.textContent='這一期的實際成交金額尚未完整核驗，保留估算金額模式，不補零。';
+      }finally{
+        relativeLoading=false;units.disabled=false;
+        if(host.isConnected)change();
+      }
+    });
     for(const item of [period,quadrant,mode,arrows])item.addEventListener('change',change);
     for(const item of [search,zoom])item.addEventListener('input',change);
-    reset.addEventListener('click',()=>{period.value='5';quadrant.value='all';mode.value='all';search.value='';zoom.value='1';arrows.checked=false;lastSelected='';change();});
+    reset.addEventListener('click',()=>{period.value='5';quadrant.value='all';units.value='amount';unitStatus.textContent='';mode.value='all';search.value='';zoom.value='1';arrows.checked=false;lastSelected='';change();});
     change();
   }
 }

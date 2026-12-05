@@ -54,3 +54,23 @@ test('published movement compares the same stock cohort using yesterday’s own 
   movement.sectors[cohort.name].matched--;
   assert.equal(assembleChipPeriods({...sector,movement},stock).movement,null);
 });
+
+test('relative bubble classifies by flows as percentages of identical-cohort turnover',async()=>{
+  const {relativePeriodPoints}=await import('../../chips-periodic-v935.mjs');
+  const math={quadrant:(net,accel)=>[Math.sign(net),Math.sign(accel)].join('/')};
+  const dates=Array.from({length:20},(_,i)=>'2026-11-'+String(i+1).padStart(2,'0'));
+  const data={date:dates.at(-1),cohort:3,dates,buckets:[{name:'A',members:1},{name:'B',members:2}]};
+  const per=(pct,turnoverTwd=100)=>({pct,turnoverTwd});
+  const relative={date:data.date,cohort:3,dates:[...dates],rows:[
+    {name:'A',members:1,periods:{1:per(-1),5:per(3),20:per(4)}},
+    {name:'B',members:2,periods:{1:per(2),5:per(-3),20:per(-4)}}
+  ]};
+  const p=relativePeriodPoints(data,relative,5,math);
+  assert.equal(p.start,dates.at(-5));
+  assert.deepEqual(p.points.map(r=>[r.net,r.accel,r.quadrant,r.previous]),[[3,-1,'1/-1',null],[-3,1,'-1/1',null]]);
+  assert.ok(relativePeriodPoints(data,relative,20,math).points.every(r=>r.accel===0));
+  assert.equal(relativePeriodPoints(data,{...relative,cohort:4},5,math),null);
+  assert.equal(relativePeriodPoints(data,{...relative,dates:[...dates].reverse()},5,math),null);
+  relative.rows[0].periods[5]=per(3,0);
+  assert.equal(relativePeriodPoints(data,relative,5,math),null);
+});

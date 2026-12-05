@@ -103,7 +103,7 @@
         const heat=doc.createElement('details');heat.id=heatId;heat.className='chips-detail-panel';el.after(heat);
         const conc=doc.createElement('details');conc.id=concId;conc.className='chips-detail-panel';heat.after(conc);
         const res=doc.createElement('details');res.id=resId;res.className='chips-detail-panel';conc.after(res);
-        const periodic=import('./chips-periodic-v935.mjs?v=V9.35-P2C');
+        const periodic=import('./chips-periodic-v935.mjs?v=V9.35-P1B');
         let request=null;
         function loadPeriods(){
           if(request)return request;
@@ -114,7 +114,13 @@
           })).catch(error=>{request=null;throw error;}).finally(()=>clearTimeout(timer));
           return request;
         }
-        async function loadRelative(cohort){
+        let relativeRequest=null;
+        function loadRelative(cohort){
+          if(relativeRequest)return relativeRequest;
+          relativeRequest=readRelative(cohort).catch(error=>{relativeRequest=null;throw error;});
+          return relativeRequest;
+        }
+        async function readRelative(cohort){
           if(!manifest.files?.relative)return null;
           const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),10000);
           try{
@@ -161,7 +167,7 @@
           if(inst.isConnected)module.mountInstitutions(inst,{health,load:loadInstitution,loadStocks:manifest.files?.institutionStocks?loadStocks:null});
         }).catch(()=>moduleError(inst,'04｜三大法人籌碼結構'));
         periodic.then(({mountPeriodicChips})=>{
-          if(el.isConnected)mountPeriodicChips(el,{sector,health,loadPeriods,math:root.ShitouChipsMath930});
+          if(el.isConnected)mountPeriodicChips(el,{sector,health,loadPeriods,loadRelative,math:root.ShitouChipsMath930});
         }).catch(()=>moduleError(el,'05｜板塊泡泡圖 2.0'));
         import('./chips-heatmap-v935.mjs?v=V9.35-P2R').then(({mountChipsHeatmap})=>{
           if(heat.isConnected)mountChipsHeatmap(heat,{health,loadPeriods,loadRelative});
