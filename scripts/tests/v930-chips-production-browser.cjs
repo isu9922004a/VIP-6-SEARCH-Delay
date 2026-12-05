@@ -28,6 +28,24 @@ const mime={'.html':'text/html','.js':'application/javascript','.mjs':'applicati
    assert.match(overview,/市場情緒.*暫不顯示分數/);
    await p.locator('#chipsWarRoomV935 summary').filter({hasText:'資金流入 TOP 8'}).click();
    assert.ok(await p.locator('#chipsWarRoomV935 details[open] li').count()>0 || (await p.locator('#chipsWarRoomV935 details[open]').innerText()).includes('沒有符合此條件'));
+   if(width===428){
+     const periodic=p.locator('#chipsPeriodicV935');await periodic.locator('summary').filter({hasText:'期間切換'}).click();
+     await p.waitForSelector('#chipsPeriodSelectV935');
+     for(const n of [1,3,5,10,20]){
+       await p.locator('#chipsPeriodSelectV935').selectOption(String(n));
+       assert.match(await p.locator('#chipsPeriodAxesV935').innerText(),new RegExp('近 '+n+' 日'));
+       assert.equal(await periodic.locator('[data-period-bubble]').count(),info.sectors);
+     }
+     assert.match(await p.locator('#chipsPeriodAxesV935').innerText(),/縱軸為 0/);
+     const name=await periodic.locator('[data-period-bubble]').first().getAttribute('data-period-bubble');
+     await periodic.getByRole('searchbox').fill(name);
+     assert.equal(await periodic.locator('[data-period-bubble]').count(),1);
+     await periodic.locator('[data-period-bubble]').first().press('Enter');
+     assert.ok((await p.locator('#chipsPeriodDetailV935').innerText()).includes(name));
+     await periodic.getByRole('button',{name:'重置圖表'}).click();
+     assert.equal(await p.locator('#chipsPeriodSelectV935').inputValue(),'5');
+     await periodic.locator('summary').filter({hasText:'期間切換'}).click();
+   }
    await p.locator('#chipsHealthV935 summary').click();
    assert.equal(await p.locator('#chipsHealthV935').getAttribute('open'),null);
    assert.match(await p.locator('#chipsBubbleToolbar').innerText(),/非實際成交金額/);assert.doesNotMatch(await p.locator('#chipsBubbleToolbar').innerText(),/候選研究資料/);
@@ -35,11 +53,57 @@ const mime={'.html':'text/html','.js':'application/javascript','.mjs':'applicati
    const geometry=await p.locator('.chips-bubble-node circle').evaluateAll(nodes=>nodes.map(n=>({x:+n.getAttribute('cx'),y:+n.getAttribute('cy'),r:+n.getAttribute('r')})));
    assert.equal(geometry.length,info.sectors,'every bubble must have measurable geometry');const overlap=geometry.flatMap((a,i)=>geometry.slice(i+1).filter(b=>Math.hypot(a.x-b.x,a.y-b.y)<a.r+b.r-1));assert.equal(overlap.length,0,'bubble circles overlap');
    await p.locator('[data-quad="accelerate"]').click();const count=await p.locator('.chips-bubble-node').count();assert.ok(count>0&&count<info.sectors);await p.locator('#chipsResetFilter').click();assert.equal(await p.locator('.chips-bubble-node').count(),info.sectors);
-   const code=await p.evaluate(()=>{const d=ShitouChipsUiV1.getState().sectorDoc;return d.topStocks.buy1d[0].code;});
-   await p.evaluate(async({code,date})=>{const raw=await(await fetch('./data/research/'+date+'/'+code+'.json')).json();globalThis.shitouGetLastReportV82=()=>raw;document.getElementById('stockInput').value=raw.name+'｜'+code;document.getElementById('result').style.display='block';ShitouWorkspaceV831.select('stock');ShitouWorkspaceV831.renderSummary();document.getElementById('result').appendChild(document.createElement('div'));},{code,date:info.date});await p.waitForSelector('#stockChipsCardV90 .stock-chips-svg');assert.match(await p.locator('#stockChipsCardV90').innerText(),new RegExp(code));assert.equal(await p.locator('#stockChipsInlineHostV930').isVisible(),true);assert.equal(await p.locator('.stock-chips-svg rect').count(),20);await p.locator('[data-sc-series="foreign"]').click();
-   const canonical=await p.locator('#stockInput').inputValue();await p.locator('#stockInput').fill(code==='2330'?'2317':'2330');await p.waitForFunction(()=>document.getElementById('stockChipsInlineHostV930').hidden);await p.locator('#stockInput').fill(canonical);await p.waitForSelector('#stockChipsCardV90 .stock-chips-svg');
+   const snapshot=await p.evaluate(async()=>{
+     const r=await fetch('./data/research/manifest.json');
+     if(!r.ok)throw Error('Current research manifest returned HTTP '+r.status);
+     return r.json();
+   });
+   assert.equal(snapshot.verified,true);
+   assert.match(snapshot.date,/^\d{4}-\d{2}-\d{2}$/);
+   assert.match(info.date,/^\d{4}-\d{2}-\d{2}$/);
+   const sectorCodes=await p.evaluate(()=>{
+     const d=ShitouChipsUiV1.getState().sectorDoc;
+     return Object.values(d.topStocks).flat().map(row=>row.code);
+   });
+   const code=sectorCodes.find(code=>/^\d{4}$/.test(code)&&fs.existsSync(path.join(root,'data/research',info.date,code+'.json')));
+   assert.ok(code,'need an actual archived report from the chips release date');
+   const showStock=raw=>p.evaluate(raw=>{
+     const code=String(raw.stock||raw.code);
+     globalThis.shitouGetLastReportV82=()=>raw;
+     document.getElementById('stockInput').value=raw.name+'｜'+code;
+     document.getElementById('result').style.display='block';
+     ShitouWorkspaceV831.select('stock');ShitouWorkspaceV831.renderSummary();
+     document.getElementById('result').appendChild(document.createElement('div'));
+   },raw);
+   if(snapshot.date!==info.date){
+     // Actual Pages behavior: the old chip date need not be present in the deployed
+     // individual price folder. Current stock reports must show a date mismatch, not old chips.
+     const entry=snapshot.stocks[code]?.ready===true?snapshot.stocks[code]:Object.values(snapshot.stocks).find(e=>e.ready===true&&/^\d{4}$/.test(e.code));
+     assert.ok(entry&&entry.path===snapshot.date+'/'+entry.code+'.json');
+     const current=await p.evaluate(async entry=>{
+       const r=await fetch('./data/research/'+entry.path);
+       if(!r.ok)throw Error('Current stock '+entry.path+' returned HTTP '+r.status);
+       return r.json();
+     },entry);
+     await showStock(current);
+     await p.locator('#stockChipsCardV90 .chips-error').waitFor({state:'visible'});
+     assert.match(await p.locator('#stockChipsCardV90').innerText(),/個股分析與籌碼日期不一致/);
+     assert.equal(await p.locator('#stockChipsCardV90 .stock-chips-svg').count(),0);
+   }
+   // Separately run the successful same-date renderer against real historical data
+   // from the checkout, even when Pages has pruned that date from its HTTP assets.
+   const historical=JSON.parse(fs.readFileSync(path.join(root,'data/research',info.date,code+'.json'),'utf8'));
+   assert.equal(historical.closeDate,info.date);assert.equal(String(historical.stock),code);
+   if(snapshot.date===info.date){
+     const status=await p.evaluate(async({date,code})=>(await fetch('./data/research/'+date+'/'+code+'.json')).status,{date:info.date,code});
+     assert.equal(status,200,'current same-session report must be present on Pages');
+   }
+   await showStock(historical);
+   await p.waitForSelector('#stockChipsCardV90 .stock-chips-svg');assert.match(await p.locator('#stockChipsCardV90').innerText(),new RegExp(code));assert.equal(await p.locator('#stockChipsInlineHostV930').isVisible(),true);assert.equal(await p.locator('.stock-chips-svg rect').count(),20);await p.locator('[data-sc-series="foreign"]').click();
+   const canonical=await p.locator('#stockInput').inputValue(),otherCode=code==='2330'?'2317':'2330';
+   await p.locator('#stockInput').fill(otherCode);await p.waitForFunction(()=>document.getElementById('stockChipsInlineHostV930').hidden);await p.locator('#stockInput').fill(canonical);await p.waitForSelector('#stockChipsCardV90 .stock-chips-svg');
    await p.evaluate(()=>ShitouWorkspaceV831.openReport('full'));await p.waitForFunction(()=>document.getElementById('stockChipsCardV90')?.parentElement?.id==='result');assert.equal(await p.locator('#stockChipsCardV90').isVisible(),true);await p.evaluate(()=>ShitouWorkspaceV831.closeReport());await p.waitForFunction(()=>document.getElementById('stockChipsCardV90')?.parentElement?.id==='stockChipsInlineHostV930');
-   await p.evaluate(()=>{const input=document.getElementById('stockInput');input.value='2454';input.dispatchEvent(new Event('input'));});assert.equal(await p.locator('#stockChipsInlineHostV930').isVisible(),false);await p.evaluate(code=>{const input=document.getElementById('stockInput');input.value=code;input.dispatchEvent(new Event('input'));},code);assert.equal(await p.locator('#stockChipsInlineHostV930').isVisible(),true);
+   await p.evaluate(otherCode=>{const input=document.getElementById('stockInput');input.value=otherCode;input.dispatchEvent(new Event('input'));},otherCode);assert.equal(await p.locator('#stockChipsInlineHostV930').isVisible(),false);await p.evaluate(code=>{const input=document.getElementById('stockInput');input.value=code;input.dispatchEvent(new Event('input'));},code);assert.equal(await p.locator('#stockChipsInlineHostV930').isVisible(),true);
    await p.screenshot({path:path.join(out,'stock-chips-'+width+'.png'),fullPage:false});await p.evaluate(()=>ShitouWorkspaceV831.select('filters','chips'));assert.equal(await p.locator('#stockChipsInlineHostV930').isVisible(),false);await p.screenshot({path:path.join(out,'sector-'+width+'.png'),fullPage:false});
    if(width===428){await p.locator('#chipsImage930').click();await p.waitForFunction(()=>document.getElementById('imagePreviewImg')?.naturalWidth===1284&&!document.getElementById('imageShareButton')?.disabled);await p.screenshot({path:path.join(out,'chips-image-preview.png')});const download=p.waitForEvent('download',{timeout:12000}).catch(()=>null);await p.locator('#imageDownloadLink').click();const file=await download;if(!file){console.log('CHIPS_DOWNLOAD_FAILED',await p.evaluate(()=>({url:location.href,link:document.getElementById('imageDownloadLink').outerHTML,note:document.getElementById('imagePreviewNote').textContent,modal:document.getElementById('imagePreviewModal').className})));throw Error('Download click did not produce a file');}await file.saveAs(path.join(out,'sector-report.png'));const bytes=fs.readFileSync(path.join(out,'sector-report.png'));assert.equal(bytes.readUInt32BE(16),1284);assert.ok(bytes.length>15000);await p.locator('#imageShareButton').click();const shares=await p.evaluate(()=>chipsShareCalls);assert.equal(shares.length,1);assert.deepEqual(shares[0].keys,['files']);assert.ok(shares[0].files.every(f=>f.size>0&&/^image\//.test(f.type)));await p.locator('#imagePreviewModal .image-modal-close').click();}
    if(width<=428){assert.deepEqual(await p.locator('#mobileBottomDockV90 [data-mdock] span').allTextContents(),['大盤','個股','籌碼','策略']);assert.equal(await p.locator('.up-nav').isVisible(),false);}

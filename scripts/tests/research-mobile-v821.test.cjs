@@ -31,6 +31,10 @@ test('frontend and report declare the current release and local assets use expli
  const assets=[...html.matchAll(/<(?:script|link)\b[^>]*(?:src|href)="(\.\/[^"\s]+)"/g)].map(m=>m[1]);
  const exact=(file,key)=>assert.deepEqual(assets.filter(x=>x.split('?')[0]==='./'+file),['./'+file+'?v='+key],file);
  exact('version-v50.js',v.displayCode+'-RELEASE1');
+ // Prerelease chips assets have their own exact tags; the displayed release and
+ // the cache allowlist for all unrelated scripts remain unchanged.
+ const chipsPreview=new Map([['./chips-health-v935.js','V9.35-P0'],['./chips-health-panel-v935.js','V9.35-P0']]);
+ for(const [file,key] of chipsPreview)exact(file.slice(2),key);
  for(const file of ['four-models-research-v1.js','research-integration-v1.js','research-report-v1.js','research-v83/market-simple-report.js','research-v83/market.js','research-v83/stock-simple-report.js','stock-audit-alert-v82.js','strategy-extensions-v1.js'])exact(file,v.displayCode+'-RESEARCH1');
  for(const file of ['market-report-comfort-v864.js','market-report-refresh-v864.js'])exact(file,v.reportPreviewCacheVersion);
  const legacy=new Map([
@@ -40,7 +44,7 @@ test('frontend and report declare the current release and local assets use expli
  for(const url of assets){
   if(!/\.(?:js|css)\?v=/.test(url))continue;
   const [file,key]=url.split('?v=');
-  if(legacy.has(file)&&legacy.get(file)===key)continue;
+  if(legacy.has(file)&&legacy.get(file)===key||chipsPreview.get(file)===key)continue;
   assert.match(url,/\?v=(?:V8\.(?:2\.\d+|3(?:\.1)?|4|5|6(?:\.\d+)?|7(?:\.\d+)?|8)|V9\.(?:[0-9]|(?:[12][0-9]|3[0-4]))(?:\.\d+)?)(?:-R\d+)?(?:-[A-Z0-9]+(?:\.[0-9]+)*)*$/,url);
  }
  const css=fs.readFileSync(path.join(root,'research-mobile-v1.css'),'utf8');assert.match(css,/research-stock-card/);assert.match(css,/@media\(max-width:600px\)/);

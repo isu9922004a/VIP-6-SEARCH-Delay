@@ -1,0 +1,176 @@
+// Fixed, validated same-stock cohort; no inferred days and no zero-filling missing rows.
+export const CHIPS_PERIODS=Object.freeze([1,3,5,10,20]);
+const sum=xs=>xs.reduce((a,b)=>a+b,0);
+const near=(a,b)=>Number.isFinite(a)&&Number.isFinite(b)&&Math.abs(a-b)<=1e-8*Math.max(1,Math.abs(a),Math.abs(b));
+const sha=/^[a-f0-9]{64}$/;
+const dateRx=/^\d{4}-\d\d-\d\d$/;
+const assert=(ok,msg)=>{if(!ok)throw Error(msg);};
+
+export function assembleChipPeriods(sector,stock){
+  assert(sector?.schema==='V930_CHIPS_SECTOR_V1'&&stock?.schema==='V930_CHIPS_STOCKS_V1'&&
+    sector.productionReady===true&&stock.productionReady===true&&stock.tradeDate===sector.tradeDate&&
+    /^[a-f0-9]{20}$/.test(sector.releaseId||'')&&sector.releaseId===stock.releaseId&&
+    sha.test(sector.sourceSnapshotHash||'')&&sector.sourceSnapshotHash===stock.sourceSnapshotHash,'板塊與個股籌碼發布版本不同');
+  const dates=sector.dates;
+  assert(Array.isArray(dates)&&dates.length===20&&dates.at(-1)===sector.tradeDate&&
+    stock.dates?.length===20&&dates.every((d,i)=>dateRx.test(d)&&d===stock.dates[i]&&(!i||d>dates[i-1])),'20 個交易日不可補空值');
+  assert(sector.completeCohortCount===stock.completeCohortCount&&sector.completeCohortCount>0&&
+    Object.keys(stock.stocks||{}).length===sector.completeCohortCount&&Array.isArray(sector.sectors)&&sector.sectors.length>0,'共同母體不一致');
+  const buckets=new Map(sector.sectors.map(s=>[s.name,{name:s.name,members:0,dates,flows:Array(20).fill(0)}]));
+  assert(buckets.size===sector.sectors.length,'板塊分類重複');
+  for(const row of Object.values(stock.stocks)){
+    const bucket=buckets.get(row.industry);
+    assert(bucket&&Array.isArray(row.s)&&row.s.length===20,'共同母體的產業或日序列缺漏');
+    bucket.members++;
+    for(let i=0;i<dates.length;i++){
+      const day=row.s[i];
+      assert(Array.isArray(day)&&day.length===6&&day[0]===dates[i]&&Number.isFinite(day[5]),'估算法人日淨額缺漏');
+      bucket.flows[i]+=day[5];
+    }
+  }
+  for(const baseline of sector.sectors){
+    const item=buckets.get(baseline.name);
+    assert(item.members===baseline.stockCount&&near(item.flows.at(-1),baseline.net1dYi)&&
+      near(sum(item.flows.slice(-5)),baseline.net5dYi)&&near(sum(item.flows),baseline.net20dYi)&&
+      near(sum(item.flows.map(Math.abs)),baseline.abs20dYi),'近 1、5、20 日估算金額未能與發布檔交叉核對');
+  }
+  return Object.freeze({date:sector.tradeDate,dates:[...dates],cohort:sector.completeCohortCount,buckets:[...buckets.values()]});
+}
+
+export function periodPoints(data,n,math){
+  assert(CHIPS_PERIODS.includes(n)&&typeof math?.quadrant==='function','不支援此統計週期');
+  const points=data.buckets.map(({name,members,flows})=>{
+    const net=sum(flows.slice(-n)), baseline=sum(flows)/20, daily=net/n, accel=daily-baseline;
+    // The full-window mean compared with itself is neutral, not a missing value.
+    return {name,members,net,accel,daily,baseline,quadrant:math.quadrant(net,accel)};
+  });
+  return {date:data.date,start:data.dates.at(-n),n,cohort:data.cohort,points};
+}
+export async function loadChipPeriods(sector,manifest,calendar,{fetcher=fetch,validate}={}){
+  const entry=manifest?.files?.stocks;
+  assert(manifest?.verified===true&&manifest.productionReady===true&&manifest.releaseApproved===true&&
+    manifest.releaseId===sector.releaseId&&manifest.tradeDate===sector.tradeDate&&manifest.sourceSnapshotHash===sector.sourceSnapshotHash&&
+    entry?.path==='releases/'+sector.releaseId+'/stocks-latest.json'&&sha.test(entry.sha256||'')&&
+    Number.isSafeInteger(entry.bytes)&&entry.bytes>0&&entry.bytes<=8_000_000&&typeof validate==='function','個股籌碼清單尚未核驗');
+  const response=await fetcher('./data/chips/'+entry.path);
+  assert(response.ok,'個股籌碼檔暫時無法讀取');
+  const bytes=await response.arrayBuffer();
+  assert(bytes.byteLength===entry.bytes,'個股籌碼檔大小不一致');
+  const digest=[...new Uint8Array(await crypto.subtle.digest('SHA-256',bytes))].map(x=>x.toString(16).padStart(2,'0')).join('');
+  assert(digest===entry.sha256,'個股籌碼檔指紋不一致');
+  const stock=validate(JSON.parse(new TextDecoder('utf-8',{fatal:true}).decode(bytes)),'stocks',calendar);
+  return assembleChipPeriods(sector,stock);
+}
+
+const labels={accelerate:'加速流入',bottoming:'築底觀察',weaken:'流入放緩',receding:'資金退潮',neutral:'中性／零軸'};
+const colors={accelerate:'#ff8080',bottoming:'#82bfff',weaken:'#f5ce76',receding:'#78d8a5',neutral:'#a9b3bf'};
+const explanations={
+  accelerate:'已核對的法人資金買超，且日均買超快過 20 日基準。不代表股價會續漲。',
+  bottoming:'已核對的法人資金仍賣超，但相對長期基準有所改善。不等於股價已反轉。',
+  weaken:'已核對的法人資金仍買超，但日均動能落後 20 日基準。留意資金放緩。',
+  receding:'已核對的法人資金賣超，且動能弱於 20 日基準。不代表股價必跌。',
+  neutral:'有一個指標在零軸附近，不能硬歸到四個方向。'
+};
+const style='color:inherit;background:#102233;border:1px solid #947541;border-radius:8px;padding:6px;margin:3px;max-width:100%';
+const SYMLOG=value=>Math.sign(value)*Math.log10(1+Math.abs(value)); // unit = 億 / 億每天
+const signs=value=>(value>0?'+':'')+new Intl.NumberFormat('zh-TW',{maximumFractionDigits:2,minimumFractionDigits:2}).format(value);
+const order=(a,b)=>Math.abs(b.net)-Math.abs(a.net)||a.name.localeCompare(b.name,'zh-TW');
+
+export function mountPeriodicChips(host,{sector,manifest,calendar,health,validate,math}){
+  const d=host.ownerDocument;
+  const add=(to,tag,text)=>{const node=d.createElement(tag);if(text)node.textContent=text;to.append(node);return node;};
+  const option=(el,value,text)=>{const o=add(el,'option',text);o.value=value;};
+  host.className='chips-detail-panel';
+  add(host,'summary','05｜板塊泡泡圖 2.0：期間切換');
+  const note=add(host,'p','展開後才載入近 20 日共同母體資料，不影響原有泡泡圖。');
+  note.setAttribute('role','status');
+  const area=add(host,'div');
+  if(health.chipsDate!==sector?.tradeDate){note.textContent='發布日期未核驗，暫不載入新版泡泡圖。';return;}
+  let data=null,pending=false;
+  const button=add(host,'button','重新核對');button.type='button';button.className='mini-btn';button.hidden=true;
+  const load=async()=>{
+    if(!host.open||data||pending)return;
+    pending=true;button.hidden=true;note.textContent='正在驗證盤後個股資料與原始板塊金額。';
+    const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),12000);
+    try{
+      data=await loadChipPeriods(sector,manifest,calendar,{validate,fetcher:path=>fetch(path,{cache:'no-store',signal:controller.signal})});
+      if(host.isConnected)draw();
+    }catch(_){
+      note.textContent='板塊期間資料尚未核驗，沒有補零或使用其他日期。仍可查看原有泡泡圖。';
+      button.hidden=false;
+    }finally{clearTimeout(timer);pending=false;}
+  };
+  host.addEventListener('toggle',load);button.addEventListener('click',load);
+  function draw(){
+    const controls=add(area,'div');
+    const control=(label,tag)=>{
+      const p=add(controls,'label',label+' '),el=add(p,tag);
+      el.setAttribute('style',style);return el;
+    };
+    const period=control('交易日', 'select');period.id='chipsPeriodSelectV935';
+    for(const n of CHIPS_PERIODS)option(period,n,'近 '+n+' 日');period.value='5';
+    const quadrant=control('象限','select');option(quadrant,'all','全部象限');
+    for(const [key,label] of Object.entries(labels))option(quadrant,key,label);
+    const mode=control('顯示方式','select');option(mode,'all','全部板塊');option(mode,'focus','四角重點（最多 12 個）');
+    const search=control('搜尋產業','input');search.type='search';search.placeholder='例如：半導體';
+    const zoom=control('縮放','input');zoom.type='range';zoom.min='1';zoom.max='2.5';zoom.step='0.1';zoom.value='1';
+    const reset=add(controls,'button','重置圖表');reset.type='button';reset.className='mini-btn';
+    const axes=add(area,'p');axes.id='chipsPeriodAxesV935';
+    const info=add(area,'p');info.id='chipsPeriodDetailV935';info.setAttribute('role','status');
+    const plot=add(area,'div');plot.style.maxWidth='100%';
+    const inventory=add(area,'details');add(inventory,'summary','板塊完整數值（可點選）');
+    const list=add(inventory,'ol');
+    const svgNode=(tag,attributes={})=>{
+      const n=d.createElementNS('http://www.w3.org/2000/svg',tag);for(const [key,v] of Object.entries(attributes))n.setAttribute(key,v);return n;
+    };
+    let lastSelected='';
+    const change=()=>{
+      const {date,start,n,points,cohort}=periodPoints(data,Number(period.value),math);
+      let visible=points.filter(x=>(quadrant.value==='all'||x.quadrant===quadrant.value)&&x.name.includes(search.value.trim()));
+      if(mode.value==='focus')visible=Object.keys(labels).filter(k=>k!=='neutral').flatMap(k=>visible.filter(x=>x.quadrant===k).sort(order).slice(0,3));
+      visible.sort(order);
+      note.textContent='籌碼日期 '+date+'｜'+cohort.toLocaleString('zh-TW')+' 檔共同樣本｜顯示 '+visible.length+'／'+points.length+' 板塊'+(health.latest!==date?'｜舊資料，非最新交易日':'');
+      axes.textContent='近 '+n+' 日（'+start+' 至 '+date+'）：橫軸＝累計估算淨買賣超（億元）；縱軸＝此期間日均減近 20 日均額（億元／日）。兩軸採對稱對數刻度；圈越大，樣本股票數越多。'+(n===20?' 20 日平均與自身相比，縱軸為 0，不代表各產業沒有買賣超。':'');
+      const w=520,h=340,midX=w/2,midY=h/2;
+      const mx=Math.max(.001,...points.map(p=>Math.abs(SYMLOG(p.net)))),my=Math.max(.001,...points.map(p=>Math.abs(SYMLOG(p.accel))));
+      const sz=Number(zoom.value),vw=w/sz,vh=h/sz;
+      const svg=svgNode('svg',{viewBox:`${midX-vw/2} ${midY-vh/2} ${vw} ${vh}`,role:'group','aria-label':'板塊資金泡泡圖，近 '+n+' 日',width:'100%',style:'display:block;max-height:440px;touch-action:pan-y;'});
+      svg.append(svgNode('line',{x1:0,x2:w,y1:midY,y2:midY,stroke:'#8496a6','stroke-dasharray':'4 4'}),svgNode('line',{x1:midX,x2:midX,y1:0,y2:h,stroke:'#8496a6','stroke-dasharray':'4 4'}));
+      const selected=visible.find(x=>x.name===lastSelected)||visible[0],legend=svgNode('text',{x:midX,y:midY-vh/2+18,fill:'#f5dcaa','text-anchor':'middle','font-size':12,'pointer-events':'none'});
+      function show(row){
+        lastSelected=row.name;legend.textContent=row.name;
+        info.textContent=row.name+'｜'+labels[row.quadrant]+'｜估算 '+signs(row.net)+' 億｜動能差 '+signs(row.accel)+' 億／日。'+explanations[row.quadrant];
+      }
+      if(selected)show(selected);
+      else info.textContent='沒有符合目前篩選的板塊。';
+      list.replaceChildren();
+      for(const row of visible){
+        const x=midX+SYMLOG(row.net)/mx*(midX-26),y=midY-SYMLOG(row.accel)/my*(midY-26);
+        const g=svgNode('g',{role:'button',tabindex:0,'aria-label':row.name+' '+labels[row.quadrant],'data-period-bubble':row.name});
+        const title=svgNode('title');title.textContent=row.name+'：'+signs(row.net)+' 億、'+signs(row.accel)+' 億／日';
+        g.append(title,svgNode('circle',{cx:x,cy:y,r:Math.min(14,5+.55*Math.sqrt(row.members)),fill:colors[row.quadrant],opacity:.86,stroke:'#09131f','stroke-width':1}));
+        g.addEventListener('click',()=>show(row));g.addEventListener('keydown',ev=>{if(ev.key==='Enter'||ev.key===' '){ev.preventDefault();show(row);}});svg.append(g);
+        const li=add(list,'li'),btn=add(li,'button',row.name+'｜'+labels[row.quadrant]+'｜'+signs(row.net)+' 億');btn.type='button';btn.setAttribute('style',style);btn.addEventListener('click',()=>show(row));
+      }
+      if(selected)svg.append(legend);
+      plot.replaceChildren(svg);
+      let pinch=null;
+      svg.addEventListener('touchstart',ev=>{
+        if(ev.touches.length!==2)return;
+        const [a,b]=ev.touches;pinch={initial:Math.hypot(a.clientX-b.clientX,a.clientY-b.clientY),base:Number(zoom.value),value:Number(zoom.value)};
+      },{passive:true});
+      svg.addEventListener('touchmove',ev=>{
+        if(!pinch||ev.touches.length!==2||pinch.initial<=0)return;
+        const [a,b]=ev.touches;if(ev.cancelable)ev.preventDefault();
+        pinch.value=Math.min(2.5,Math.max(1,pinch.base*Math.hypot(a.clientX-b.clientX,a.clientY-b.clientY)/pinch.initial));
+        const ww=w/pinch.value,hh=h/pinch.value;svg.setAttribute('viewBox',`${midX-ww/2} ${midY-hh/2} ${ww} ${hh}`);
+      },{passive:false});
+      const finish=()=>{if(pinch){zoom.value=String(pinch.value);pinch=null;change();}};
+      svg.addEventListener('touchend',finish);svg.addEventListener('touchcancel',finish);
+    };
+    for(const item of [period,quadrant,mode])item.addEventListener('change',change);
+    for(const item of [search,zoom])item.addEventListener('input',change);
+    reset.addEventListener('click',()=>{period.value='5';quadrant.value='all';mode.value='all';search.value='';zoom.value='1';lastSelected='';change();});
+    change();
+  }
+}

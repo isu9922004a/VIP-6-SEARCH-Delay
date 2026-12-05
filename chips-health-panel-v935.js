@@ -84,6 +84,16 @@
         const opened=panel.hasChildNodes()?panel.open:true;
         module.renderWarRoom(panel,health,sector);
         panel.open=opened;
+        const periodId='chipsPeriodicV935',prior=$(periodId),periodKey=[health.chipsDate,health.latest,sector?.releaseId].join('|');
+        if(!sector||!manifest||!calendar||!health.chipsDate){prior?.remove();return;}
+        if(prior?.dataset.key===periodKey)return;
+        import('./chips-periodic-v935.mjs?v=V9.35-P1').then(({mountPeriodicChips})=>{
+          if(key!==revision)return;
+          $(periodId)?.remove();
+          const el=doc.createElement('details');el.id=periodId;el.dataset.key=periodKey;panel.after(el);
+          mountPeriodicChips(el,{sector,manifest,calendar,health,math:root.ShitouChipsMath930,validate:root.ShitouChipsUiV1.validatePayload});
+        }).catch(()=>{});
+
       }).catch(()=>{});
     });
   }
