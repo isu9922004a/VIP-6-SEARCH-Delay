@@ -137,7 +137,7 @@ export function mountInstitutions(host,{load,health}){
     summary.textContent=(b?b.name+'｜'+b.count+' 檔':'固定市場樣本')+'｜'+d.dates.at(-n)+' 至 '+d.tradeDate+'｜'+
       (aligned?'三類法人這段期間的淨買賣方向一致。':'三類法人這段期間的淨買賣方向不一致，或有持平。')+
       ' 下個交易日可觀察資金方向是否延續，並比對價格表現。';
-    figures.replaceChildren();trends.replaceChildren();
+    figures.replaceChildren();trends.replaceChildren();drawChart(result);
     for(const [i,r] of result.entries())add(figures,'li',labels[i]+'：'+amount(r.yi)+'｜截至最新日'+(r.streak?'連續'+r.streak+'日'+(r.direction>0?'買超':'賣超'):'持平，無連續買賣超'));
     for(const [i,date] of d.dates.entries())add(trends,'li',date+'｜'+result.map((r,k)=>labels[k]+' '+amount(r.trend[i])).join('｜'));
    }

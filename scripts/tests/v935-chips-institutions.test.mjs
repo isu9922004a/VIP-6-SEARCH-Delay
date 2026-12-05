@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {webcrypto,createHash} from 'node:crypto';
 import {assembleInstitution,bindInstitution} from '../v935-chips-institutions.mjs';
-import {loadInstitution,summarizeInstitution,verifyInstitution,periods,buildInstitutionPlot} from '../../chips-institutions-v935.mjs';
+import {loadInstitution,summarizeInstitution,verifyInstitution,periods,buildInstitutionPlot,mountInstitutions} from '../../chips-institutions-v935.mjs';
 
 const dates=Array.from({length:20},(_,i)=>'2026-11-'+String(i+1).padStart(2,'0'));
 const base={dates,tradeDate:dates.at(-1),releaseId:'a'.repeat(20),sourceSnapshotHash:'b'.repeat(64),sectors:[{name:'甲'},{name:'乙'}],completeCohortCount:2};
@@ -66,4 +66,36 @@ test('graph uses a shared finite zero-anchored linear scale for signed and neutr
  const flat=buildInstitutionPlot(summarizeInstitution(market.map(()=>[0,0,0,0]),20));
  assert.equal(flat.zero,82);
  assert.ok(flat.lines.flat().every(p=>p.every(Number.isFinite)));
+});
+
+test('mount draws four lines, reads slider input and redraws after the industry changes',async()=>{
+ class El extends EventTarget{
+   constructor(ownerDocument,tag){super();Object.assign(this,{ownerDocument,tag,attrs:{},children:[],style:{},isConnected:true,textContent:''});}
+   append(...items){this.children.push(...items);}
+   replaceChildren(...items){this.children=items;}
+   setAttribute(k,v){this.attrs[k]=String(v);}
+   getAttribute(k){return this.attrs[k];}
+   get value(){return this.selected??this.children[0]?.value??'';}
+   set value(v){this.selected=v;}
+ }
+ const dom={createElement:tag=>new El(dom,tag),createElementNS:(_,tag)=>new El(dom,tag)};
+ const host=dom.createElement('details');
+ const {market,...rest}=doc();
+ mountInstitutions(host,{health:{latest:rest.tradeDate},load:async()=>({...rest,market})});
+ host.open=true;host.dispatchEvent(new Event('toggle'));
+ await new Promise(resolve=>setImmediate(resolve));
+ const scan=(e,p)=>[...(p(e)?[e]:[]),...e.children.flatMap(c=>scan(c,p))];
+ const get=k=>scan(host,e=>k in e.attrs);
+ const count=()=>get('data-institution-line').length;
+ assert.equal(count(),4);
+ const [slider]=scan(host,e=>e.type==='range');
+ const [point]=get('data-institution-point');
+ assert.ok(point.textContent.includes(rest.tradeDate));
+ slider.value='18';slider.dispatchEvent(new Event('input'));
+ assert.ok(point.textContent.includes(rest.dates[18]));
+ const [select]=scan(host,e=>e.tag==='select');
+ select.value='甲';select.dispatchEvent(new Event('change'));
+ assert.equal(count(),4);
+ assert.match(point.textContent,/外資 \+19\.00 億/);
+ assert.equal(slider.getAttribute('aria-valuetext'),rest.dates[18]);
 });
