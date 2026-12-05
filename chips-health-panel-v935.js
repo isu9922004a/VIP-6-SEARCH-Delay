@@ -84,13 +84,14 @@
         const opened=panel.hasChildNodes()?panel.open:true;
         module.renderWarRoom(panel,health,sector);
         panel.open=opened;
-        const periodId='chipsPeriodicV935',heatId='chipsHeatmapV935',prior=$(periodId),periodKey=[health.chipsDate,health.latest,sector?.releaseId].join('|');
-        if(!sector||!manifest||!calendar||!health.chipsDate){prior?.remove();$(heatId)?.remove();return;}
-        if(prior?.dataset.key===periodKey&&$(heatId))return;
-        prior?.remove();$(heatId)?.remove();
+        const periodId='chipsPeriodicV935',heatId='chipsHeatmapV935',concId='chipsConcentrationV935',prior=$(periodId),periodKey=[health.chipsDate,health.latest,sector?.releaseId].join('|');
+        if(!sector||!manifest||!calendar||!health.chipsDate){prior?.remove();$(heatId)?.remove();$(concId)?.remove();return;}
+        if(prior?.dataset.key===periodKey&&$(heatId)&&$(concId))return;
+        prior?.remove();$(heatId)?.remove();$(concId)?.remove();
         const el=doc.createElement('details');el.id=periodId;el.dataset.key=periodKey;panel.after(el);
         const heat=doc.createElement('details');heat.id=heatId;heat.className='chips-detail-panel';el.after(heat);
-        const periodic=import('./chips-periodic-v935.mjs?v=V9.35-P2');
+        const conc=doc.createElement('details');conc.id=concId;conc.className='chips-detail-panel';heat.after(conc);
+        const periodic=import('./chips-periodic-v935.mjs?v=V9.35-P2C');
         let request=null;
         function loadPeriods(){
           if(request)return request;
@@ -121,6 +122,9 @@
         import('./chips-heatmap-v935.mjs?v=V9.35-P2R').then(({mountChipsHeatmap})=>{
           if(heat.isConnected)mountChipsHeatmap(heat,{health,loadPeriods,loadRelative});
         }).catch(()=>moduleError(heat,'07｜20 日板塊資金輪動熱力圖'));
+        import('./chips-concentration-v935.mjs?v=V9.35-P2C').then(({mountChipsConcentration})=>{
+          if(conc.isConnected)mountChipsConcentration(conc,{health,loadPeriods});
+        }).catch(()=>moduleError(conc,'08｜產業龍頭與資金集中度'));
 
       }).catch(()=>{});
     });

@@ -11,6 +11,7 @@ on:
       - 'scripts/v935-chips-relative-candidate.mjs'
       - 'scripts/v935-chips-relative-release.mjs'
       - 'chips-relative-release-v935.mjs'
+      - 'chips-concentration-v935.mjs'
       - 'scripts/tests/v935-chips-relative-release.test.mjs'
       - 'scripts/v935-chips-archive.mjs'
       - 'scripts/tests/v935-chips-relative-candidate.test.mjs'
@@ -29,7 +30,7 @@ concurrency:
   cancel-in-progress: false
 jobs:
   history-price:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 90
     steps:
       - uses: actions/checkout@v4
@@ -48,7 +49,7 @@ jobs:
           CHROME_BIN: /usr/bin/google-chrome
       - name: Audit dated official turnover on the same stock cohort (read-only)
         run: |
-          node --test scripts/tests/v935-chips-turnover-audit.test.mjs scripts/tests/v935-chips-relative-candidate.test.mjs scripts/tests/v935-chips-relative-release.test.mjs
+          node --test scripts/tests/v935-chips-turnover-audit.test.mjs scripts/tests/v935-chips-relative-candidate.test.mjs scripts/tests/v935-chips-relative-release.test.mjs scripts/tests/v935-chips-concentration.test.mjs
           node scripts/v935-chips-turnover-audit.mjs /tmp/v930-chips-history
       - name: Validate the dated release without updating production
         run: |

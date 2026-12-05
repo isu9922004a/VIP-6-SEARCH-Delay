@@ -16,9 +16,9 @@ export function assembleChipPeriods(sector,stock){
     stock.dates?.length===20&&dates.every((d,i)=>dateRx.test(d)&&d===stock.dates[i]&&(!i||d>dates[i-1])),'20 個交易日不可補空值');
   assert(sector.completeCohortCount===stock.completeCohortCount&&sector.completeCohortCount>0&&
     Object.keys(stock.stocks||{}).length===sector.completeCohortCount&&Array.isArray(sector.sectors)&&sector.sectors.length>0,'共同母體不一致');
-  const buckets=new Map(sector.sectors.map(s=>[s.name,{name:s.name,members:0,dates,flows:Array(20).fill(0)}]));
+  const buckets=new Map(sector.sectors.map(s=>[s.name,{name:s.name,members:0,dates,flows:Array(20).fill(0),companies:[]}]));
   assert(buckets.size===sector.sectors.length,'板塊分類重複');
-  for(const row of Object.values(stock.stocks)){
+  for(const [code,row] of Object.entries(stock.stocks)){
     const bucket=buckets.get(row.industry);
     assert(bucket&&Array.isArray(row.s)&&row.s.length===20,'共同母體的產業或日序列缺漏');
     bucket.members++;
@@ -27,6 +27,9 @@ export function assembleChipPeriods(sector,stock){
       assert(Array.isArray(day)&&day.length===6&&day[0]===dates[i]&&Number.isFinite(day[5]),'估算法人日淨額缺漏');
       bucket.flows[i]+=day[5];
     }
+    const net5=sum(row.s.slice(-5).map(day=>day[5]));
+    if(row.tot5Yi!==undefined)assert(near(net5,row.tot5Yi),'個股近五日法人估算淨額未通過交叉核對');
+    bucket.companies.push({code,name:typeof row.n==='string'?row.n:'',net5});
   }
   for(const baseline of sector.sectors){
     const item=buckets.get(baseline.name);
