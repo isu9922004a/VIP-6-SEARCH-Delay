@@ -5,7 +5,7 @@ on:
     paths: ['chips-*.js', 'chips-*.mjs', 'data/chips/**', 'scripts/*v930-chips*', 'scripts/*v935-chips*', 'scripts/refresh-v935-chips.mjs', 'scripts/tests/*v935-chips*', 'scripts/tests/*chips*v930*', 'scripts/tests/v930-chips-production-browser.cjs', '.github/workflows/v930-chips-publish.yml']
   push:
     branches: [main]
-    paths: ['version-v50.js', 'chips-*.js', 'chips-*.mjs', 'data/chips/**', '.github/workflows/v930-chips-publish.yml']
+    paths: ['version-v50.js', 'chips-*.js', 'chips-*.mjs', 'data/chips/**', 'scripts/tests/chips-flow-publication-v930.test.mjs', 'scripts/tests/v935-chips-archive.test.mjs', '.github/workflows/v930-chips-publish.yml']
   workflow_dispatch:
   schedule:
     - cron: '30 10 * * 1-5'
