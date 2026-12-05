@@ -1,3 +1,4 @@
+import {buildSectorCap} from './v935-sector-cap.mjs';
 import {buildSectorPriceRelative} from './v935-sector-relative-price.mjs';
 import {assembleBorrow} from './v935-chips-borrow.mjs';
 import {buildFalseBreakBoard} from './v935-chips-false-breakout-board.mjs';
@@ -95,6 +96,12 @@ export async function publish(dir,{destination='data/chips',relative=false,insti
        sectorsByPeriod:Object.fromEntries([1,3,5,10,20].map(n=>[n,p.rows.filter(r=>r.periods[n].relativePct!==null).length]))}));
    }catch(err){console.warn('V935_SECTOR_PRICE_UNVERIFIED '+String(err.message??err));}
 
+   try{
+     const cap=await buildSectorCap({date:sector.tradeDate,ledgers});
+     institutionData.sectorCap=cap;
+     console.log('V935_SECTOR_CAP_CHECK '+JSON.stringify({date:cap.tradeDate,cohort:cap.cohort,
+       matched:cap.rows.reduce((n,r)=>n+r.verified,0),comparable:cap.rows.filter(r=>r.largest).length,sectors:cap.rows.length}));
+   }catch(err){console.warn('V935_SECTOR_CAP_UNVERIFIED '+String(err.message??err));}
    const watchInputs=[];
    const risk=compileChipsRisk({tradeDate:sector.tradeDate,priced,ledgers,onInput:row=>watchInputs.push(row)});
    assert.equal(risk?.cohort,common.length,'籌碼風險資料與官方個股母體不一致');

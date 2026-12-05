@@ -1,3 +1,4 @@
+import {capWithoutLargest,capRegistry} from './chips-sector-cap-v935.mjs';
 import {measureResonance} from './chips-resonance-v935.mjs';
 import {webStrategyNames} from './web-strategy-rank-archive-v932.mjs';
 const sum=xs=>xs.reduce((n,x)=>n+x,0);
@@ -20,7 +21,7 @@ export function measureIndustryStrategies(date,ranks,periods){
  for(const item of r.matches)byIndustry.get(item.sector).push(item);
  return {...r,byIndustry};
 }
-export function mountChipsConcentration(host,{loadPeriods,health,loadBreadth,loadRanks,openStock}){
+export function mountChipsConcentration(host,{loadPeriods,health,loadBreadth,loadRanks,loadMarketCap,openStock}){
  const add=(to,tag,t)=>{const el=host.ownerDocument.createElement(tag);if(t!==undefined)el.textContent=t;to.append(el);return el;};
  add(host,'summary','08｜產業龍頭與資金集中度');
  const status=add(host,'p','展開才讀取 20 日共同樣本。');status.setAttribute('role','status');
@@ -39,7 +40,37 @@ export function mountChipsConcentration(host,{loadPeriods,health,loadBreadth,loa
      for(const name of groups.keys())add(menu,'option',name).value=name;
      const desc=add(content,'p');desc.setAttribute('data-concentration-summary','');desc.setAttribute('role','status');
      add(content,'p','分母是產業內所有正淨買超個股的估算金額，不是板塊買減賣後的淨額。若正買超不到 3 檔或 5 檔，就按實際檔數算，不湊名額。');
-     add(content,'p','這是盤後共同樣本，不代表全市場。排除市值最大股票的資料尚未核驗，不以成交量或最大買超股替代。');
+     add(content,'p','這是盤後共同樣本，不代表全市場。');
+     const capButton=add(content,'button','核對市值最大股');capButton.type='button';capButton.hidden=!loadMarketCap;
+     const capNote=add(content,'p','需核對產業內所有共同樣本的同日股數，才會重算拿掉市值最大股後的資金。');
+     capNote.setAttribute('data-sector-cap','');capNote.setAttribute('role','status');
+     let capData=null,capPending=false;
+     capButton.addEventListener('click',async()=>{
+       if(capPending)return;
+       if(health.latest!==data.date){capNote.textContent='同日市值尚未核驗，不使用其他日期股數。';return;}
+       capPending=true;capButton.disabled=true;capNote.textContent='正在核對上市及上櫃的同日市值資料。';
+       try{
+         capData=await loadMarketCap();
+         if(!host.isConnected)return;
+         if(!capData?.sectorCap)throw Error('未核驗');
+         paintCap();
+       }catch(_){capData=null;capNote.textContent='同日市值尚未核驗，不用成交量或最大買超股替代。';}
+       finally{capPending=false;capButton.disabled=false;}
+     });
+     function paintCap(){
+       if(!capData)return;
+       const r=capWithoutLargest(data,capData,menu.value);
+       if(r?.status!=='verified'){
+         capNote.textContent=menu.value+'｜市值資料'+(r?'核對 '+r.verified+'／'+r.members+' 檔':'尚未核驗')+'，不能確定最大股或重新計算。';return;
+       }
+       const x=r.largest;
+       capNote.textContent=menu.value+'｜'+data.date+' 估算普通股市值最大：'+x.code+' '+x.name+
+         '（'+frac.format(x.valueTwd/1e8)+' 億元）；拿掉後近 5 日估算淨額 '+signed(r.withoutNet5)+
+         '。用同日收盤價 × 已發行普通股數，不等於實際成交金額、自由流通市值或指數權重。';
+       for(const [market,meta] of Object.entries(capRegistry)){
+         const a=add(capNote,'a',market==='TWSE'?' 證交所開放資料':' 櫃買中心開放資料');a.href=meta.catalog;
+       }
+     }
      const breadthStatus=add(content,'p',loadBreadth?'點選按鈕核對站上月線家數，並查看個股相對資金強度。':'此期沒有核驗後的個股月線資料。');
      breadthStatus.setAttribute('data-concentration-breadth','');breadthStatus.setAttribute('role','status');
      let breadth=null, sequence=0, breadthButton=null;
@@ -114,7 +145,7 @@ export function mountChipsConcentration(host,{loadPeriods,health,loadBreadth,loa
        }else add(to,'span',x.code+' '+x.name);
      }
      function paint(){
-       paintCross();
+       paintCross();paintCap();
        const r=groups.get(menu.value);
        desc.textContent=menu.value+'｜'+r.total+' 檔｜近 5 日估算淨額 '+signed(r.net)+'｜買超 '+r.buy.length+' 檔（'+fmt(r.buy.length/r.total*100)+'）／賣超 '+r.sell.length+' 檔／持平 '+(r.total-r.buy.length-r.sell.length)+' 檔。'+
          ' 前 3 大 '+fmt(r.top3)+'｜前 5 大 '+fmt(r.top5)+'。'+(r.top3===null?'本期沒有正淨買超，不能計算集中度。':'前 3 大占比越高，越不能把少數股票的買超解讀成整個產業都在轉強。');
