@@ -40,14 +40,16 @@ export function assembleStockInstitution({priced,common,stocks,parent}){
  for(const code of [...common].sort()){
   const meta=stocks[code],name=meta?.n;
   assert.ok(groups.has(meta?.industry)&&typeof name==='string'&&name.trim()&&priced.at(-1).rows.get(code)?.name===name,'個股識別未核對');
+  const closes=[];
   const rows=priced.map(({date,rows})=>{
    const r=rows.get(code);
    assert.ok(r&&r.date===date&&r.code===code&&r.industry===meta.industry&&r.market===meta.market&&r.close>0);
    const shares=keys.map(k=>r[k+'Shares']);
    assert.ok(shares.every(Number.isSafeInteger)&&shares[0]+shares[1]+shares[2]===shares[3]);
+   assert.ok(Number.isFinite(r.close)&&r.close>0);closes.push(r.close);
    return shares.map(n=>n*r.close/1e8);
   });
-  groups.get(meta.industry).push({code,name,market:meta.market,rows});
+  groups.get(meta.industry).push({code,name,market:meta.market,rows,closes});
  }
  return parent.sectors.map(({name})=>({sector:name,stocks:groups.get(name)}));
 }

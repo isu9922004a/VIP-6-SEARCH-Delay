@@ -34,12 +34,30 @@ export function verifyInstitution(doc,manifest,sector){
  for(const [i,row] of doc.market.entries()) require(row.every((v,k)=>near(v,buckets.reduce((a,b)=>a+b.rows[i][k],0))),'市場與產業合計不符');
  return doc;
 }
+const verifiedCloses=c=>Array.isArray(c)&&c.length===20&&c.every(v=>Number.isFinite(v)&&v>0);
+export function measureSectorMa20(ledger,expectedCodes){
+ const s=ledger?.stocks;
+ require(Array.isArray(s)&&Array.isArray(expectedCodes)&&expectedCodes.length>0&&
+  s.length===expectedCodes.length&&new Set(expectedCodes).size===expectedCodes.length&&
+  new Set(s.map(x=>x.code)).size===s.length,'月線固定母體不一致');
+ const by=new Map(s.map(x=>[x.code,x]));
+ require(expectedCodes.every(x=>by.has(x)),'月線固定母體不一致');
+ if(s.every(x=>x.closes===undefined))return null;
+ require(s.every(x=>verifiedCloses(x.closes)),'月線資料缺少或無效');
+ const result=s.map(({code,closes})=>{
+   const close=closes.at(-1),ma20=closes.reduce((a,b)=>a+b,0)/20;
+   return {code,close,ma20,above:close>ma20&&!near(close,ma20)};
+ });
+ const above=result.filter(x=>x.above).length;
+ return {above,total:result.length,pct:100*above/result.length,byCode:new Map(result.map(r=>[r.code,r]))};
+}
 export function verifyStockInstitution(doc,parent,group){
  const bucket=parent.sectors.find(x=>x.name===group);
  require(bucket&&doc?.schema==='V935_CHIPS_INSTITUTION_STOCKS_V1'&&doc.productionReady===true&&doc.sector===group&&
    doc.tradeDate===parent.tradeDate&&doc.releaseId===parent.releaseId&&doc.sourceSnapshotHash===parent.sourceSnapshotHash&&
    doc.dates?.length===20&&doc.dates.every((d,i)=>d===parent.dates[i]),'個股法人日期或產業不符');
  require(Array.isArray(doc.stocks)&&doc.stocks.length===bucket.count,'個股法人母體不符');
+ require(doc.stocks.every(s=>s.closes===undefined)||doc.stocks.every(s=>verifiedCloses(s.closes)),'個股日收盤缺漏');
  const seen=new Set(),totals=doc.dates.map(()=>[0,0,0,0]);
  for(const s of doc.stocks){
   require(/^\d{4}$/.test(s.code)&&typeof s.name==='string'&&s.name.trim()&&['TWSE','TPEX'].includes(s.market)&&

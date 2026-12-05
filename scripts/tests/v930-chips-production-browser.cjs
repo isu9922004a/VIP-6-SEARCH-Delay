@@ -14,7 +14,7 @@ const mime={'.html':'text/html','.js':'application/javascript','.mjs':'applicati
   browser=engine==='webkit'?await webkit.launch({headless:true}):await chromium.launch({headless:true,executablePath:process.env.CHROME_BIN||'/usr/bin/google-chrome',args:['--no-sandbox']});
   for(const width of engine==='webkit'?[428]:[375,390,428,768,1440]){
    const p=await browser.newPage({...engine==='webkit'?iphone:{viewport:{width,height:width>=1000?1000:926}},acceptDownloads:true}),errors=[];
-   let cohortRequests=0,relativeVerified=false,institutionVerified=false,institutionRequests=0,institutionStockRequests=0,institutionStockVerified=false;
+   let cohortRequests=0,relativeVerified=false,institutionVerified=false,institutionRequests=0,institutionStockRequests=0,institutionStockVerified=false,ma20BreadthVerified=false,stockIndustryTested=null;
    const activate=loc=>engine==='webkit'?loc.tap():loc.click();
    p.on('request',r=>{if(new URL(r.url()).pathname.endsWith('/institution-flow.json'))institutionRequests++;if(/\/institution-stocks\/\d\d\.json$/.test(new URL(r.url()).pathname))institutionStockRequests++;if(/\/data\/chips\/releases\/[a-f0-9]+\/stocks-latest\.json$/.test(new URL(r.url()).pathname))cohortRequests++;});p.on('pageerror',e=>errors.push(e.stack));await p.route('**/*',r=>new URL(r.request().url()).origin===origin?r.continue():r.abort());await p.addInitScript(()=>{globalThis.chipsShareCalls=[];Object.defineProperty(navigator,'canShare',{configurable:true,value:()=>true});Object.defineProperty(navigator,'share',{configurable:true,value:async x=>{globalThis.chipsShareCalls.push({keys:Object.keys(x),files:x.files?.map(f=>({name:f.name,size:f.size,type:f.type}))});}});});await p.goto(base,{waitUntil:'load'});
    await p.evaluate(()=>ShitouWorkspaceV831.select('filters','chips'));await p.waitForSelector('.chips-bubble-node',{timeout:25000});
@@ -85,7 +85,7 @@ const mime={'.html':'text/html','.js':'application/javascript','.mjs':'applicati
          assert.equal(await selectStock.isVisible(),false,'old stock cannot be displayed in the next industry');
          assert.ok(!(await desc.innerText()).startsWith(code+' '));
          assert.equal(institutionStockRequests,1);
-         institutionStockVerified=true;
+         institutionStockVerified=true;stockIndustryTested=group;
        }else assert.equal(await stockSection.count(),0);
        assert.equal(institutionRequests,1);
        assert.equal(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),true,'institution panel mobile overflow');
@@ -146,7 +146,7 @@ const mime={'.html':'text/html','.js':'application/javascript','.mjs':'applicati
      const sectors=concentration.getByLabel('選擇產業');
      await sectors.waitFor();
      assert.equal(await sectors.locator('option').count(),info.sectors);
-     await sectors.selectOption({index:1});
+     await sectors.selectOption(stockIndustryTested??{index:1});
      const chosen=await sectors.inputValue(),stats=await concentration.locator('[data-concentration-summary]').innerText();
      assert.ok(stats.includes(chosen));
      assert.match(stats,/前 3 大.*前 5 大/);
@@ -154,6 +154,29 @@ const mime={'.html':'text/html','.js':'application/javascript','.mjs':'applicati
      await activate(lead.locator('summary'));
      assert.ok(await lead.locator('li').count()>=1&&await lead.locator('li').count()<=8);
      assert.equal(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),true,'concentration must not overflow the phone profile');
+     const breadth=concentration.getByRole('button',{name:'核對站上月線家數'});
+     if(process.env.V935_REQUIRE_MA20==='1')assert.equal(await breadth.count(),1);
+     if(await breadth.count()){
+       await activate(breadth);
+       const receipt=concentration.locator('[data-concentration-breadth]');
+       await receipt.filter({hasText:/站上月線 \d+／\d+ 檔/}).waitFor();
+       assert.match(await receipt.innerText(),/這不是全市場廣度/);
+       assert.equal(institutionStockRequests,1,'the second panel must reuse the same verified industry packet');
+       const buyButton=lead.locator('[data-chips-stock-link]').first();
+       if(!await buyButton.count()){
+         const sellDetails=concentration.locator('details').filter({hasText:'賣超 TOP 8'});
+         await activate(sellDetails.locator('summary'));
+       }
+       const stockLink=await buyButton.count()?buyButton:concentration.locator('[data-chips-stock-link]').first();
+       const linkCode=await stockLink.getAttribute('data-chips-stock-link');
+       assert.match(linkCode,/^\d{4}$/);
+       await p.evaluate(()=>{globalThis.chipsJumpOriginal=globalThis.analyzeStock;globalThis.analyzeStock=()=>{globalThis.chipsJumpCode=document.getElementById('stockInput').value;};});
+       await activate(stockLink);
+       await p.waitForFunction(code=>globalThis.chipsJumpCode===code,linkCode);
+       assert.equal(await p.locator('#stockInput').inputValue(),linkCode);
+       await p.evaluate(()=>{globalThis.analyzeStock=globalThis.chipsJumpOriginal;ShitouWorkspaceV831.select('filters','chips');});
+       ma20BreadthVerified=true;
+     }
      await activate(concSummary);
      const periodic=p.locator('#chipsPeriodicV935');await periodic.locator('summary').filter({hasText:'期間切換'}).click();
      await p.waitForSelector('#chipsPeriodSelectV935');
@@ -240,7 +263,7 @@ const mime={'.html':'text/html','.js':'application/javascript','.mjs':'applicati
    await p.screenshot({path:path.join(out,'stock-chips-'+width+'.png'),fullPage:false});await p.evaluate(()=>ShitouWorkspaceV831.select('filters','chips'));assert.equal(await p.locator('#stockChipsInlineHostV930').isVisible(),false);await p.screenshot({path:path.join(out,'sector-'+width+'.png'),fullPage:false});
    if(width===428){await p.locator('#chipsImage930').click();await p.waitForFunction(()=>document.getElementById('imagePreviewImg')?.naturalWidth===1284&&!document.getElementById('imageShareButton')?.disabled);await p.screenshot({path:path.join(out,'chips-image-preview.png')});const download=p.waitForEvent('download',{timeout:12000}).catch(()=>null);await p.locator('#imageDownloadLink').click();const file=await download;if(!file){console.log('CHIPS_DOWNLOAD_FAILED',await p.evaluate(()=>({url:location.href,link:document.getElementById('imageDownloadLink').outerHTML,note:document.getElementById('imagePreviewNote').textContent,modal:document.getElementById('imagePreviewModal').className})));throw Error('Download click did not produce a file');}await file.saveAs(path.join(out,'sector-report.png'));const bytes=fs.readFileSync(path.join(out,'sector-report.png'));assert.equal(bytes.readUInt32BE(16),1284);assert.ok(bytes.length>15000);await p.locator('#imageShareButton').click();const shares=await p.evaluate(()=>chipsShareCalls);assert.equal(shares.length,1);assert.deepEqual(shares[0].keys,['files']);assert.ok(shares[0].files.every(f=>f.size>0&&/^image\//.test(f.type)));await p.locator('#imagePreviewModal .image-modal-close').click();}
    if(width<=428){assert.deepEqual(await p.locator('#mobileBottomDockV90 [data-mdock] span').allTextContents(),['大盤','個股','籌碼','策略']);assert.equal(await p.locator('.up-nav').isVisible(),false);}
-   assert.deepEqual(errors,[]);results.push({engine,width,...info,stock:code,allSectors:info.sectors,noBubbleOverlap:true,relativeVerified,institutionVerified,institutionStockVerified});await p.close();
+   assert.deepEqual(errors,[]);results.push({engine,width,...info,stock:code,allSectors:info.sectors,noBubbleOverlap:true,relativeVerified,institutionVerified,institutionStockVerified,ma20BreadthVerified});await p.close();
   }
   fs.writeFileSync(path.join(out,'results.json'),JSON.stringify({site:base,packaged:fs.existsSync(path.join(site,'frontend-v924-manifest.json')),results},null,2));console.log('V930_CHIPS_PRODUCTION_PASS '+JSON.stringify(results));
  }finally{await browser?.close();await new Promise(r=>server.close(r));}

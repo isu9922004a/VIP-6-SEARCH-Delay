@@ -11,7 +11,7 @@ export function measureConcentration(companies){
  const result=n=>positive>0?100*sum(buy.slice(0,n).map(x=>x.net5))/positive:null;
  return {total:companies.length,buy,sell,positive,net:sum(companies.map(x=>x.net5)),top3:result(3),top5:result(5)};
 }
-export function mountChipsConcentration(host,{loadPeriods,health}){
+export function mountChipsConcentration(host,{loadPeriods,health,loadBreadth,openStock}){
  const add=(to,tag,t)=>{const el=host.ownerDocument.createElement(tag);if(t!==undefined)el.textContent=t;to.append(el);return el;};
  add(host,'summary','08｜產業龍頭與資金集中度');
  const status=add(host,'p','展開才讀取 20 日共同樣本。');status.setAttribute('role','status');
@@ -30,7 +30,29 @@ export function mountChipsConcentration(host,{loadPeriods,health}){
      for(const name of groups.keys())add(menu,'option',name).value=name;
      const desc=add(content,'p');desc.setAttribute('data-concentration-summary','');desc.setAttribute('role','status');
      add(content,'p','分母是產業內所有正淨買超個股的估算金額，不是板塊買減賣後的淨額。若正買超不到 3 檔或 5 檔，就按實際檔數算，不湊名額。');
-     add(content,'p','這是盤後共同樣本，不代表全市場。尚未核對市值權重、站上月線家數或同日策略交叉，不用其他資料替代。');
+     add(content,'p','這是盤後共同樣本，不代表全市場。最大權值股剔除與同日策略交叉尚未核驗，不用其他資料替代。');
+     const breadthStatus=add(content,'p',loadBreadth?'點選按鈕核對此產業有多少股票站上月線。':'此期沒有核驗後的個股月線資料。');
+     breadthStatus.setAttribute('data-concentration-breadth','');breadthStatus.setAttribute('role','status');
+     let breadth=null, sequence=0, breadthButton=null;
+     if(loadBreadth){
+       breadthButton=add(content,'button','核對站上月線家數');breadthButton.type='button';
+       breadthButton.addEventListener('click',async()=>{
+         const group=menu.value,r=groups.get(group),id=++sequence;
+         breadthButton.disabled=true;breadthStatus.textContent='正在核對 '+group+' 月線與 20 日共同樣本。';
+         try{
+           const source=data.buckets.find(b=>b.name===group);
+           const got=await loadBreadth(group,source.companies.map(x=>x.code));
+           if(!host.isConnected||id!==sequence)return;
+           if(!got){breadthStatus.textContent='此期未提供核驗後的個股月線，不以舊資料補齊。';return;}
+           if(got.total!==r.total)throw Error('個股月線母體不一致');
+           breadth=got;
+           breadthStatus.textContent=group+'｜站上月線 '+got.above+'／'+got.total+' 檔（'+frac.format(got.pct)+'%）。以 20 個交易日未還原收盤價算月線；收盤等於月線不列為站上。這不是全市場廣度。';
+           paint();
+         }catch(_){
+           if(id===sequence&&host.isConnected)breadthStatus.textContent='月線資料未通過核驗，不顯示比例；可重試。';
+         }finally{if(id===sequence&&host.isConnected)breadthButton.disabled=false;}
+       });
+     }
      const up=add(add(content,'details'),'summary','近 5 日買超 TOP 8'),dn=add(add(content,'details'),'summary','近 5 日賣超 TOP 8');
      const upList=add(up.parentElement,'ol'),dnList=add(dn.parentElement,'ol');
      const fmt=x=>x===null?'不適用':frac.format(x)+'%';
@@ -40,11 +62,25 @@ export function mountChipsConcentration(host,{loadPeriods,health}){
          ' 前 3 大 '+fmt(r.top3)+'｜前 5 大 '+fmt(r.top5)+'。'+(r.top3===null?'本期沒有正淨買超，不能計算集中度。':'前 3 大占比越高，越不能把少數股票的買超解讀成整個產業都在轉強。');
        for(const [list,rows] of [[upList,r.buy],[dnList,r.sell]]){
          list.replaceChildren();
-         for(const x of rows.slice(0,8))add(list,'li',x.code+' '+x.name+'｜估算 '+signed(x.net5));
+         for(const x of rows.slice(0,8)){
+           const li=add(list,'li');
+           if(openStock){
+             const button=add(li,'button',x.code+' '+x.name);button.type='button';
+             button.setAttribute('data-chips-stock-link',x.code);
+             button.setAttribute('aria-label','查最新個股研究 '+x.code+' '+x.name);
+             button.addEventListener('click',()=>openStock(x.code));
+           }else add(li,'span',x.code+' '+x.name);
+           const price=breadth?.byCode.get(x.code);
+           add(li,'span','｜估算 '+signed(x.net5)+(price?'｜收盤 '+frac.format(price.close)+'／月線 '+frac.format(price.ma20)+(price.above?'（站上）':'（未站上）'):''));
+         }
          if(!rows.length)add(list,'li','此期間沒有符合條件的股票。');
        }
      }
-     menu.addEventListener('change',paint);paint();rendered=true;
+     menu.addEventListener('change',()=>{
+       sequence++;breadth=null;
+       if(breadthButton){breadthButton.disabled=false;breadthStatus.textContent='可核對 '+menu.value+' 站上月線家數。';}
+       paint();
+     });paint();rendered=true;
      status.textContent='籌碼日期 '+data.date+'｜近 5 日 '+data.dates.at(-5)+' 至 '+data.date+'｜共 '+groups.size+' 個板塊'+(health.latest!==data.date?'｜歷史資料，非最新交易日':'');
    }catch(_){content.replaceChildren();status.textContent='資料尚未核驗，暫不顯示集中度。可重新展開重試。';}
    finally{loading=false;}

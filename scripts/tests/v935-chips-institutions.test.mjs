@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {webcrypto,createHash} from 'node:crypto';
 import {assembleInstitution,bindInstitution,assembleStockInstitution,bindStockInstitution} from '../v935-chips-institutions.mjs';
-import {loadInstitution,summarizeInstitution,verifyInstitution,periods,buildInstitutionPlot,mountInstitutions,verifyStockInstitution,loadStockInstitution} from '../../chips-institutions-v935.mjs';
+import {loadInstitution,summarizeInstitution,verifyInstitution,periods,buildInstitutionPlot,mountInstitutions,verifyStockInstitution,loadStockInstitution,measureSectorMa20} from '../../chips-institutions-v935.mjs';
 
 const dates=Array.from({length:20},(_,i)=>'2026-11-'+String(i+1).padStart(2,'0'));
 const base={dates,tradeDate:dates.at(-1),releaseId:'a'.repeat(20),sourceSnapshotHash:'b'.repeat(64),sectors:[{name:'甲'},{name:'乙'}],completeCohortCount:2};
@@ -127,4 +127,20 @@ test('stock packet route is bound to verified sector index and digest, with no o
  await assert.rejects(loadStockInstitution(scoped,parent,'甲',{fetcher}));
  scoped.files.institutionStocks['01'].sha256='0'.repeat(64);
  await assert.rejects(loadStockInstitution(scoped,parent,'乙',{fetcher}),/雜湊/);
+});
+
+test('industry breadth is from the exact 20-day cohort, with equal closing prices not counted above',()=>{
+ const ledger={stocks:[
+   {code:'1234',closes:Array(20).fill(100)},
+   {code:'2345',closes:[...Array(19).fill(100),119]},
+   {code:'3456',closes:[...Array(19).fill(100),81]}
+ ]};
+ const codes=['1234','2345','3456'];
+ const result=measureSectorMa20(ledger,codes);
+ assert.equal(result.above,1);assert.equal(result.total,3);assert.ok(Math.abs(result.pct-100/3)<1e-9);
+ assert.deepEqual(result.byCode.get('2345'),{code:'2345',close:119,ma20:100.95,above:true});
+ assert.throws(()=>measureSectorMa20(ledger,['2345','1234','3333']),/母體/);
+ assert.equal(measureSectorMa20({stocks:codes.map(code=>({code}))},codes),null);
+ ledger.stocks[0].closes[2]=null;
+ assert.throws(()=>measureSectorMa20(ledger,codes),/缺少或無效/);
 });

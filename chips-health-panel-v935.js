@@ -117,18 +117,34 @@
           const summary=doc.createElement('summary'),note=doc.createElement('p');
           summary.textContent=section;note.textContent='無法載入此區塊，請重新整理頁面。';target.replaceChildren(summary,note);
         }
-        import('./chips-institutions-v935.mjs?v=V9.35-P2I4').then(module=>{
-          if(inst.isConnected)module.mountInstitutions(inst,{health,
-          loadStocks:manifest.files?.institutionStocks?async(parent,name)=>{
-            const c=new AbortController(),timer=setTimeout(()=>c.abort(),10000);
-            try{return await module.loadStockInstitution(manifest,parent,name,{fetcher:path=>fetch(path,{cache:'no-store',signal:c.signal})});}
-            finally{clearTimeout(timer);}
-          }:null,
-          load:async()=>{
-            const c=new AbortController(),timer=setTimeout(()=>c.abort(),10000);
-            try{return await module.loadInstitution(manifest,sector,{fetcher:path=>fetch(path,{cache:'no-store',signal:c.signal})});}
-            finally{clearTimeout(timer);}
-          }});
+        const institutions=import('./chips-institutions-v935.mjs?v=V9.35-P2I5');
+        const stockRequests=new Map();
+        let institutionRequest=null;
+        function institutionFetch(loader){
+          const c=new AbortController(),timer=setTimeout(()=>c.abort(),10000);
+          return institutions.then(module=>loader(module,path=>fetch(path,{cache:'no-store',signal:c.signal}))).finally(()=>clearTimeout(timer));
+        }
+        function loadInstitution(){
+          if(!institutionRequest)institutionRequest=institutionFetch((m,fetcher)=>m.loadInstitution(manifest,sector,{fetcher}))
+            .catch(error=>{institutionRequest=null;throw error;});
+          return institutionRequest;
+        }
+        function loadStocks(parent,name){
+          if(stockRequests.has(name))return stockRequests.get(name);
+          const pending=institutionFetch((m,fetcher)=>m.loadStockInstitution(manifest,parent,name,{fetcher}))
+            .catch(error=>{stockRequests.delete(name);throw error;});
+          stockRequests.set(name,pending);return pending;
+        }
+        function openStock(code){
+          if(!/^\d{4}$/.test(code))return;
+          const input=$('stockInput');
+          if(!input)return;
+          input.value=code;
+          root.ShitouWorkspaceV831?.select?.('stock');
+          if(typeof root.analyzeStock==='function')setTimeout(()=>root.analyzeStock(),40);
+        }
+        institutions.then(module=>{
+          if(inst.isConnected)module.mountInstitutions(inst,{health,load:loadInstitution,loadStocks:manifest.files?.institutionStocks?loadStocks:null});
         }).catch(()=>moduleError(inst,'04｜三大法人籌碼結構'));
         periodic.then(({mountPeriodicChips})=>{
           if(el.isConnected)mountPeriodicChips(el,{sector,health,loadPeriods,math:root.ShitouChipsMath930});
@@ -136,8 +152,14 @@
         import('./chips-heatmap-v935.mjs?v=V9.35-P2R').then(({mountChipsHeatmap})=>{
           if(heat.isConnected)mountChipsHeatmap(heat,{health,loadPeriods,loadRelative});
         }).catch(()=>moduleError(heat,'07｜20 日板塊資金輪動熱力圖'));
-        import('./chips-concentration-v935.mjs?v=V9.35-P2C').then(({mountChipsConcentration})=>{
-          if(conc.isConnected)mountChipsConcentration(conc,{health,loadPeriods});
+        import('./chips-concentration-v935.mjs?v=V9.35-P2I5').then(({mountChipsConcentration})=>{
+          if(conc.isConnected)mountChipsConcentration(conc,{health,loadPeriods,openStock,
+            loadBreadth:manifest.files?.institutionStocks?async(name,codes)=>{
+              const parent=await loadInstitution();
+              if(!parent)return null;
+              const d=await loadStocks(parent,name);
+              return d?(await institutions).measureSectorMa20(d,codes):null;
+            }:null});
         }).catch(()=>moduleError(conc,'08｜產業龍頭與資金集中度'));
 
       }).catch(()=>{});
