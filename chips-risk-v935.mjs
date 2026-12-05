@@ -1,0 +1,129 @@
+// Descriptive alerts only. No probabilities, orders, or automatic changes to existing strategy scores.
+export const riskVersion='V935_CHIPS_RISK_EXPERIMENTAL_V1';
+const sum=x=>x.reduce((a,b)=>a+b,0),finite=Number.isFinite;
+const format=new Intl.NumberFormat('zh-TW',{maximumFractionDigits:2});
+const pct=(a,b)=>(a/b-1)*100;
+export const riskRules={
+ late:['末升段警戒','近 5 日漲幅 ≥ 12%、收盤高於月線 ≥ 10%，且近 5 日估算淨買超低於前 5 日（前 5 日須為正）。','股價先走高，近幾天法人買進力道卻不如之前。'],
+ divergence:['籌碼背離','近 5 日漲幅 ≥ 3%，前 5 日估算淨額為正、最近 5 日轉負。','價格往上，法人估算淨額的方向卻轉成賣超。'],
+ stall:['爆量滯漲','成交股數為前 5 日平均的至少 2 倍，收盤漲跌幅介於 −1% 至 +1%。','今天交易比平常多，但收盤沒有明顯往上或往下。這不等於確定存在賣壓。'],
+ concentration:['資金集中警戒','至少 6 檔樣本，近 5 日板塊估算淨買超為正；前 3 大正額占比 ≥ 70%，買超家數占比 < 50%。','買超只集中在少數個股，不能據此認定整個產業都在轉強。'],
+ recovery:['低位階轉強觀察','月線乖離介於 −3% 至 +5%，近 5 日至少漲 2%，當日量至少為前 5 日均量的 1.2 倍，近 5 日估算淨額由前期非正轉正。','籌碼、價格和量有同步改善跡象，但還不能確認已突破。'],
+ margin:['融資過熱','融資餘額與同日比對尚未核驗；不以交易量替代。',''],
+ falseBreak:['假突破警戒','同日突破品質、頸線、量與生命線尚未完整交叉核驗；不以單日收盤猜測。','']
+};
+const stockKeys=['late','divergence','stall','recovery'];
+export function detectStockRisk(x){
+ if(!x||!['return5','gap','net','prior','daily','volumeRatio'].every(k=>finite(x[k]))||x.volumeRatio<=0)return null;
+ const {return5,gap,net,prior,daily,volumeRatio}=x;
+ return [
+   return5>=12&&gap>=10&&prior>0&&net<prior?'late':null,
+   return5>=3&&prior>0&&net<0?'divergence':null,
+   volumeRatio>=2&&Math.abs(daily)<=1?'stall':null,
+   gap>=-3&&gap<=5&&return5>=2&&volumeRatio>=1.2&&prior<=0&&net>0?'recovery':null
+ ].filter(Boolean);
+}
+export function concentrationWarning(x){
+ if(!x||!Number.isSafeInteger(x.members)||x.members<=0||!Number.isSafeInteger(x.buy)||x.buy<0||x.buy>x.members||
+    !finite(x.net)||!finite(x.positive)||!finite(x.top3)||x.positive<0||x.top3<0||x.top3>x.positive)return null;
+ return x.members>=6&&x.net>0&&x.positive>0&&x.top3/x.positive>=.7&&x.buy/x.members<.5;
+}
+export function compileChipsRisk({tradeDate,priced,ledgers}){
+ if(!Array.isArray(priced)||priced.length!==20||priced.at(-1).date!==tradeDate||priced.some((p,i)=>i&&priced[i-1].date>=p.date)||
+    !Array.isArray(ledgers)||!ledgers.length)return null;
+ const stocks=[],sectors=[],seen=new Set(),groups=new Set();
+ for(const {sector,stocks:group} of ledgers){
+  if(typeof sector!=='string'||!sector||groups.has(sector)||!Array.isArray(group)||!group.length)return null;
+  groups.add(sector);
+  const flow=[];
+  for(const {code,name,closes,rows} of group){
+    if(!/^\d{4}$/.test(code)||seen.has(code)||typeof name!=='string'||!name||closes?.length!==20||
+       !closes.every(c=>finite(c)&&c>0)||rows?.length!==20||!rows.every(r=>finite(r?.[3])))return null;
+    seen.add(code);
+    const volumes=priced.slice(-6).map((p,i)=>{
+      const q=p.rows.get(code);
+      return q?.date===p.date&&q.industry===sector&&q.close===closes[14+i]&&(i!==5||q.name===name)?q.volumeShares:null;
+    });
+    if(volumes.some(v=>!Number.isSafeInteger(v)||v<=0))return null;
+    const close=closes.at(-1),ma20=sum(closes)/20,net=sum(rows.slice(-5).map(r=>r[3])),prior=sum(rows.slice(-10,-5).map(r=>r[3]));
+    const raw={return5:pct(close,closes.at(-6)),gap:pct(close,ma20),daily:pct(close,closes.at(-2)),net,prior,
+      volume:volumes.at(-1),referenceVolume:sum(volumes.slice(0,5))/5,close,ma20};
+    raw.volumeRatio=raw.volume/raw.referenceVolume;flow.push(net);
+    const hits=detectStockRisk(raw);
+    if(!hits)return null;
+    if(hits.length)stocks.push({code,name,sector,raw,hits});
+  }
+  const positives=flow.filter(x=>x>1e-9).sort((a,b)=>b-a);
+  const raw={members:group.length,buy:positives.length,net:sum(flow),positive:sum(positives),top3:sum(positives.slice(0,3))};
+  if(concentrationWarning(raw))sectors.push({sector,raw});
+ }
+ return {schema:riskVersion,tradeDate,historyValidated:false,cohort:seen.size,stocks,sectors};
+}
+export function verifyRisk(parent,health){
+ const d=parent?.risk;
+ if(d?.schema!==riskVersion||d.historyValidated!==false||d.tradeDate!==health.latest||d.tradeDate!==health.chipsDate||
+    d.tradeDate!==parent.tradeDate||d.cohort!==parent.cohort||!Number.isSafeInteger(d.cohort)||d.cohort<=0||
+    !Array.isArray(d.stocks)||d.stocks.length>d.cohort||!Array.isArray(d.sectors)||!Array.isArray(parent.sectors))return null;
+ const groups=new Map(parent.sectors.map(x=>[x.name,x.count])),seen=new Set();
+ for(const x of d.stocks){
+   if(!/^\d{4}$/.test(x?.code)||typeof x.name!=='string'||!x.name||seen.has(x.code)||!groups.has(x.sector)||
+      !Array.isArray(x.hits)||!x.hits.length||!x.hits.every(k=>stockKeys.includes(k)))return null;
+   seen.add(x.code);
+   const m=x.raw,hits=detectStockRisk(m);
+   if(!hits||hits.join('|')!==x.hits.join('|')||!Number.isSafeInteger(m.volume)||m.volume<=0||!finite(m.referenceVolume)||m.referenceVolume<=0||
+      m.volume/m.referenceVolume!==m.volumeRatio||!finite(m.close)||m.close<=0||!finite(m.ma20)||m.ma20<=0||
+      Math.abs(pct(m.close,m.ma20)-m.gap)>1e-8)return null;
+ }
+ if(new Set(d.sectors.map(x=>x.sector)).size!==d.sectors.length||!d.sectors.every(x=>
+   groups.has(x.sector)&&x.raw?.members===groups.get(x.sector)&&concentrationWarning(x.raw)===true))return null;
+ return d;
+}
+export function mountChipsRisk(host,{health,loadInstitution,openStock}){
+ const add=(dest,tag,t)=>{const el=host.ownerDocument.createElement(tag);if(t!==undefined)el.textContent=t;dest.append(el);return el;};
+ add(host,'summary','10｜籌碼風險預警');
+ const status=add(host,'p','展開才載入盤後風險。');status.setAttribute('role','status');
+ const body=add(host,'div');let pending=false,rendered=false;
+ const f=n=>format.format(n);
+ const paint=({code,name,sector,raw},to)=>{
+   const row=add(to,'li');
+   if(code){
+     const b=add(row,'button',code+' '+name);b.type='button';
+     b.addEventListener('click',()=>openStock?.(code));
+     add(row,'span','｜'+sector+'｜收盤 '+f(raw.close)+'／月線 '+f(raw.ma20)+' 元');
+     add(row,'p','近 5 日漲跌 '+f(raw.return5)+'%｜乖離 '+f(raw.gap)+'%｜當日漲跌 '+f(raw.daily)+'%｜量比 '+f(raw.volumeRatio)+' 倍（'+f(raw.volume)+'／'+f(raw.referenceVolume)+' 股）｜估算淨額前 5 日 '+f(raw.prior)+' 億、近 5 日 '+f(raw.net)+' 億。');
+   }else{
+     add(row,'strong',sector);
+     add(row,'p','近 5 日估算淨額 '+f(raw.net)+' 億｜前三大正額占 '+f(100*raw.top3/raw.positive)+'%｜買超 '+raw.buy+'／'+raw.members+' 檔。');
+   }
+ };
+ async function start(){
+  if(!host.open||pending||rendered)return;
+  pending=true;status.textContent='正在核對盤後日期與警示輸入。';
+  try{
+   const d=verifyRisk(await loadInstitution(),health);
+   if(!host.isConnected)return;
+   if(!d){status.textContent='最新交易日的風險資料未核驗，不顯示其他日期的結果。';return;}
+   status.textContent=d.tradeDate+'｜'+d.cohort+' 檔共同樣本｜實驗性規則，尚未完成歷史驗證';
+   add(body,'p','【風險提醒】價格未還原，除權息可能影響結果；警示不是漲跌預測，不影響六套正式策略。');
+   for(const [id,[title,rule,explain]] of Object.entries(riskRules)){
+     const group=add(body,'details');group.dataset.riskRule=id;
+     add(group,'summary',title);
+     if(!explain){add(group,'p','⚪ 資料不足：'+rule);continue;}
+     const list=id==='concentration'?d.sectors:d.stocks.filter(x=>x.hits.includes(id));
+     add(group,'p','【判斷原因】'+rule);
+     add(group,'p','【白話解讀】'+explain);
+     add(group,'p','【後續觀察】每個交易日重算；不再同時符合以上門檻時，警示即解除。缺資料不等於解除。');
+     if(!list.length){add(group,'p','已核對樣本中目前沒有觸發，不等於無風險。');continue;}
+     add(group,'p','觸發 '+list.length+' '+(id==='concentration'?'個板塊':'檔'));
+     const top=add(group,'ol');for(const entry of list.slice(0,8))paint(entry,top);
+     if(list.length>8){
+       const more=add(group,'details');add(more,'summary','完整名單');
+       more.addEventListener('toggle',()=>{if(!more.open||more.childElementCount>1)return;const all=add(more,'ol');for(const e of list)paint(e,all);});
+     }
+   }
+   rendered=true;
+  }catch(_){body.replaceChildren();status.textContent='風險資料尚未核驗，請重新展開。';}
+  finally{pending=false;}
+ }
+ host.addEventListener('toggle',start);
+}

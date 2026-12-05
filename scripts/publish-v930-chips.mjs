@@ -1,3 +1,4 @@
+import {compileChipsRisk} from '../chips-risk-v935.mjs';
 import {computeSectorSignals} from '../chips-sector-ranks-v935.mjs';
 // Promote only data independently matched to raw official receipts and browser-tested candidate bytes.
 import fs from 'node:fs/promises';
@@ -78,6 +79,9 @@ export async function publish(dir,{destination='data/chips',relative=false,insti
    const signals=computeSectorSignals(ledgers);
    assert.equal(signals?.cohort,common.length,'板塊排行口徑不一致');
    institutionData.sectorSignals=signals;
+   const risk=compileChipsRisk({tradeDate:sector.tradeDate,priced,ledgers});
+   assert.equal(risk?.cohort,common.length,'籌碼風險資料與官方個股母體不一致');
+   institutionData.risk=risk;
    const sentiment=buildSentiment({tradeDate:sector.tradeDate,dates:sector.dates,universe:market.rows.length,cohort:common.length,ledgers});
    if(sentiment){
      institutionData.sentiment=sentiment;

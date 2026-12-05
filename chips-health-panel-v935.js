@@ -93,17 +93,18 @@
         const opened=panel.hasChildNodes()?panel.open:true;
         module.renderWarRoom(panel,health,sector);
         panel.open=opened;
-        const periodId='chipsPeriodicV935',sentId='chipsSentimentV935',instId='chipsInstitutionsV935',heatId='chipsHeatmapV935',sectorRankId='chipsSectorRankingV935',concId='chipsConcentrationV935',resId='chipsResonanceV935',prior=$(periodId),periodKey=[health.chipsDate,health.latest,sector?.releaseId].join('|');
-        if(!sector||!manifest||!calendar||!health.chipsDate){prior?.remove();$(sentId)?.remove();$(instId)?.remove();$(heatId)?.remove();$(sectorRankId)?.remove();$(concId)?.remove();$(resId)?.remove();return;}
-        if(prior?.dataset.key===periodKey&&$(sentId)&&$(instId)&&$(heatId)&&$(sectorRankId)&&$(concId)&&$(resId))return;
-        prior?.remove();$(sentId)?.remove();$(instId)?.remove();$(heatId)?.remove();$(sectorRankId)?.remove();$(concId)?.remove();$(resId)?.remove();
+        const periodId='chipsPeriodicV935',sentId='chipsSentimentV935',instId='chipsInstitutionsV935',heatId='chipsHeatmapV935',sectorRankId='chipsSectorRankingV935',concId='chipsConcentrationV935',resId='chipsResonanceV935',riskId='chipsRiskV935',prior=$(periodId),periodKey=[health.chipsDate,health.latest,sector?.releaseId].join('|');
+        if(!sector||!manifest||!calendar||!health.chipsDate){prior?.remove();$(sentId)?.remove();$(instId)?.remove();$(heatId)?.remove();$(sectorRankId)?.remove();$(concId)?.remove();$(resId)?.remove();$(riskId)?.remove();return;}
+        if(prior?.dataset.key===periodKey&&$(sentId)&&$(instId)&&$(heatId)&&$(sectorRankId)&&$(concId)&&$(resId)&&$(riskId))return;
+        prior?.remove();$(sentId)?.remove();$(instId)?.remove();$(heatId)?.remove();$(sectorRankId)?.remove();$(concId)?.remove();$(resId)?.remove();$(riskId)?.remove();
         const el=doc.createElement('details');el.id=periodId;el.dataset.key=periodKey;panel.after(el);
         const inst=doc.createElement('details');inst.id=instId;inst.className='chips-detail-panel';el.before(inst);
         const sent=doc.createElement('details');sent.id=sentId;sent.className='chips-detail-panel';inst.before(sent);sent.open=true;
         const board=doc.createElement('details');board.id=sectorRankId;board.className='chips-detail-panel';board.open=true;el.after(board);
         const heat=doc.createElement('details');heat.id=heatId;heat.className='chips-detail-panel';board.after(heat);
         const conc=doc.createElement('details');conc.id=concId;conc.className='chips-detail-panel';heat.after(conc);
-        const res=doc.createElement('details');res.id=resId;res.className='chips-detail-panel';conc.after(res);
+        const risk=doc.createElement('details');risk.id=riskId;risk.className='chips-detail-panel';conc.after(risk);
+        const res=doc.createElement('details');res.id=resId;res.className='chips-detail-panel';risk.after(res);
         const periodic=import('./chips-periodic-v935.mjs?v=V9.35-P1B');
         let request=null;
         function loadPeriods(){
@@ -187,6 +188,9 @@
               return breadth?{...breadth,relative:m.rankSectorRelative(d)}:null;
             }:null});
         }).catch(()=>moduleError(conc,'08｜產業龍頭與資金集中度'));
+        import('./chips-risk-v935.mjs?v=V9.35-P3K').then(({mountChipsRisk})=>{
+          if(risk.isConnected)mountChipsRisk(risk,{health,loadInstitution,openStock});
+        }).catch(()=>moduleError(risk,'10｜籌碼風險預警'));
         import('./chips-resonance-v935.mjs?v=V9.35-P3R').then(({mountResonance})=>{
           if(res.isConnected)mountResonance(res,{health,loadPeriods,loadRanks:()=>loadStrategies(health),openStock});
         }).catch(()=>moduleError(res,'11｜六套策略籌碼共振'));
