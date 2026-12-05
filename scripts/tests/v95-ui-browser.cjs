@@ -74,7 +74,7 @@ const strategies=[
   if(width===428){
    const status=page.locator('#restoredStockImageStatus'),button=page.locator('#stockLifeReportButton');
    await button.click();
-   await page.waitForFunction(()=>{const i=document.getElementById('imagePreviewImg');return i?.complete&&i.naturalWidth===1284&&i.naturalHeight===2778&&ShitouLifeViewer94.getState()?.pages?.length===4&&ShitouImageShareV1.getState()?.files?.length>0;},null,{timeout:60000});
+   await page.waitForFunction(()=>{const i=document.getElementById('imagePreviewImg');return i?.complete&&i.naturalWidth===1284&&i.naturalHeight===2778&&((pages)=>pages?.length===4||(pages?.length===5&&!!pages[4].dataset.v936StructureAudit))(ShitouLifeViewer94.getState()?.pages)&&ShitouImageShareV1.getState()?.files?.length>0;},null,{timeout:60000});
    assert.match(await status.textContent(),/5013｜2026-11-17/);
    assert.equal(await page.evaluate(()=>JSON.parse(ShitouLifeViewer94.getState().pages[0].dataset.life98Audit).model.code),'5013');
    const pending=page.waitForEvent('download');await page.locator('#imageDownloadLink').click();const png=await pending;

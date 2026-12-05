@@ -15,6 +15,9 @@ on:
       - 'market-life-visual-v913.js'
       - 'life-risk-transparency-v916.js'
       - 'market-life-ui-v96.js'
+      - 'lifeline-*-v936.js'
+      - 'scripts/tests/v936-lifeline-*.test.cjs'
+      - 'version-v50.js'
       - 'research-v83/market-engine.js'
       - 'scripts/tests/v930-restored-reports-browser.cjs'
       - 'scripts/fixtures/v971-protected-main.json'
@@ -51,7 +54,7 @@ jobs:
           node --check mobile-image-share-v1.js
           node --check kline-life-03-viewer-v94.js
           node scripts/validate-v930.cjs
-          node --test scripts/tests/mobile-share-render-region.test.mjs
+          node --test scripts/tests/mobile-share-render-region.test.mjs scripts/tests/v936-lifeline-*.test.cjs
           mkdir -p /tmp/reports-site
           tar --exclude=./.git --exclude=./.github --exclude=./evidence --exclude=./scripts --exclude=./third_party --exclude=./kronos --exclude=./node_modules -cf - . | tar -xf - -C /tmp/reports-site
           node scripts/build-frontend-v924.cjs /tmp/reports-site --defer-future

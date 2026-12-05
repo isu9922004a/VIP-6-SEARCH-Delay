@@ -173,19 +173,35 @@ fs.mkdirSync(out,{recursive:true});
    console.log('PASS four actual stock image exports, watermark bytes, responsive cards and share');
   }
   if(record.code==='9933'&&!process.env.V84_RENDER_ONLY){
-   await page.evaluate(()=>{ShitouWorkspaceV831.select('stock');ShitouWorkspaceV831.renderSummary();});
+   // Legacy professional PNGs above can replay the captured 10/22 Worker result.
+   // Life-line reports use the current, byte-verified archive instead of trying
+   // to use an old response on the current session's clock.
+   if(result.date!==manifest.date){
+    await page.evaluate(()=>{ShitouWorkspaceV831.select('stock');ShitouWorkspaceV831.renderSummary();});
+    await page.locator('#stockLifeReportButton').click();
+    await page.waitForFunction(()=>document.getElementById('restoredStockImageStatus')?.textContent.includes('請先完成個股盤後查詢及資料核對'),null,{timeout:15000});
+    assert.equal(await page.locator('#imagePreviewModal.show').count(),0,'stale stock must not open a life-line report');
+   }
+   const current=verifiedOracle(record,manifest.date).report;
+   await page.evaluate(raw=>{
+    ShitouWorkspaceV831.select('stock');ShitouResearchIntegration.clearStockQuery();
+    globalThis.__originalV84ReportGetter=globalThis.shitouGetLastReportV82;globalThis.shitouGetLastReportV82=()=>raw;document.getElementById('stockInput').value=raw.stock;
+    ShitouResearchIntegration.captureStockQuery(raw);ShitouResearchIntegration.mountStock(raw);
+    document.getElementById('result').style.display='block';ShitouWorkspaceV831.renderSummary();
+   },current);
    for(const [id,key] of [['stockLifeReportButton','life98Audit'],['stockMagicKlineReportButton','heikinAshiAudit']]){
     await page.locator('#'+id).click();
-    await page.waitForFunction(()=>{const i=document.getElementById('imagePreviewImg');return i?.complete&&i.naturalWidth===1284&&i.naturalHeight===2778&&ShitouLifeViewer94.getState()?.pages?.length===4&&ShitouImageShareV1.getState()?.files?.length>0;},null,{timeout:60000});
+    await page.waitForFunction(()=>{const i=document.getElementById('imagePreviewImg');return i?.complete&&i.naturalWidth===1284&&i.naturalHeight===2778&&((pages)=>pages?.length===4||(pages?.length===5&&!!pages[4].dataset.v936StructureAudit))(ShitouLifeViewer94.getState()?.pages)&&ShitouImageShareV1.getState()?.files?.length>0;},null,{timeout:60000}).catch(async error=>{console.error('STOCK_LIFE_DIAGNOSTIC '+JSON.stringify(await page.evaluate(id=>({id,status:document.getElementById('restoredStockImageStatus')?.textContent,modal:document.getElementById('imagePreviewModal')?.classList.contains('show'),size:[document.getElementById('imagePreviewImg')?.naturalWidth,document.getElementById('imagePreviewImg')?.naturalHeight],pages:globalThis.ShitouLifeViewer94?.getState()?.pages?.map(p=>p.filename),code:globalThis.ShitouResearchIntegration?.getCurrentStock()?.analysis?.code,date:globalThis.ShitouResearchIntegration?.getCurrentStock()?.analysis?.date,errors:globalThis.ShitouResearchIntegration?.getCurrentStock()?.analysis?.validation} ),id)));throw error;});
     const identity=await page.evaluate(key=>{const v=ShitouLifeViewer94.getState();return {index:v.index,audit:JSON.parse(v.pages[v.index].dataset[key])};},key);
-    if(key==='life98Audit'){assert.equal(String(identity.audit.model.code),'9933');assert.equal(identity.audit.model.date,result.date);}else{assert.equal(identity.index,3);assert.equal(identity.audit.realPriceOnly,true);assert.equal(identity.audit.affectsRanking,false);}
+    if(key==='life98Audit'){assert.equal(String(identity.audit.model.code),'9933');assert.equal(identity.audit.model.date,current.closeDate);assert.equal(identity.audit.model.close,current.close);}else{assert.equal(identity.index,3);assert.equal(identity.audit.realPriceOnly,true);assert.equal(identity.audit.affectsRanking,false);}
     const [download]=await Promise.all([page.waitForEvent('download',{timeout:15000}),page.locator('#imageDownloadLink').click()]);
     const file=path.join(out,id+'.png');await download.saveAs(file);const bytes=fs.readFileSync(file);assert.equal(bytes.readUInt32BE(0),0x89504e47);assert.equal(bytes.readUInt32BE(16),1284);assert.equal(bytes.readUInt32BE(20),2778);
     checks.push({button:id,status:'PASS',bytes:bytes.length,width:1284,height:2778,share:await verifyShare()});await page.evaluate(()=>closeInfographicPreviewV3328());
    }
    for(const [id,ext] of [['stockMultiResearchCsv','.csv'],['stockMultiResearchTxt','.txt']]){
-    const [d]=await Promise.all([page.waitForEvent('download',{timeout:15000}),page.locator('#'+id).click()]);assert.equal(path.extname(d.suggestedFilename()),ext);const file=path.join(out,id+ext);await d.saveAs(file);const content=fs.readFileSync(file,'utf8');assert.ok(content.includes('9933')&&content.includes(result.date));checks.push({button:id,status:'PASS_TEXT_DOWNLOAD'});
+    const [d]=await Promise.all([page.waitForEvent('download',{timeout:15000}),page.locator('#'+id).click()]);assert.equal(path.extname(d.suggestedFilename()),ext);const file=path.join(out,id+ext);await d.saveAs(file);const content=fs.readFileSync(file,'utf8');assert.ok(content.includes('9933')&&content.includes(current.closeDate));checks.push({button:id,status:'PASS_TEXT_DOWNLOAD'});
    }
+   await page.evaluate(()=>{globalThis.shitouGetLastReportV82=globalThis.__originalV84ReportGetter;delete globalThis.__originalV84ReportGetter;});
   }
  }
  if(process.env.V84_RENDER_ONLY){assert.deepEqual(errors,[]);fs.writeFileSync(path.join(out,'report-checks.json'),JSON.stringify({checks,errors,scope:'Seven stocks; final reference professional renderer and real PNG pixel differences'},null,2));return;}
@@ -213,7 +229,7 @@ fs.mkdirSync(out,{recursive:true});
  }
  await page.locator('[data-mdock="market"]').click();
  for(const id of ['marketLifeReportButton','marketMagicKlineReportButton']){
-  await page.locator('#'+id).click();await page.waitForFunction(()=>document.getElementById('imagePreviewImg')?.naturalWidth===1284&&ShitouLifeViewer94.getState()?.pages?.length===4&&ShitouImageShareV1.getState()?.files?.length>0,null,{timeout:60000});
+  await page.locator('#'+id).click();await page.waitForFunction(()=>document.getElementById('imagePreviewImg')?.naturalWidth===1284&&((pages)=>pages?.length===4||(pages?.length===5&&!!pages[4].dataset.v936StructureAudit))(ShitouLifeViewer94.getState()?.pages)&&ShitouImageShareV1.getState()?.files?.length>0,null,{timeout:60000});
   const [d]=await Promise.all([page.waitForEvent('download'),page.locator('#imageDownloadLink').click()]);const file=path.join(out,id+'.png');await d.saveAs(file);const bytes=fs.readFileSync(file);assert.equal(bytes.readUInt32BE(0),0x89504e47);assert.equal(bytes.readUInt32BE(16),1284);assert.equal(bytes.readUInt32BE(20),2778);checks.push({button:id,status:'PASS',share:await verifyShare()});await page.evaluate(()=>closeInfographicPreviewV3328());
  }
  for(const width of [390,428,1440]){await page.setViewportSize({width,height:926});await page.evaluate(()=>ShitouWorkspaceV831.select('stock'));assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),'viewport overflow '+width);await page.screenshot({path:path.join(out,'home-'+width+'.png')});}

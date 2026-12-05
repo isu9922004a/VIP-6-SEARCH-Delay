@@ -2,6 +2,16 @@
 (function(root){'use strict';
 const doc=root.document;if(!doc)return;
 const by=id=>doc.getElementById(id);
+const tech936=root.ShitouReleaseV50?.displayCode==='V9.36';
+let settingsRequest;
+function techModule(key,file){
+ if(root[key])return Promise.resolve(root[key]);
+ return new Promise((resolve,reject)=>{
+  const script=doc.createElement('script');script.src=new URL('./'+file+'?v=V9.36-LABELS1',doc.baseURI).href;
+  script.onload=()=>root[key]?resolve(root[key]):reject(Error(file+' 未載入'));
+  script.onerror=()=>reject(Error(file+' 載入失敗'));doc.head.append(script);
+ });
+}
 function standalonePreview(){
  if(typeof root.showInfographicPreviewV3328==='function')return;
  root.ShitouImageShareV1.mount();
@@ -23,7 +33,7 @@ async function loadMarketVisual(doc){
   if(root[key])continue;
   await new Promise((resolve,reject)=>{
    const script=doc.createElement('script');
-   script.src=new URL('./'+file+'?v='+(root.ShitouReleaseV50?.reportPreviewCacheVersion||'V9.30-REGRESSION2'),doc.baseURI).href;
+   script.src=new URL('./'+file+'?v='+(tech936&&file==='market-life-visual-v913.js'?'V9.36-LABELS1':root.ShitouReleaseV50?.reportPreviewCacheVersion||'V9.30-REGRESSION2'),doc.baseURI).href;
    script.async=false;
    script.onload=()=>root[key]?resolve():reject(Error(file+' 載入後未提供繪圖模組'));
    script.onerror=()=>reject(Error(file+' 載入失敗'));
@@ -37,6 +47,13 @@ function install(){
  const host=by('marketAnalyzeButton')?.parentElement||doc.querySelector('.controls');if(!host)return;
  const button=doc.createElement('button');button.id='marketLifeReportButton';button.type='button';button.className='btn market-btn market-life-button';button.textContent='生命線圖片報告';
  const note=doc.createElement('p');note.id='marketLifeReportStatus';note.className='market-life-status';note.setAttribute('role','status');note.setAttribute('aria-live','polite');const magicButton=doc.createElement('button');magicButton.id='marketMagicKlineReportButton';magicButton.type='button';magicButton.className=button.className;magicButton.textContent='神奇K線圖片報告';host.append(button,magicButton);host.after(note);
+ if(tech936){
+  const b=doc.createElement('button'),panel=doc.createElement('div');b.id='marketTechnicalLabels936';panel.id='marketTechnicalPanel936';
+  b.type='button';b.className=button.className;b.textContent='技術標籤設定';b.disabled=true;panel.hidden=true;host.append(b);note.after(panel);
+  settingsRequest=techModule('ShitouLifelineLabelSettings936','lifeline-label-settings-v936.js');
+  settingsRequest.then(api=>{api.attach({button:b,panel,onChange:()=>{note.textContent='設定已儲存；重新產生圖片即可更新。';}});b.disabled=false;})
+    .catch(()=>{b.hidden=true;});
+ }
  // Stage 1 is a separate user-triggered factual panel. Existing research stays QA-only.
  if(root.ShitouReleaseV50?.displayCode==='V9.27'&&!by('marketFacts927')){
   const facts=doc.createElement('script');facts.src=new URL('./market-facts-v927.js?v=V9.27-STAGE1',doc.baseURI).href;
@@ -61,7 +78,20 @@ function install(){
    if(by('market-type')&&by('market-type').value!=='TAIEX')throw Error('目前僅支援台灣加權指數。');
    const signal=AbortSignal.any([controller.signal,AbortSignal.timeout(20000)]),response=await fetch(new URL('./data/index/TAIEX.json',doc.baseURI),{cache:'no-store',signal});if(!response.ok)throw Error('行情讀取失敗（HTTP '+response.status+'）');const source=await response.json();if(token!==revision)return;
    const study=root.ShitouMarketLife96.evaluate(source);if(!study.sourceVerified)throw Error(study.reason||'大盤資料尚未核對');if(!study.validatedBars?.length)throw Error(study.reason||'完成日 K 不足，暫無法建立報告');
-   await doc.fonts.ready;if(token!==revision)return;await loadMarketVisual(doc);if(token!==revision)return;const pages=root.ShitouMarketLifeVisual913.build(study,{document:doc,v916:true});
+   await doc.fonts.ready;if(token!==revision)return;await loadMarketVisual(doc);if(token!==revision)return;
+   let technical=null;
+   if(tech936&&!magic){
+    for(const [key,file] of [['ShitouLifelineStructure936','lifeline-structure-v936.js'],['ShitouLifelineStructureSource936','lifeline-structure-source-v936.js'],['ShitouLifelineStructureDraw936','lifeline-structure-draw-v936.js'],['ShitouLifelineStructureReport936','lifeline-structure-report-v936.js']])await techModule(key,file);
+    if(token!==revision)return;
+    const pref=await (settingsRequest??techModule('ShitouLifelineLabelSettings936','lifeline-label-settings-v936.js')),state=pref.load();
+    const result=root.ShitouLifelineStructureSource936.fromVerifiedRecord(source,{kind:'market',study});
+    if(result)technical={result,flags:pref.resolve(state),mode:state.mode};
+   }
+   const pages=root.ShitouMarketLifeVisual913.build(study,{document:doc,v916:true,technical});
+   if(technical){
+    const z=root.ShitouLifelineStructureReport936.page(technical.result,{name:'台灣加權指數',code:'TAIEX',unit:'點',document:doc});
+    if(z)pages.push(z);
+   }
    if(new URLSearchParams(root.location.search).get('postmarket-study')==='1'){
     try{
      const {makeStudyPage}=await import('./postmarket-preview-v926.js?v=V9.26-RESEARCH-2B');

@@ -52,9 +52,9 @@ assert.ok(result.outputs.find(r=>r.label==='TEST-long').height>result.outputs.fi
  async function checkLife(code,date,kind){
   await page.locator(kind==='magic'?'#stockMagicKlineReportButton':'#stockLifeReportButton').click();
   await page.waitForFunction(()=>{const i=document.getElementById('imagePreviewImg'),a=document.getElementById('imageDownloadLink');return i?.complete&&i.naturalWidth===1284&&i.naturalHeight>0&&a?.getAttribute('href')?.startsWith('blob:')&&!document.getElementById('imageShareButton')?.disabled&&ShitouImageShareV1.getState()?.files?.length>0;},null,{timeout:60000});
-  const state=await page.evaluate(()=>{const v=ShitouLifeViewer94.getState(),p=v.pages[0],i=document.getElementById('imagePreviewImg'),a=document.getElementById('imageDownloadLink');return {audit:JSON.parse(p.dataset.life98Audit),count:v.pages.length,index:v.index,width:i.naturalWidth,height:i.naturalHeight,same:i.currentSrc===a.href,magic:!!v.pages[v.index].dataset.heikinAshiAudit};});
+  const state=await page.evaluate(()=>{const v=ShitouLifeViewer94.getState(),p=v.pages[0],i=document.getElementById('imagePreviewImg'),a=document.getElementById('imageDownloadLink');return {audit:JSON.parse(p.dataset.life98Audit),count:v.pages.length,index:v.index,width:i.naturalWidth,height:i.naturalHeight,appendix:v.pages[4]?.dataset?.v936StructureAudit?JSON.parse(v.pages[4].dataset.v936StructureAudit):null,same:i.currentSrc===a.href,magic:!!v.pages[v.index].dataset.heikinAshiAudit};});
   assert.equal(String(state.audit.model.code),code);assert.equal(state.audit.model.date,date);
-  assert.equal(state.count,4);assert.equal(state.index,kind==='magic'?3:0);assert.equal(state.magic,kind==='magic');
+  assert.equal(state.count,state.appendix?5:4);if(state.appendix){assert.equal(kind,'life');assert.equal(state.appendix.asOf,date);assert.equal(state.appendix.units,'元');}assert.equal(state.index,kind==='magic'?3:0);assert.equal(state.magic,kind==='magic');
   assert.equal(state.width,1284);assert.equal(state.height,2778);assert.ok(state.same);
   assert.match(await status.textContent(),new RegExp(code+'｜'+date));
   await page.locator('#imageShareButton').click();

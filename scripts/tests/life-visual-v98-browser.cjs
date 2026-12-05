@@ -37,8 +37,8 @@ const png=b=>{assert.equal(b.subarray(1,4).toString(),'PNG');assert.equal(b.read
    },{code,date});
    await page.locator('#stockLifeReportButton').click();
    await page.waitForFunction(()=>document.getElementById('imagePreviewModal').classList.contains('show')&&document.getElementById('life94Status')?.textContent.includes('備妥'));
-   const a=await page.evaluate(()=>{const pages=ShitouLifeViewer94.getState().pages;return {life:pages.slice(0,3).map(p=>JSON.parse(p.dataset.life98Audit)),magic:JSON.parse(pages[3].dataset.heikinAshiAudit),total:pages.length};});
-   assert.equal(a.total,4);assert.equal(a.magic.version,'HEIKIN_ASHI_LIFE_V921');assert.equal(a.magic.page,4);assert.equal(a.magic.affectsEligibility,false);assert.equal(a.magic.affectsRanking,false);
+   const a=await page.evaluate(()=>{const pages=ShitouLifeViewer94.getState().pages;return {life:pages.slice(0,3).map(p=>JSON.parse(p.dataset.life98Audit)),magic:JSON.parse(pages[3].dataset.heikinAshiAudit),total:pages.length,technical:pages[4]?.dataset?.v936StructureAudit?JSON.parse(pages[4].dataset.v936StructureAudit):null};});
+   assert.equal(a.total,a.technical?5:4);if(a.technical){assert.equal(a.technical.asOf,date);assert.equal(a.technical.units,'元');assert.equal(a.technical.originalK3,Number.isFinite(a.life[0].model.line)?a.life[0].model.line:null);}assert.equal(a.magic.version,'HEIKIN_ASHI_LIFE_V921');assert.equal(a.magic.page,4);assert.equal(a.magic.affectsEligibility,false);assert.equal(a.magic.affectsRanking,false);
    const life=a.life;assert.equal(life[0].version,'LIFE_VISUAL_IPHONE_V913');
    assert.ok(life.length===3,'V9.16 adds an explanation page to the original two');assert.equal(life[2].explanationStatus,'VERIFIED_FROM_CORE');assert.equal(life[0].model.code,code);assert.equal(life[0].model.date,date);assert.equal(life[0].chartBars,30);assert.equal(life[0].model.close,source.close);assert.ok(Math.abs(life[0].model.ma[5]-source.ma5)<1e-8);
    const p=await page.evaluate(async()=>{const c=ShitouLifeViewer94.getState().pages[0].renderExportRegion();const png=c.toDataURL('image/png');c.width=c.height=1;return png;});
@@ -50,8 +50,8 @@ const png=b=>{assert.equal(b.subarray(1,4).toString(),'PNG');assert.equal(b.read
    await page.evaluate(()=>closeInfographicPreviewV3328());
   }
   await page.setViewportSize({width:428,height:926});assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));
-  fs.writeFileSync(path.join(out,'v98-results.json'),JSON.stringify({status:'PASS',codes:['6925','8099','2330'],pages:'V9.30 four pages',size:[1284,2778],errors},null,2));
+  fs.writeFileSync(path.join(out,'v98-results.json'),JSON.stringify({status:'PASS',codes:['6925','8099','2330'],pages:'four original pages with audited V9.36 appendix when available',size:[1284,2778],errors},null,2));
   assert.deepEqual(errors,[]);
-  console.log('V98_LIFE_BROWSER_PASS 6925 8099 2330 4-page 1284x2778 PNG');
+  console.log('V98_LIFE_BROWSER_PASS 6925 8099 2330 legacy pages and optional V9.36 appendix, 1284x2778 PNG');
  }finally{if(browser)await browser.close();await new Promise(r=>server.close(r));}
 })().catch(e=>{console.error(e);process.exitCode=1;});

@@ -31,8 +31,8 @@ function checkPng(b){assert.equal(b.subarray(1,4).toString(),'PNG');assert.equal
   });
   await stock.locator('#mobileBottomDockV90 [data-mdock="stock"]').click();
   await stock.locator('#stockLifeReportButton').click();
-  await stock.waitForFunction(()=>document.getElementById('imagePreviewModal')?.classList.contains('show')&&ShitouLifeViewer94.getState()?.pages?.length===4,{},{timeout:30000});
-  const a=await stock.evaluate(()=>ShitouLifeViewer94.getState().pages.map(p=>JSON.parse(p.dataset.life98Audit)));
+  await stock.waitForFunction(()=>document.getElementById('imagePreviewModal')?.classList.contains('show')&&ShitouLifeViewer94.getState()?.pages?.length>=4,{},{timeout:30000});
+  const a=await stock.evaluate(()=>{const pages=ShitouLifeViewer94.getState().pages;if(pages.length!==4&&!(pages.length===5&&pages[4].dataset.v936StructureAudit))throw Error('invalid report pages');return pages.slice(0,4).map(p=>JSON.parse(p.dataset.life98Audit));});
   assert.equal(a.length,4,'two base pages, risk appendix, and Heikin-Ashi');assert.equal(a[2].explanationStatus,'VERIFIED_FROM_CORE');assert.equal(a[0].release,require('../../version-v50.js').displayCode);assert.equal(a[0].model.close,66.6);
   assert.equal(a[0].model.life913.selectedPrimaryEvent.lifeLinePrice,70.9);
   assert.equal(a[0].model.life913.selectedPrimaryEvent.side,'BEAR');
@@ -53,8 +53,8 @@ function checkPng(b){assert.equal(b.subarray(1,4).toString(),'PNG');assert.equal
   await market.goto(origin+'market-outlook.html',{waitUntil:'domcontentloaded'});
   await market.waitForSelector('#marketLifeReportButton');
   await market.locator('#marketLifeReportButton').click();
-  await market.waitForFunction(()=>document.getElementById('imagePreviewModal')?.classList.contains('show')&&ShitouLifeViewer94.getState()?.pages?.length===4,{},{timeout:30000});
-  const b=await market.evaluate(()=>ShitouLifeViewer94.getState().pages.map(p=>JSON.parse(p.dataset.marketLifeAudit)));
+  await market.waitForFunction(()=>document.getElementById('imagePreviewModal')?.classList.contains('show')&&ShitouLifeViewer94.getState()?.pages?.length>=4,{},{timeout:30000});
+  const b=await market.evaluate(()=>{const pages=ShitouLifeViewer94.getState().pages;if(pages.length!==4&&!(pages.length===5&&pages[4].dataset.v936StructureAudit))throw Error('invalid report pages');return pages.slice(0,4).map(p=>JSON.parse(p.dataset.marketLifeAudit));});
   assert.equal(b.length,4,'two base pages, risk appendix, and Heikin-Ashi');assert.equal(b[2].explanationStatus,'VERIFIED_FROM_CORE');assert.equal(b[0].release,require('../../version-v50.js').displayCode);assert.equal(b[0].model.close,40092.11);
   assert.equal(b[0].marketRisk.version,'MARKET_LIFE_RISK_V913');assert.equal(b[0].marketRisk.phase.confirmedAt,'2026-11-17');
   for(let i=0;i<b.length;i++){
