@@ -56,7 +56,7 @@ async function main(){
   assert.equal(workerCalls,0,'verified official source must not query stale full-market Worker');
   const manifestBytes=await fs.readFile(path.join(root,'data/research/manifest.json'));
   const manifestHash=createHash('sha256').update(manifestBytes).digest('hex');
-  const date=market.tradeDateIso,version=require('../../version-v50.js').displayCode;
+  const date=market.tradeDateIso,release=require('../../version-v50.js'),version=release.webRankArchiveVersion||release.displayCode;
   const {code,name,close}=expected.get('2330');
   const row={code,name,close,date};
   const rank={schema:'WEB_STRATEGY_RANK_ARCHIVE_V1',date,total:market.rows.length,snapshotHash:market.contentSha256,historyManifestHash:manifestHash,
