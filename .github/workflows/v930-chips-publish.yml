@@ -65,7 +65,10 @@ jobs:
           const initial=process.env.INITIAL_PUBLISH==='true';
           if(initial){
             const release=await import('./version-v50.js');
-            if(release.default.displayCode!=='V9.35'||read('data/chips/manifest.json').files?.institution){
+            // Bootstrap only once, but do not tie the first publish to a single UI release.
+            const display=/^V(\d+)\.(\d+)(?:\.\d+)?$/.exec(release.default.displayCode);
+            const supported=display&&(Number(display[1])>9||(Number(display[1])===9&&Number(display[2])>=35));
+            if(!supported||read('data/chips/manifest.json').files?.institution){
               appendFileSync(process.env.GITHUB_OUTPUT,'eligible=false\n');
               process.exit(0);
             }
