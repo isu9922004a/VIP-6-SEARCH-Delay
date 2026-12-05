@@ -1,0 +1,47 @@
+(function(root,factory){
+ const core=typeof module==='object'&&module.exports?require('./lifeline-structure-v936.js'):root.ShitouLifelineStructure936;
+ const api=factory(core);if(typeof module==='object'&&module.exports)module.exports=api;else root.ShitouLifelineStructureSource936=api;
+})(globalThis,function(core){
+'use strict';
+const hash=/^[0-9a-f]{64}$/;
+function pureHttps(s,hosts){
+ try{const u=new URL(s);return u.protocol==='https:'&&hosts.includes(u.hostname)&&!u.username&&!u.password;}catch{return false;}
+}
+const sameTail=(dates,bars)=>Array.isArray(dates)&&dates.length>=bars.length&&bars.every((b,i)=>b.date===dates[dates.length-bars.length+i]);
+function fromVerifiedRecord(record,{kind,lifeLine}={}){
+ if(!core||record?.completed!==true||record.dailySeriesMeta?.onlyCompletedBars!==true||
+    record.tradingCalendar?.verified!==true||!Array.isArray(record.tradingCalendar.dates)||
+    !['stock','market'].includes(kind))return null;
+ const market=kind==='market',asOf=record.closeDate;
+ const bars=market?record.dailySeries:record.canonicalBars;
+ const basis=market?'OFFICIAL_INDEX_LEVEL':'UNADJUSTED_OFFICIAL_OHLC';
+ if(record.priceAdjustment?.verified!==true||record.priceAdjustment?.basis!==basis||
+    !Array.isArray(bars)||bars.at(-1)?.date!==asOf||bars.at(-1)?.close!==record.close||
+    (market&&(record.instrumentType!=='TAIEX'||record.market!=='TWSE_INDEX'))||
+    (!market&&(!/^\d{4,6}$/.test(record.stock)||!['TWSE','TPEX'].includes(record.market))))return null;
+ const dates=record.tradingCalendar.dates.filter(d=>d<=asOf);
+ const tip=bars.slice(-core.RULES.volumeWindow);
+ let verified=false,source;
+ if(market){
+   const receipt=record.sourceReceipt,checks=receipt?.shareChecks??receipt?.officialChecks;
+   const months=new Set((Array.isArray(checks)?checks:[]).flatMap(x=>{
+     const m=typeof x?.url==='string'&&x.url.match(/^https:\/\/www\.twse\.com\.tw\/exchangeReport\/FMTQIK\?response=json&date=(\d{6})01$/);
+     return m&&hash.test(x.sha256??'')?[m[1]]:[];
+   }));
+   verified=record.volumeUnit==='shares'&&record.dailySeriesMeta.volumeSource==='TWSE Official FMTQIK'&&
+      record.dailySeriesMeta.volumeFetchError===null&&hash.test(receipt?.sha256??'')&&sameTail(dates,tip)&&
+      tip.every(b=>months.has(b.date.slice(0,7).replace('-',''))&&Object.hasOwn(receipt?.confirmedShares??{},b.date)&&receipt.confirmedShares[b.date]===b.volume);
+   source='TWSE Official FMTQIK';
+ }else{
+   const receipt=record.officialArchiveEvidence,parts=receipt?.sourceDays?.slice(-tip.length),unit=record.dailySeriesMeta.volumeUnitSource;
+   const hosts=record.market==='TWSE'?['www.twse.com.tw']:['www.tpex.org.tw'];
+   verified=record.volumeUnit==='shares'&&record.dailySeriesMeta.volumeUnit==='shares'&&
+     Array.isArray(unit)&&unit.length>0&&unit.every(u=>u.field==='volume'&&u.outputUnit==='shares')&&
+     receipt?.stock===record.stock&&receipt.market===record.market&&receipt.date===asOf&&parts?.length===tip.length&&
+     parts.every((p,i)=>p.date===tip[i].date&&hash.test(p.sourceSha256??'')&&pureHttps(p.source,hosts))&&sameTail(dates,tip);
+   source=record.market+'｜交易所指定日官方成交股數';
+ }
+ return core.analyze({bars,asOf,completed:true,lifeLine,volume:{verified,source,unit:'shares',tradeDate:asOf}});
+}
+return Object.freeze({fromVerifiedRecord});
+});
