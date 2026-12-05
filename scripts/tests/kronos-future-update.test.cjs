@@ -34,11 +34,22 @@ test('stock and market mismatch messages distinguish running, failure, unknown a
  for(const state of ['RUNNING','FAILED']){const message=P.updateMessage(base.date,catalog,{...u,state},now);assert.match(message,/2026-11-09/);assert.match(message,/2026-11-06/);}
 });
 test('market update directly calls independent 20-day pipeline without changing one-day pipeline',()=>{
- const root=path.resolve(__dirname,'../..'),market=fs.readFileSync(path.join(root,'.github/workflows/update-market-snapshot.yml'),'utf8'),future=fs.readFileSync(path.join(root,'.github/workflows/kronos-future.yml'),'utf8');
+ const root=path.resolve(__dirname,'../..'),market=fs.readFileSync(path.join(__dirname,'../../.github/workflows/update-market-snapshot.yml'),'utf8'),future=fs.readFileSync(path.join(__dirname,'../../.github/workflows/kronos-future.yml'),'utf8');
  assert.match(market,/future-forecast:\s+needs: \[prepare, update-market-snapshot\][\s\S]*?uses: \.\/\.github\/workflows\/kronos-future.yml/);
  assert.match(market,/uses: \.\/\.github\/workflows\/kronos-forecast.yml/);
  assert.match(future,/node scripts\/retry-transient.cjs python kronos\/future.py --all --index --samples 150 --batch-size 30 --threads 2 --shards 16/);
  assert.match(future,/Future inputs changed before publish/);
  assert.ok(future.indexOf('rm -rf data/kronos-future')<future.indexOf('node scripts/retry-transient.cjs python kronos/future.py'));
  assert.match(future,/always\(\).*needs\.sources\.result == 'success'.*needs\.sources\.outputs\.needed == 'false'/);
+});
+
+test('rollover PR creates a real dated model candidate without allowing a production publish',()=>{
+ const future=fs.readFileSync(path.join(__dirname,'../../.github/workflows/kronos-future.yml'),'utf8');
+ const review=fs.readFileSync(path.join(__dirname,'../../.github/workflows/kronos-future-review.yml'),'utf8');
+ assert.match(future,/name: Validate full model and stage candidate data without publishing\n        if: inputs.candidate_only/);
+ assert.match(future,/name: Publish matching real results[^\n]+\n        if: \x24\{\{ !inputs.candidate_only/);
+ assert.match(future,/name: Record this update[^\n]+\n        if: \x24\{\{ !inputs.candidate_only/);
+ assert.match(future,/persist-credentials: \x24\{\{ !inputs.candidate_only/);
+ assert.match(review,/name: future-candidate-data/);
+ assert.match(review,/node scripts\/tests\/kronos-future-universe-browser.cjs/);
 });

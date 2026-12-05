@@ -9,6 +9,15 @@ on:
       # the original real-model pipeline and its published artifacts.
       - 'scripts/tests/kronos-future-live-browser.cjs'
       - '.github/workflows/v92-kronos-calendar-recovery.yml'
+  pull_request:
+    branches: ['main']
+    paths:
+      - 'scripts/update-kronos-sources.cjs'
+      - 'scripts/kronos-calendar-rollover.cjs'
+      - 'config/kronos-tpex-rollover-2027.json'
+      - 'kronos/future.py'
+      - 'scripts/tests/calendar-year-rollover.test.cjs'
+      - '.github/workflows/v92-kronos-calendar-recovery.yml'
   workflow_dispatch:
 permissions:
   contents: read
@@ -21,8 +30,10 @@ jobs:
         with:
           node-version: '24'
       - run: node --check scripts/update-kronos-sources.cjs
-      - run: node --test scripts/tests/calendar-year-rollover.test.cjs
+      - run: node --test scripts/tests/calendar-year-rollover.test.cjs scripts/tests/kronos-future-update.test.cjs scripts/tests/kronos-future-automation.test.cjs
+      - run: python3 -m py_compile kronos/future.py
   recover:
+    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
     needs: calendar-test
     uses: ./.github/workflows/kronos-future.yml
     permissions:

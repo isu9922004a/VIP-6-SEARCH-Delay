@@ -1,13 +1,14 @@
 'use strict';
 const fs=require('node:fs'),path=require('node:path'),crypto=require('node:crypto');
 const ROOT=path.resolve(__dirname,'..');
+const {independentlyVerifiedWindow}=require('./kronos-calendar-rollover.cjs');
 function date(value){const s=String(value).replace(/\D/g,'');if(s.length===7)return `${+s.slice(0,3)+1911}-${s.slice(3,5)}-${s.slice(5)}`;if(s.length===8)return `${s.slice(0,4)}-${s.slice(4,6)}-${s.slice(6)}`;throw Error('Invalid official date');}
 const HOLIDAY_SOURCE='https://openapi.twse.com.tw/v1/holidaySchedule/holidaySchedule';
 // TWSE may advance its holiday endpoint to next year's calendar in Q4.
 // Keep the previously VERIFIED current-year calendar only when provenance,
 // chronological integrity and known closures are intact. Never relabel a
 // future-year schedule as a current-year schedule.
-function calendar(records,asOf,extras=[],previous=null){
+function calendar(records,asOf,extras=[],previous=null,tpexWindow=null){
  if(!Array.isArray(records)||records.length<10)throw Error('Official annual calendar unavailable');
  if(!/^\d{4}-\d{2}-\d{2}$/.test(asOf)||!Number.isFinite(Date.parse(asOf+'T00:00:00Z')))throw Error('Invalid source date');
  const year=asOf.slice(0,4),dates=records.map(r=>date(r.Date??r.date));
@@ -20,13 +21,20 @@ function calendar(records,asOf,extras=[],previous=null){
      !Number.isFinite(Date.parse(prior.generatedAt||''))||
      Date.parse(prior.generatedAt)>Date.parse(asOf+'T23:59:59Z'))
     throw Error('Verified current-year calendar unavailable after next-year rollover');
-  if(prior.dates.some((d,i)=>!/^\d{4}-\d{2}-\d{2}$/.test(d)||!d.startsWith(year)||
+  const allClosures=new Set(extras.map(x=>date(x.date)));
+  const next=tpexWindow?.year===nextYear?independentlyVerifiedWindow(records,dates,asOf,nextYear,tpexWindow,allClosures):null;
+  const priorAnnual=prior.dates.filter(d=>d.startsWith(year));
+  const priorTail=prior.dates.slice(priorAnnual.length);
+  if(priorTail.length&&(!prior.nextYearEvidence||!next||priorTail.some(d=>!d.startsWith(nextYear)||d>prior.nextYearEvidence.end)))
+    throw Error('Cached current-year calendar has an unverified next-year tail');
+  if(prior.dates.some((d,i)=>!/^\d{4}-\d{2}-\d{2}$/.test(d)||(!d.startsWith(year)&&!d.startsWith(nextYear))||
      !Number.isFinite(Date.parse(d+'T00:00:00Z'))||(i>0&&prior.dates[i-1]>=d)))
     throw Error('Cached current-year calendar failed chronological validation');
   const closed=new Set(extras.filter(x=>String(x.date||'').replace(/\D/g,'').startsWith(year)).map(x=>date(x.date)));
-  if(prior.dates.some(d=>closed.has(d)))throw Error('Cached calendar conflicts with verified closures');
-  if(!prior.dates.some(d=>d>asOf))throw Error('Cached calendar has no verified next session');
-  return {...prior,dates:[...prior.dates],annualSourceStatus:'VERIFIED_SAME_YEAR_CACHE',
+  if(priorAnnual.some(d=>closed.has(d)))throw Error('Cached calendar conflicts with verified closures');
+  if(!priorAnnual.some(d=>d>asOf)&&!next?.dates.length)throw Error('Cached calendar has no verified next session');
+  const {nextYearEvidence:_old,...base}=prior;
+  return {...base,dates:[...priorAnnual,...(next?.dates||[])],...(next?{nextYearEvidence:next.evidence}:{}),annualSourceStatus:'VERIFIED_SAME_YEAR_CACHE',
    officialEndpointCoverageYear:nextYear,
    futureSessionPolicy:'官方年度API已更新下一年度；本年度沿用有來源指紋的既有核驗交易日曆，並核對當期實際交易日'};
  }
@@ -36,7 +44,7 @@ const Recovery=require('./taiex-source-recovery.cjs');
 const json=Recovery.json;
 async function main(){let raw,records;const capture=process.argv.indexOf('--capture');if(capture>=0){const r=JSON.parse(fs.readFileSync(process.argv[capture+1],'utf8').replace(/^\uFEFF/,''));raw=r.market;records=r.calendar;}else{[raw,records]=await Promise.all([Recovery.load({expected:JSON.parse(fs.readFileSync(path.join(ROOT,'data/market/latest.json'))).tradeDateIso}),json('https://openapi.twse.com.tw/v1/holidaySchedule/holidaySchedule')]);}const priorPath=path.join(ROOT,'data/kronos/calendar.json');
  const prior=fs.existsSync(priorPath)?JSON.parse(fs.readFileSync(priorPath,'utf8')):null;
- const cal=calendar(records,raw.closeDate,JSON.parse(fs.readFileSync(path.join(ROOT,'config/verified-market-closures.json'))),prior);
+ const cal=calendar(records,raw.closeDate,JSON.parse(fs.readFileSync(path.join(ROOT,'config/verified-market-closures.json'))),prior,require('../config/kronos-tpex-rollover-2027.json'));
  const realized=JSON.parse(fs.readFileSync(path.join(ROOT,'data/market/research-calendar.json'),'utf8'));
  if(realized.verified!==true||realized.end!==raw.closeDate||!realized.sourceSnapshotHash)throw Error('Actual-session calendar has not caught up with index source');
  if(cal.annualSourceStatus==='VERIFIED_SAME_YEAR_CACHE'&&
