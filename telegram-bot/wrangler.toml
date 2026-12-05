@@ -6,7 +6,7 @@ workers_dev = true
 ALLOW_PARTIAL_PUSH = "0"
 ALLOW_FULL_PUSH = "0"
 [triggers]
-crons = ["0 10-15 * * *", "30 15 * * *"]
+crons = ["0,15,30,45 7-9 * * *", "0 10-15 * * *", "30 15 * * *"]
 [[services]]
 binding = "SITE_ASSETS"
 service = "shitou-telegram-site-assets"
