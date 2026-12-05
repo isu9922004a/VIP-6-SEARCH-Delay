@@ -74,6 +74,17 @@
         health.status='error';health.message='籌碼來源未通過核驗，暫不顯示板塊資料與覆蓋率。';
       }
       showDataHealth(health);
+      import('./chips-war-room-v935.mjs?v=V9.35-P1').then(module=>{
+        if(key!==revision)return;
+        let panel=$('chipsWarRoomV935');
+        if(!panel){
+          panel=doc.createElement('details');panel.id='chipsWarRoomV935';
+          $('chipsHealthV935').after(panel);
+        }
+        const opened=panel.hasChildNodes()?panel.open:true;
+        module.renderWarRoom(panel,health,sector);
+        panel.open=opened;
+      }).catch(()=>{});
     });
   }
   function init(){

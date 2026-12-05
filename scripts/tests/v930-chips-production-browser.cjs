@@ -21,6 +21,13 @@ const mime={'.html':'text/html','.js':'application/javascript','.mjs':'applicati
    await p.getByRole('button',{name:'核對六套策略的盤後日期'}).click();
    await p.waitForFunction(()=>document.querySelectorAll('#chipsRankHealthV935 li').length===6);
    assert.match(await p.locator('#chipsRankHealthV935 [role=status]').innerText(),/套已核驗；其中/);
+   await p.waitForSelector('#chipsWarRoomV935');
+   const overview=await p.locator('#chipsWarRoomV935').innerText();
+   assert.ok(overview.includes(info.date));
+   assert.match(overview,/【白話解讀】/);
+   assert.match(overview,/市場情緒.*暫不顯示分數/);
+   await p.locator('#chipsWarRoomV935 summary').filter({hasText:'資金流入 TOP 8'}).click();
+   assert.ok(await p.locator('#chipsWarRoomV935 details[open] li').count()>0 || (await p.locator('#chipsWarRoomV935 details[open]').innerText()).includes('沒有符合此條件'));
    await p.locator('#chipsHealthV935 summary').click();
    assert.equal(await p.locator('#chipsHealthV935').getAttribute('open'),null);
    assert.match(await p.locator('#chipsBubbleToolbar').innerText(),/非實際成交金額/);assert.doesNotMatch(await p.locator('#chipsBubbleToolbar').innerText(),/候選研究資料/);
