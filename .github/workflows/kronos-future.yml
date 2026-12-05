@@ -1,6 +1,11 @@
 name: Kronos real 20-session stock and market forecasts
 on:
   workflow_call:
+    inputs:
+      candidate_only:
+        description: Run the full model and stage verified data for PR review without publishing.
+        type: boolean
+        default: false
   workflow_dispatch:
   push:
     branches: ['main', 'feat/future-kronos-v872']
@@ -11,7 +16,7 @@ on:
 permissions:
   contents: read
 concurrency:
-  group: kronos-future-20d
+  group: kronos-future-20d${{ inputs.candidate_only && format('-candidate-{0}', github.ref) || '' }}
   # A new preview revision supersedes old preview inference; main finishes its current batch.
   cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
 jobs:
@@ -28,7 +33,8 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: ${{ github.ref_name }}
+          ref: ${{ inputs.candidate_only && github.sha || github.ref_name }}
+          persist-credentials: ${{ !inputs.candidate_only }}
           fetch-depth: 0
       - uses: actions/setup-node@v4
         with:
@@ -39,6 +45,8 @@ jobs:
       - id: revision
         run: echo "sha=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
       - id: plan
+        env:
+          KRONOS_FORCE_CANDIDATE: ${{ inputs.candidate_only }}
         run: node scripts/kronos-future-automation.cjs plan
       - uses: actions/upload-artifact@v4
         if: steps.plan.outputs.needed == 'true'
@@ -48,6 +56,7 @@ jobs:
             data/index/TAIEX.json
             data/kronos/calendar.json
       - name: Record this update without replacing the verified model catalog
+        if: ${{ !inputs.candidate_only }}
         env:
           FUTURE_DATE: ${{ steps.plan.outputs.date }}
           EXPECTED_IDENTITY: ${{ steps.plan.outputs.identity }}
@@ -121,7 +130,8 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: ${{ github.ref_name }}
+          ref: ${{ inputs.candidate_only && github.sha || github.ref_name }}
+          persist-credentials: ${{ !inputs.candidate_only }}
           fetch-depth: 0
       - uses: actions/setup-node@v4
         with:
@@ -135,7 +145,27 @@ jobs:
           pattern: future-results-*
           path: /tmp/future-results
           merge-multiple: true
+      - name: Validate full model and stage candidate data without publishing
+        if: inputs.candidate_only
+        env:
+          EXPECTED_IDENTITY: ${{ needs.sources.outputs.identity }}
+        run: |
+          node scripts/verify-market-snapshot.mjs
+          node scripts/kronos-future-automation.cjs publish /tmp/future-results "$EXPECTED_IDENTITY" /tmp/future-inputs
+          node - <<'NODE'
+          const a=require('./data/kronos-future/manifest.json');
+          if(a.instruments.TAIEX?.asOf!==a.asOf||a.targetDates.length!==20)throw Error('Candidate TAIEX is missing or has the wrong session');
+          console.log('KRONOS_FUTURE_CANDIDATE '+JSON.stringify({date:a.asOf,sessions:a.targetDates,verified:Object.keys(a.instruments).length,unavailable:Object.keys(a.unavailable).length}));
+          NODE
+      - uses: actions/upload-artifact@v4
+        if: inputs.candidate_only
+        with:
+          name: future-candidate-data
+          path: data/kronos-future
+          if-no-files-found: error
+          retention-days: 7
       - name: Publish matching real results without changing the original one-day model
+        if: ${{ !inputs.candidate_only }}
         env:
           EXPECTED_IDENTITY: ${{ needs.sources.outputs.identity }}
         run: |

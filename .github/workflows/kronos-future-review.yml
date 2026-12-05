@@ -5,7 +5,19 @@ on:
 permissions:
   contents: read
 jobs:
+  preview:
+    # Rollover must be tested from a current, genuinely inferred candidate, not yesterday's catalog.
+    if: github.repository == 'isu9922004a/VIP-6-SEARCH-Delay' && github.event.pull_request.head.repo.full_name == github.repository && github.head_ref == 'fix/kronos-20d-2027-calendar'
+    uses: ./.github/workflows/kronos-future.yml
+    with:
+      candidate_only: true
+    permissions:
+      contents: write
+      pages: write
+      id-token: write
   reports:
+    needs: preview
+    if: always() && (needs.preview.result == 'success' || needs.preview.result == 'skipped')
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
@@ -20,6 +32,14 @@ jobs:
           npm test
           npm run test:contract
           npm run research:validate
+      - name: Remove the old catalog only in the PR runner
+        if: needs.preview.result == 'success'
+        run: rm -rf data/kronos-future
+      - uses: actions/download-artifact@v4
+        if: needs.preview.result == 'success'
+        with:
+          name: future-candidate-data
+          path: data/kronos-future
       - name: Real phone reports, buttons, sharing and every published instrument
         env:
           CHROME_BIN: /usr/bin/google-chrome
