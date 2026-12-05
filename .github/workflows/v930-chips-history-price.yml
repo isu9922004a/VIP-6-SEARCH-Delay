@@ -20,6 +20,9 @@ on:
       - 'chips-watchlist-v935.mjs'
       - 'chips-quality-v935.mjs'
       - 'chips-reports-v935.mjs'
+      - 'chips-holders-v935.mjs'
+      - 'scripts/v935-chips-holders.mjs'
+      - 'scripts/tests/v935-chips-holders.test.mjs'
       - 'chips-margin-v935.mjs'
       - 'scripts/refresh-v935-chips.mjs'
       - 'scripts/tests/v935-chips-refresh.test.mjs'
@@ -80,7 +83,7 @@ jobs:
           CHROME_BIN: /usr/bin/google-chrome
       - name: Audit dated official turnover on the same stock cohort (read-only)
         run: |
-          node --test scripts/tests/v935-chips-turnover-audit.test.mjs scripts/tests/v935-chips-relative-candidate.test.mjs scripts/tests/v935-chips-relative-release.test.mjs scripts/tests/v935-chips-concentration.test.mjs scripts/tests/v935-chips-institutions.test.mjs scripts/tests/v935-chips-source-retry.test.mjs scripts/tests/v935-chips-sentiment.test.mjs scripts/tests/v935-chips-sentiment-history.test.mjs scripts/tests/v935-chips-resonance.test.mjs scripts/tests/v935-chips-rank-health.test.mjs scripts/tests/v935-chips-periodic.test.mjs scripts/tests/v935-chips-sector-ranks.test.mjs scripts/tests/v935-chips-risk.test.mjs scripts/tests/v935-chips-watchlist.test.mjs scripts/tests/v935-chips-quality.test.mjs scripts/tests/v935-chips-reports.test.mjs scripts/tests/v935-chips-margin.test.mjs scripts/tests/v935-chips-breakout-evidence.test.mjs scripts/tests/v935-chips-refresh.test.mjs
+          node --test scripts/tests/v935-chips-turnover-audit.test.mjs scripts/tests/v935-chips-relative-candidate.test.mjs scripts/tests/v935-chips-relative-release.test.mjs scripts/tests/v935-chips-concentration.test.mjs scripts/tests/v935-chips-institutions.test.mjs scripts/tests/v935-chips-source-retry.test.mjs scripts/tests/v935-chips-sentiment.test.mjs scripts/tests/v935-chips-sentiment-history.test.mjs scripts/tests/v935-chips-resonance.test.mjs scripts/tests/v935-chips-rank-health.test.mjs scripts/tests/v935-chips-periodic.test.mjs scripts/tests/v935-chips-sector-ranks.test.mjs scripts/tests/v935-chips-risk.test.mjs scripts/tests/v935-chips-watchlist.test.mjs scripts/tests/v935-chips-quality.test.mjs scripts/tests/v935-chips-reports.test.mjs scripts/tests/v935-chips-margin.test.mjs scripts/tests/v935-chips-breakout-evidence.test.mjs scripts/tests/v935-chips-refresh.test.mjs scripts/tests/v935-chips-holders.test.mjs
           node scripts/v935-chips-turnover-audit.mjs /tmp/v930-chips-history
       - name: Validate the dated release without updating production
         run: node scripts/refresh-v935-chips.mjs build /tmp/v930-chips-history /tmp/v930-chips-history/staged/data/chips
@@ -113,6 +116,7 @@ jobs:
           V935_REQUIRE_STOCK_RELATIVE: '1'
           V935_REQUIRE_SENTIMENT: '1'
           V935_REQUIRE_SENTIMENT_HISTORY: '1'
+          V935_STAGED_EMPTY_SENTIMENT_HISTORY: '1'
           V935_REQUIRE_RESONANCE: '1'
           V935_REQUIRE_SECTOR_RANKS: '1'
           V935_REQUIRE_RISK: '1'
@@ -120,6 +124,7 @@ jobs:
           V935_REQUIRE_QUALITY: '1'
           V935_REQUIRE_REPORTS: '1'
           V935_REQUIRE_CREDIT: '1'
+          V935_REQUIRE_HOLDERS: '1'
           V935_REQUIRE_RELATIVE_BUBBLE: '1'
         run: node scripts/tests/v930-chips-production-browser.cjs /tmp/v930-chips-history/staged /tmp/v930-chips-history/staged-evidence
       - name: Install WebKit and its runner dependencies
@@ -134,6 +139,7 @@ jobs:
           V935_REQUIRE_STOCK_RELATIVE: '1'
           V935_REQUIRE_SENTIMENT: '1'
           V935_REQUIRE_SENTIMENT_HISTORY: '1'
+          V935_STAGED_EMPTY_SENTIMENT_HISTORY: '1'
           V935_REQUIRE_RESONANCE: '1'
           V935_REQUIRE_SECTOR_RANKS: '1'
           V935_REQUIRE_RISK: '1'
@@ -141,6 +147,7 @@ jobs:
           V935_REQUIRE_QUALITY: '1'
           V935_REQUIRE_REPORTS: '1'
           V935_REQUIRE_CREDIT: '1'
+          V935_REQUIRE_HOLDERS: '1'
           V935_REQUIRE_RELATIVE_BUBBLE: '1'
         run: node scripts/tests/v930-chips-production-browser.cjs /tmp/v930-chips-history/staged /tmp/v930-chips-history/webkit-evidence
       - uses: actions/upload-artifact@v4

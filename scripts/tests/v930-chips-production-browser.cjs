@@ -14,7 +14,7 @@ const mime={'.html':'text/html','.js':'application/javascript','.mjs':'applicati
   browser=engine==='webkit'?await webkit.launch({headless:true}):await chromium.launch({headless:true,executablePath:process.env.CHROME_BIN||'/usr/bin/google-chrome',args:['--no-sandbox']});
   for(const width of engine==='webkit'?[428]:[375,390,428,768,1440]){
    const p=await browser.newPage({...engine==='webkit'?iphone:{viewport:{width,height:width>=1000?1000:926}},acceptDownloads:true}),errors=[];
-   let cohortRequests=0,relativeVerified=false,institutionVerified=false,institutionRequests=0,institutionStockRequests=0,institutionStockVerified=false,ma20BreadthVerified=false,stockIndustryTested=null,stockRelativeVerified=false,sentimentVerified=false,resonanceVerified=false,relativeBubbleVerified=false,sentimentHistoryVerified=false,sectorRanksVerified=false,riskVerified=false,watchVerified=false,qualityVerified=false,reportsVerified=false,creditVerified=false;
+   let cohortRequests=0,relativeVerified=false,institutionVerified=false,institutionRequests=0,institutionStockRequests=0,institutionStockVerified=false,ma20BreadthVerified=false,stockIndustryTested=null,stockRelativeVerified=false,sentimentVerified=false,resonanceVerified=false,relativeBubbleVerified=false,sentimentHistoryVerified=false,sectorRanksVerified=false,riskVerified=false,watchVerified=false,qualityVerified=false,reportsVerified=false,creditVerified=false,holdersVerified=false;
    const activate=loc=>engine==='webkit'?loc.tap():loc.click();
    p.on('request',r=>{if(new URL(r.url()).pathname.endsWith('/institution-flow.json'))institutionRequests++;if(/\/institution-stocks\/\d\d\.json$/.test(new URL(r.url()).pathname))institutionStockRequests++;if(/\/data\/chips\/releases\/[a-f0-9]+\/stocks-latest\.json$/.test(new URL(r.url()).pathname))cohortRequests++;});p.on('pageerror',e=>errors.push(e.stack));await p.route('**/*',r=>new URL(r.request().url()).origin===origin?r.continue():r.abort());await p.addInitScript(()=>{globalThis.chipsShareCalls=[];Object.defineProperty(navigator,'canShare',{configurable:true,value:()=>true});Object.defineProperty(navigator,'share',{configurable:true,value:async x=>{globalThis.chipsShareCalls.push({keys:Object.keys(x),files:x.files?.map(f=>({name:f.name,size:f.size,type:f.type}))});}});});await p.goto(base,{waitUntil:'load'});
    await p.evaluate(()=>ShitouWorkspaceV831.select('filters','chips'));await p.waitForSelector('.chips-bubble-node',{timeout:25000});
@@ -60,9 +60,14 @@ const mime={'.html':'text/html','.js':'application/javascript','.mjs':'applicati
          const last=history.locator('[data-sentiment-day]').last();
          assert.equal(await last.getAttribute('data-sentiment-day'),info.date);
          assert.equal(await last.locator('meter').getAttribute('value'),await score.getAttribute('data-sentiment-score'));
-         assert.equal(await history.locator('[data-sentiment-day] meter').count(),1,'staged history must not manufacture past scores');
-         assert.match(await history.innerText(),/前一交易日：未有同日封存/);
-         assert.match(await history.innerText(),/近 5 個交易日：封存未齊/);
+         if(process.env.V935_STAGED_EMPTY_SENTIMENT_HISTORY==='1'){
+           assert.equal(await history.locator('[data-sentiment-day] meter').count(),1,'staged history must not manufacture past scores');
+           assert.match(await history.innerText(),/前一交易日：未有同日封存/);
+           assert.match(await history.innerText(),/近 5 個交易日：封存未齊/);
+         }else{
+           assert.match(await history.innerText(),/前一交易日(?:：未有同日封存| \d{4}-\d{2}-\d{2}：\d+ 分)/);
+           assert.match(await history.innerText(),/近 5 個交易日(?:：封存未齊|首末差)/);
+         }
          assert.equal(institutionStockRequests,0);
          await activate(history.locator('summary'));
          sentimentHistoryVerified=true;
@@ -111,6 +116,12 @@ const mime={'.html':'text/html','.js':'application/javascript','.mjs':'applicati
          assert.match(code,/^\d{4}$/);
          assert.ok((await desc.innerText()).startsWith(code+' '));
          assert.equal(await inst.locator('[data-institution-line]').count(),4);
+         if(process.env.V935_REQUIRE_HOLDERS==='1'){
+           const holdings=inst.locator('[data-stock-holders]');
+           assert.match(await holdings.innerText(),/集保股權分散｜\d{4}-\d{2}-\d{2}.*400,001 股起.*1～999 股.*集保庫存股數/s);
+           assert.equal(await holdings.locator('a').getAttribute('href'),'https://data.gov.tw/dataset/11452');
+           holdersVerified=true;
+         }
          await groups.selectOption({index:2});
          assert.equal(await selectStock.isVisible(),false,'old stock cannot be displayed in the next industry');
          assert.ok(!(await desc.innerText()).startsWith(code+' '));
@@ -463,7 +474,7 @@ const mime={'.html':'text/html','.js':'application/javascript','.mjs':'applicati
      assert.equal((await p.evaluate(()=>chipsShareCalls)).length,2);
      reportsVerified=true;
    }
-   assert.deepEqual(errors,[]);results.push({engine,width,...info,stock:code,allSectors:info.sectors,noBubbleOverlap:true,relativeVerified,institutionVerified,institutionStockVerified,ma20BreadthVerified,stockRelativeVerified,sentimentVerified,resonanceVerified,relativeBubbleVerified,sentimentHistoryVerified,sectorRanksVerified,riskVerified,watchVerified,qualityVerified,reportsVerified,creditVerified});await p.close();
+   assert.deepEqual(errors,[]);results.push({engine,width,...info,stock:code,allSectors:info.sectors,noBubbleOverlap:true,relativeVerified,institutionVerified,institutionStockVerified,ma20BreadthVerified,stockRelativeVerified,sentimentVerified,resonanceVerified,relativeBubbleVerified,sentimentHistoryVerified,sectorRanksVerified,riskVerified,watchVerified,qualityVerified,reportsVerified,creditVerified,holdersVerified});await p.close();
   }
   fs.writeFileSync(path.join(out,'results.json'),JSON.stringify({site:base,packaged:fs.existsSync(path.join(site,'frontend-v924-manifest.json')),results},null,2));console.log('V930_CHIPS_PRODUCTION_PASS '+JSON.stringify(results));
  }finally{await browser?.close();await new Promise(r=>server.close(r));}
