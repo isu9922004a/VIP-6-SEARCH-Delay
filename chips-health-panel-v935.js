@@ -84,11 +84,12 @@
         const opened=panel.hasChildNodes()?panel.open:true;
         module.renderWarRoom(panel,health,sector);
         panel.open=opened;
-        const periodId='chipsPeriodicV935',heatId='chipsHeatmapV935',concId='chipsConcentrationV935',prior=$(periodId),periodKey=[health.chipsDate,health.latest,sector?.releaseId].join('|');
-        if(!sector||!manifest||!calendar||!health.chipsDate){prior?.remove();$(heatId)?.remove();$(concId)?.remove();return;}
-        if(prior?.dataset.key===periodKey&&$(heatId)&&$(concId))return;
-        prior?.remove();$(heatId)?.remove();$(concId)?.remove();
+        const periodId='chipsPeriodicV935',instId='chipsInstitutionsV935',heatId='chipsHeatmapV935',concId='chipsConcentrationV935',prior=$(periodId),periodKey=[health.chipsDate,health.latest,sector?.releaseId].join('|');
+        if(!sector||!manifest||!calendar||!health.chipsDate){prior?.remove();$(instId)?.remove();$(heatId)?.remove();$(concId)?.remove();return;}
+        if(prior?.dataset.key===periodKey&&$(instId)&&$(heatId)&&$(concId))return;
+        prior?.remove();$(instId)?.remove();$(heatId)?.remove();$(concId)?.remove();
         const el=doc.createElement('details');el.id=periodId;el.dataset.key=periodKey;panel.after(el);
+        const inst=doc.createElement('details');inst.id=instId;inst.className='chips-detail-panel';el.before(inst);
         const heat=doc.createElement('details');heat.id=heatId;heat.className='chips-detail-panel';el.after(heat);
         const conc=doc.createElement('details');conc.id=concId;conc.className='chips-detail-panel';heat.after(conc);
         const periodic=import('./chips-periodic-v935.mjs?v=V9.35-P2C');
@@ -116,6 +117,13 @@
           const summary=doc.createElement('summary'),note=doc.createElement('p');
           summary.textContent=section;note.textContent='無法載入此區塊，請重新整理頁面。';target.replaceChildren(summary,note);
         }
+        import('./chips-institutions-v935.mjs?v=V9.35-P2I').then(module=>{
+          if(inst.isConnected)module.mountInstitutions(inst,{health,load:async()=>{
+            const c=new AbortController(),timer=setTimeout(()=>c.abort(),10000);
+            try{return await module.loadInstitution(manifest,sector,{fetcher:path=>fetch(path,{cache:'no-store',signal:c.signal})});}
+            finally{clearTimeout(timer);}
+          }});
+        }).catch(()=>moduleError(inst,'04｜三大法人籌碼結構'));
         periodic.then(({mountPeriodicChips})=>{
           if(el.isConnected)mountPeriodicChips(el,{sector,health,loadPeriods,math:root.ShitouChipsMath930});
         }).catch(()=>moduleError(el,'05｜板塊泡泡圖 2.0'));

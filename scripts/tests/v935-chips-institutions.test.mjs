@@ -1,0 +1,55 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {webcrypto,createHash} from 'node:crypto';
+import {assembleInstitution,bindInstitution} from '../v935-chips-institutions.mjs';
+import {loadInstitution,summarizeInstitution,verifyInstitution,periods} from '../../chips-institutions-v935.mjs';
+
+const dates=Array.from({length:20},(_,i)=>'2026-11-'+String(i+1).padStart(2,'0'));
+const base={dates,tradeDate:dates.at(-1),releaseId:'a'.repeat(20),sourceSnapshotHash:'b'.repeat(64),sectors:[{name:'甲'},{name:'乙'}],completeCohortCount:2};
+const manifest={...base,historyDates:dates,complete20DayCohort:2};
+const codeA='1234',codeB='5678';
+const row=(code,industry,date,close,foreignShares,trustShares,dealerShares)=>({code,industry,date,close,foreignShares,trustShares,dealerShares,totalShares:foreignShares+trustShares+dealerShares});
+function inputs(){return{common:[codeA,codeB],sector:base,priced:dates.map(date=>({date,rows:new Map([
+ [codeA,row(codeA,'甲',date,100,1000000,-1500000,500000)],
+ [codeB,row(codeB,'乙',date,200,-1000000,500000,-1500000)]
+])}))};}
+const doc=()=>bindInstitution(assembleInstitution(inputs()),manifest,base);
+test('zero combined net preserves offsetting institutional fund changes using close',()=>{
+ const d=doc();
+ assert.deepEqual(d.sectors[0].rows.at(-1),[1,-1.5,.5,0]);
+ assert.deepEqual(d.sectors[1].rows.at(-1),[-2,1,-3,-4]);
+ assert.deepEqual(d.market.at(-1),[-1,-.5,-2.5,-4]);
+ for(const n of periods)assert.equal(summarizeInstitution(d.market,n)[3].yi,-4*n);
+ assert.deepEqual(summarizeInstitution(d.market,3)[3],{yi:-12,direction:-1,streak:20,trend:dates.map((_,i)=>-4*(i+1))});
+});
+test('streak uses the most recent sign and stops at a verified zero',()=>{
+ const daily=doc().market;
+ daily[16]=[0,3,2,5];daily[17]=[1,3,2,6];daily[18]=[1,3,2,6];daily[19]=[1,3,2,6];
+ assert.equal(summarizeInstitution(daily,1)[0].streak,3);
+ assert.equal(summarizeInstitution(daily.map(r=>r.map(()=>0)),1)[0].streak,0);
+ assert.throws(()=>summarizeInstitution(daily.slice(1),20));
+});
+test('publisher rejects a missing stock-day, bad close, shuffled dates or invalid shares',()=>{
+ for(const alter of [x=>x.priced[0].rows.delete(codeA),x=>x.priced[0].rows.get(codeA).close=0,
+  x=>x.priced.reverse(),x=>x.priced[0].rows.get(codeA).totalShares++,x=>x.common.push(codeA)]){
+  const x=inputs();alter(x);assert.throws(()=>assembleInstitution(x));
+ }
+});
+test('browser rejects stale binding, null, incompatible cohort, duplicate sector or forged market aggregate',()=>{
+ for(const alter of [x=>x.tradeDate='2026-11-19',x=>x.sectors[0].rows[0][0]=null,
+  x=>x.sectors[0].count++,x=>x.sectors[0].name=x.sectors[1].name,x=>{x.market[0][0]++;x.market[0][3]++;}]){
+  const d=doc();alter(d);assert.throws(()=>verifyInstitution(d,manifest,base));
+ }
+});
+test('browser validates optional asset path, exact bytes and SHA; old releases stay compatible',async()=>{
+ const bytes=Buffer.from(JSON.stringify(doc()));
+ globalThis.crypto??=webcrypto;
+ const sha256=createHash('sha256').update(bytes).digest('hex');
+ const files={institution:{path:'releases/'+base.releaseId+'/institution-flow.json',bytes:bytes.length,sha256}};
+ const fetcher=async()=>new Response(bytes);
+ assert.equal(await loadInstitution(manifest,base),null);
+ assert.deepEqual(await loadInstitution({...manifest,files},base,{fetcher}),doc());
+ await assert.rejects(loadInstitution({...manifest,files},base,{fetcher:async()=>new Response(Buffer.alloc(bytes.length))}),/雜湊/);
+ files.institution.path='../manifest.json';
+ await assert.rejects(loadInstitution({...manifest,files},base,{fetcher}),/欄位/);
+});

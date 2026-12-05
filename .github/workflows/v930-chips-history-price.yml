@@ -12,6 +12,9 @@ on:
       - 'scripts/v935-chips-relative-release.mjs'
       - 'chips-relative-release-v935.mjs'
       - 'chips-concentration-v935.mjs'
+      - 'chips-institutions-v935.mjs'
+      - 'scripts/v935-chips-institutions.mjs'
+      - 'scripts/tests/v935-chips-institutions.test.mjs'
       - 'scripts/tests/v935-chips-relative-release.test.mjs'
       - 'scripts/v935-chips-archive.mjs'
       - 'scripts/tests/v935-chips-relative-candidate.test.mjs'
@@ -49,13 +52,13 @@ jobs:
           CHROME_BIN: /usr/bin/google-chrome
       - name: Audit dated official turnover on the same stock cohort (read-only)
         run: |
-          node --test scripts/tests/v935-chips-turnover-audit.test.mjs scripts/tests/v935-chips-relative-candidate.test.mjs scripts/tests/v935-chips-relative-release.test.mjs scripts/tests/v935-chips-concentration.test.mjs
+          node --test scripts/tests/v935-chips-turnover-audit.test.mjs scripts/tests/v935-chips-relative-candidate.test.mjs scripts/tests/v935-chips-relative-release.test.mjs scripts/tests/v935-chips-concentration.test.mjs scripts/tests/v935-chips-institutions.test.mjs
           node scripts/v935-chips-turnover-audit.mjs /tmp/v930-chips-history
       - name: Validate the dated release without updating production
         run: |
           node --input-type=module <<'NODE'
           import {publish} from './scripts/publish-v930-chips.mjs';
-          await publish('/tmp/v930-chips-history',{destination:'/tmp/v930-chips-history/staged/data/chips',relative:true});
+          await publish('/tmp/v930-chips-history',{destination:'/tmp/v930-chips-history/staged/data/chips',relative:true,institution:true});
           NODE
       - name: Preserve official candidate files for browser acceptance
         run: |
@@ -72,10 +75,13 @@ jobs:
           cp "$stage/data/chips/manifest.json" /tmp/v930-chips-history/turnover-audit/staged-release-manifest.json
           relative_file=$(node -p "require('$stage/data/chips/manifest.json').files.relative?.path||''")
           if [ -n "$relative_file" ]; then cp "$stage/data/chips/$relative_file" /tmp/v930-chips-history/turnover-audit/staged-relative-flow.json; fi
+          institution_file=$(node -p "require('$stage/data/chips/manifest.json').files.institution.path")
+          cp "$stage/data/chips/$institution_file" /tmp/v930-chips-history/turnover-audit/staged-institution-flow.json
       - name: Verify movement and heatmap on the dated release in Chromium
         env:
           CHROME_BIN: /usr/bin/google-chrome
           V935_REQUIRE_RELATIVE: '1'
+          V935_REQUIRE_INSTITUTION: '1'
         run: node scripts/tests/v930-chips-production-browser.cjs /tmp/v930-chips-history/staged /tmp/v930-chips-history/staged-evidence
       - name: Install WebKit and its runner dependencies
         run: npx --no-install playwright-core install --with-deps webkit
@@ -83,6 +89,7 @@ jobs:
         env:
           V935_CHIPS_ENGINE: webkit
           V935_REQUIRE_RELATIVE: '1'
+          V935_REQUIRE_INSTITUTION: '1'
         run: node scripts/tests/v930-chips-production-browser.cjs /tmp/v930-chips-history/staged /tmp/v930-chips-history/webkit-evidence
       - uses: actions/upload-artifact@v4
         if: always()
