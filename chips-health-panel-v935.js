@@ -1,0 +1,89 @@
+(function(root){
+  'use strict';
+  const doc=root.document,$=id=>doc.getElementById(id);
+  const api=root.ShitouChipsHealth935;
+  if(!api)return;
+  async function read(path){
+    const response=await fetch(path,{cache:'no-store'});
+    if(!response.ok)throw Error('HTTP '+response.status);
+    return response.json();
+  }
+  function showDataHealth(health){
+    const status=$('chipsHealthStatusV935'),sources=$('chipsHealthSourcesV935');
+    if(!status||!sources||!health)return;
+    const labels={complete:'🟢 已完成更新',partial:'🟡 部分資料缺漏',updating:'🟠 資料更新中',error:'🔴 資料異常',insufficient:'⚪ 資料不足'};
+    status.dataset.state=health.status;
+    status.textContent=labels[health.status]+'｜'+health.message;
+    const fields=[
+      '最新確認交易日：'+(health.latest??'尚未核驗'),
+      '個股行情日期（證交所／櫃買中心）：'+(health.quoteDate??'尚未核驗'),
+      '三大法人與板塊日期（證交所 T86／櫃買中心）：'+(health.chipsDate??'尚未核驗'),
+      ...(health.updatedAt?['籌碼最近成功更新：'+new Date(health.updatedAt).toLocaleString('zh-TW',{timeZone:'Asia/Taipei',hour12:false})+'（台灣時間）']:[]),
+      ...(health.coveragePct===null?[]:['籌碼發布日的同日配對：'+health.matched.toLocaleString('zh-TW')+'／'+health.universe.toLocaleString('zh-TW')+' 檔（'+health.coveragePct.toFixed(1)+'%）；資料不足 '+health.missing.toLocaleString('zh-TW')+' 檔。',
+        '板塊使用近 20 個交易日均有資料的共同普通股：'+health.commonCohort.toLocaleString('zh-TW')+' 檔。']),
+      health.moneyNotice
+    ];
+    sources.replaceChildren(...fields.map(text=>{const li=doc.createElement('li');li.textContent=text;return li;}));
+    const prior=$('chipsRankHealthV935');
+    const key=[health.latest,health.snapshotHash,root.ShitouReleaseV50?.displayCode].join('|');
+    if(prior?.dataset.key===key)return;
+    prior?.remove();
+    if(!health.latest||!health.snapshotHash)return;
+    const area=doc.createElement('div');
+    area.id='chipsRankHealthV935';area.dataset.key=key;
+    const button=doc.createElement('button');
+    button.type='button';button.className='mini-btn';button.textContent='核對六套策略的盤後日期';
+    const note=doc.createElement('p');note.setAttribute('role','status');
+    const list=doc.createElement('ul');
+    area.append(button,note,list);sources.after(area);
+    button.addEventListener('click',async()=>{
+      button.disabled=true;note.textContent='正在比對正式榜單與交易日。';
+      list.replaceChildren();
+      const controller=new AbortController(),timeout=setTimeout(()=>controller.abort(),12000);
+      try{
+        const module=await import('./chips-rank-health-v935.mjs?v=V9.35-P0');
+        const result=await module.auditStrategyDates({
+          date:health.latest,snapshotHash:health.snapshotHash,version:root.ShitouReleaseV50?.displayCode
+        },path=>fetch(path,{cache:'no-store',signal:controller.signal}));
+        const verified=result.filter(x=>x.status!=='unverified').length;
+        const complete=result.filter(x=>x.status==='complete').length;
+        note.textContent='同日榜單 '+verified+'／6 套已核驗；其中 '+complete+' 套為完整市場。缺漏不代表沒有入選。';
+        list.replaceChildren(...result.map(x=>{
+          const li=doc.createElement('li'),texts={complete:'完整市場核驗',partial:'部分市場核驗',unverified:'尚未核驗，不引用舊資料'};
+          li.textContent=x.strategy+'｜'+x.name+'：'+(x.date?x.date+'｜':'')+texts[x.status];
+          return li;
+        }));
+      }catch(_){note.textContent='無法核對六套榜單，暫不引用策略結果。';}
+      finally{clearTimeout(timeout);button.disabled=false;}
+    });
+  }
+  let revision=0, lastSector=null, lastError='';
+  function refresh(){
+    if(doc.body.dataset.workspaceV831!=='filters'||doc.body.dataset.workspaceFilterV831!=='chips')return;
+    const host=$('chipsBubbleChartHost'),eventError=host?.querySelector('.chips-error')?.textContent?.trim()||'';
+    const sector=root.ShitouChipsUiV1?.getState?.().sectorDoc;
+    if(!sector&&!eventError){revision++;lastSector=null;lastError='';return;}
+    if(sector===lastSector&&eventError===lastError)return;
+    lastSector=sector;lastError=eventError;
+    const key=++revision;
+    const paths=['./data/market/research-calendar.json','./data/market/latest.json','./data/chips/manifest.json'];
+    Promise.all(paths.map(path=>read(path).catch(()=>null))).then(([calendar,market,manifest])=>{
+      if(key!==revision)return;
+      const health=api.assess({calendar,market,manifest,sector});
+      if(/資料驗證失敗：|資料格式錯誤/.test(eventError)){
+        health.status='error';health.message='籌碼來源未通過核驗，暫不顯示板塊資料與覆蓋率。';
+      }
+      showDataHealth(health);
+    });
+  }
+  function init(){
+    const host=$('chipsBubbleChartHost');
+    if(!host||!$('chipsHealthV935'))return;
+    const observer=new MutationObserver(refresh);
+    observer.observe(host,{childList:true});
+    observer.observe(doc.body,{attributes:true,attributeFilter:['data-workspace-v831','data-workspace-filter-v831']});
+    refresh();
+  }
+  if(doc.readyState==='loading')doc.addEventListener('DOMContentLoaded',init,{once:true});
+  else init();
+})(globalThis);

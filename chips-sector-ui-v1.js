@@ -123,59 +123,21 @@
     if(!r.ok)throw Error(r.status===404?'資料檔尚未發布（HTTP 404）':'資料來源暫時無法讀取（HTTP '+r.status+'）');
     try{return await r.json();}catch(_){throw Error('資料格式錯誤，請稍後重新載入');}
   }
-  function showDataHealth(health){
-    const status=$('chipsHealthStatusV935'),sources=$('chipsHealthSourcesV935');
-    if(!status||!sources||!health)return;
-    const labels={complete:'🟢 已完成更新',partial:'🟡 部分資料缺漏',updating:'🟠 資料更新中',error:'🔴 資料異常',insufficient:'⚪ 資料不足'};
-    status.dataset.state=health.status;
-    status.textContent=labels[health.status]+'｜'+health.message;
-    const fields=[
-      '最新確認交易日：'+(health.latest??'尚未核驗'),
-      '個股行情日期（證交所／櫃買中心）：'+(health.quoteDate??'尚未核驗'),
-      '三大法人與板塊日期（證交所 T86／櫃買中心）：'+(health.chipsDate??'尚未核驗'),
-      ...(health.updatedAt?['籌碼最近成功更新：'+new Date(health.updatedAt).toLocaleString('zh-TW',{timeZone:'Asia/Taipei',hour12:false})+'（台灣時間）']:[]),
-      ...(health.coveragePct===null?[]:['籌碼發布日的同日配對：'+health.matched.toLocaleString('zh-TW')+'／'+health.universe.toLocaleString('zh-TW')+' 檔（'+health.coveragePct.toFixed(1)+'%）；資料不足 '+health.missing.toLocaleString('zh-TW')+' 檔。',
-        '板塊使用近 20 個交易日均有資料的共同普通股：'+health.commonCohort.toLocaleString('zh-TW')+' 檔。']),
-      health.moneyNotice
-    ];
-    sources.replaceChildren(...fields.map(text=>{const li=doc.createElement('li');li.textContent=text;return li;}));
-  }
-  let healthGeneration=0;
-  function updateDataHealth(calendar,manifest,sector){
-    if(!root.ShitouChipsHealth935||previewAllowed())return;
-    const generation=++healthGeneration;
-    fetchJSON('./data/market/latest.json').catch(()=>null).then(market=>{
-      if(generation===healthGeneration)showDataHealth(root.ShitouChipsHealth935.assess({calendar,market,manifest,sector}));
-    });
-  }
   async function loadDoc(kind){
     const key=kind==='sector'?'sector':'stocks',docKey=key+'Doc',loadKey=key+'Loading',atKey=key+'LoadedAt';
     if(state[docKey]&&Date.now()-state[atKey]<60000)return state[docKey];
     if(!state[loadKey]){
       state[docKey]=null;
       state[loadKey]=(async()=>{
-        let cal,manifest,data;
-        try{
-        cal=await fetchJSON('./data/market/research-calendar.json');
+        const cal=await fetchJSON('./data/market/research-calendar.json');let data;
         if(previewAllowed())data=await fetchJSON('./data/chips/'+(kind==='sector'?'sector-flow':'stocks-latest')+'.json');
         else{
-          manifest=await fetchJSON('./data/chips/manifest.json');const entry=manifest.files?.[kind==='sector'?'sector':'stocks'];
+          const manifest=await fetchJSON('./data/chips/manifest.json'),entry=manifest.files?.[kind==='sector'?'sector':'stocks'];
           valid(manifest.schema==='V930_CHIPS_MANIFEST_V1'&&manifest.verified===true&&manifest.productionReady===true&&manifest.releaseApproved===true,'籌碼發布尚未核准');
           valid(entry&&/^releases\/[a-f0-9]{20}\/(sector-flow|stocks-latest)\.json$/.test(entry.path)&&/^[a-f0-9]{64}$/.test(entry.sha256),'發布資源路徑或指紋無效');
           const response=await fetch('./data/chips/'+entry.path,{cache:'no-store'});valid(response.ok,'籌碼發布資源尚未完成');const bytes=await response.arrayBuffer(),hash=[...new Uint8Array(await crypto.subtle.digest('SHA-256',bytes))].map(x=>x.toString(16).padStart(2,'0')).join('');valid(hash===entry.sha256,'籌碼JSON與Manifest不同步');data=JSON.parse(new TextDecoder().decode(bytes));valid(data.tradeDate===manifest.tradeDate&&data.releaseId===manifest.releaseId,'籌碼發布版本不一致');
         }
-        state[docKey]=validatePayload(data,kind,cal,previewAllowed());state[atKey]=Date.now();
-        if(kind==='sector')updateDataHealth(cal,manifest,state[docKey]);
-        return state[docKey];
-        }catch(err){
-          if(kind==='sector'&&root.ShitouChipsHealth935&&!previewAllowed()){
-            if(/^資料驗證失敗：|^資料格式錯誤/.test(err.message)){
-              healthGeneration++;
-              showDataHealth({...root.ShitouChipsHealth935.assess(),status:'error',message:err.message});
-            }else updateDataHealth(cal,null,null);
-          }
-          throw err;
-        }
+        state[docKey]=validatePayload(data,kind,cal,previewAllowed());state[atKey]=Date.now();return state[docKey];
       })()
        .finally(()=>{state[loadKey]=null;});
     }

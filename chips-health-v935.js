@@ -10,7 +10,7 @@
   const moneyNotice = '估算法人淨買賣超金額＝當日未還原收盤價 × 法人淨買賣股數；不是實際成交金額，也不等於整體市場資金流向。';
   function assess({calendar, market, manifest, sector} = {}) {
     const latest = calendar?.sourceSnapshotDate;
-    const result = {latest:null, quoteDate:null, chipsDate:null, sectorDate:null, updatedAt:null,
+    const result = {latest:null, snapshotHash:null, quoteDate:null, chipsDate:null, sectorDate:null, updatedAt:null,
       universe:null, matched:null, missing:null, coveragePct:null, commonCohort:null, moneyNotice};
     const state = (status, message) => ({...result, status, message});
     if (!calendar || !market) return state('insufficient','交易日或行情來源暫時無法核對，先不要依這份資料判斷最新資金流向。');
@@ -20,6 +20,7 @@
       return state('error','官方行情日期或資料指紋不一致，暫停判斷最新資金流向。');
     }
     result.latest = latest;
+    result.snapshotHash = calendar.sourceSnapshotHash;
     result.quoteDate = market.tradeDateIso;
     if (!manifest || !sector) return state('updating','最新交易日已確認，但籌碼發布檔尚未通過核驗。缺資料不等於沒有買超。');
     const d = manifest.tradeDate;

@@ -18,6 +18,9 @@ const mime={'.html':'text/html','.js':'application/javascript','.css':'text/css'
    assert.match(health,/不是實際成交金額/);
    if(await p.evaluate(()=>ShitouChipsUiV1.getState().sectorDoc.stale))
      assert.match(health,/不能當作最新交易日/);
+   await p.getByRole('button',{name:'核對六套策略的盤後日期'}).click();
+   await p.waitForFunction(()=>document.querySelectorAll('#chipsRankHealthV935 li').length===6);
+   assert.match(await p.locator('#chipsRankHealthV935 [role=status]').innerText(),/套已核驗；其中/);
    await p.locator('#chipsHealthV935 summary').click();
    assert.equal(await p.locator('#chipsHealthV935').getAttribute('open'),null);
    assert.match(await p.locator('#chipsBubbleToolbar').innerText(),/非實際成交金額/);assert.doesNotMatch(await p.locator('#chipsBubbleToolbar').innerText(),/候選研究資料/);
