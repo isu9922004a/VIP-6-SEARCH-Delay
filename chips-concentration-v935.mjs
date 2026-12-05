@@ -1,3 +1,5 @@
+import {measureResonance} from './chips-resonance-v935.mjs';
+import {webStrategyNames} from './web-strategy-rank-archive-v932.mjs';
 const sum=xs=>xs.reduce((n,x)=>n+x,0);
 const frac=new Intl.NumberFormat('zh-TW',{maximumFractionDigits:2,minimumFractionDigits:2});
 const signed=x=>(x>0?'+':'')+frac.format(x)+' 億';
@@ -11,7 +13,14 @@ export function measureConcentration(companies){
  const result=n=>positive>0?100*sum(buy.slice(0,n).map(x=>x.net5))/positive:null;
  return {total:companies.length,buy,sell,positive,net:sum(companies.map(x=>x.net5)),top3:result(3),top5:result(5)};
 }
-export function mountChipsConcentration(host,{loadPeriods,health,loadBreadth,openStock}){
+export function measureIndustryStrategies(date,ranks,periods){
+ const r=measureResonance(date,ranks,periods,{minimumMatches:1});
+ if(!r)return null;
+ const byIndustry=new Map(periods.buckets.map(b=>[b.name,[]]));
+ for(const item of r.matches)byIndustry.get(item.sector).push(item);
+ return {...r,byIndustry};
+}
+export function mountChipsConcentration(host,{loadPeriods,health,loadBreadth,loadRanks,openStock}){
  const add=(to,tag,t)=>{const el=host.ownerDocument.createElement(tag);if(t!==undefined)el.textContent=t;to.append(el);return el;};
  add(host,'summary','08｜產業龍頭與資金集中度');
  const status=add(host,'p','展開才讀取 20 日共同樣本。');status.setAttribute('role','status');
@@ -30,7 +39,7 @@ export function mountChipsConcentration(host,{loadPeriods,health,loadBreadth,ope
      for(const name of groups.keys())add(menu,'option',name).value=name;
      const desc=add(content,'p');desc.setAttribute('data-concentration-summary','');desc.setAttribute('role','status');
      add(content,'p','分母是產業內所有正淨買超個股的估算金額，不是板塊買減賣後的淨額。若正買超不到 3 檔或 5 檔，就按實際檔數算，不湊名額。');
-     add(content,'p','這是盤後共同樣本，不代表全市場。最大權值股剔除與同日策略交叉尚未核驗，不用其他資料替代。');
+     add(content,'p','這是盤後共同樣本，不代表全市場。排除市值最大股票的資料尚未核驗，不以成交量或最大買超股替代。');
      const breadthStatus=add(content,'p',loadBreadth?'點選按鈕核對站上月線家數，並查看個股相對資金強度。':'此期沒有核驗後的個股月線資料。');
      breadthStatus.setAttribute('data-concentration-breadth','');breadthStatus.setAttribute('role','status');
      let breadth=null, sequence=0, breadthButton=null;
@@ -53,6 +62,42 @@ export function mountChipsConcentration(host,{loadPeriods,health,loadBreadth,ope
          }finally{if(id===sequence&&host.isConnected)breadthButton.disabled=false;}
        });
      }
+     const cross=add(content,'details');cross.setAttribute('data-industry-strategy-cross','');
+     add(cross,'summary','產業內六套策略交叉');
+     const crossStatus=add(cross,'p','展開才核對同日正式入選。');crossStatus.setAttribute('role','status');
+     const coverage=add(cross,'ul'),crossList=add(cross,'ol');
+     crossList.setAttribute('data-industry-strategy-rows','');
+     const retry=add(cross,'button','重新核對榜單');retry.type='button';retry.hidden=true;
+     let report=null,crossPending=false;
+     async function loadCross(){
+       if(!cross.open||crossPending||report)return;
+       if(!loadRanks||!['partial','complete'].includes(health.status)||health.latest!==data.date){
+         crossStatus.textContent='籌碼日期與最新交易日不一致，或同日榜單尚未核驗，不引用其他日期。';return;
+       }
+       crossPending=true;retry.hidden=true;crossStatus.textContent='正在核對同日六套正式榜單。';
+       try{
+         const result=measureIndustryStrategies(data.date,await loadRanks(),data);
+         if(!host.isConnected)return;
+         if(!result||result.coverage.every(x=>x.status==='unverified'))throw Error('無可核驗榜單');
+         report=result;paintCross();
+       }catch(_){crossStatus.textContent='同日榜單尚未核驗，不視為零入選。';retry.hidden=false;}
+       finally{crossPending=false;}
+     }
+     cross.addEventListener('toggle',loadCross);retry.addEventListener('click',loadCross);
+     function paintCross(){
+       if(!report)return;
+       const rows=report.byIndustry.get(menu.value),verified=report.coverage.filter(x=>x.status!=='unverified').length;
+       crossStatus.textContent=menu.value+'｜'+data.date+'｜同日榜單 '+verified+'／6 套已核驗｜已核對範圍 '+rows.length+' 檔入選。'+
+         ' 只計正式入選，部分或未核驗不代表未入選，也不是上漲機率。';
+       coverage.replaceChildren();crossList.replaceChildren();
+       for(const x of report.coverage)add(coverage,'li',webStrategyNames[x.strategy]+'：'+
+         {complete:'完整市場核驗',partial:'部分市場核驗',unverified:'尚未核驗'}[x.status]);
+       for(const x of rows){
+         const item=add(crossList,'li');stockLabel(item,x);
+         add(item,'span','｜'+x.strategies.map(t=>webStrategyNames[t.strategy]+(t.status==='partial'?'（部分市場）':'')).join('、')+'｜個股近 5 日估算 '+signed(x.net5));
+       }
+       if(!rows.length)add(crossList,'li','在已核對的範圍內，沒有這個產業的正式候選。');
+     }
      const relSection=add(content,'details');relSection.hidden=true;
      add(relSection,'summary','個股相對資金強度 TOP 8');
      add(relSection,'p','近 5 日估算法人淨額 ÷ 同一檔、同一期間的官方實際成交金額。這個比例不是漲幅或勝率；只列正值，不足 8 檔就不補。');
@@ -69,6 +114,7 @@ export function mountChipsConcentration(host,{loadPeriods,health,loadBreadth,ope
        }else add(to,'span',x.code+' '+x.name);
      }
      function paint(){
+       paintCross();
        const r=groups.get(menu.value);
        desc.textContent=menu.value+'｜'+r.total+' 檔｜近 5 日估算淨額 '+signed(r.net)+'｜買超 '+r.buy.length+' 檔（'+fmt(r.buy.length/r.total*100)+'）／賣超 '+r.sell.length+' 檔／持平 '+(r.total-r.buy.length-r.sell.length)+' 檔。'+
          ' 前 3 大 '+fmt(r.top3)+'｜前 5 大 '+fmt(r.top5)+'。'+(r.top3===null?'本期沒有正淨買超，不能計算集中度。':'前 3 大占比越高，越不能把少數股票的買超解讀成整個產業都在轉強。');

@@ -181,8 +181,8 @@
         import('./chips-heatmap-v935.mjs?v=V9.35-P2R').then(({mountChipsHeatmap})=>{
           if(heat.isConnected)mountChipsHeatmap(heat,{health,loadPeriods,loadRelative});
         }).catch(()=>moduleError(heat,'07｜20 日板塊資金輪動熱力圖'));
-        import('./chips-concentration-v935.mjs?v=V9.35-P2I6').then(({mountChipsConcentration})=>{
-          if(conc.isConnected)mountChipsConcentration(conc,{health,loadPeriods,openStock,
+        import('./chips-concentration-v935.mjs?v=V9.35-P3X').then(({mountChipsConcentration})=>{
+          if(conc.isConnected)mountChipsConcentration(conc,{health,loadPeriods,openStock,loadRanks:()=>loadStrategies(health),
             loadBreadth:manifest.files?.institutionStocks?async(name,codes)=>{
               const parent=await loadInstitution();
               if(!parent)return null;

@@ -4,7 +4,8 @@ const IDs=Object.keys(webStrategyNames).map(Number);
 const number=new Intl.NumberFormat('zh-TW',{maximumFractionDigits:2});
 
 // Inputs are the date- and SHA-validated formal archives and the audited common chip cohort.
-export function measureResonance(date,ranks,periods){
+export function measureResonance(date,ranks,periods,{minimumMatches=2}={}){
+  if(![1,2].includes(minimumMatches))return null;
   if(!date||date!==periods?.date||!Array.isArray(ranks)||ranks.length!==IDs.length||
      !Array.isArray(periods.buckets))return null;
   const stocks=new Map(),sectorCodes=new Set();
@@ -39,7 +40,7 @@ export function measureResonance(date,ranks,periods){
       hit.strategies.push({strategy,status});
     }
   }
-  const matches=[...hits.values()].filter(x=>x.strategies.length>=2&&!inconsistent.has(x.code));
+  const matches=[...hits.values()].filter(x=>x.strategies.length>=minimumMatches&&!inconsistent.has(x.code));
   for(const item of matches)item.strategies.sort((a,b)=>a.strategy-b.strategy);
   matches.sort((a,b)=>b.strategies.length-a.strategies.length||b.net5-a.net5||a.code.localeCompare(b.code));
   coverage.sort((a,b)=>a.strategy-b.strategy);

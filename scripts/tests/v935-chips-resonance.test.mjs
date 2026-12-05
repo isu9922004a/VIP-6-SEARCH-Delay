@@ -26,3 +26,17 @@ test('duplicate codes, inconsistent price and corrupted cross-date rows fail clo
  x[0].rows.push(row('2330'));assert.equal(measureResonance(date,x,periods),null);
  x[0].rows=[row('2330',10,prev)];assert.equal(measureResonance(date,x,periods),null);
 });
+
+test('industry cross includes one formal hit, excludes observations, stale ranks and other groups',async()=>{
+ const {measureIndustryStrategies}=await import('../../chips-concentration-v935.mjs');
+ const x=ranks();
+ x[0].rows=[row('2330'),row('2313')];
+ x[1].observations=[row('2303')];
+ x[2].date=prev;x[2].rows=[row('2303',10,prev)];
+ x[4].rows=[row('2313')];
+ const actual=measureIndustryStrategies(date,x,periods);
+ assert.deepEqual(actual.byIndustry.get('半導體').map(y=>[y.code,y.strategies.length]),[['2330',1]]);
+ assert.deepEqual(actual.byIndustry.get('電子零組件').map(y=>[y.code,y.strategies.length]),[['2313',2]]);
+ assert.equal(actual.coverage.find(t=>t.strategy===3).status,'unverified');
+ assert.equal(measureIndustryStrategies(prev,x,periods),null);
+});
