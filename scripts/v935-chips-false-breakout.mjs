@@ -1,4 +1,5 @@
 import {evaluateBreakoutEvidenceV935} from './v935-offline-worker-breakout.mjs';
+import {queryExRightsWindow} from './v935-chips-ex-rights.mjs';
 import {verifyChipsBreakoutPair} from './v935-chips-breakout-evidence.mjs';
 
 export const falseBreakVersion='V935_CHIPS_EXISTING_BREAKOUT_RESEARCH_1';
@@ -9,7 +10,7 @@ export function evaluateFalseBreakRule({age,priorClose,close,neckline,life,relat
  return age<=3&&priorClose>=neckline&&close<neckline&&close<life&&relativeVolume>=1.2&&
    (priorRisk!=='low'||threeDay==='failed');
 }
-export function buildFalseBreakEvidence(input,{corporateActionDates}={}){
+export function buildFalseBreakEvidence(input,{corporateActionDates,exRightsReceipt}={}){
  const pair=verifyChipsBreakoutPair(input);
  if(!pair)return {schema:falseBreakVersion,state:'ARCHIVE_UNVERIFIED'};
  const {todayReport,priorReport,priorDate,tradeDate,todaySha,priorSha,priorLife}=pair;
@@ -26,8 +27,10 @@ export function buildFalseBreakEvidence(input,{corporateActionDates}={}){
  const answer=evaluateFalseBreakRule(raw);
  if(answer===null||!priorLife||today.latestRelativeVolume.averageCount!==20)return {...base,state:'MISSING_LIFELINE_OR_VOLUME',raw};
  // Coverage for corporate actions must be supplied by an independently verified calendar, not inferred from a missing record.
- if(!(corporateActionDates instanceof Map)||dates.slice(i).some(d=>corporateActionDates.get(d)!==false))
-   return {...base,state:'CORPORATE_ACTIONS_NOT_CLEARED',raw};
- return {...base,state:answer?'WARNING':'NO_TRIGGER',raw,eventDate:br.date,lifeDate:priorLife.k3Date,
+ const datesAtRisk=dates.slice(i),exRights=queryExRightsWindow(exRightsReceipt,{market:input.market,code:input.code,dates:datesAtRisk});
+ if(exRights?.status==='EX_RIGHTS_EVENTS')return {...base,state:'EX_RIGHTS_EVENT_EXCLUDED',raw,exRights};
+ if(!exRights||!(corporateActionDates instanceof Map)||datesAtRisk.some(d=>corporateActionDates.get(d)!==false))
+   return {...base,state:'CORPORATE_ACTIONS_NOT_CLEARED',raw,exRights};
+ return {...base,state:answer?'WARNING':'NO_TRIGGER',raw,exRights,eventDate:br.date,lifeDate:priorLife.k3Date,
     originalRiskFlags:br.falseBreakoutRisk.flags};
 }
