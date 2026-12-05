@@ -1,3 +1,4 @@
+import {validateCreditAsset} from './chips-margin-v935.mjs';
 import {summarizeWarRoom} from './chips-war-room-v935.mjs';
 import {periodPoints} from './chips-periodic-v935.mjs';
 import {makeHeatmap,heatmapTone} from './chips-heatmap-v935.mjs';
@@ -47,10 +48,12 @@ export function buildReportModel(kind,{health,sector,periods,institution,quality
    r.chart={type:'radar',components:quality.components};
    const verified=verifyRisk(institution,health),stock=verified?.stocks.find(x=>x.code===quality.code);
    r.warnings.push('實驗性評分，尚未完成歷史回測；不是上漲機率。');
-   r.warnings.push('融資過熱、假突破缺同日資料核對，未納入預警。');
+   const credit=validateCreditAsset(institution,health),creditAlert=credit?.data.alerts.some(a=>a.code===quality.code);
+   r.warnings.push(credit?'假突破缺同日資料核對，未納入預警。':'融資過熱、假突破缺同日資料核對，未納入預警。');
    push('個股評分',[quality.code+' '+quality.name+'｜'+quality.sector+'｜'+quality.score+'／100，'+quality.grade+' 級。',
       ...quality.components.map(x=>x.label+'｜'+num.format(x.score)+'／'+x.max+' 分')]);
    push('白話解讀與風險',[!verified?'盤後風險資料未核驗。':stock?'已觸發：'+stock.hits.map(k=>riskRules[k][0]).join('、')+'。':'已核驗的規則未觸發「個股」警示，不等於沒有風險。',
+     creditAlert?'另觸發融資過熱警示。':credit?.rows.get(quality.code)?.[4]!=null?'這一檔的融資條件已核對，未觸發融資過熱。':'此檔融資區間未核驗，不能判定是否過熱。',
      '分數只整理已觀察到的資金與價格。下一個交易日可再看成交量及籌碼是否同方向，也要留意未還原收盤受除權息影響。']);
  }else{
    const w=verifyNextWatchlist(institution,health);if(!w)return null;

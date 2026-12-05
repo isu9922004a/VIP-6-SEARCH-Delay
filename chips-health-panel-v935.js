@@ -140,7 +140,7 @@
           const summary=doc.createElement('summary'),note=doc.createElement('p');
           summary.textContent=section;note.textContent='無法載入此區塊，請重新整理頁面。';target.replaceChildren(summary,note);
         }
-        const institutions=import('./chips-institutions-v935.mjs?v=V9.35-P2I6');
+        const institutions=import('./chips-institutions-v935.mjs?v=V9.35-P3M');
         const stockRequests=new Map();
         let institutionRequest=null;
         function institutionFetch(loader){
@@ -195,10 +195,10 @@
         import('./chips-quality-v935.mjs?v=V9.35-P4Q2').then(({mountQuality})=>{
           if(quality.isConnected)mountQuality(quality,{health,loadInstitution,onSelect:q=>{selectedQuality=q;},loadStocks:manifest.files?.institutionStocks?loadStocks:null});
         }).catch(()=>moduleError(quality,'09｜籌碼品質雷達'));
-        import('./chips-risk-v935.mjs?v=V9.35-P3K').then(({mountChipsRisk})=>{
+        import('./chips-risk-v935.mjs?v=V9.35-P3M').then(({mountChipsRisk})=>{
           if(risk.isConnected)mountChipsRisk(risk,{health,loadInstitution,openStock});
         }).catch(()=>moduleError(risk,'10｜籌碼風險預警'));
-        import('./chips-reports-v935.mjs?v=V9.35-P5E').then(({mountChipsReports})=>{
+        import('./chips-reports-v935.mjs?v=V9.35-P5EM').then(({mountChipsReports})=>{
           if(share.isConnected)mountChipsReports(share,{health,sector,loadPeriods,loadInstitution,getQuality:()=>selectedQuality,
             math:root.ShitouChipsMath930,isCurrent:()=>root.ShitouChipsUiV1?.getState?.().sectorDoc?.releaseId===sector.releaseId});
         }).catch(()=>moduleError(share,'13｜圖片報告及 LINE 分享'));

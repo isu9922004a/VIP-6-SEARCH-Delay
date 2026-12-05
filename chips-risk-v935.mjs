@@ -1,3 +1,4 @@
+import {validateCreditAsset,creditStockSummary} from './chips-margin-v935.mjs';
 // Descriptive alerts only. No probabilities, orders, or automatic changes to existing strategy scores.
 export const riskVersion='V935_CHIPS_RISK_EXPERIMENTAL_V1';
 const sum=x=>x.reduce((a,b)=>a+b,0),finite=Number.isFinite;
@@ -101,7 +102,7 @@ export function mountChipsRisk(host,{health,loadInstitution,openStock}){
   if(!host.open||pending||rendered)return;
   pending=true;status.textContent='正在核對盤後日期與警示輸入。';
   try{
-   const d=verifyRisk(await loadInstitution(),health);
+   const dParent=await loadInstitution(),d=verifyRisk(dParent,health);
    if(!host.isConnected)return;
    if(!d){status.textContent='最新交易日的風險資料未核驗，不顯示其他日期的結果。';return;}
    status.textContent=d.tradeDate+'｜'+d.cohort+' 檔共同樣本｜實驗性規則，尚未完成歷史驗證';
@@ -109,6 +110,25 @@ export function mountChipsRisk(host,{health,loadInstitution,openStock}){
    for(const [id,[title,rule,explain]] of Object.entries(riskRules)){
      const group=add(body,'details');group.dataset.riskRule=id;
      add(group,'summary',title);
+     if(id==='margin'){
+       const credit=validateCreditAsset(dParent,health);
+       if(!credit){add(group,'p','⚪ 資料不足：'+rule);continue;}
+       const {data,rows}=credit;
+       const count=[...rows.values()].filter(x=>x[4]!==null).length;
+       add(group,'p','【判斷原因】與 '+data.baseDate+' 相比，5 個交易日融資餘額增加至少 10% 且至少 100 張；同期收盤漲跌和估算法人淨額均未轉正。');
+       add(group,'p','【白話解讀】融資部位增得較快，但價格與法人籌碼沒有同步改善。這不等於一定有賣壓。');
+       add(group,'p','信用餘額資料日 '+data.tradeDate+'；公開來源：證交所與櫃買中心。完整配對 '+count+'／'+data.cohort+' 檔；借券與大戶資料不在此列。');
+       add(group,'p','【後續觀察】每個交易日重算；不再同時符合門檻便解除，缺資料不等於解除。');
+       const paintCredit=(parent,items)=>{const list=add(parent,'ol');for(const a of items){
+         const c=rows.get(a.code),li=add(list,'li'),btn=add(li,'button',a.code+' '+a.name);btn.type='button';btn.addEventListener('click',()=>openStock?.(a.code));
+         add(li,'p',a.sector+'｜'+creditStockSummary(c)+' 前 5 日融資餘額 '+f(c[4])+' 張，增加 '+f(c[3]-c[4])+' 張（'+f(100*(c[3]-c[4])/c[4])+'%）。');
+         add(li,'p','同期收盤漲跌 '+f(a.return5)+'%｜估算法人淨額 '+f(a.net)+' 億元。');
+       }};
+       if(!data.alerts.length)add(group,'p','已核對樣本中目前沒有觸發，不等於無風險。');
+       else{add(group,'p','觸發 '+data.alerts.length+' 檔');paintCredit(group,data.alerts.slice(0,8));
+         if(data.alerts.length>8){const rest=add(group,'details');add(rest,'summary','完整名單');rest.addEventListener('toggle',()=>{if(rest.open&&rest.childElementCount===1)paintCredit(rest,data.alerts);});}}
+       continue;
+     }
      if(!explain){add(group,'p','⚪ 資料不足：'+rule);continue;}
      const list=id==='concentration'?d.sectors:d.stocks.filter(x=>x.hits.includes(id));
      add(group,'p','【判斷原因】'+rule);

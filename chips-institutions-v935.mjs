@@ -1,3 +1,4 @@
+import {validateCreditAsset,creditStockSummary} from './chips-margin-v935.mjs';
 export const periods=[1,3,5,10,20];
 export const labels=['外資','投信','自營商','三大法人合計'];
 export const keys=['foreign','trust','dealer','total'];
@@ -141,6 +142,7 @@ export function mountInstitutions(host,{load,health,loadStocks}){
    const win=add(add(body,'label',' 統計天數 '),'select');
    for(const n of periods)add(win,'option',n+' 日').value=String(n);
    let stockMenu=null, stockData=null, stockLoadKey=0;
+   const credit=validateCreditAsset(d,health),creditNote=add(body,'p');creditNote.hidden=true;creditNote.setAttribute('data-stock-credit','');
    if(loadStocks){
     const control=add(body,'div');
     const button=add(control,'button','核對所選產業個股');button.type='button';button.disabled=true;
@@ -226,6 +228,12 @@ export function mountInstitutions(host,{load,health,loadStocks}){
    function paint(){
     const b=d.sectors.find(x=>x.name===menu.value),n=Number(win.value);
     const stock=stockData?.stocks.find(s=>s.code===stockMenu?.value);
+    creditNote.hidden=!stock;
+    if(stock){
+      const c=credit?.rows.get(stock.code);
+      creditNote.textContent=(c?credit.data.tradeDate+'｜證交所／櫃買中心｜'+creditStockSummary(c)+' 信用餘額每日盤後更新；融券不等於借券賣出餘額。':'融資融券：同日資料尚未核驗；不引用其他交易日。');
+    }
+
     const result=summarizeInstitution(stock?.rows??b?.rows??d.market,n);
     const directions=result.slice(0,3).map(r=>sign(r.yi));
     const aligned=directions.every(s=>s===directions[0])&&directions[0]!==0;
