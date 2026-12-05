@@ -2,8 +2,10 @@
 import fs from 'node:fs/promises';
 import path from 'node:path';
 import crypto from 'node:crypto';
+import {fetchInstitutionReceipt} from './v935-chips-source-retry.mjs';
 const out=process.argv[2]||'/tmp/v930-chips-source';
-const count=Number(process.argv[3]||1);
+const count=Number(process.argv[3]||1),optionalOldest=process.argv[4]==='--optional-oldest';
+if(optionalOldest&&count!==21)throw Error('extra movement session requires exactly 21 trading days');
 if(!Number.isInteger(count)||count<1||count>60)throw Error('days must be an integer 1..60');
 const cal=JSON.parse(await fs.readFile('data/market/research-calendar.json','utf8'));
 const today=new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Taipei',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date());
@@ -31,7 +33,7 @@ for(const date of days){
  for(const [market,source] of Object.entries(sources)){
   const key=date+'-'+market, receipt={market,date,source,retrievedAt:new Date().toISOString(),verified:false};
   try{
-   const response=await fetch(source,{redirect:'error',headers:{Accept:'application/json','User-Agent':'Mozilla/5.0'},signal:AbortSignal.timeout(30000)});
+   const response=await fetchInstitutionReceipt(source,{onRetry:x=>console.warn('V935_INSTITUTION_SOURCE_RETRY '+JSON.stringify({market,date,...x}))});
    receipt.status=response.status;
    const bytes=Buffer.from(await response.arrayBuffer());
    receipt.sha256=crypto.createHash('sha256').update(bytes).digest('hex');
@@ -53,6 +55,10 @@ for(const date of days){
   await new Promise(resolve=>setTimeout(resolve,2000));
  }
 }
-const complete=results.length===days.length*2&&results.every(r=>r.verified);
-await fs.writeFile(path.join(out,'manifest.json'),JSON.stringify({schema:'V930_CHIPS_SOURCE_PROBE_V1',scope:'raw source and date/shape verification only; not a production dataset',calendarDate:cal.sourceSnapshotDate,dates:days,complete,results},null,2));
+const dropOldest=optionalOldest&&results.some(r=>r.date===days[0]&&!r.verified);
+const usedDays=dropOldest?days.slice(1):days;
+const usedResults=dropOldest?results.filter(r=>r.date!==days[0]):results;
+const complete=usedResults.length===usedDays.length*2&&usedResults.every(r=>r.verified);
+if(dropOldest)console.warn('Oldest movement session unavailable; baseline 20 sessions still required: '+days[0]);
+await fs.writeFile(path.join(out,'manifest.json'),JSON.stringify({schema:'V930_CHIPS_SOURCE_PROBE_V1',scope:'raw source and date/shape verification only; not a production dataset',calendarDate:cal.sourceSnapshotDate,dates:usedDays,complete,results:usedResults,optionalMovementSessionUnavailable:dropOldest?days[0]:null},null,2));
 if(!complete)process.exitCode=1;

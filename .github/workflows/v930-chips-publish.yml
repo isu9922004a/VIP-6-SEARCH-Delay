@@ -2,10 +2,10 @@ name: Verify and publish official chips board
 on:
   pull_request:
     branches: [main]
-    paths: ['chips-*.js', 'data/chips/**', 'scripts/*v930-chips*', 'scripts/tests/*chips*v930*', 'scripts/tests/v930-chips-production-browser.cjs', '.github/workflows/v930-chips-publish.yml']
+    paths: ['chips-*.js', 'chips-*.mjs', 'data/chips/**', 'scripts/*v930-chips*', 'scripts/*v935-chips*', 'scripts/refresh-v935-chips.mjs', 'scripts/tests/*v935-chips*', 'scripts/tests/*chips*v930*', 'scripts/tests/v930-chips-production-browser.cjs', '.github/workflows/v930-chips-publish.yml']
   push:
     branches: [main]
-    paths: ['chips-*.js', 'data/chips/**', '.github/workflows/v930-chips-publish.yml']
+    paths: ['chips-*.js', 'chips-*.mjs', 'data/chips/**', '.github/workflows/v930-chips-publish.yml']
   workflow_dispatch:
   schedule:
     - cron: '30 10 * * 1-5'
@@ -25,6 +25,7 @@ jobs:
       - uses: actions/setup-node@v4
         with: {node-version: '24'}
       - run: npm ci
+      - run: node --test scripts/tests/v935-chips-p0.test.cjs scripts/tests/v935-chips-rank-health.test.mjs scripts/tests/v935-chips-archive.test.mjs scripts/tests/v935-chips-relative-flow.test.mjs scripts/tests/v935-chips-war-room.test.mjs scripts/tests/v935-chips-periodic.test.mjs scripts/tests/v935-chips-movement.test.mjs scripts/tests/v935-chips-heatmap.test.mjs scripts/tests/v935-chips-relative-release.test.mjs scripts/tests/v935-chips-concentration.test.mjs scripts/tests/v935-chips-institutions.test.mjs scripts/tests/v935-chips-sentiment.test.mjs scripts/tests/v935-chips-sentiment-history.test.mjs scripts/tests/v935-chips-sector-ranks.test.mjs scripts/tests/v935-chips-risk.test.mjs scripts/tests/v935-chips-watchlist.test.mjs scripts/tests/v935-chips-quality.test.mjs scripts/tests/v935-chips-reports.test.mjs scripts/tests/v935-chips-margin.test.mjs scripts/tests/v935-chips-breakout-evidence.test.mjs scripts/tests/v935-chips-refresh.test.mjs scripts/tests/v935-chips-holders.test.mjs scripts/tests/v935-chips-holders-history.test.mjs scripts/tests/v935-chips-false-breakout.test.mjs scripts/tests/v935-chips-ex-rights.test.mjs
       - run: node scripts/validate-v930.cjs
       - name: Build the same artifact as the production Pages deployment
         run: |
@@ -57,26 +58,44 @@ jobs:
         name: Use an independently verified completed trading session
         env: {MANUAL: '${{ github.event_name == ''workflow_dispatch'' }}'}
         run: |
-          node - <<'NODE'
-          const fs=require('fs'),assert=require('assert/strict'),index=require('./data/index/TAIEX.json'),cal=require('./data/market/research-calendar.json'),today=new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Taipei',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date());
-          assert.equal(index.tradingCalendar.verified,true);assert.equal(cal.verified,true);
-          const eligible=process.env.MANUAL==='true'||index.tradingCalendar.dates.includes(today);
-          if(eligible&&process.env.MANUAL!=='true')assert.equal(cal.sourceSnapshotDate,today,'Current official market snapshot is not ready; preserve the previous publication');
-          fs.appendFileSync(process.env.GITHUB_OUTPUT,'eligible='+eligible+'\n');
+          node --input-type=module - <<'NODE'
+          import {readFileSync,appendFileSync} from 'node:fs';
+          import {selectChipsSession} from './scripts/v935-chips-session.mjs';
+          const read=path=>JSON.parse(readFileSync(path,'utf8'));
+          const result=selectChipsSession({
+            index:read('data/index/TAIEX.json'),
+            calendar:read('data/market/research-calendar.json'),
+            market:read('data/market/latest.json'),
+            manual:process.env.MANUAL==='true'
+          });
+          console.log(JSON.stringify(result));
+          appendFileSync(process.env.GITHUB_OUTPUT,'eligible='+result.eligible+'\n');
           NODE
       - if: steps.session.outputs.eligible == 'true'
         run: npm ci
       - if: steps.session.outputs.eligible == 'true'
         name: Rebuild from official receipts and validate the full twenty-session cohort
-        env: {CHROME_BIN: /usr/bin/google-chrome}
+        env:
+          CHROME_BIN: /usr/bin/google-chrome
+          V935_REQUIRE_RELATIVE: '1'
+          V935_REQUIRE_INSTITUTION: '1'
+          V935_REQUIRE_INSTITUTION_STOCKS: '1'
+          V935_REQUIRE_CREDIT: '1'
+          V935_REQUIRE_HOLDERS: '1'
+          V935_REQUIRE_RISK: '1'
+          V935_REQUIRE_QUALITY: '1'
+          V935_REQUIRE_SENTIMENT: '1'
+          V935_REQUIRE_SENTIMENT_HISTORY: '1'
         run: |
-          node scripts/probe-v930-chips-sources.mjs /tmp/v930-chips-history 20
+          node scripts/probe-v930-chips-sources.mjs /tmp/v930-chips-history 21 --optional-oldest
           node scripts/validate-v930-chips-receipts.mjs /tmp/v930-chips-history
           node scripts/join-v930-chips-history-prices.mjs /tmp/v930-chips-history
           node scripts/build-v930-chips-candidate.mjs /tmp/v930-chips-history
           node scripts/tests/v930-chips-ui-browser.cjs /tmp/v930-chips-history
-          node scripts/publish-v930-chips.mjs /tmp/v930-chips-history
-          node --test scripts/tests/chips-flow-publication-v930.test.mjs
+          node scripts/v935-chips-turnover-audit.mjs /tmp/v930-chips-history
+          node scripts/refresh-v935-chips.mjs build /tmp/v930-chips-history
+          node scripts/refresh-v935-chips.mjs validate-head
+          node --test scripts/tests/chips-flow-publication-v930.test.mjs scripts/tests/v935-chips-archive.test.mjs
           node scripts/tests/v930-chips-production-browser.cjs . /tmp/v930-chips-history/production
       - id: commit
         if: steps.session.outputs.eligible == 'true'
@@ -89,7 +108,8 @@ jobs:
           if git diff --cached --quiet; then echo 'updated=false' >> "$GITHUB_OUTPUT"; exit 0; fi
           git commit -m 'data: verified official twenty-session institutional sector flows'
           git pull --rebase origin main
-          node --test scripts/tests/chips-flow-publication-v930.test.mjs
+          node scripts/refresh-v935-chips.mjs validate-head
+          node --test scripts/tests/chips-flow-publication-v930.test.mjs scripts/tests/v935-chips-archive.test.mjs
           git push origin HEAD:main
           echo 'updated=true' >> "$GITHUB_OUTPUT"
       - uses: actions/upload-artifact@v4
