@@ -8,6 +8,19 @@
     if(!response.ok)throw Error('HTTP '+response.status);
     return response.json();
   }
+  const strategyRequests=new Map();
+  function loadStrategies(health){
+    const version=root.ShitouReleaseV50?.displayCode;
+    const id=[health.latest,health.snapshotHash,version].join('|');
+    if(strategyRequests.has(id))return strategyRequests.get(id);
+    const controller=new AbortController(),timeout=setTimeout(()=>controller.abort(),12000);
+    const pending=import('./chips-rank-health-v935.mjs?v=V9.35-P3R').then(m=>m.loadVerifiedStrategyRanks({
+      date:health.latest,snapshotHash:health.snapshotHash,version
+    },path=>fetch(path,{cache:'no-store',signal:controller.signal})))
+      .finally(()=>{clearTimeout(timeout);if(strategyRequests.get(id)===pending)strategyRequests.delete(id);});
+    strategyRequests.clear();strategyRequests.set(id,pending);
+    return pending;
+  }
   function showDataHealth(health){
     const status=$('chipsHealthStatusV935'),sources=$('chipsHealthSourcesV935');
     if(!status||!sources||!health)return;
@@ -39,12 +52,8 @@
     button.addEventListener('click',async()=>{
       button.disabled=true;note.textContent='正在比對正式榜單與交易日。';
       list.replaceChildren();
-      const controller=new AbortController(),timeout=setTimeout(()=>controller.abort(),12000);
       try{
-        const module=await import('./chips-rank-health-v935.mjs?v=V9.35-P0');
-        const result=await module.auditStrategyDates({
-          date:health.latest,snapshotHash:health.snapshotHash,version:root.ShitouReleaseV50?.displayCode
-        },path=>fetch(path,{cache:'no-store',signal:controller.signal}));
+        const result=await loadStrategies(health);
         const verified=result.filter(x=>x.status!=='unverified').length;
         const complete=result.filter(x=>x.status==='complete').length;
         note.textContent='同日榜單 '+verified+'／6 套已核驗；其中 '+complete+' 套為完整市場。缺漏不代表沒有入選。';
@@ -54,7 +63,7 @@
           return li;
         }));
       }catch(_){note.textContent='無法核對六套榜單，暫不引用策略結果。';}
-      finally{clearTimeout(timeout);button.disabled=false;}
+      finally{button.disabled=false;}
     });
   }
   let revision=0, lastSector=null, lastError='';
@@ -84,15 +93,16 @@
         const opened=panel.hasChildNodes()?panel.open:true;
         module.renderWarRoom(panel,health,sector);
         panel.open=opened;
-        const periodId='chipsPeriodicV935',sentId='chipsSentimentV935',instId='chipsInstitutionsV935',heatId='chipsHeatmapV935',concId='chipsConcentrationV935',prior=$(periodId),periodKey=[health.chipsDate,health.latest,sector?.releaseId].join('|');
-        if(!sector||!manifest||!calendar||!health.chipsDate){prior?.remove();$(sentId)?.remove();$(instId)?.remove();$(heatId)?.remove();$(concId)?.remove();return;}
-        if(prior?.dataset.key===periodKey&&$(sentId)&&$(instId)&&$(heatId)&&$(concId))return;
-        prior?.remove();$(sentId)?.remove();$(instId)?.remove();$(heatId)?.remove();$(concId)?.remove();
+        const periodId='chipsPeriodicV935',sentId='chipsSentimentV935',instId='chipsInstitutionsV935',heatId='chipsHeatmapV935',concId='chipsConcentrationV935',resId='chipsResonanceV935',prior=$(periodId),periodKey=[health.chipsDate,health.latest,sector?.releaseId].join('|');
+        if(!sector||!manifest||!calendar||!health.chipsDate){prior?.remove();$(sentId)?.remove();$(instId)?.remove();$(heatId)?.remove();$(concId)?.remove();$(resId)?.remove();return;}
+        if(prior?.dataset.key===periodKey&&$(sentId)&&$(instId)&&$(heatId)&&$(concId)&&$(resId))return;
+        prior?.remove();$(sentId)?.remove();$(instId)?.remove();$(heatId)?.remove();$(concId)?.remove();$(resId)?.remove();
         const el=doc.createElement('details');el.id=periodId;el.dataset.key=periodKey;panel.after(el);
         const inst=doc.createElement('details');inst.id=instId;inst.className='chips-detail-panel';el.before(inst);
         const sent=doc.createElement('details');sent.id=sentId;sent.className='chips-detail-panel';inst.before(sent);sent.open=true;
         const heat=doc.createElement('details');heat.id=heatId;heat.className='chips-detail-panel';el.after(heat);
         const conc=doc.createElement('details');conc.id=concId;conc.className='chips-detail-panel';heat.after(conc);
+        const res=doc.createElement('details');res.id=resId;res.className='chips-detail-panel';conc.after(res);
         const periodic=import('./chips-periodic-v935.mjs?v=V9.35-P2C');
         let request=null;
         function loadPeriods(){
@@ -167,6 +177,10 @@
               return breadth?{...breadth,relative:m.rankSectorRelative(d)}:null;
             }:null});
         }).catch(()=>moduleError(conc,'08｜產業龍頭與資金集中度'));
+        import('./chips-resonance-v935.mjs?v=V9.35-P3R').then(({mountResonance})=>{
+          if(res.isConnected)mountResonance(res,{health,loadPeriods,loadRanks:()=>loadStrategies(health),openStock});
+        }).catch(()=>moduleError(res,'11｜六套策略籌碼共振'));
+
 
       }).catch(()=>{});
     });

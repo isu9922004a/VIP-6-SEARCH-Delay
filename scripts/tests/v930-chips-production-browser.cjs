@@ -14,7 +14,7 @@ const mime={'.html':'text/html','.js':'application/javascript','.mjs':'applicati
   browser=engine==='webkit'?await webkit.launch({headless:true}):await chromium.launch({headless:true,executablePath:process.env.CHROME_BIN||'/usr/bin/google-chrome',args:['--no-sandbox']});
   for(const width of engine==='webkit'?[428]:[375,390,428,768,1440]){
    const p=await browser.newPage({...engine==='webkit'?iphone:{viewport:{width,height:width>=1000?1000:926}},acceptDownloads:true}),errors=[];
-   let cohortRequests=0,relativeVerified=false,institutionVerified=false,institutionRequests=0,institutionStockRequests=0,institutionStockVerified=false,ma20BreadthVerified=false,stockIndustryTested=null,stockRelativeVerified=false,sentimentVerified=false;
+   let cohortRequests=0,relativeVerified=false,institutionVerified=false,institutionRequests=0,institutionStockRequests=0,institutionStockVerified=false,ma20BreadthVerified=false,stockIndustryTested=null,stockRelativeVerified=false,sentimentVerified=false,resonanceVerified=false;
    const activate=loc=>engine==='webkit'?loc.tap():loc.click();
    p.on('request',r=>{if(new URL(r.url()).pathname.endsWith('/institution-flow.json'))institutionRequests++;if(/\/institution-stocks\/\d\d\.json$/.test(new URL(r.url()).pathname))institutionStockRequests++;if(/\/data\/chips\/releases\/[a-f0-9]+\/stocks-latest\.json$/.test(new URL(r.url()).pathname))cohortRequests++;});p.on('pageerror',e=>errors.push(e.stack));await p.route('**/*',r=>new URL(r.request().url()).origin===origin?r.continue():r.abort());await p.addInitScript(()=>{globalThis.chipsShareCalls=[];Object.defineProperty(navigator,'canShare',{configurable:true,value:()=>true});Object.defineProperty(navigator,'share',{configurable:true,value:async x=>{globalThis.chipsShareCalls.push({keys:Object.keys(x),files:x.files?.map(f=>({name:f.name,size:f.size,type:f.type}))});}});});await p.goto(base,{waitUntil:'load'});
    await p.evaluate(()=>ShitouWorkspaceV831.select('filters','chips'));await p.waitForSelector('.chips-bubble-node',{timeout:25000});
@@ -52,6 +52,27 @@ const mime={'.html':'text/html','.js':'application/javascript','.mjs':'applicati
        assert.equal(institutionRequests,1,'sentiment loads one small verified summary');
        assert.equal(institutionStockRequests,0,'sentiment must not download per-stock files');
        sentimentVerified=true;
+     }
+
+     if(process.env.V935_REQUIRE_RESONANCE==='1'){
+       const res=p.locator('#chipsResonanceV935');
+       await res.locator(':scope > summary').filter({hasText:'六套策略籌碼共振'}).waitFor();
+       assert.equal(await res.getAttribute('open'),null);
+       await activate(res.locator(':scope > summary'));
+       const resNote=res.locator('[role=status]');
+       await p.waitForFunction(()=>document.querySelector('#chipsResonanceV935 [role=status]')?.textContent.includes('同日榜單核驗'));
+       assert.ok((await resNote.innerText()).includes(info.date));
+       const verified=await p.locator('#chipsRankHealthV935 [role=status]').innerText();
+       const match=verified.match(/(\d)／6 套已核驗；其中 (\d) 套為完整市場/);
+       assert.ok(match,'independent health control exposes coverage');
+       if(info.date==='2026-12-04')assert.deepEqual(match.slice(1),['6','2']);
+       assert.ok((await resNote.innerText()).includes('同日榜單核驗 '+match[1]+'／6 套，其中 '+match[2]+' 套為完整市場'));
+       assert.equal(await res.locator('ul > li').count(),6);
+       assert.match(await res.innerText(),/觀察名單不計入/);
+       assert.match(await res.innerText(),/多套入選也不是上漲機率/);
+       assert.equal(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),true,'resonance must not overflow');
+       await activate(res.locator(':scope > summary'));
+       resonanceVerified=true;
      }
 
      assert.equal(await inst.getAttribute('open'),null);
@@ -287,7 +308,7 @@ const mime={'.html':'text/html','.js':'application/javascript','.mjs':'applicati
    await p.screenshot({path:path.join(out,'stock-chips-'+width+'.png'),fullPage:false});await p.evaluate(()=>ShitouWorkspaceV831.select('filters','chips'));assert.equal(await p.locator('#stockChipsInlineHostV930').isVisible(),false);await p.screenshot({path:path.join(out,'sector-'+width+'.png'),fullPage:false});
    if(width===428){await p.locator('#chipsImage930').click();await p.waitForFunction(()=>document.getElementById('imagePreviewImg')?.naturalWidth===1284&&!document.getElementById('imageShareButton')?.disabled);await p.screenshot({path:path.join(out,'chips-image-preview.png')});const download=p.waitForEvent('download',{timeout:12000}).catch(()=>null);await p.locator('#imageDownloadLink').click();const file=await download;if(!file){console.log('CHIPS_DOWNLOAD_FAILED',await p.evaluate(()=>({url:location.href,link:document.getElementById('imageDownloadLink').outerHTML,note:document.getElementById('imagePreviewNote').textContent,modal:document.getElementById('imagePreviewModal').className})));throw Error('Download click did not produce a file');}await file.saveAs(path.join(out,'sector-report.png'));const bytes=fs.readFileSync(path.join(out,'sector-report.png'));assert.equal(bytes.readUInt32BE(16),1284);assert.ok(bytes.length>15000);await p.locator('#imageShareButton').click();const shares=await p.evaluate(()=>chipsShareCalls);assert.equal(shares.length,1);assert.deepEqual(shares[0].keys,['files']);assert.ok(shares[0].files.every(f=>f.size>0&&/^image\//.test(f.type)));await p.locator('#imagePreviewModal .image-modal-close').click();}
    if(width<=428){assert.deepEqual(await p.locator('#mobileBottomDockV90 [data-mdock] span').allTextContents(),['大盤','個股','籌碼','策略']);assert.equal(await p.locator('.up-nav').isVisible(),false);}
-   assert.deepEqual(errors,[]);results.push({engine,width,...info,stock:code,allSectors:info.sectors,noBubbleOverlap:true,relativeVerified,institutionVerified,institutionStockVerified,ma20BreadthVerified,stockRelativeVerified,sentimentVerified});await p.close();
+   assert.deepEqual(errors,[]);results.push({engine,width,...info,stock:code,allSectors:info.sectors,noBubbleOverlap:true,relativeVerified,institutionVerified,institutionStockVerified,ma20BreadthVerified,stockRelativeVerified,sentimentVerified,resonanceVerified});await p.close();
   }
   fs.writeFileSync(path.join(out,'results.json'),JSON.stringify({site:base,packaged:fs.existsSync(path.join(site,'frontend-v924-manifest.json')),results},null,2));console.log('V930_CHIPS_PRODUCTION_PASS '+JSON.stringify(results));
  }finally{await browser?.close();await new Promise(r=>server.close(r));}

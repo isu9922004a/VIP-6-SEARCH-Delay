@@ -42,3 +42,15 @@ test('a verified history with the wrong content fingerprint fails all strategy d
   const r=await auditStrategyDates({date,snapshotHash:'a'.repeat(64),version},fixture);
   assert.ok(r.every(x=>x.status==='unverified'));
 });
+
+test('strategy resonance reader loads only formal rows, with the same archive authentication',async()=>{
+  const {loadVerifiedStrategyRanks}=await import('../../chips-rank-health-v935.mjs');
+  const r=await loadVerifiedStrategyRanks({date,snapshotHash,version},fixture);
+  assert.ok(ranks[0].observations.length>0);
+  assert.deepEqual(r[0].rows,ranks[0].rows);
+  assert.deepEqual(r[2].rows,ranks[2].rows);
+  const corrupt=await loadVerifiedStrategyRanks({date,snapshotHash,version},path=>
+    path===dir+'strategy-3.json'?new Response('{}'):fixture(path));
+  assert.deepEqual(corrupt[2].rows,[]);
+  assert.equal(corrupt[2].status,'unverified');
+});

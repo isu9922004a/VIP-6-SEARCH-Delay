@@ -13,8 +13,8 @@ async function readAsset(path, fetcher) {
 const digest = async bytes => [...new Uint8Array(await crypto.subtle.digest('SHA-256',bytes))]
   .map(n=>n.toString(16).padStart(2,'0')).join('');
 
-export async function auditStrategyDates({date, snapshotHash, version}, fetcher = fetch) {
-  const unknown = strategy => ({strategy, name:webStrategyNames[strategy], date:null,status:'unverified'});
+export async function loadVerifiedStrategyRanks({date, snapshotHash, version}, fetcher = fetch) {
+  const unknown = strategy => ({strategy, name:webStrategyNames[strategy], date:null,status:'unverified',rows:[]});
   if (!dateRx.test(date || '') || !hashRx.test(snapshotHash || '') || !/^V9\.\d+$/.test(version || ''))
     return numbers.map(unknown);
   const root = './data/web-strategy-ranks/'+date+'/';
@@ -38,7 +38,11 @@ export async function auditStrategyDates({date, snapshotHash, version}, fetcher 
       const {doc,bytes}=await readAsset(root+'strategy-'+strategy+'.json',fetcher);
       const expected=webStrategyArchiveDigest(manifest,context);
       if(!expected || await digest(bytes)!==expected || !validateWebStrategyRank(doc,context)) return unknown(strategy);
-      return {strategy, name:webStrategyNames[strategy], date:doc.date, status:doc.complete?'complete':'partial'};
+      return {strategy, name:webStrategyNames[strategy], date:doc.date, status:doc.complete?'complete':'partial',rows:doc.rows};
     }catch(_){return unknown(strategy);}
   }));
+}
+
+export async function auditStrategyDates(context,fetcher){
+  return (await loadVerifiedStrategyRanks(context,fetcher)).map(({rows,...health})=>health);
 }

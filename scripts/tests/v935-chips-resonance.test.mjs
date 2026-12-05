@@ -1,0 +1,28 @@
+import {test} from 'node:test';
+import assert from 'node:assert/strict';
+import {measureResonance} from '../../chips-resonance-v935.mjs';
+const date='2026-12-04',prev='2026-12-03';
+const row=(code,close=10,day=date)=>({code,name:'樣本 '+code,close,date:day});
+const ranks=()=>Array.from({length:6},(_,i)=>({strategy:i+1,date,status:i===1?'partial':'complete',rows:[],observations:[]}));
+const periods={date,cohort:3,buckets:[{name:'半導體',companies:[{code:'2330',net5:2},{code:'2303',net5:-3}]},{name:'電子零組件',companies:[{code:'2313',net5:1}]}]};
+test('two co-listed official candidates get audited date, sector, breadth and partial labels',()=>{
+ const x=ranks();x[0].rows=[row('2330'),row('2313')];x[1].rows=[row('2330')];x[1].observations=[row('2313')];x[2].rows=[row('2330')];
+ const r=measureResonance(date,x,periods);
+ assert.equal(r.cohort,3);assert.deepEqual(r.matches.map(s=>s.code),['2330']);
+ assert.deepEqual(r.matches[0].strategies,[{strategy:1,status:'complete'},{strategy:2,status:'partial'},{strategy:3,status:'complete'}]);
+ assert.equal(r.matches[0].net5,2);assert.equal(r.matches[0].sectorNet5,-1);
+});
+test('wrong date, unverified receipts and noncohort rows never count as a vote',()=>{
+ const x=ranks();x[0].rows=[row('2330'),row('9999')];x[1].rows=[row('9999')];
+ x[2].rows=[row('2330',10,prev)];x[2].date=prev;x[3].rows=[row('2330')];x[3].status='unverified';
+ const r=measureResonance(date,x,periods);
+ assert.deepEqual(r.matches,[]);assert.deepEqual(r.coverage.filter(y=>y.status==='unverified').map(y=>y.strategy),[3,4]);
+ assert.equal(measureResonance(prev,x,periods),null);
+});
+test('duplicate codes, inconsistent price and corrupted cross-date rows fail closed',()=>{
+ const x=ranks();x[0].rows=[row('2330')];x[1].rows=[row('2330',9)];x[2].rows=[row('2330')];
+ const r=measureResonance(date,x,periods);assert.equal(r.inconsistent,1);assert.deepEqual(r.matches,[]);
+ assert.equal(measureResonance(date,x,{...periods,cohort:2}),null);
+ x[0].rows.push(row('2330'));assert.equal(measureResonance(date,x,periods),null);
+ x[0].rows=[row('2330',10,prev)];assert.equal(measureResonance(date,x,periods),null);
+});
