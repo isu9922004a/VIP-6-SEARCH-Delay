@@ -198,7 +198,7 @@ async function loadBundle({verifiedScan=false,signal,bind=true}={}){
       fetch(new URL(archivePath+'manifest.json',d.baseURI),{cache:'no-cache',signal}),
       import(new URL('web-strategy-rank-archive-v932.mjs',d.baseURI).href)
      ]);
-     const identity={strategy,date,universe:bundle.snapshotRows,snapshotHash:bundle.meta.snapshotContentSha256,historyManifestHash:bundle.meta.historyManifestFingerprint,version:root.ShitouReleaseV50.displayCode};
+     const identity={strategy,date,universe:bundle.snapshotRows,snapshotHash:bundle.meta.snapshotContentSha256,historyManifestHash:bundle.meta.historyManifestFingerprint,version:root.ShitouReleaseV50.webRankArchiveVersion??root.ShitouReleaseV50.displayCode};
      let raw,cacheHit=false,websiteRank;
      let sourceRank;
      if(strategy===2){

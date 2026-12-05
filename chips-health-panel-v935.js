@@ -10,7 +10,7 @@
   }
   const strategyRequests=new Map();
   function loadStrategies(health){
-    const version=root.ShitouReleaseV50?.displayCode;
+    const version=root.ShitouReleaseV50?.webRankArchiveVersion??root.ShitouReleaseV50?.displayCode;
     const id=[health.latest,health.snapshotHash,version].join('|');
     if(strategyRequests.has(id))return strategyRequests.get(id);
     const controller=new AbortController(),timeout=setTimeout(()=>controller.abort(),12000);
@@ -83,7 +83,7 @@
         health.status='error';health.message='籌碼來源未通過核驗，暫不顯示板塊資料與覆蓋率。';
       }
       showDataHealth(health);
-      import('./chips-war-room-v935.mjs?v=V9.35-P1R').then(module=>{
+      import('./chips-war-room-v935.mjs?v=V9.35-RELEASE1').then(module=>{
         if(key!==revision)return;
         let panel=$('chipsWarRoomV935');
         if(!panel){

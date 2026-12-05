@@ -6,6 +6,7 @@ import { setTimeout as delay } from 'node:timers/promises';
 import { expectedSession, getWebStrategyRank, taipei } from '../telegram-bot/core.mjs';
 import release from '../version-v50.js';
 
+const archiveVersion=release.webRankArchiveVersion??release.displayCode;
 const strategies = [1, 2, 3, 4, 5, 6];
 const filename = (strategy) => `strategy-${strategy}.json`;
 const root = 'data/web-strategy-ranks';
@@ -32,14 +33,14 @@ async function verifiedArchives(date, directory) {
     if (!response.ok) return null;
     const raw = await response.text();
     const report = JSON.parse(raw);
-    if (report.testedVersion !== release.displayCode || report.coverage?.failed !== 0 || report.coverage?.pending !== 0 || report.coverage?.unparsed !== 0) return null;
+    if (report.testedVersion !== archiveVersion || report.coverage?.failed !== 0 || report.coverage?.pending !== 0 || report.coverage?.unparsed !== 0) return null;
     if (strategy === 2 && report.coverage.fullDataReady !== true) return null;
     const rank = await getWebStrategyRank(strategy, date, (url) => localFetch(url, directory));
     if (!rank.ready) return null;
     verified.push(raw);
   }
   const first=JSON.parse(verified[0]);
-  const manifest=JSON.stringify({schema:'WEB_STRATEGY_RANK_MANIFEST_V1',date,version:release.displayCode,
+  const manifest=JSON.stringify({schema:'WEB_STRATEGY_RANK_MANIFEST_V1',date,version:archiveVersion,
     snapshotHash:first.snapshotHash,historyManifestHash:first.historyManifestHash,
     ranks:Object.fromEntries(strategies.map((strategy,i)=>[strategy,createHash('sha256').update(verified[i]).digest('hex')]))})+'\n';
   if (!directory) {

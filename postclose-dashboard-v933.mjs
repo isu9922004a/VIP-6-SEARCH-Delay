@@ -220,7 +220,7 @@ function mount(document,window){
   try{
     const [index,market]=await Promise.all([readJSON(indexPath),readJSON('data/market/latest.json')]);
     const date=window.ShitouMainForceLife97?.latestSession(index.tradingCalendar,new Date());
-    result=await readDatedRank({strategy,market,date,version:window.ShitouReleaseV50?.displayCode,readText:read});
+    result=await readDatedRank({strategy,market,date,version:window.ShitouReleaseV50?.webRankArchiveVersion??window.ShitouReleaseV50?.displayCode,readText:read});
   }catch{result=rankState(null);}
   panel.dataset.state=result.key;
   status.textContent=(result.date?result.date+' 盤後｜':'')+result.label;

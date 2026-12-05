@@ -5,7 +5,7 @@ on:
     paths: ['chips-*.js', 'chips-*.mjs', 'data/chips/**', 'scripts/*v930-chips*', 'scripts/*v935-chips*', 'scripts/refresh-v935-chips.mjs', 'scripts/tests/*v935-chips*', 'scripts/tests/*chips*v930*', 'scripts/tests/v930-chips-production-browser.cjs', '.github/workflows/v930-chips-publish.yml']
   push:
     branches: [main]
-    paths: ['chips-*.js', 'chips-*.mjs', 'data/chips/**', '.github/workflows/v930-chips-publish.yml']
+    paths: ['version-v50.js', 'chips-*.js', 'chips-*.mjs', 'data/chips/**', '.github/workflows/v930-chips-publish.yml']
   workflow_dispatch:
   schedule:
     - cron: '30 10 * * 1-5'
@@ -43,7 +43,7 @@ jobs:
         if: always()
         with: {name: v930-chips-production-evidence, path: /tmp/chips-production-evidence}
   update:
-    if: github.ref == 'refs/heads/main' && (github.event_name == 'schedule' || github.event_name == 'workflow_dispatch')
+    if: github.ref == 'refs/heads/main' && (github.event_name == 'schedule' || github.event_name == 'workflow_dispatch' || github.event_name == 'push')
     runs-on: ubuntu-latest
     timeout-minutes: 45
     permissions: {contents: write}
@@ -56,17 +56,25 @@ jobs:
         with: {node-version: '24'}
       - id: session
         name: Use an independently verified completed trading session
-        env: {MANUAL: '${{ github.event_name == ''workflow_dispatch'' }}'}
+        env: {MANUAL: '${{ github.event_name == ''workflow_dispatch'' }}', INITIAL_PUBLISH: '${{ github.event_name == ''push'' }}'}
         run: |
           node --input-type=module - <<'NODE'
           import {readFileSync,appendFileSync} from 'node:fs';
           import {selectChipsSession} from './scripts/v935-chips-session.mjs';
           const read=path=>JSON.parse(readFileSync(path,'utf8'));
+          const initial=process.env.INITIAL_PUBLISH==='true';
+          if(initial){
+            const release=await import('./version-v50.js');
+            if(release.default.displayCode!=='V9.35'||read('data/chips/manifest.json').files?.institution){
+              appendFileSync(process.env.GITHUB_OUTPUT,'eligible=false\n');
+              process.exit(0);
+            }
+          }
           const result=selectChipsSession({
             index:read('data/index/TAIEX.json'),
             calendar:read('data/market/research-calendar.json'),
             market:read('data/market/latest.json'),
-            manual:process.env.MANUAL==='true'
+            manual:initial||process.env.MANUAL==='true'
           });
           console.log(JSON.stringify(result));
           appendFileSync(process.env.GITHUB_OUTPUT,'eligible='+result.eligible+'\n');

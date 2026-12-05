@@ -26,7 +26,8 @@ export function renderWarRoom(host,health,sector){
   const d=host.ownerDocument,summary=summarizeWarRoom(health,sector);
   const add=(parent,tag,text)=>{const el=d.createElement(tag);el.textContent=text;parent.append(el);return el;};
   host.className='chips-detail-panel';host.open=true;host.replaceChildren();
-  add(host,'summary','02｜籌碼資金輪動戰情室');
+  add(host,'summary','02｜籌碼資金輪動戰情室 2.0');
+  add(host,'p','市場情緒、籌碼評級和風險警示是實驗性指標，歷史驗證尚未完成，不是勝率。');
   if(!summary){add(host,'p','資料尚未核驗，不顯示資金方向或排行榜。');return;}
   const n=new Intl.NumberFormat('zh-TW',{maximumFractionDigits:2,minimumFractionDigits:2});
   const flow=value=>(value>0?'+':'')+n.format(value);
