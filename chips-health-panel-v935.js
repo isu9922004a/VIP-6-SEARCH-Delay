@@ -101,6 +101,14 @@
           })).catch(error=>{request=null;throw error;}).finally(()=>clearTimeout(timer));
           return request;
         }
+        async function loadRelative(cohort){
+          if(!manifest.files?.relative)return null;
+          const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),10000);
+          try{
+            const m=await import('./chips-relative-release-v935.mjs?v=V9.35-P2R');
+            return await m.loadRelativeRelease(manifest,sector,cohort,{fetcher:path=>fetch(path,{cache:'no-store',signal:controller.signal})});
+          }finally{clearTimeout(timer);}
+        }
         function moduleError(target,section){
           if(!target.isConnected)return;
           target.className='chips-detail-panel';
@@ -110,8 +118,8 @@
         periodic.then(({mountPeriodicChips})=>{
           if(el.isConnected)mountPeriodicChips(el,{sector,health,loadPeriods,math:root.ShitouChipsMath930});
         }).catch(()=>moduleError(el,'05｜板塊泡泡圖 2.0'));
-        import('./chips-heatmap-v935.mjs?v=V9.35-P2').then(({mountChipsHeatmap})=>{
-          if(heat.isConnected)mountChipsHeatmap(heat,{health,loadPeriods});
+        import('./chips-heatmap-v935.mjs?v=V9.35-P2R').then(({mountChipsHeatmap})=>{
+          if(heat.isConnected)mountChipsHeatmap(heat,{health,loadPeriods,loadRelative});
         }).catch(()=>moduleError(heat,'07｜20 日板塊資金輪動熱力圖'));
 
       }).catch(()=>{});

@@ -25,7 +25,7 @@ async function atomicWrite(filename,bytes,immutable=false){
 
 export function chipsReleaseId(snapshotHash,candidateBytes){
   assert.match(snapshotHash,hashRx);
-  assert.equal(candidateBytes.length,2);
+  assert.ok([2,3].includes(candidateBytes.length));
   return sha(Buffer.from(JSON.stringify({
     schema:'V935_CHIPS_RELEASE_ID_V1',snapshotHash,payload:candidateBytes.map(sha)
   }))).slice(0,20);
@@ -46,13 +46,13 @@ export async function writeVerifiedChipsRelease(destination,manifest,assets){
     assert.match(published.tradeDate,dateRx);
     assert.ok(published.tradeDate<=tradeDate,'正式籌碼日期不可倒退');
   }
-  const io=Object.entries({sector:'sector-flow.json',stocks:'stocks-latest.json'}).map(([key,name])=>{
+  const io=Object.entries({sector:'sector-flow.json',stocks:'stocks-latest.json',...(assets.relative?{relative:'relative-flow.json'}:{})}).map(([key,name])=>{
     const bytes=assets[key];
     assert.ok(Buffer.isBuffer(bytes)&&bytes.length>0);
     const doc=JSON.parse(bytes);
     assert.equal(doc.tradeDate,tradeDate);assert.equal(doc.releaseId,releaseId);
     assert.equal(doc.sourceSnapshotHash,sourceSnapshotHash);assert.equal(doc.productionReady,true);
-    assert.equal(doc.schema,key==='sector'?'V930_CHIPS_SECTOR_V1':'V930_CHIPS_STOCKS_V1');
+    assert.equal(doc.schema,({sector:'V930_CHIPS_SECTOR_V1',stocks:'V930_CHIPS_STOCKS_V1',relative:'V935_CHIPS_RELATIVE_RELEASE_V1'})[key]);
     return {key,name,bytes,entry:{path:'releases/'+releaseId+'/'+name,sha256:sha(bytes),bytes:bytes.length}};
   });
   const files=Object.fromEntries(io.map(e=>[e.key,e.entry]));
@@ -70,7 +70,7 @@ export async function writeVerifiedChipsRelease(destination,manifest,assets){
   const receipt=Buffer.from(JSON.stringify(next)+'\n');
   for(const {entry,bytes} of io)await atomicWrite(path.join(destination,entry.path),bytes,true);
   await atomicWrite(archivedPath,receipt,true);
-  for(const {name,bytes} of io)await atomicWrite(path.join(destination,name),bytes);
+  for(const {key,name,bytes} of io)if(key!=='relative')await atomicWrite(path.join(destination,name),bytes);
   await atomicWrite(path.join(destination,'manifest.json'),receipt);
   return next;
 }

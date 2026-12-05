@@ -39,7 +39,26 @@ const mime={'.html':'text/html','.js':'application/javascript','.mjs':'applicati
      assert.equal(await heat.locator('[data-heat-sector]').count(),info.sectors*20);
      assert.equal(await heat.locator('[data-heat-day]').first().getAttribute('data-heat-day'),info.date);
      assert.match(await heat.innerText(),/同一批有完整資料的股票/);
-     assert.match(await heat.innerText(),/相對資金強度暫不顯示/);
+     const hasRelative=await p.evaluate(async()=>!!(await (await fetch('./data/chips/manifest.json')).json()).files?.relative);
+     const mode=heat.getByLabel('熱力圖顯示');
+     if(hasRelative){
+       await mode.waitFor({state:'visible'});
+       await mode.selectOption('relative');
+       assert.match(await heat.locator('[data-heat-grid] caption').innerText(),/相對資金強度/);
+       assert.match(await heat.locator('[data-heat-sector]').first().innerText(),/%/);
+       const ranks=heat.locator('details').filter({hasText:'相對資金強度排行榜'});
+       await ranks.locator('summary').click();
+       assert.equal(await ranks.locator('li').count(),8);
+       await ranks.getByLabel('統計週期').selectOption('20');
+       await ranks.getByLabel('榜單範圍').selectOption(String(info.sectors));
+       assert.equal(await ranks.locator('li').count(),info.sectors);
+       assert.match(await ranks.locator('li').first().innerText(),/實際成交/);
+       await ranks.locator('summary').click();
+       await mode.selectOption('money');
+     }else{
+       assert.match(await heat.innerText(),/相對資金強度暫不顯示/);
+       assert.equal(await mode.isVisible(),false);
+     }
      if(await p.evaluate(()=>ShitouChipsUiV1.getState().sectorDoc.stale))
        assert.match(await heat.innerText(),/歷史資料，非最新交易日/);
      const cell=heat.locator('[data-heat-sector]').first(),next=heat.locator('[data-heat-sector]').nth(1);

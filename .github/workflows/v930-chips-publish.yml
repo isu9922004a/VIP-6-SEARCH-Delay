@@ -25,7 +25,7 @@ jobs:
       - uses: actions/setup-node@v4
         with: {node-version: '24'}
       - run: npm ci
-      - run: node --test scripts/tests/v935-chips-p0.test.cjs scripts/tests/v935-chips-rank-health.test.mjs scripts/tests/v935-chips-archive.test.mjs scripts/tests/v935-chips-relative-flow.test.mjs scripts/tests/v935-chips-war-room.test.mjs scripts/tests/v935-chips-periodic.test.mjs scripts/tests/v935-chips-movement.test.mjs scripts/tests/v935-chips-heatmap.test.mjs
+      - run: node --test scripts/tests/v935-chips-p0.test.cjs scripts/tests/v935-chips-rank-health.test.mjs scripts/tests/v935-chips-archive.test.mjs scripts/tests/v935-chips-relative-flow.test.mjs scripts/tests/v935-chips-war-room.test.mjs scripts/tests/v935-chips-periodic.test.mjs scripts/tests/v935-chips-movement.test.mjs scripts/tests/v935-chips-heatmap.test.mjs scripts/tests/v935-chips-relative-release.test.mjs
       - run: node scripts/validate-v930.cjs
       - name: Build the same artifact as the production Pages deployment
         run: |

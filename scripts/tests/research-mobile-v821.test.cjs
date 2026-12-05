@@ -33,7 +33,7 @@ test('frontend and report declare the current release and local assets use expli
  exact('version-v50.js',v.displayCode+'-RELEASE1');
  // Prerelease chips assets have their own exact tags; the displayed release and
  // the cache allowlist for all unrelated scripts remain unchanged.
- const chipsPreview=new Map([['./chips-health-v935.js','V9.35-P0'],['./chips-health-panel-v935.js','V9.35-P2']]);
+ const chipsPreview=new Map([['./chips-health-v935.js','V9.35-P0'],['./chips-health-panel-v935.js','V9.35-P2R']]);
  for(const [file,key] of chipsPreview)exact(file.slice(2),key);
  for(const file of ['four-models-research-v1.js','research-integration-v1.js','research-report-v1.js','research-v83/market-simple-report.js','research-v83/market.js','research-v83/stock-simple-report.js','stock-audit-alert-v82.js','strategy-extensions-v1.js'])exact(file,v.displayCode+'-RESEARCH1');
  for(const file of ['market-report-comfort-v864.js','market-report-refresh-v864.js'])exact(file,v.reportPreviewCacheVersion);
