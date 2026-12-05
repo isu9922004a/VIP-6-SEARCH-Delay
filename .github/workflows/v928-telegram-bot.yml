@@ -1,7 +1,7 @@
 name: V9.29 Telegram Bot integration candidate
 on:
   pull_request:
-    paths: ['telegram-bot/**', '.github/workflows/v928-telegram-bot.yml', 'strategy-low-base-archive-v929.js']
+    paths: ['telegram-bot/**', '.github/workflows/v928-telegram-bot.yml', 'strategy-low-base-archive-v929.js', 'scripts/v935-telegram-published-dry-run.mjs', 'scripts/tests/v935-telegram-published-dry-run.test.mjs']
   push:
     branches: ['feat/v928-telegram-bot', 'feat/v929-low-base-volume-breakout', 'feat/v932-daily-delivery']
     paths: ['telegram-bot/**', '.github/workflows/v928-telegram-bot.yml']
@@ -16,7 +16,7 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '24'
-      - run: node --test telegram-bot/core.test.mjs telegram-bot/transport-v930.test.mjs telegram-bot/daily-delivery-v932.test.mjs telegram-bot/site-assets.test.mjs telegram-bot/independent-rank.test.mjs
+      - run: node --test telegram-bot/core.test.mjs telegram-bot/transport-v930.test.mjs telegram-bot/daily-delivery-v932.test.mjs telegram-bot/site-assets.test.mjs telegram-bot/independent-rank.test.mjs scripts/tests/v935-telegram-published-dry-run.test.mjs
       - run: node --check telegram-bot/worker.mjs
       - run: node --check telegram-bot/daily-delivery-v932.mjs
       - name: Read published Telegram data through the manual query path
