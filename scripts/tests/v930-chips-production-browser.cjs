@@ -11,6 +11,15 @@ const mime={'.html':'text/html','.js':'application/javascript','.css':'text/css'
    const p=await browser.newPage({viewport:{width,height:width>=1000?1000:926},acceptDownloads:true}),errors=[];p.on('pageerror',e=>errors.push(e.stack));await p.route('**/*',r=>new URL(r.request().url()).origin===origin?r.continue():r.abort());await p.addInitScript(()=>{globalThis.chipsShareCalls=[];Object.defineProperty(navigator,'canShare',{configurable:true,value:()=>true});Object.defineProperty(navigator,'share',{configurable:true,value:async x=>{globalThis.chipsShareCalls.push({keys:Object.keys(x),files:x.files?.map(f=>({name:f.name,size:f.size,type:f.type}))});}});});await p.goto(base,{waitUntil:'load'});
    await p.evaluate(()=>ShitouWorkspaceV831.select('filters','chips'));await p.waitForSelector('.chips-bubble-node',{timeout:25000});
    const info=await p.evaluate(()=>{const s=ShitouChipsUiV1.getState();return {date:s.sectorDoc.tradeDate,cohort:s.sectorDoc.completeCohortCount,sectors:s.sectorDoc.sectors.length,ready:s.sectorDoc.productionReady,overflow:document.documentElement.scrollWidth>innerWidth+1};});assert.equal(info.ready,true);assert.equal(info.overflow,false);
+   await p.waitForFunction(()=>document.querySelector('#chipsHealthStatusV935')?.dataset.state);
+   const health=await p.locator('#chipsHealthV935').innerText();
+   assert.match(health,/最新確認交易日：\d{4}-\d{2}-\d{2}/);
+   assert.ok(health.includes(info.date),'health center displays the archived chips date');
+   assert.match(health,/不是實際成交金額/);
+   if(await p.evaluate(()=>ShitouChipsUiV1.getState().sectorDoc.stale))
+     assert.match(health,/不能當作最新交易日/);
+   await p.locator('#chipsHealthV935 summary').click();
+   assert.equal(await p.locator('#chipsHealthV935').getAttribute('open'),null);
    assert.match(await p.locator('#chipsBubbleToolbar').innerText(),/非實際成交金額/);assert.doesNotMatch(await p.locator('#chipsBubbleToolbar').innerText(),/候選研究資料/);
    await p.locator('[data-bmode="all"]').click();assert.equal(await p.locator('.chips-bubble-node').count(),info.sectors);
    const geometry=await p.locator('.chips-bubble-node circle').evaluateAll(nodes=>nodes.map(n=>({x:+n.getAttribute('cx'),y:+n.getAttribute('cy'),r:+n.getAttribute('r')})));

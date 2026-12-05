@@ -2,7 +2,7 @@ name: Verify and publish official chips board
 on:
   pull_request:
     branches: [main]
-    paths: ['chips-*.js', 'data/chips/**', 'scripts/*v930-chips*', 'scripts/tests/*chips*v930*', 'scripts/tests/v930-chips-production-browser.cjs', '.github/workflows/v930-chips-publish.yml']
+    paths: ['chips-*.js', 'data/chips/**', 'scripts/*v930-chips*', 'scripts/*v935-chips*', 'scripts/tests/*v935-chips*', 'scripts/tests/*chips*v930*', 'scripts/tests/v930-chips-production-browser.cjs', '.github/workflows/v930-chips-publish.yml']
   push:
     branches: [main]
     paths: ['chips-*.js', 'data/chips/**', '.github/workflows/v930-chips-publish.yml']
@@ -25,6 +25,7 @@ jobs:
       - uses: actions/setup-node@v4
         with: {node-version: '24'}
       - run: npm ci
+      - run: node --test scripts/tests/v935-chips-p0.test.cjs
       - run: node scripts/validate-v930.cjs
       - name: Build the same artifact as the production Pages deployment
         run: |
@@ -57,12 +58,18 @@ jobs:
         name: Use an independently verified completed trading session
         env: {MANUAL: '${{ github.event_name == ''workflow_dispatch'' }}'}
         run: |
-          node - <<'NODE'
-          const fs=require('fs'),assert=require('assert/strict'),index=require('./data/index/TAIEX.json'),cal=require('./data/market/research-calendar.json'),today=new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Taipei',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date());
-          assert.equal(index.tradingCalendar.verified,true);assert.equal(cal.verified,true);
-          const eligible=process.env.MANUAL==='true'||index.tradingCalendar.dates.includes(today);
-          if(eligible&&process.env.MANUAL!=='true')assert.equal(cal.sourceSnapshotDate,today,'Current official market snapshot is not ready; preserve the previous publication');
-          fs.appendFileSync(process.env.GITHUB_OUTPUT,'eligible='+eligible+'\n');
+          node --input-type=module - <<'NODE'
+          import {readFileSync,appendFileSync} from 'node:fs';
+          import {selectChipsSession} from './scripts/v935-chips-session.mjs';
+          const read=path=>JSON.parse(readFileSync(path,'utf8'));
+          const result=selectChipsSession({
+            index:read('data/index/TAIEX.json'),
+            calendar:read('data/market/research-calendar.json'),
+            market:read('data/market/latest.json'),
+            manual:process.env.MANUAL==='true'
+          });
+          console.log(JSON.stringify(result));
+          appendFileSync(process.env.GITHUB_OUTPUT,'eligible='+result.eligible+'\n');
           NODE
       - if: steps.session.outputs.eligible == 'true'
         run: npm ci
