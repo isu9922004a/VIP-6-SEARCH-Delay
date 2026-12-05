@@ -4,6 +4,7 @@ import path from 'node:path';
 import crypto from 'node:crypto';
 import assert from 'node:assert/strict';
 import {normalize} from './normalize-v930-chips.mjs';
+import {chipsReleaseId,writeVerifiedChipsRelease} from './v935-chips-archive.mjs';
 import Flow from '../chips-flow-math-v930.js';
 const sha=b=>crypto.createHash('sha256').update(b).digest('hex');
 const close=(a,b)=>Number.isFinite(a)&&Number.isFinite(b)&&Math.abs(a-b)<=1e-8*Math.max(1,Math.abs(a),Math.abs(b));
@@ -48,13 +49,10 @@ export async function publish(dir,{destination='data/chips'}={}){
  assert.equal(sector.sectors.length,sectorDaily.size);
  for(const s of sector.sectors){const values=sectorDaily.get(s.name);assert.ok(values);const net5=values.slice(-5).reduce((a,b)=>a+b,0),net20=values.reduce((a,b)=>a+b,0),y=net5/5-net20/20;assert.ok(close(s.net1dYi,values.at(-1))&&close(s.net5dYi,net5)&&close(s.net20dYi,net20)&&close(s.accelYiPerDay,y));assert.ok(close(s.abs20dYi,values.reduce((a,b)=>a+Math.abs(b),0)));assert.equal(s.quadrant,Flow.quadrant(net5,y));quadrants[s.quadrant]++;}
  assert.deepEqual(sector.quadrantCounts,quadrants);
- const releaseId=sha(Buffer.concat(bytes)).slice(0,20),formal=[sector,stocks].map((d,i)=>({...d,schema:i?'V930_CHIPS_STOCKS_V1':'V930_CHIPS_SECTOR_V1',productionReady:true,releaseId,sourceSnapshotHash:market.contentSha256})),bodies=formal.map(d=>Buffer.from(JSON.stringify(d)+'\n'));
+ const releaseId=chipsReleaseId(market.contentSha256,bytes),formal=[sector,stocks].map((d,i)=>({...d,schema:i?'V930_CHIPS_STOCKS_V1':'V930_CHIPS_SECTOR_V1',productionReady:true,releaseId,sourceSnapshotHash:market.contentSha256})),bodies=formal.map(d=>Buffer.from(JSON.stringify(d)+'\n'));
  const missingLatest=market.rows.filter(q=>!priced.at(-1).rows.has(q.code)).map(q=>({code:q.code,market:q.market,reason:priced.at(-1).issues.find(x=>x.code===q.code)?.reason||'官方法人表未提供可配對的同日普通股紀錄；不視為零'}));
- const manifest={schema:'V930_CHIPS_MANIFEST_V1',contractVersion:'V930_CHIPS_V1',releaseId,tradeDate:sector.tradeDate,historyDates:sector.dates,sourceDates:sector.dates,sourceSnapshotHash:market.contentSha256,universe:market.rows.length,matched:sector.latestMatched,missing:missingLatest.length,missingReasons:missingLatest,complete20DayCohort:common.length,excludedFromCommonCohort:priced.at(-1).rows.size-common.length,sectorCount:sector.sectors.length,quadrantCounts:quadrants,industryAsOf:sector.industryAsOf,industryHistoricalVerified:false,estimatedValueDefinition:sector.valueBasis,zeroBoundary:Flow.zeroBoundary,officialEvidence:receipts,candidateHashes:Object.fromEntries(names.map((n,i)=>[n,sha(bytes[i])])),browserValidation:{viewports:ui.results.map(x=>x.viewport),candidateHashes:ui.candidateHashes},generatedAt:new Date().toISOString(),verified:true,productionReady:true,releaseApproved:true,files:{}};
- await fs.mkdir(path.join(destination,'releases',releaseId),{recursive:true});
- for(const [i,name]of names.entries()){const relative='releases/'+releaseId+'/'+name;await fs.writeFile(path.join(destination,relative),bodies[i]);await fs.writeFile(path.join(destination,name),bodies[i]);manifest.files[i?'stocks':'sector']={path:relative,sha256:sha(bodies[i]),bytes:bodies[i].length};}
- // Immutable release paths are published first; readers switch only with this validated manifest.
- await fs.writeFile(path.join(destination,'manifest.json'),JSON.stringify(manifest)+'\n');
+ const manifestBase={schema:'V930_CHIPS_MANIFEST_V1',contractVersion:'V930_CHIPS_V1',releaseId,tradeDate:sector.tradeDate,historyDates:sector.dates,sourceDates:sector.dates,sourceSnapshotHash:market.contentSha256,universe:market.rows.length,matched:sector.latestMatched,missing:missingLatest.length,missingReasons:missingLatest,complete20DayCohort:common.length,excludedFromCommonCohort:priced.at(-1).rows.size-common.length,sectorCount:sector.sectors.length,quadrantCounts:quadrants,industryAsOf:sector.industryAsOf,industryHistoricalVerified:false,estimatedValueDefinition:sector.valueBasis,zeroBoundary:Flow.zeroBoundary,officialEvidence:receipts,candidateHashes:Object.fromEntries(names.map((n,i)=>[n,sha(bytes[i])])),browserValidation:{viewports:ui.results.map(x=>x.viewport),candidateHashes:ui.candidateHashes},generatedAt:new Date().toISOString(),verified:true,productionReady:true,releaseApproved:true,files:{}};
+ const manifest=await writeVerifiedChipsRelease(destination,manifestBase,{sector:bodies[0],stocks:bodies[1]});
  console.log('V930_CHIPS_PUBLISHED '+JSON.stringify({date:manifest.tradeDate,releaseId,universe:manifest.universe,matched:manifest.matched,missing:manifest.missing,cohort:common.length,sectors:sector.sectors.length,quadrants}));return manifest;
 }
 if(process.argv[1]&&path.resolve(process.argv[1])===path.resolve(new URL(import.meta.url).pathname.replace(/^\/([A-Za-z]:)/,'$1')))await publish(process.argv[2]||'/tmp/v930-chips-history');

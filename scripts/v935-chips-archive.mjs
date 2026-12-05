@@ -1,0 +1,76 @@
+import assert from 'node:assert/strict';
+import {createHash,randomUUID} from 'node:crypto';
+import fs from 'node:fs/promises';
+import path from 'node:path';
+const sha=bytes=>createHash('sha256').update(bytes).digest('hex');
+const dateRx=/^\d{4}-\d{2}-\d{2}$/;
+const idRx=/^[a-f0-9]{20}$/;
+const hashRx=/^[a-f0-9]{64}$/;
+
+async function readOptional(pathname){
+  try {return await fs.readFile(pathname);} catch(err){if(err.code==='ENOENT')return null;throw err;}
+}
+async function atomicWrite(filename,bytes,immutable=false){
+  await fs.mkdir(path.dirname(filename),{recursive:true});
+  const tmp=filename+'.'+randomUUID()+'.tmp';
+  try{
+    await fs.writeFile(tmp,bytes,{flag:'wx'});
+    if(!immutable)await fs.rename(tmp,filename);
+    else{
+      try{await fs.link(tmp,filename);}
+      catch(err){if(err.code!=='EEXIST')throw err;assert.ok((await fs.readFile(filename)).equals(bytes),'已核驗的籌碼封存不可覆寫');}
+    }
+  }finally{await fs.rm(tmp,{force:true});}
+}
+
+export function chipsReleaseId(snapshotHash,candidateBytes){
+  assert.match(snapshotHash,hashRx);
+  assert.equal(candidateBytes.length,2);
+  return sha(Buffer.from(JSON.stringify({
+    schema:'V935_CHIPS_RELEASE_ID_V1',snapshotHash,payload:candidateBytes.map(sha)
+  }))).slice(0,20);
+}
+
+// Only called after the official receipts, calculations and candidate browser checks passed.
+// Historical consumers must still verify the exact bytes in manifest.files.
+export async function writeVerifiedChipsRelease(destination,manifest,assets){
+  const {releaseId,tradeDate,sourceSnapshotHash}=manifest;
+  assert.match(tradeDate,dateRx);
+  assert.match(releaseId,idRx);
+  assert.match(sourceSnapshotHash,hashRx);
+  assert.equal(manifest.schema,'V930_CHIPS_MANIFEST_V1');
+  assert.ok(manifest.verified===true&&manifest.productionReady===true&&manifest.releaseApproved===true);
+  const previous=await readOptional(path.join(destination,'manifest.json'));
+  if(previous){
+    const published=JSON.parse(previous);
+    assert.match(published.tradeDate,dateRx);
+    assert.ok(published.tradeDate<=tradeDate,'正式籌碼日期不可倒退');
+  }
+  const io=Object.entries({sector:'sector-flow.json',stocks:'stocks-latest.json'}).map(([key,name])=>{
+    const bytes=assets[key];
+    assert.ok(Buffer.isBuffer(bytes)&&bytes.length>0);
+    const doc=JSON.parse(bytes);
+    assert.equal(doc.tradeDate,tradeDate);assert.equal(doc.releaseId,releaseId);
+    assert.equal(doc.sourceSnapshotHash,sourceSnapshotHash);assert.equal(doc.productionReady,true);
+    assert.equal(doc.schema,key==='sector'?'V930_CHIPS_SECTOR_V1':'V930_CHIPS_STOCKS_V1');
+    return {key,name,bytes,entry:{path:'releases/'+releaseId+'/'+name,sha256:sha(bytes),bytes:bytes.length}};
+  });
+  const files=Object.fromEntries(io.map(e=>[e.key,e.entry]));
+  const archivedPath=path.join(destination,'archive',tradeDate,releaseId+'.json');
+  const priorReceipt=await readOptional(archivedPath);
+  let next={...manifest,files};
+  if(priorReceipt){
+    const prior=JSON.parse(priorReceipt);
+    assert.ok(prior.verified===true&&prior.productionReady===true&&prior.releaseApproved===true);
+    assert.equal(prior.schema,manifest.schema);
+    assert.equal(prior.tradeDate,tradeDate);assert.equal(prior.releaseId,releaseId);
+    assert.equal(prior.sourceSnapshotHash,sourceSnapshotHash);assert.deepEqual(prior.files,files);
+    next=prior;
+  }
+  const receipt=Buffer.from(JSON.stringify(next)+'\n');
+  for(const {entry,bytes} of io)await atomicWrite(path.join(destination,entry.path),bytes,true);
+  await atomicWrite(archivedPath,receipt,true);
+  for(const {name,bytes} of io)await atomicWrite(path.join(destination,name),bytes);
+  await atomicWrite(path.join(destination,'manifest.json'),receipt);
+  return next;
+}
