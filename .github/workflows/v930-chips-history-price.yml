@@ -32,6 +32,9 @@ on:
       - 'scripts/tests/v935-chips-margin.test.mjs'
       - 'scripts/v935-chips-breakout-evidence.mjs'
       - 'scripts/v935-chips-false-breakout.mjs'
+      - 'scripts/v935-chips-false-breakout-board.mjs'
+      - 'scripts/tests/v935-chips-false-breakout-board.test.mjs'
+      - 'chips-false-breakout-v935.mjs'
       - 'scripts/tests/v935-chips-false-breakout.test.mjs'
       - 'stock-worker.mjs'
       - 'scripts/v935-offline-worker-breakout.mjs'
@@ -78,6 +81,7 @@ jobs:
     timeout-minutes: 90
     steps:
       - uses: actions/checkout@v4
+        with: {fetch-depth: 0}
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
@@ -93,7 +97,7 @@ jobs:
           CHROME_BIN: /usr/bin/google-chrome
       - name: Audit dated official turnover on the same stock cohort (read-only)
         run: |
-          node --test scripts/tests/v935-chips-turnover-audit.test.mjs scripts/tests/v935-chips-relative-candidate.test.mjs scripts/tests/v935-chips-relative-release.test.mjs scripts/tests/v935-chips-concentration.test.mjs scripts/tests/v935-chips-institutions.test.mjs scripts/tests/v935-chips-source-retry.test.mjs scripts/tests/v935-chips-sentiment.test.mjs scripts/tests/v935-chips-sentiment-history.test.mjs scripts/tests/v935-chips-resonance.test.mjs scripts/tests/v935-chips-rank-health.test.mjs scripts/tests/v935-chips-periodic.test.mjs scripts/tests/v935-chips-sector-ranks.test.mjs scripts/tests/v935-chips-risk.test.mjs scripts/tests/v935-chips-watchlist.test.mjs scripts/tests/v935-chips-quality.test.mjs scripts/tests/v935-chips-reports.test.mjs scripts/tests/v935-chips-margin.test.mjs scripts/tests/v935-chips-breakout-evidence.test.mjs scripts/tests/v935-chips-refresh.test.mjs scripts/tests/v935-chips-holders.test.mjs scripts/tests/v935-chips-holders-history.test.mjs scripts/tests/v935-chips-false-breakout.test.mjs scripts/tests/v935-chips-ex-rights.test.mjs scripts/tests/v935-chips-price-reference.test.mjs
+          node --test scripts/tests/v935-chips-turnover-audit.test.mjs scripts/tests/v935-chips-relative-candidate.test.mjs scripts/tests/v935-chips-relative-release.test.mjs scripts/tests/v935-chips-concentration.test.mjs scripts/tests/v935-chips-institutions.test.mjs scripts/tests/v935-chips-source-retry.test.mjs scripts/tests/v935-chips-sentiment.test.mjs scripts/tests/v935-chips-sentiment-history.test.mjs scripts/tests/v935-chips-resonance.test.mjs scripts/tests/v935-chips-rank-health.test.mjs scripts/tests/v935-chips-periodic.test.mjs scripts/tests/v935-chips-sector-ranks.test.mjs scripts/tests/v935-chips-risk.test.mjs scripts/tests/v935-chips-watchlist.test.mjs scripts/tests/v935-chips-quality.test.mjs scripts/tests/v935-chips-reports.test.mjs scripts/tests/v935-chips-margin.test.mjs scripts/tests/v935-chips-breakout-evidence.test.mjs scripts/tests/v935-chips-refresh.test.mjs scripts/tests/v935-chips-holders.test.mjs scripts/tests/v935-chips-holders-history.test.mjs scripts/tests/v935-chips-false-breakout.test.mjs scripts/tests/v935-chips-ex-rights.test.mjs scripts/tests/v935-chips-price-reference.test.mjs scripts/tests/v935-chips-false-breakout-board.test.mjs
           node scripts/v935-chips-turnover-audit.mjs /tmp/v930-chips-history
       - name: Validate exchange ex-rights dates without changing price evidence
         run: |
@@ -153,6 +157,7 @@ jobs:
           V935_REQUIRE_RESONANCE: '1'
           V935_REQUIRE_SECTOR_RANKS: '1'
           V935_REQUIRE_RISK: '1'
+          V935_REQUIRE_FALSE_BREAK: '1'
           V935_REQUIRE_WATCH: '1'
           V935_REQUIRE_QUALITY: '1'
           V935_REQUIRE_REPORTS: '1'
@@ -176,6 +181,7 @@ jobs:
           V935_REQUIRE_RESONANCE: '1'
           V935_REQUIRE_SECTOR_RANKS: '1'
           V935_REQUIRE_RISK: '1'
+          V935_REQUIRE_FALSE_BREAK: '1'
           V935_REQUIRE_WATCH: '1'
           V935_REQUIRE_QUALITY: '1'
           V935_REQUIRE_REPORTS: '1'

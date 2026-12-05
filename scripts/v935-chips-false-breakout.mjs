@@ -3,14 +3,8 @@ import {verifyPriceReferences} from './v935-chips-price-reference.mjs';
 import {queryExRightsWindow} from './v935-chips-ex-rights.mjs';
 import {verifyChipsBreakoutPair} from './v935-chips-breakout-evidence.mjs';
 
-export const falseBreakVersion='V935_CHIPS_EXISTING_BREAKOUT_RESEARCH_1';
-const positive=x=>Number.isFinite(x)&&x>0;
-export function evaluateFalseBreakRule({age,priorClose,close,neckline,life,relativeVolume,priorRisk,threeDay}={}){
- if(!Number.isSafeInteger(age)||age<1||![priorClose,close,neckline,life,relativeVolume].every(positive)||
-    !['low','medium','high'].includes(priorRisk)||!['passed','pending','failed'].includes(threeDay))return null;
- return age<=3&&priorClose>=neckline&&close<neckline&&close<life&&relativeVolume>=1.2&&
-   (priorRisk!=='low'||threeDay==='failed');
-}
+import {falseBreakVersion,evaluateFalseBreakRule} from '../chips-false-breakout-v935.mjs';
+export {falseBreakVersion,evaluateFalseBreakRule};
 export function buildFalseBreakEvidence(input,{marketSnapshots,exRightsReceipt}={}){
  const pair=verifyChipsBreakoutPair(input);
  if(!pair)return {schema:falseBreakVersion,state:'ARCHIVE_UNVERIFIED'};

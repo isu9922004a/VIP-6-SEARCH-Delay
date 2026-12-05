@@ -1,3 +1,4 @@
+import {verifyFalseBreakBoard} from './chips-false-breakout-v935.mjs';
 import {validateCreditAsset,creditStockSummary} from './chips-margin-v935.mjs';
 // Descriptive alerts only. No probabilities, orders, or automatic changes to existing strategy scores.
 export const riskVersion='V935_CHIPS_RISK_EXPERIMENTAL_V1';
@@ -127,6 +128,27 @@ export function mountChipsRisk(host,{health,loadInstitution,openStock}){
        if(!data.alerts.length)add(group,'p','已核對樣本中目前沒有觸發，不等於無風險。');
        else{add(group,'p','觸發 '+data.alerts.length+' 檔');paintCredit(group,data.alerts.slice(0,8));
          if(data.alerts.length>8){const rest=add(group,'details');add(rest,'summary','完整名單');rest.addEventListener('toggle',()=>{if(rest.open&&rest.childElementCount===1)paintCredit(rest,data.alerts);});}}
+       continue;
+     }
+     if(id==='falseBreak'){
+       const data=verifyFalseBreakBoard(dParent,health);
+       if(!data){add(group,'p','⚪ 資料不足：'+rule);continue;}
+       const counts=data.counts,checked=counts.NO_RECENT_BREAKOUT+counts.NO_TRIGGER+counts.WARNING;
+       const excluded=counts.EX_RIGHTS_EVENT_EXCLUDED+counts.REFERENCE_RESET_EXCLUDED;
+       add(group,'p','【目前狀況】'+data.tradeDate+'｜可判斷 '+checked+'／'+data.cohort+' 檔；參考價調整排除 '+excluded+' 檔；其餘 '+(data.cohort-checked-excluded)+' 檔資料不足。');
+       add(group,'p','【判斷原因】近 3 個交易日的既有突破中，收盤同時跌回原關卡及前一日已確認的生命線下，當日量至少為前 20 日均量的 1.2 倍，且原突破已出現弱訊號或三日站穩失敗。');
+       add(group,'p','【白話解讀】價格先往上突破，後來收盤又跌回兩道關卡下；不是看到影線就判定，也不把除權息或參考價重設當成技術跌破。');
+       add(group,'p','【後續觀察】若後續收盤重新站回原關卡，或不再符合本日條件，就不再列為當日警示。缺資料不等於解除；規則仍待歷史驗證。');
+       if(!data.alerts.length){
+         add(group,'p',checked?'已核對的樣本沒有觸發，不代表全市場沒有。':'資料不足：目前沒有可下結論的樣本，不列為零檔。');continue;
+       }
+       const paintFalse=(to,items)=>{const list=add(to,'ol');for(const a of items){
+          const row=add(list,'li'),b=add(row,'button',a.code+' '+a.name);b.type='button';b.addEventListener('click',()=>openStock?.(a.code));
+          const m=a.raw;add(row,'p',a.sector+'｜'+a.eventDate+' 突破｜收盤 '+f(m.close)+' 元，原關卡 '+f(m.neckline)+' 元，'+a.lifeDate+' K3 生命線 '+f(m.life)+' 元；量比 '+f(m.relativeVolume)+' 倍。');
+          if(a.flags.length)add(row,'p','原突破證據：'+a.flags.join('；')+'。');
+       }};
+       paintFalse(group,data.alerts.slice(0,8));
+       if(data.alerts.length>8){const more=add(group,'details');add(more,'summary','完整名單');more.addEventListener('toggle',()=>{if(more.open&&more.childElementCount===1)paintFalse(more,data.alerts);});}
        continue;
      }
      if(!explain){add(group,'p','⚪ 資料不足：'+rule);continue;}

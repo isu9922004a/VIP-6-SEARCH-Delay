@@ -21,7 +21,7 @@ export function assertChipsRefreshHead(chips,market,calendar,index){
 }
 
 export function refreshChips(dir,destination='data/chips'){
- return publish(dir,{destination,relative:true,institution:true,institutionStocks:true,credit:true,holders:true});
+ return publish(dir,{destination,relative:true,institution:true,institutionStocks:true,credit:true,holders:true,falseBreak:true});
 }
 
 if(process.argv[1]&&path.resolve(process.argv[1])===fileURLToPath(import.meta.url)){
