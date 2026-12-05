@@ -39,7 +39,7 @@ export function calculateChipQuality(ledger,code,date){
    grade:grade(score),components,rates,cohort:ledger.stocks.length,b,m,sync};
 }
 
-export function mountQuality(host,{health,loadInstitution,loadStocks}){
+export function mountQuality(host,{health,loadInstitution,loadStocks,onSelect}){
  const add=(dest,tag,t)=>{const x=host.ownerDocument.createElement(tag);if(t!==undefined)x.textContent=t;dest.append(x);return x;};
  add(host,'summary','09｜籌碼品質雷達');
  const status=add(host,'p','展開才核對這次盤後的產業與個股資料。');status.setAttribute('role','status');
@@ -82,13 +82,14 @@ export function mountQuality(host,{health,loadInstitution,loadStocks}){
      function show(){
        detail.replaceChildren();
        const q=calculateChipQuality(chosen,stock.value,parent.tradeDate);
+       onSelect?.(q);
        if(!q){add(detail,'p','個股資料不足，不予評級。');return;}
        render(detail,q);
      }
-     industry.addEventListener('change',()=>{sequence++;chosen=null;stock.replaceChildren();stock.disabled=true;button.disabled=false;detail.replaceChildren();});
+     industry.addEventListener('change',()=>{sequence++;chosen=null;onSelect?.(null);stock.replaceChildren();stock.disabled=true;button.disabled=false;detail.replaceChildren();});
      stock.addEventListener('change',show);
      button.addEventListener('click',async()=>{
-       const id=++sequence;button.disabled=true;stock.disabled=true;detail.textContent='正在核對個股收盤、法人與官方成交額。';
+       const id=++sequence;onSelect?.(null);button.disabled=true;stock.disabled=true;detail.textContent='正在核對個股收盤、法人與官方成交額。';
        try{
          const ledger=await loadStocks(parent,industry.value);
          if(id!==sequence||!host.isConnected)return;
