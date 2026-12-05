@@ -2,8 +2,9 @@
 // Synthetic holiday records are test fixtures only; formal data stays unchanged.
 const test=require('node:test'),assert=require('node:assert/strict');
 const {calendar}=require('../update-kronos-sources.cjs');
-const saved=require('../../data/kronos/calendar.json');
-const completed=require('../../data/market/research-calendar.json');
+// Freeze the actual pre-rollover annual and completed-session sources verified
+// before the 2027 tail was appended. Do not re-read today's mutable deployment.
+const {annual:saved,completed}=require('../fixtures/kronos-pre-rollover-2026.json');
 const rolled=Array.from({length:12},(_,i)=>({Date:'11601'+String(i+1).padStart(2,'0'),Name:'年度測試資料'}));
 const sourceDay='2026-11-13',closures=[{date:'20261023'}];
 test('official 2027 calendar with real 2026 source only reuses independently verified 2026 dates',()=>{
@@ -57,6 +58,13 @@ test('Dec 4 replay preserves pre-rollover history and gets 20 sessions ending Ja
  assert.equal(c.dates.at(-1),'2027-01-29');
  assert.deepEqual(calendar(actual2027,'2026-12-04',closures,c,tpex).dates,c.dates);
  assert.ok(!calendar(actual2027,'2026-12-04',[...closures,{date:'20270105'}],c,tpex).dates.includes('2027-01-05'));
+});
+test('a cached January tail is rejected when its independent evidence is missing or not supplied',()=>{
+ const active=calendar(actual2027,'2026-12-04',closures,prior2026,tpex);
+ const {nextYearEvidence,...withoutEvidence}=active;
+ assert.throws(()=>calendar(actual2027,'2026-12-04',closures,withoutEvidence,tpex),/unverified next-year tail/);
+ assert.throws(()=>calendar(actual2027,'2026-12-04',closures,active),/unverified next-year tail/);
+ assert.deepEqual(calendar(actual2027,'2026-12-04',closures,active,tpex).dates,active.dates);
 });
 test('do not pad December horizon if January source is missing or contradicts the other market',()=>{
  assert.equal(calendar(actual2027,'2026-12-04',closures,prior2026).dates.filter(d=>d>'2026-12-04').length,18);
