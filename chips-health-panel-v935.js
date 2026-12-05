@@ -93,17 +93,18 @@
         const opened=panel.hasChildNodes()?panel.open:true;
         module.renderWarRoom(panel,health,sector);
         panel.open=opened;
-        const periodId='chipsPeriodicV935',sentId='chipsSentimentV935',instId='chipsInstitutionsV935',heatId='chipsHeatmapV935',sectorRankId='chipsSectorRankingV935',concId='chipsConcentrationV935',resId='chipsResonanceV935',riskId='chipsRiskV935',watchId='chipsWatchV935',prior=$(periodId),periodKey=[health.chipsDate,health.latest,sector?.releaseId].join('|');
-        if(!sector||!manifest||!calendar||!health.chipsDate){prior?.remove();$(sentId)?.remove();$(instId)?.remove();$(heatId)?.remove();$(sectorRankId)?.remove();$(concId)?.remove();$(resId)?.remove();$(riskId)?.remove();$(watchId)?.remove();return;}
-        if(prior?.dataset.key===periodKey&&$(sentId)&&$(instId)&&$(heatId)&&$(sectorRankId)&&$(concId)&&$(resId)&&$(riskId)&&$(watchId))return;
-        prior?.remove();$(sentId)?.remove();$(instId)?.remove();$(heatId)?.remove();$(sectorRankId)?.remove();$(concId)?.remove();$(resId)?.remove();$(riskId)?.remove();$(watchId)?.remove();
+        const periodId='chipsPeriodicV935',sentId='chipsSentimentV935',instId='chipsInstitutionsV935',heatId='chipsHeatmapV935',sectorRankId='chipsSectorRankingV935',concId='chipsConcentrationV935',resId='chipsResonanceV935',riskId='chipsRiskV935',watchId='chipsWatchV935',qualityId='chipsQualityV935',prior=$(periodId),periodKey=[health.chipsDate,health.latest,sector?.releaseId].join('|');
+        if(!sector||!manifest||!calendar||!health.chipsDate){prior?.remove();$(sentId)?.remove();$(instId)?.remove();$(heatId)?.remove();$(sectorRankId)?.remove();$(concId)?.remove();$(resId)?.remove();$(riskId)?.remove();$(watchId)?.remove();$(qualityId)?.remove();return;}
+        if(prior?.dataset.key===periodKey&&$(sentId)&&$(instId)&&$(heatId)&&$(sectorRankId)&&$(concId)&&$(resId)&&$(riskId)&&$(watchId)&&$(qualityId))return;
+        prior?.remove();$(sentId)?.remove();$(instId)?.remove();$(heatId)?.remove();$(sectorRankId)?.remove();$(concId)?.remove();$(resId)?.remove();$(riskId)?.remove();$(watchId)?.remove();$(qualityId)?.remove();
         const el=doc.createElement('details');el.id=periodId;el.dataset.key=periodKey;panel.after(el);
         const inst=doc.createElement('details');inst.id=instId;inst.className='chips-detail-panel';el.before(inst);
         const sent=doc.createElement('details');sent.id=sentId;sent.className='chips-detail-panel';inst.before(sent);sent.open=true;
         const board=doc.createElement('details');board.id=sectorRankId;board.className='chips-detail-panel';board.open=true;el.after(board);
         const heat=doc.createElement('details');heat.id=heatId;heat.className='chips-detail-panel';board.after(heat);
         const conc=doc.createElement('details');conc.id=concId;conc.className='chips-detail-panel';heat.after(conc);
-        const risk=doc.createElement('details');risk.id=riskId;risk.className='chips-detail-panel';conc.after(risk);
+        const quality=doc.createElement('details');quality.id=qualityId;quality.className='chips-detail-panel';conc.after(quality);
+        const risk=doc.createElement('details');risk.id=riskId;risk.className='chips-detail-panel';quality.after(risk);
         const res=doc.createElement('details');res.id=resId;res.className='chips-detail-panel';risk.after(res);
         const watch=doc.createElement('details');watch.id=watchId;watch.className='chips-detail-panel';res.after(watch);
         const periodic=import('./chips-periodic-v935.mjs?v=V9.35-P1B');
@@ -189,6 +190,9 @@
               return breadth?{...breadth,relative:m.rankSectorRelative(d)}:null;
             }:null});
         }).catch(()=>moduleError(conc,'08｜產業龍頭與資金集中度'));
+        import('./chips-quality-v935.mjs?v=V9.35-P4Q').then(({mountQuality})=>{
+          if(quality.isConnected)mountQuality(quality,{health,loadInstitution,loadStocks:manifest.files?.institutionStocks?loadStocks:null});
+        }).catch(()=>moduleError(quality,'09｜籌碼品質雷達'));
         import('./chips-risk-v935.mjs?v=V9.35-P3K').then(({mountChipsRisk})=>{
           if(risk.isConnected)mountChipsRisk(risk,{health,loadInstitution,openStock});
         }).catch(()=>moduleError(risk,'10｜籌碼風險預警'));
