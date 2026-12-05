@@ -19,6 +19,7 @@ on:
       - 'chips-heatmap-v935.mjs'
       - 'chips-sector-ui-v1.js'
       - 'scripts/tests/v930-chips-ui-browser.cjs'
+      - 'scripts/tests/v930-chips-production-browser.cjs'
       - '.github/workflows/v930-chips-history-price.yml'
   workflow_dispatch:
 permissions:
@@ -55,9 +56,7 @@ jobs:
           import {publish} from './scripts/publish-v930-chips.mjs';
           await publish('/tmp/v930-chips-history',{destination:'/tmp/v930-chips-history/staged/data/chips',relative:true});
           NODE
-      - name: Verify movement and heatmap on the dated release in Chromium
-        env:
-          CHROME_BIN: /usr/bin/google-chrome
+      - name: Preserve official candidate files for browser acceptance
         run: |
           set -euo pipefail
           stage=/tmp/v930-chips-history/staged
@@ -69,11 +68,21 @@ jobs:
           for item in data/*; do
             [ "$item" = 'data/chips' ] || ln -s "$PWD/$item" "$stage/$item"
           done
-          node scripts/tests/v930-chips-production-browser.cjs "$stage" /tmp/v930-chips-history/staged-evidence
           cp "$stage/data/chips/manifest.json" /tmp/v930-chips-history/turnover-audit/staged-release-manifest.json
           relative_file=$(node -p "require('$stage/data/chips/manifest.json').files.relative?.path||''")
           if [ -n "$relative_file" ]; then cp "$stage/data/chips/$relative_file" /tmp/v930-chips-history/turnover-audit/staged-relative-flow.json; fi
-          rm -rf "$stage"
+      - name: Verify movement and heatmap on the dated release in Chromium
+        env:
+          CHROME_BIN: /usr/bin/google-chrome
+          V935_REQUIRE_RELATIVE: '1'
+        run: node scripts/tests/v930-chips-production-browser.cjs /tmp/v930-chips-history/staged /tmp/v930-chips-history/staged-evidence
+      - name: Install WebKit and its runner dependencies
+        run: npx --no-install playwright-core install --with-deps webkit
+      - name: Verify WebKit with iPhone 12 Pro Max viewport and touch
+        env:
+          V935_CHIPS_ENGINE: webkit
+          V935_REQUIRE_RELATIVE: '1'
+        run: node scripts/tests/v930-chips-production-browser.cjs /tmp/v930-chips-history/staged /tmp/v930-chips-history/webkit-evidence
       - uses: actions/upload-artifact@v4
         if: always()
         with:

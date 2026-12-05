@@ -1,14 +1,21 @@
 'use strict';
 // Serve the actual frontend build output, with actual official published chips and current receipts.
-const fs=require('node:fs'),path=require('node:path'),http=require('node:http'),assert=require('node:assert/strict'),{chromium}=require('playwright-core');
+const fs=require('node:fs'),path=require('node:path'),http=require('node:http'),assert=require('node:assert/strict'),{chromium,webkit,devices}=require('playwright-core');
+const engine=process.env.V935_CHIPS_ENGINE||'chromium';
+assert.ok(['chromium','webkit'].includes(engine),'supported chips browser engine');
+const {defaultBrowserType,...iphone}=devices['iPhone 12 Pro Max'];
+assert.equal(iphone.viewport.width,428);
 const root=path.resolve(__dirname,'../..'),site=path.resolve(process.argv[2]||root),out=path.resolve(process.argv[3]||'evidence/v930/chips-production');fs.mkdirSync(out,{recursive:true});
 const mime={'.html':'text/html','.js':'application/javascript','.mjs':'application/javascript','.css':'text/css','.json':'application/json','.svg':'image/svg+xml','.jpg':'image/jpeg','.png':'image/png'};
 (async()=>{
  const server=http.createServer((req,res)=>{const url=new URL(req.url,'http://localhost'),f=path.resolve(site,'.'+(url.pathname==='/'?'/index.html':decodeURIComponent(url.pathname)));if(!f.startsWith(site+path.sep)){res.writeHead(403);return res.end();}fs.readFile(f,(err,b)=>{res.writeHead(err?404:200,{'Content-Type':mime[path.extname(f)]||'application/octet-stream'});res.end(err?'':b);});});await new Promise(r=>server.listen(0,'127.0.0.1',r));
- const base=process.env.V930_CHIPS_LIVE_URL||'http://127.0.0.1:'+server.address().port+'/',origin=new URL(base).origin,results=[];const browser=await chromium.launch({headless:true,executablePath:process.env.CHROME_BIN||'/usr/bin/google-chrome',args:['--no-sandbox']});
+ const base=process.env.V930_CHIPS_LIVE_URL||'http://127.0.0.1:'+server.address().port+'/',origin=new URL(base).origin,results=[];let browser;
  try{
-  for(const width of [375,390,428,768,1440]){
-   const p=await browser.newPage({viewport:{width,height:width>=1000?1000:926},acceptDownloads:true}),errors=[];let cohortRequests=0;
+  browser=engine==='webkit'?await webkit.launch({headless:true}):await chromium.launch({headless:true,executablePath:process.env.CHROME_BIN||'/usr/bin/google-chrome',args:['--no-sandbox']});
+  for(const width of engine==='webkit'?[428]:[375,390,428,768,1440]){
+   const p=await browser.newPage({...engine==='webkit'?iphone:{viewport:{width,height:width>=1000?1000:926}},acceptDownloads:true}),errors=[];
+   let cohortRequests=0,relativeVerified=false;
+   const activate=loc=>engine==='webkit'?loc.tap():loc.click();
    p.on('request',r=>{if(/\/data\/chips\/releases\/[a-f0-9]+\/stocks-latest\.json$/.test(new URL(r.url()).pathname))cohortRequests++;});p.on('pageerror',e=>errors.push(e.stack));await p.route('**/*',r=>new URL(r.request().url()).origin===origin?r.continue():r.abort());await p.addInitScript(()=>{globalThis.chipsShareCalls=[];Object.defineProperty(navigator,'canShare',{configurable:true,value:()=>true});Object.defineProperty(navigator,'share',{configurable:true,value:async x=>{globalThis.chipsShareCalls.push({keys:Object.keys(x),files:x.files?.map(f=>({name:f.name,size:f.size,type:f.type}))});}});});await p.goto(base,{waitUntil:'load'});
    await p.evaluate(()=>ShitouWorkspaceV831.select('filters','chips'));await p.waitForSelector('.chips-bubble-node',{timeout:25000});
    const info=await p.evaluate(()=>{const s=ShitouChipsUiV1.getState();return {date:s.sectorDoc.tradeDate,cohort:s.sectorDoc.completeCohortCount,sectors:s.sectorDoc.sectors.length,ready:s.sectorDoc.productionReady,overflow:document.documentElement.scrollWidth>innerWidth+1};});assert.equal(info.ready,true);assert.equal(info.overflow,false);
@@ -31,30 +38,33 @@ const mime={'.html':'text/html','.js':'application/javascript','.mjs':'applicati
    assert.ok(await p.locator('#chipsWarRoomV935 details[open] li').count()>0 || (await p.locator('#chipsWarRoomV935 details[open]').innerText()).includes('沒有符合此條件'));
    if(width===428){
      const heat=p.locator('#chipsHeatmapV935');
-     await heat.locator('summary').filter({hasText:'20 日板塊資金輪動熱力圖'}).waitFor();
+     const mainSummary=heat.locator(':scope > summary');
+     await mainSummary.filter({hasText:'20 日板塊資金輪動熱力圖'}).waitFor();
      assert.equal(await heat.getAttribute('open'),null,'heatmap must be collapsed by default');
      assert.equal(cohortRequests,0,'neither lazy view may request the stock cohort while closed');
-     await heat.locator('summary').click();
+     await activate(mainSummary);
      await heat.locator('[data-heat-grid]').waitFor();
      assert.equal(await heat.locator('[data-heat-sector]').count(),info.sectors*20);
      assert.equal(await heat.locator('[data-heat-day]').first().getAttribute('data-heat-day'),info.date);
      assert.match(await heat.innerText(),/同一批有完整資料的股票/);
      const hasRelative=await p.evaluate(async()=>!!(await (await fetch('./data/chips/manifest.json')).json()).files?.relative);
      const mode=heat.getByLabel('熱力圖顯示');
+     if(process.env.V935_REQUIRE_RELATIVE==='1')assert.equal(hasRelative,true,'need a fully checked official relative asset');
      if(hasRelative){
        await mode.waitFor({state:'visible'});
        await mode.selectOption('relative');
        assert.match(await heat.locator('[data-heat-grid] caption').innerText(),/相對資金強度/);
        assert.match(await heat.locator('[data-heat-sector]').first().innerText(),/%/);
        const ranks=heat.locator('details').filter({hasText:'相對資金強度排行榜'});
-       await ranks.locator('summary').click();
+       await activate(ranks.locator('summary'));
        assert.equal(await ranks.locator('li').count(),8);
        await ranks.getByLabel('統計週期').selectOption('20');
        await ranks.getByLabel('榜單範圍').selectOption(String(info.sectors));
        assert.equal(await ranks.locator('li').count(),info.sectors);
        assert.match(await ranks.locator('li').first().innerText(),/實際成交/);
-       await ranks.locator('summary').click();
+       await activate(ranks.locator('summary'));
        await mode.selectOption('money');
+       relativeVerified=true;
      }else{
        assert.match(await heat.innerText(),/相對資金強度暫不顯示/);
        assert.equal(await mode.isVisible(),false);
@@ -63,14 +73,15 @@ const mime={'.html':'text/html','.js':'application/javascript','.mjs':'applicati
        assert.match(await heat.innerText(),/歷史資料，非最新交易日/);
      const cell=heat.locator('[data-heat-sector]').first(),next=heat.locator('[data-heat-sector]').nth(1);
      const secondDate=await next.getAttribute('data-heat-day');
-     await cell.focus();
+     if(engine==='webkit')await cell.tap();
+     else await cell.focus();
      await cell.press('ArrowRight');
      assert.equal(await next.evaluate(x=>x===document.activeElement),true);
      assert.ok((await heat.locator('[data-heat-detail]').innerText()).includes(secondDate));
      await heat.getByLabel('板塊排序').selectOption('week');
      assert.equal(await heat.locator('[data-heat-sector][tabindex="0"]').count(),1);
      assert.equal(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),true,'open heatmap must not overflow on the mobile page');
-     await heat.locator('summary').click();
+     await activate(mainSummary);
      const periodic=p.locator('#chipsPeriodicV935');await periodic.locator('summary').filter({hasText:'期間切換'}).click();
      await p.waitForSelector('#chipsPeriodSelectV935');
      assert.equal(cohortRequests,1,'heatmap and bubble chart use one verified cohort download');
@@ -156,8 +167,8 @@ const mime={'.html':'text/html','.js':'application/javascript','.mjs':'applicati
    await p.screenshot({path:path.join(out,'stock-chips-'+width+'.png'),fullPage:false});await p.evaluate(()=>ShitouWorkspaceV831.select('filters','chips'));assert.equal(await p.locator('#stockChipsInlineHostV930').isVisible(),false);await p.screenshot({path:path.join(out,'sector-'+width+'.png'),fullPage:false});
    if(width===428){await p.locator('#chipsImage930').click();await p.waitForFunction(()=>document.getElementById('imagePreviewImg')?.naturalWidth===1284&&!document.getElementById('imageShareButton')?.disabled);await p.screenshot({path:path.join(out,'chips-image-preview.png')});const download=p.waitForEvent('download',{timeout:12000}).catch(()=>null);await p.locator('#imageDownloadLink').click();const file=await download;if(!file){console.log('CHIPS_DOWNLOAD_FAILED',await p.evaluate(()=>({url:location.href,link:document.getElementById('imageDownloadLink').outerHTML,note:document.getElementById('imagePreviewNote').textContent,modal:document.getElementById('imagePreviewModal').className})));throw Error('Download click did not produce a file');}await file.saveAs(path.join(out,'sector-report.png'));const bytes=fs.readFileSync(path.join(out,'sector-report.png'));assert.equal(bytes.readUInt32BE(16),1284);assert.ok(bytes.length>15000);await p.locator('#imageShareButton').click();const shares=await p.evaluate(()=>chipsShareCalls);assert.equal(shares.length,1);assert.deepEqual(shares[0].keys,['files']);assert.ok(shares[0].files.every(f=>f.size>0&&/^image\//.test(f.type)));await p.locator('#imagePreviewModal .image-modal-close').click();}
    if(width<=428){assert.deepEqual(await p.locator('#mobileBottomDockV90 [data-mdock] span').allTextContents(),['大盤','個股','籌碼','策略']);assert.equal(await p.locator('.up-nav').isVisible(),false);}
-   assert.deepEqual(errors,[]);results.push({width,...info,stock:code,allSectors:info.sectors,noBubbleOverlap:true});await p.close();
+   assert.deepEqual(errors,[]);results.push({engine,width,...info,stock:code,allSectors:info.sectors,noBubbleOverlap:true,relativeVerified});await p.close();
   }
   fs.writeFileSync(path.join(out,'results.json'),JSON.stringify({site:base,packaged:fs.existsSync(path.join(site,'frontend-v924-manifest.json')),results},null,2));console.log('V930_CHIPS_PRODUCTION_PASS '+JSON.stringify(results));
- }finally{await browser.close();await new Promise(r=>server.close(r));}
+ }finally{await browser?.close();await new Promise(r=>server.close(r));}
 })().catch(e=>{console.error(e);process.exitCode=1;});
