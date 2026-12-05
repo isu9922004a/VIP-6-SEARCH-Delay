@@ -1,3 +1,4 @@
+import {buildSectorPriceRelative} from './v935-sector-relative-price.mjs';
 import {assembleBorrow} from './v935-chips-borrow.mjs';
 import {buildFalseBreakBoard} from './v935-chips-false-breakout-board.mjs';
 import {findPriorHolders} from './v935-chips-holders-history.mjs';
@@ -85,6 +86,15 @@ export async function publish(dir,{destination='data/chips',relative=false,insti
    const signals=computeSectorSignals(ledgers);
    assert.equal(signals?.cohort,common.length,'板塊排行口徑不一致');
    institutionData.sectorSignals=signals;
+   // Supplemental price comparison: incomplete reference data must not change the ranking rules.
+   try{
+     const p=await buildSectorPriceRelative({dates:sector.dates,ledgers,earliestDate:movementDate,
+       earliestRows:movementRows,calendar,evidenceDir:path.join(dir,'sector-price-audit')});
+     institutionData.sectorPriceRelative=p;
+     console.log('V935_SECTOR_PRICE_CHECK '+JSON.stringify({date:p.date,groups:p.rows.length,cohort:p.cohort,
+       sectorsByPeriod:Object.fromEntries([1,3,5,10,20].map(n=>[n,p.rows.filter(r=>r.periods[n].relativePct!==null).length]))}));
+   }catch(err){console.warn('V935_SECTOR_PRICE_UNVERIFIED '+String(err.message??err));}
+
    const watchInputs=[];
    const risk=compileChipsRisk({tradeDate:sector.tradeDate,priced,ledgers,onInput:row=>watchInputs.push(row)});
    assert.equal(risk?.cohort,common.length,'籌碼風險資料與官方個股母體不一致');

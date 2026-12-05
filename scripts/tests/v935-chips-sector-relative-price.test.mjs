@@ -1,0 +1,31 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {computePriceRelative,validatePriceRelative} from '../../chips-sector-relative-price-v935.mjs';
+const dates=Array.from({length:21},(_,i)=>'2026-11-'+(i+1).toString().padStart(2,'0'));
+const index=new Map(dates.map((d,i)=>[d,i===20?202:200]));
+const stock=(n,delta,market='TWSE')=>({code:String(2000+n),market,closes:dates.map((_,i)=>i===20?100+delta:100)});
+const sectors=[{sector:'電子',stocks:[stock(1,10),stock(2,2),stock(3,4),stock(4,4),stock(5,100)]}];
+const events=new Map([['TWSE',new Map([['2005',[dates.at(-2)]]])]]);
+const close=(x,y)=>assert.ok(Math.abs(x-y)<1e-8,`${x} != ${y}`);
+test('same calendar endpoints, percent points, time-specific exclusions and no 20-session substitution',()=>{
+ const d=computePriceRelative({dates,sectors,index,events});
+ assert.equal(d.cohort,5);assert.equal(d.rows[0].periods[1].samples,5,'prior-day ex-date is the return anchor and excluded from the event window');
+ const five=d.rows[0].periods[5];
+ assert.deepEqual([five.samples,five.excluded,five.missing],[4,1,0]);close(five.sectorPct,5);close(five.taiexPct,1);close(five.relativePct,4);
+ assert.equal(d.rows[0].periods[20].from,dates[0]);
+ const shortS=[{...sectors[0],stocks:sectors[0].stocks.map(s=>({...s,closes:s.closes.slice(1)}))}];
+ const short=computePriceRelative({dates:dates.slice(1),sectors:shortS,index,events});
+ assert.equal(short.rows[0].periods[20].relativePct,null);
+ assert.equal(short.rows[0].periods[20].missing,5);
+});
+test('insufficient breadth and missing index reject estimate; mismatched payload is ignored',()=>{
+ const noData=computePriceRelative({dates,sectors,index,events:new Map()});
+ assert.equal(noData.rows[0].periods[5].relativePct,null);
+ assert.equal(noData.rows[0].periods[5].missing,5);
+ const payload=computePriceRelative({dates,sectors,index,events});
+ payload.earliestDate=dates[0];
+ const view={date:dates.at(-1),cohort:5,buckets:[{name:'電子',members:5,dates:dates.slice(1)}]};
+ assert.ok(validatePriceRelative(view,{tradeDate:view.date,sectorPriceRelative:payload}));
+ payload.rows[0].periods[5].relativePct+=1;
+ assert.equal(validatePriceRelative(view,{tradeDate:view.date,sectorPriceRelative:payload}),null);
+});

@@ -1,3 +1,4 @@
+import {validatePriceRelative} from './chips-sector-relative-price-v935.mjs';
 import {CHIPS_PERIODS,periodPoints} from './chips-periodic-v935.mjs';
 const sum=a=>a.reduce((s,x)=>s+x,0),isNum=Number.isFinite;
 const median=a=>{const n=[...a].sort((x,y)=>x-y),m=n.length>>1;return n.length%2?n[m]:(n[m-1]+n[m])/2;};
@@ -56,6 +57,7 @@ export function sectorRanking(kind,n,data,relative,parent,math){
  if(!Object.hasOwn(rankKinds,kind)||!CHIPS_PERIODS.includes(n)||!data?.date)return null;
  const base=periodPoints(data,n,math);
  const stats=validateSectorSignals(data,parent);
+ const prices=validatePriceRelative(data,parent);
  if(kind==='low'&&!stats)return null;
  const rel=relative?.date===data.date&&relative.cohort===data.cohort&&Array.isArray(relative.rows)?new Map(relative.rows.map(r=>[r.name,r])):null;
  if(kind==='relative'&&(!rel||rel.size!==data.buckets.length||!data.buckets.every(b=>{
@@ -69,7 +71,7 @@ export function sectorRanking(kind,n,data,relative,parent,math){
    let streak=0;for(let k=19;k>=20-n&&sign(b.flows[k])>0;k--)streak++;
    return {...p,streak,latest5:sum(b.flows.slice(-5)),prior5:sum(b.flows.slice(-10,-5)),
      windows:Object.fromEntries(CHIPS_PERIODS.map(k=>[k,sum(b.flows.slice(-k))])),
-     relative:relValue??null,buy:s?.breadth[n].buy??null,sell:s?.breadth[n].sell??null,
+     relative:relValue??null,priceCompare:prices?.get(p.name)?.periods[n]??null,buy:s?.breadth[n].buy??null,sell:s?.breadth[n].sell??null,
      above:s?.ma20Above??null,gap:s?.medianGapPct??null,return5:s?.medianReturn5Pct??null};
  });
  const candidates=kind==='low'?rows.filter(r=>sign(r.prior5)<=0&&sign(r.latest5)>0&&r.return5>0&&r.gap>=-5&&r.gap<=3):rows;
@@ -121,7 +123,12 @@ export function mountSectorRanks(host,{health,sector,math,loadPeriods,loadRelati
         const li=add(results,'li'),changed=r.change===null?'尚未核驗':r.change>0?'上升 '+r.change+' 名':r.change<0?'下降 '+(-r.change)+' 名':'持平';
         add(li,'strong',r.name+'｜第 '+r.rank+' 名');
         add(li,'p','【目前狀況】'+CHIPS_PERIODS.map(x=>x+' 日 '+shown(r.windows[x],' 億')).join('｜')+'；動能差 '+shown(r.accel,' 億／日')+'；相對資金 '+shown(r.relative,'%')+'；連續買超 '+r.streak+' 日（最多回看所選期間）。');
-        add(li,'p','【白話解讀】'+r.members+' 檔；買超 '+(r.buy??'尚未核驗')+'、賣超 '+(r.sell??'尚未核驗')+'；買超占 '+shown(r.buy===null?null:100*r.buy/r.members,'%').replace(/^\+/,'')+'；站上月線 '+shown(r.above===null?null:100*r.above/r.members,'%').replace(/^\+/,'')+'；排名變化 '+changed+'；相對大盤表現尚未核驗。');
+        add(li,'p','【白話解讀】'+r.members+' 檔；買超 '+(r.buy??'尚未核驗')+'、賣超 '+(r.sell??'尚未核驗')+'；買超占 '+shown(r.buy===null?null:100*r.buy/r.members,'%').replace(/^\+/,'')+'；站上月線 '+shown(r.above===null?null:100*r.above/r.members,'%').replace(/^\+/,'')+'；排名變化 '+changed+'。');
+        const q=r.priceCompare;
+        add(li,'p',q?.relativePct!=null?'【相對大盤】'+q.from+' → '+data.date+'，板塊樣本股等權漲跌 '+shown(q.sectorPct,'%')+
+          '，加權指數 '+shown(q.taiexPct,'%')+'，相差 '+shown(q.relativePct,' 個百分點')+'（'+q.samples+'／'+r.members+
+          ' 檔，除權息排除 '+q.excluded+' 檔、資料不足 '+q.missing+' 檔）。這是收盤價比較，不含股息、不代表所有股票都同步。':
+          '【相對大盤】資料尚未核驗或可比股票不足 80%，不以零替代。');
         if(k==='low')add(li,'p','【判斷原因】前 5 日 '+shown(r.prior5,' 億')+'，近 5 日 '+shown(r.latest5,' 億')+'；近 5 日股價漲跌中位數 '+shown(r.return5,'%')+'，月線乖離中位數 '+shown(r.gap,'%')+'。');
         add(li,'p','【風險提醒】估算金額不等同實際資金流；下一交易日可查看資金是否延續、更多股票是否同步。');
       }
