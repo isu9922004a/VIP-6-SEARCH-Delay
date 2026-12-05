@@ -39,3 +39,37 @@ test('official schedule for matching source year remains the primary source',()=
  assert.equal(c.source,'https://openapi.twse.com.tw/v1/holidaySchedule/holidaySchedule');
  assert.ok(c.dates.some(d=>d>'2027-11-13'));
 });
+const fs=require('node:fs');
+const actual2027=require('../fixtures/kronos-twse-2027-rollover.json').rows;
+const tpex=require('../../config/kronos-tpex-rollover-2027.json');
+const prior2026={...saved,dates:saved.dates.filter(d=>d.startsWith('2026'))};
+test('Dec 4 replay preserves pre-rollover history and gets 20 sessions ending Jan 5',()=>{
+ const c=calendar(actual2027,'2026-12-04',closures,prior2026,tpex);
+ assert.equal(c.sourceSha256,prior2026.sourceSha256);
+ assert.deepEqual(c.dates.filter(d=>d<'2027-01-01'),prior2026.dates);
+ assert.equal(c.nextYearEvidence.tpex.source,tpex.source);
+ assert.equal(c.nextYearEvidence.tpex.sourceSha256,tpex.sourceSha256);
+ assert.match(c.nextYearEvidence.twse.sourceSha256,/^[a-f0-9]{64}$/);
+ const future=c.dates.filter(d=>d>'2026-12-04').slice(0,20);
+ assert.equal(future.length,20);
+ assert.deepEqual(future.slice(-2),['2027-01-04','2027-01-05']);
+ assert.equal(c.dates.includes('2027-01-01'),false);
+ assert.equal(c.dates.at(-1),'2027-01-29');
+ assert.deepEqual(calendar(actual2027,'2026-12-04',closures,c,tpex).dates,c.dates);
+ assert.ok(!calendar(actual2027,'2026-12-04',[...closures,{date:'20270105'}],c,tpex).dates.includes('2027-01-05'));
+});
+test('do not pad December horizon if January source is missing or contradicts the other market',()=>{
+ assert.equal(calendar(actual2027,'2026-12-04',closures,prior2026).dates.filter(d=>d>'2026-12-04').length,18);
+ assert.throws(()=>calendar(actual2027,'2026-12-04',closures,prior2026,{...tpex,source:'https://example.org/'}),/independently verified/);
+ assert.throws(()=>calendar(actual2027,'2026-12-04',closures,prior2026,{...tpex,announcedOn:'2026-12-05'}),/independently verified/);
+ const newClosure=[...actual2027,{Date:'1160105',Name:'休市'}];
+ assert.throws(()=>calendar(newClosure,'2026-12-04',closures,prior2026,tpex),/stock sessions disagree/);
+ const missingReopen=actual2027.filter(row=>row.Date!=='1160104');
+ assert.throws(()=>calendar(missingReopen,'2026-12-04',closures,prior2026,tpex),/reopen or holiday/);
+});
+test('batch model TAIEX and stocks read the same frozen future calendar, without changing one-day model',()=>{
+ const py=fs.readFileSync(require.resolve('../../kronos/future.py'),'utf8');
+ assert.match(py,/calendar=json.loads\(\(ROOT\/'data\/kronos\/calendar.json'\)/);
+ assert.match(py,/source=json.loads\(file.read_text\(\)\);cal=calendar/);
+ assert.doesNotMatch(py,/cal=source\['tradingCalendar'\] if code=='TAIEX'/);
+});

@@ -145,7 +145,7 @@ def main():
     records=[]
     for code,file in jobs:
         try:
-            source=json.loads(file.read_text());cal=source['tradingCalendar'] if code=='TAIEX' else calendar
+            source=json.loads(file.read_text());cal=calendar  # Same frozen future calendar as the candidate planner, also for TAIEX.
             result=infer_future(predictor,lock,receipt,source,cal,code,args.samples,args.batch_size)
             save(ROOT/'data/kronos-future'/('TAIEX.json' if code=='TAIEX' else 'stocks/'+code+'.json'),pack_forecast(result))
             raw_path=ROOT/'data/kronos-future/raw'/(code+'.json.gz');raw_path.parent.mkdir(parents=True,exist_ok=True)

@@ -1,0 +1,12 @@
+{
+  "schema": "KRONOS_TPEX_STOCK_CALENDAR_WINDOW_V1",
+  "year": "2027",
+  "start": "2027-01-01",
+  "end": "2027-01-29",
+  "firstOpen": "2027-01-04",
+  "closedWeekdays": ["2027-01-01"],
+  "source": "https://dsp.tpex.org.tw/storage/eb_data/11511/115008038711-1.pdf",
+  "sourceSha256": "ce33b4c51fbc266503b10a7cc812c4477701a5efd450608cd77e1953f90302d6",
+  "announcedOn": "2026-11-17",
+  "scope": "TPEx stock market only, January 2027. January 29 notice is for international bonds, not a stock closure."
+}
