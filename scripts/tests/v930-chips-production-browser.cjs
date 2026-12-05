@@ -2,7 +2,7 @@
 // Serve the actual frontend build output, with actual official published chips and current receipts.
 const fs=require('node:fs'),path=require('node:path'),http=require('node:http'),assert=require('node:assert/strict'),{chromium}=require('playwright-core');
 const root=path.resolve(__dirname,'../..'),site=path.resolve(process.argv[2]||root),out=path.resolve(process.argv[3]||'evidence/v930/chips-production');fs.mkdirSync(out,{recursive:true});
-const mime={'.html':'text/html','.js':'application/javascript','.css':'text/css','.json':'application/json','.svg':'image/svg+xml','.jpg':'image/jpeg','.png':'image/png'};
+const mime={'.html':'text/html','.js':'application/javascript','.mjs':'application/javascript','.css':'text/css','.json':'application/json','.svg':'image/svg+xml','.jpg':'image/jpeg','.png':'image/png'};
 (async()=>{
  const server=http.createServer((req,res)=>{const url=new URL(req.url,'http://localhost'),f=path.resolve(site,'.'+(url.pathname==='/'?'/index.html':decodeURIComponent(url.pathname)));if(!f.startsWith(site+path.sep)){res.writeHead(403);return res.end();}fs.readFile(f,(err,b)=>{res.writeHead(err?404:200,{'Content-Type':mime[path.extname(f)]||'application/octet-stream'});res.end(err?'':b);});});await new Promise(r=>server.listen(0,'127.0.0.1',r));
  const base=process.env.V930_CHIPS_LIVE_URL||'http://127.0.0.1:'+server.address().port+'/',origin=new URL(base).origin,results=[];const browser=await chromium.launch({headless:true,executablePath:process.env.CHROME_BIN||'/usr/bin/google-chrome',args:['--no-sandbox']});
