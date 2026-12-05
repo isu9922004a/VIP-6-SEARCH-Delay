@@ -54,6 +54,8 @@ on:
       - 'scripts/tests/v935-chips-resonance.test.mjs'
       - 'scripts/tests/v935-chips-rank-health.test.mjs'
       - 'scripts/v935-chips-sentiment.mjs'
+      - 'scripts/v935-sentiment-backtest.mjs'
+      - 'scripts/tests/v935-sentiment-backtest.test.mjs'
       - 'scripts/tests/v935-chips-sentiment.test.mjs'
       - 'scripts/v935-chips-institutions.mjs'
       - 'scripts/v935-chips-source-retry.mjs'
@@ -122,6 +124,10 @@ jobs:
             }
           }
           NODE
+      - name: Audit available point-in-time market sentiment against completed index sessions
+        run: |
+          node --test scripts/tests/v935-sentiment-backtest.test.mjs
+          node scripts/v935-sentiment-backtest.mjs data/chips /tmp/v930-chips-history/sentiment-backtest.json
       - name: Validate the dated release without updating production
         run: node scripts/refresh-v935-chips.mjs build /tmp/v930-chips-history /tmp/v930-chips-history/staged/data/chips
       - name: Preserve official candidate files for browser acceptance
