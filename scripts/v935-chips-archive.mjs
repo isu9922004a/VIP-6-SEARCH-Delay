@@ -1,3 +1,5 @@
+import {modelVersion,verifySentiment} from '../chips-sentiment-v935.mjs';
+import {historySchema,marketSameDaySeal,validDayPointer} from '../chips-sentiment-history-v935.mjs';
 import assert from 'node:assert/strict';
 import {createHash,randomUUID} from 'node:crypto';
 import fs from 'node:fs/promises';
@@ -82,6 +84,24 @@ export async function writeVerifiedChipsRelease(destination,manifest,assets){
   const receipt=Buffer.from(JSON.stringify(next)+'\n');
   for(const {entry,bytes} of io)await atomicWrite(path.join(destination,entry.path),bytes,true);
   await atomicWrite(archivedPath,receipt,true);
+  // Do not turn a later replay into historical data. First sealed release per date wins.
+  const sealedAt=new Date().toISOString();
+  if(assets.institution&&marketSameDaySeal(tradeDate,sealedAt)&&marketSameDaySeal(tradeDate,next.generatedAt)&&next.generatedAt<=sealedAt){
+    const doc=JSON.parse(assets.institution);
+    if(verifySentiment(doc,next,{latest:tradeDate})){
+      const pointerPath=path.join(destination,'sentiment-history',tradeDate+'.json');
+      const pointer={schema:historySchema,model:modelVersion,tradeDate,releaseId,manifestSha256:sha(receipt),sealedAt};
+      const old=await readOptional(pointerPath);
+      if(old)assert.ok(validDayPointer(JSON.parse(old),tradeDate),'既有市場情緒封存憑據異常');
+      else{
+        try{await atomicWrite(pointerPath,Buffer.from(JSON.stringify(pointer)+'\n'),true);}
+        catch(err){
+          const raced=await readOptional(pointerPath);
+          if(!raced||!validDayPointer(JSON.parse(raced),tradeDate))throw err;
+        }
+      }
+    }
+  }
   for(const {key,name,bytes} of io)if(key==='sector'||key==='stocks')await atomicWrite(path.join(destination,name),bytes);
   await atomicWrite(path.join(destination,'manifest.json'),receipt);
   return next;

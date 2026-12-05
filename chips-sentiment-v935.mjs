@@ -65,7 +65,43 @@ export function mountSentiment(host,{load,manifest,health}){
    add(more,'p','各項上限 25、25、20、20、10。相對強度以正負 5% 等距截斷；動能用今日比率減前 4 日合計比率，以正負 3 個百分點等距截斷；前四項零值取各自半分。價格按未還原收盤；分散程度用正淨買超金額的集中度換算。');
    add(more,'p','買超及價格廣度分別是（正向檔數減負向檔數）÷ 共同樣本。正淨買超分散度 = (1 − 各股正額占比平方和) ÷ (1 − 1 ÷ 共同樣本數)，無正額或只集中一檔為 0；實驗最低涵蓋 80%。');
    for(const day of r.sessions)add(more,'p',day.date+'｜估算淨額 '+(day.netTwd/1e8).toFixed(2)+' 億｜實際成交 '+(day.turnoverTwd/1e8).toFixed(2)+' 億');
-   add(body,'p','昨日分數、近 5 日變化與近 20 日歷史走勢尚待逐日封存及獨立核驗，未用今日股票母體回填。');
+   const history=add(body,'details');history.setAttribute('data-sentiment-history','');
+   add(history,'summary','近 20 日情緒封存與分數變化');
+   const message=add(history,'p','展開才核對逐日盤後封存；缺漏日期不以今天的樣本回填。');message.setAttribute('role','status');
+   let loaded=false,checking=false;
+   history.addEventListener('toggle',async()=>{
+     if(!history.open||loaded||checking)return;
+     checking=true;message.textContent='正在核對當日發布指紋與歷史封存。';
+     const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),20000);
+     try{
+       const h=await import('./chips-sentiment-history-v935.mjs?v=V9.35-P1H');
+       const dates=manifest.historyDates;
+       const rows=await h.readSentimentWindow(dates,d.tradeDate,p=>fetch(p,{cache:'no-store',signal:controller.signal}));
+       if(!history.isConnected)return;
+       const comparison=h.compareSentimentWindow(d,rows);
+       if(!comparison||controller.signal.aborted)throw Error('歷史核驗未完成');
+       const sign=x=>(x>0?'+':'')+x;
+       const count=rows.filter(x=>x.entry).length;
+       message.textContent='20 個交易日中，'+count+' 日有同日盤後封存。實驗性評分，這不是歷史回測。';
+       const changes=add(history,'div');
+       add(changes,'p',comparison.previous?'前一交易日 '+comparison.previous.date+'：'+comparison.previous.score+' 分｜今日差 '+sign(comparison.delta)+' 分。':'前一交易日：未有同日封存，無法比較。');
+       add(changes,'p',comparison.five===null?'近 5 個交易日：封存未齊，無法計算變化。':'近 5 個交易日首末差 '+sign(comparison.five)+' 分。');
+       if(comparison.factors)add(changes,'p',comparison.factors.length?
+         '評分變動來源：'+comparison.factors.map(c=>c.label+' '+sign(c.delta)+' 分').join('、')+'。各日使用當日核驗母體，檔數可能不同。':'五項因素分數較前一日無變化。');
+       const visual=add(history,'div');visual.setAttribute('aria-label','按交易日近 20 日情緒歷史');
+       for(const {date,entry} of rows){
+         const line=add(visual,'div');line.dataset.sentimentDay=date;
+         const chartScore=entry?.score??(date===d.tradeDate?d.score:null);
+         add(line,'span',date+'｜'+(chartScore===null?'尚未封存':chartScore+'／100'+(entry?'（'+entry.cohort+'／'+entry.universe+' 檔）':'（本次核驗，非當日封存）')));
+         if(chartScore!==null){
+           const meter=add(line,'meter');meter.min=0;meter.max=100;meter.value=chartScore;
+           meter.setAttribute('aria-label',date+' 情緒分數');meter.style.cssText='width:22%;margin-left:.5em;max-width:90px';
+         }
+       }
+       loaded=true;
+     }catch(_){message.textContent='無法核對封存，請重新展開再試。沒有以舊資料或零分填補。';}
+     finally{clearTimeout(timer);checking=false;}
+   });
    done=true;
   }catch(_){body.replaceChildren();status.textContent='情緒資料尚未核驗，暫不顯示分數。';}
   finally{busy=false;}

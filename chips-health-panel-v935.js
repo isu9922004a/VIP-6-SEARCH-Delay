@@ -160,7 +160,7 @@
           root.ShitouWorkspaceV831?.select?.('stock');
           if(typeof root.analyzeStock==='function')setTimeout(()=>root.analyzeStock(),40);
         }
-        import('./chips-sentiment-v935.mjs?v=V9.35-P1S').then(module=>{
+        import('./chips-sentiment-v935.mjs?v=V9.35-P1H').then(module=>{
           if(sent.isConnected)module.mountSentiment(sent,{load:loadInstitution,manifest,health});
         }).catch(()=>moduleError(sent,'03｜市場情緒指數'));
         institutions.then(module=>{
