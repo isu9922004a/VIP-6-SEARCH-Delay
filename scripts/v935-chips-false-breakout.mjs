@@ -1,4 +1,4 @@
-import {evaluateBreakoutEvidenceV935} from '../stock-worker.mjs';
+import {evaluateBreakoutEvidenceV935} from './v935-offline-worker-breakout.mjs';
 import {verifyChipsBreakoutPair} from './v935-chips-breakout-evidence.mjs';
 
 export const falseBreakVersion='V935_CHIPS_EXISTING_BREAKOUT_RESEARCH_1';

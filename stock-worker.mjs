@@ -10068,21 +10068,3 @@ function jsonResponse(data, status, corsHeaders) {
 export {buildDailySeriesMeta,serializeDailySeriesForFrontend,getCompletedDailyRows,projectScanLitePayloadV29130,jsonResponse};
 
 export {assistantRecentDatesV47,fetchInstitutionFiveDaysV47};
-
-// Offline research adapter. The deployed routes and the existing strategy calculations
-// do not call it. Use the identical full-mode structure and volume primitives.
-export function evaluateBreakoutEvidenceV935(bars,asOf,priorEvent){
-  if(!Array.isArray(bars)||bars.length<63||bars.at(-1)?.date!==asOf||
-     bars.some((r,i)=>!isValidDailyRow(r)||(i&&bars[i-1].date>=r.date)||
-       r.low<=0||r.high<Math.max(r.open,r.close)||r.low>Math.min(r.open,r.close)||
-       !Number.isSafeInteger(r.volume)||r.volume<=0))return null;
-  const rows=bars.slice(-DAILY_SERIES_RETURN_BARS);
-  const fib=attachTacticalBreakoutsToFib(analyzeFibonacciNPattern(rows,rows.at(-1).close),analyzeTacticalN(rows));
-  const volume=analyzeVolumeContext(rows,fib);
-  const structure=analyzeStructureQuality(rows,fib,volume);
-  const anchor=priorEvent?rows.findIndex(r=>r.date===priorEvent.date):-1;
-  const priorThreeDay=anchor>=0&&Number.isFinite(priorEvent.B)&&priorEvent.B>0?
-    buildThreeDayBreakoutConfirmation(rows,anchor,priorEvent.B,structure.parameters.threeDayBars):null;
-  return {asOf,close:rows.at(-1).close,fibStatus:fib?.status??null,breakout:structure.breakout,priorThreeDay,
-    latestRelativeVolume:buildRelativeVolumeSnapshot(rows,rows.length-1,20)};
-}

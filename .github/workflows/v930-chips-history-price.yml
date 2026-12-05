@@ -34,6 +34,7 @@ on:
       - 'scripts/v935-chips-false-breakout.mjs'
       - 'scripts/tests/v935-chips-false-breakout.test.mjs'
       - 'stock-worker.mjs'
+      - 'scripts/v935-offline-worker-breakout.mjs'
       - 'scripts/tests/v935-chips-breakout-evidence.test.mjs'
       - 'scripts/tests/v935-chips-reports.test.mjs'
       - 'scripts/tests/v935-chips-quality.test.mjs'

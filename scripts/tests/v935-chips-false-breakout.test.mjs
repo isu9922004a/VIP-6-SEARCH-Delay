@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import Fixture from '../research-fixtures.cjs';
-import {evaluateBreakoutEvidenceV935} from '../../stock-worker.mjs';
+import {evaluateBreakoutEvidenceV935} from '../v935-offline-worker-breakout.mjs';
 import {buildFalseBreakEvidence,evaluateFalseBreakRule} from '../v935-chips-false-breakout.mjs';
 
 test('existing Worker evidence cannot see bars beyond the requested completed date',()=>{
