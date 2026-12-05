@@ -28,7 +28,7 @@ export function concentrationWarning(x){
     !finite(x.net)||!finite(x.positive)||!finite(x.top3)||x.positive<0||x.top3<0||x.top3>x.positive)return null;
  return x.members>=6&&x.net>0&&x.positive>0&&x.top3/x.positive>=.7&&x.buy/x.members<.5;
 }
-export function compileChipsRisk({tradeDate,priced,ledgers}){
+export function compileChipsRisk({tradeDate,priced,ledgers,onInput}){
  if(!Array.isArray(priced)||priced.length!==20||priced.at(-1).date!==tradeDate||priced.some((p,i)=>i&&priced[i-1].date>=p.date)||
     !Array.isArray(ledgers)||!ledgers.length)return null;
  const stocks=[],sectors=[],seen=new Set(),groups=new Set();
@@ -51,6 +51,7 @@ export function compileChipsRisk({tradeDate,priced,ledgers}){
     raw.volumeRatio=raw.volume/raw.referenceVolume;flow.push(net);
     const hits=detectStockRisk(raw);
     if(!hits)return null;
+    if(onInput)onInput({code,name,sector,raw});
     if(hits.length)stocks.push({code,name,sector,raw,hits});
   }
   const positives=flow.filter(x=>x>1e-9).sort((a,b)=>b-a);
