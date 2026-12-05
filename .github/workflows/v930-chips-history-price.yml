@@ -22,6 +22,8 @@ on:
       - 'chips-reports-v935.mjs'
       - 'chips-holders-v935.mjs'
       - 'scripts/v935-chips-holders.mjs'
+      - 'scripts/v935-chips-holders-history.mjs'
+      - 'scripts/tests/v935-chips-holders-history.test.mjs'
       - 'scripts/tests/v935-chips-holders.test.mjs'
       - 'chips-margin-v935.mjs'
       - 'scripts/refresh-v935-chips.mjs'
@@ -83,7 +85,7 @@ jobs:
           CHROME_BIN: /usr/bin/google-chrome
       - name: Audit dated official turnover on the same stock cohort (read-only)
         run: |
-          node --test scripts/tests/v935-chips-turnover-audit.test.mjs scripts/tests/v935-chips-relative-candidate.test.mjs scripts/tests/v935-chips-relative-release.test.mjs scripts/tests/v935-chips-concentration.test.mjs scripts/tests/v935-chips-institutions.test.mjs scripts/tests/v935-chips-source-retry.test.mjs scripts/tests/v935-chips-sentiment.test.mjs scripts/tests/v935-chips-sentiment-history.test.mjs scripts/tests/v935-chips-resonance.test.mjs scripts/tests/v935-chips-rank-health.test.mjs scripts/tests/v935-chips-periodic.test.mjs scripts/tests/v935-chips-sector-ranks.test.mjs scripts/tests/v935-chips-risk.test.mjs scripts/tests/v935-chips-watchlist.test.mjs scripts/tests/v935-chips-quality.test.mjs scripts/tests/v935-chips-reports.test.mjs scripts/tests/v935-chips-margin.test.mjs scripts/tests/v935-chips-breakout-evidence.test.mjs scripts/tests/v935-chips-refresh.test.mjs scripts/tests/v935-chips-holders.test.mjs
+          node --test scripts/tests/v935-chips-turnover-audit.test.mjs scripts/tests/v935-chips-relative-candidate.test.mjs scripts/tests/v935-chips-relative-release.test.mjs scripts/tests/v935-chips-concentration.test.mjs scripts/tests/v935-chips-institutions.test.mjs scripts/tests/v935-chips-source-retry.test.mjs scripts/tests/v935-chips-sentiment.test.mjs scripts/tests/v935-chips-sentiment-history.test.mjs scripts/tests/v935-chips-resonance.test.mjs scripts/tests/v935-chips-rank-health.test.mjs scripts/tests/v935-chips-periodic.test.mjs scripts/tests/v935-chips-sector-ranks.test.mjs scripts/tests/v935-chips-risk.test.mjs scripts/tests/v935-chips-watchlist.test.mjs scripts/tests/v935-chips-quality.test.mjs scripts/tests/v935-chips-reports.test.mjs scripts/tests/v935-chips-margin.test.mjs scripts/tests/v935-chips-breakout-evidence.test.mjs scripts/tests/v935-chips-refresh.test.mjs scripts/tests/v935-chips-holders.test.mjs scripts/tests/v935-chips-holders-history.test.mjs
           node scripts/v935-chips-turnover-audit.mjs /tmp/v930-chips-history
       - name: Validate the dated release without updating production
         run: node scripts/refresh-v935-chips.mjs build /tmp/v930-chips-history /tmp/v930-chips-history/staged/data/chips

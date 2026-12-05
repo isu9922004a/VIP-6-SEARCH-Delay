@@ -120,6 +120,7 @@ const mime={'.html':'text/html','.js':'application/javascript','.mjs':'applicati
            const holdings=inst.locator('[data-stock-holders]');
            assert.match(await holdings.innerText(),/集保股權分散｜\d{4}-\d{2}-\d{2}.*400,001 股起.*1～999 股.*集保庫存股數/s);
            assert.equal(await holdings.locator('a').getAttribute('href'),'https://data.gov.tw/dataset/11452');
+           assert.match(await holdings.innerText(),/前期尚無可比封存|個百分點/);
            holdersVerified=true;
          }
          await groups.selectOption({index:2});

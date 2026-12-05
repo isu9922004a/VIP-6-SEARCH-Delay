@@ -1,5 +1,5 @@
 import {validateCreditAsset,creditStockSummary} from './chips-margin-v935.mjs';
-import {holdersCatalog,validateHolders,holderStockSummary} from './chips-holders-v935.mjs';
+import {holdersCatalog,validateHolders,holderStockSummary,holderChangeSummary} from './chips-holders-v935.mjs';
 export const periods=[1,3,5,10,20];
 export const labels=['外資','投信','自營商','三大法人合計'];
 export const keys=['foreign','trust','dealer','total'];
@@ -237,7 +237,7 @@ export function mountInstitutions(host,{load,health,loadStocks}){
       creditNote.textContent=(c?credit.data.tradeDate+'｜證交所／櫃買中心｜'+creditStockSummary(c)+' 信用餘額每日盤後更新；融券不等於借券賣出餘額。':'融資融券：同日資料尚未核驗；不引用其他交易日。');
       const holding=ownership?.rows.get(stock.code);
       holdersNote.textContent=holding?'集保股權分散｜'+ownership.data.dataDate+'｜'+holderStockSummary(holding)+
-        ' 分母是集保庫存股數，不是公司總股本；此非每日行情。前期尚無可比封存，不推測比例變化。':
+        ' 分母是集保庫存股數，不是公司總股本；每週最後營業日統計。'+holderChangeSummary(ownership,stock.code):
         '集保股權分散：這檔資料尚未核驗，不以 0% 代替。';
       if(holding){const a=add(holdersNote,'a','集保結算所開放資料');a.href=holdersCatalog;}
     }

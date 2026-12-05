@@ -1,3 +1,4 @@
+import {findPriorHolders} from './v935-chips-holders-history.mjs';
 import {assembleHolders} from './v935-chips-holders.mjs';
 import {assembleMargin} from './v935-chips-margin.mjs';
 import {buildNextWatchlist} from '../chips-watchlist-v935.mjs';
@@ -99,7 +100,9 @@ export async function publish(dir,{destination='data/chips',relative=false,insti
    if(holders){
      institutionData.holders=await assembleHolders({tradeDate:sector.tradeDate,inputs:watchInputs,evidenceDir:path.join(dir,'holders-audit')});
      const d=institutionData.holders;
-     console.log('V935_HOLDERS_CHECK '+JSON.stringify({dataDate:d.dataDate,tradeDate:d.tradeDate,matched:d.rows.length,cohort:d.cohort}));
+     const previous=await findPriorHolders({destination,dates:sector.dates,current:d});
+     if(previous)d.previous=previous;
+     console.log('V935_HOLDERS_CHECK '+JSON.stringify({dataDate:d.dataDate,tradeDate:d.tradeDate,matched:d.rows.length,cohort:d.cohort,priorPeriod:previous?.dataDate??null,pairedPrior:previous?.rows.length??0}));
    }
    const sentiment=buildSentiment({tradeDate:sector.tradeDate,dates:sector.dates,universe:market.rows.length,cohort:common.length,ledgers});
    if(sentiment){
