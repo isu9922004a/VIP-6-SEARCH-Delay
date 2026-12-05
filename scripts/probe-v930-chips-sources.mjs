@@ -2,6 +2,7 @@
 import fs from 'node:fs/promises';
 import path from 'node:path';
 import crypto from 'node:crypto';
+import {fetchInstitutionReceipt} from './v935-chips-source-retry.mjs';
 const out=process.argv[2]||'/tmp/v930-chips-source';
 const count=Number(process.argv[3]||1),optionalOldest=process.argv[4]==='--optional-oldest';
 if(optionalOldest&&count!==21)throw Error('extra movement session requires exactly 21 trading days');
@@ -32,7 +33,7 @@ for(const date of days){
  for(const [market,source] of Object.entries(sources)){
   const key=date+'-'+market, receipt={market,date,source,retrievedAt:new Date().toISOString(),verified:false};
   try{
-   const response=await fetch(source,{redirect:'error',headers:{Accept:'application/json','User-Agent':'Mozilla/5.0'},signal:AbortSignal.timeout(30000)});
+   const response=await fetchInstitutionReceipt(source,{onRetry:x=>console.warn('V935_INSTITUTION_SOURCE_RETRY '+JSON.stringify({market,date,...x}))});
    receipt.status=response.status;
    const bytes=Buffer.from(await response.arrayBuffer());
    receipt.sha256=crypto.createHash('sha256').update(bytes).digest('hex');

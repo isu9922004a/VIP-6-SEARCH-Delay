@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {webcrypto,createHash} from 'node:crypto';
 import {assembleInstitution,bindInstitution} from '../v935-chips-institutions.mjs';
-import {loadInstitution,summarizeInstitution,verifyInstitution,periods} from '../../chips-institutions-v935.mjs';
+import {loadInstitution,summarizeInstitution,verifyInstitution,periods,buildInstitutionPlot} from '../../chips-institutions-v935.mjs';
 
 const dates=Array.from({length:20},(_,i)=>'2026-11-'+String(i+1).padStart(2,'0'));
 const base={dates,tradeDate:dates.at(-1),releaseId:'a'.repeat(20),sourceSnapshotHash:'b'.repeat(64),sectors:[{name:'甲'},{name:'乙'}],completeCohortCount:2};
@@ -52,4 +52,18 @@ test('browser validates optional asset path, exact bytes and SHA; old releases s
  await assert.rejects(loadInstitution({...manifest,files},base,{fetcher:async()=>new Response(Buffer.alloc(bytes.length))}),/雜湊/);
  files.institution.path='../manifest.json';
  await assert.rejects(loadInstitution({...manifest,files},base,{fetcher}),/欄位/);
+});
+
+test('graph uses a shared finite zero-anchored linear scale for signed and neutral series',()=>{
+ const market=doc().market;
+ const plot=buildInstitutionPlot(summarizeInstitution(market,20));
+ assert.equal(plot.max,0);
+ assert.equal(plot.min,-80);
+ assert.equal(plot.lines[3][0][1],plot.zero);
+ assert.equal(plot.lines[3][20][1],146);
+ assert.equal(plot.lines[2][20][1],98);
+ assert.equal(plot.lines[0].length,21);
+ const flat=buildInstitutionPlot(summarizeInstitution(market.map(()=>[0,0,0,0]),20));
+ assert.equal(flat.zero,82);
+ assert.ok(flat.lines.flat().every(p=>p.every(Number.isFinite)));
 });

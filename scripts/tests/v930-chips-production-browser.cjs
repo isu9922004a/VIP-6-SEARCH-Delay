@@ -57,6 +57,13 @@ const mime={'.html':'text/html','.js':'application/javascript','.mjs':'applicati
        assert.ok((await desc.innerText()).includes(group));
        const latest=await p.evaluate(()=>ShitouChipsUiV1.getState().sectorDoc.dates);
        assert.ok((await desc.innerText()).includes(latest[0]));
+       assert.equal(await inst.locator('[data-institution-line]').count(),4);
+       const scrub=inst.getByLabel('查看累計日期');
+       assert.ok((await inst.locator('[data-institution-point]').innerText()).includes(info.date));
+       await scrub.press('ArrowLeft');
+       assert.ok((await inst.locator('[data-institution-point]').innerText()).includes(latest.at(-2)));
+       await scrub.press('ArrowRight');
+       assert.ok((await inst.locator('[data-institution-point]').innerText()).includes(info.date));
        await activate(inst.getByText('查看近 20 日累計估算', {exact:false}));
        assert.equal(await inst.locator('ol li').count(),20);
        assert.equal(institutionRequests,1);
