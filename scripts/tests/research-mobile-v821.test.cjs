@@ -24,7 +24,7 @@ test('full-bleed iPhone image layout keeps enlarged text inside safe bounds',()=
 });
 test('frontend and report declare the current release and local assets use explicit cache versions',()=>{
  const html=require('../build-frontend-v924.cjs').stampRelease(fs.readFileSync(path.join(root,'index.html'),'utf8'));const v=require('../../version-v50.js');
- assert.match(v.displayCode,/^(?:V8\.(?:2\.\d+|3|4|5|6(?:\.\d+)?|7(?:\.\d+)?|8)|V9\.(?:[0-9]|(?:[12][0-9]|3[0-5]))(?:\.\d+)?)(?:-R\d+)?$/);assert.equal(v.fileVersion,v.displayCode);
+ assert.match(v.displayCode,/^(?:V8\.(?:2\.\d+|3|4|5|6(?:\.\d+)?|7(?:\.\d+)?|8)|V9\.(?:[0-9]|(?:[12][0-9]|3[0-6]))(?:\.\d+)?)(?:-R\d+)?$/);assert.equal(v.fileVersion,v.displayCode);
  assert.equal(html.match(/<title>([^<]+)<\/title>/)?.[1],v.displayRelease);
  const src=fs.readFileSync(path.join(root,'research-report-v1.js'),'utf8');
  assert.match(src,/displayCode=globalThis\.ShitouReleaseV50\?\.displayCode/);
@@ -45,7 +45,7 @@ test('frontend and report declare the current release and local assets use expli
   if(!/\.(?:js|css)\?v=/.test(url))continue;
   const [file,key]=url.split('?v=');
   if(legacy.has(file)&&legacy.get(file)===key||chipsPreview.get(file)===key)continue;
-  assert.match(url,/\?v=(?:V8\.(?:2\.\d+|3(?:\.1)?|4|5|6(?:\.\d+)?|7(?:\.\d+)?|8)|V9\.(?:[0-9]|(?:[12][0-9]|3[0-5]))(?:\.\d+)?)(?:-R\d+)?(?:-[A-Z0-9]+(?:\.[0-9]+)*)*$/,url);
+  assert.match(url,/\?v=(?:V8\.(?:2\.\d+|3(?:\.1)?|4|5|6(?:\.\d+)?|7(?:\.\d+)?|8)|V9\.(?:[0-9]|(?:[12][0-9]|3[0-6]))(?:\.\d+)?)(?:-R\d+)?(?:-[A-Z0-9]+(?:\.[0-9]+)*)*$/,url);
  }
  const css=fs.readFileSync(path.join(root,'research-mobile-v1.css'),'utf8');assert.match(css,/research-stock-card/);assert.match(css,/@media\(max-width:600px\)/);
 });
