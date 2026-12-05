@@ -217,7 +217,7 @@ export async function getWebStrategyRank(n,date,fetcher=runtimeFetch,{requireMan
   if(independent&&(!requireManifest||![1,3].includes(n)))return unavailableText();
   const stem=(independent?'manual-':'')+'strategy-'+n;
   const {data:r,bytes}=await read(path+stem+'.json',fetcher);
-  const identity={strategy:n,date,universe,snapshotHash,historyManifestHash,version:requireManifest?release.displayCode:undefined};
+  const identity={strategy:n,date,universe,snapshotHash,historyManifestHash,version:requireManifest?(release.webRankArchiveVersion??release.displayCode):undefined};
   if(!validateWebStrategyRank(r,identity))fail('WEB_RANK_INVALID');
   if(requireManifest){
    const {data}=await read(path+(independent?stem+'.receipt.json':'manifest.json'),fetcher);

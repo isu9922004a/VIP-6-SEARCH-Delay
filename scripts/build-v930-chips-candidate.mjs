@@ -3,19 +3,22 @@ import fs from 'node:fs/promises';
 import path from 'node:path';
 import assert from 'node:assert/strict';
 import Flow from '../chips-flow-math-v930.js';
+import {movementBasis} from './v935-chips-movement.mjs';
 const dir=process.argv[2]||'/tmp/v930-chips-history';
 const out=path.join(dir,'candidate','data','chips');
 const read=async file=>JSON.parse(await fs.readFile(path.join(dir,file),'utf8'));
 const coverage=await read('price-coverage-report.json'),dates=coverage.dates.slice(-20),asOf=coverage.asOf;
 assert.equal(coverage.schema,'V930_CHIPS_PRICE_COVERAGE_V1');
-assert.equal(dates.length,20);assert.equal(dates.at(-1),asOf);
+assert.equal(dates.length,20);
+assert.ok([20,21].includes(coverage.dates.length));assert.equal(dates.at(-1),asOf);
 assert.ok(dates.every((d,i)=>/^\d{4}-\d{2}-\d{2}$/.test(d)&&(!i||d>dates[i-1])));
-const daily=[];
+const daily=[], movementDate=coverage.dates.length===21?coverage.dates[0]:null;
+let movementRows=null;
 const keys=['foreign','trust','dealer','total'];
 const add=(a,b)=>a+b;
 const sum=(a,f)=>a.reduce((n,x)=>n+f(x),0);
 const near=(a,b)=>Math.abs(a-b)<=1e-8*Math.max(1,Math.abs(a),Math.abs(b));
-for(const date of dates){
+for(const date of coverage.dates){
  const d=await read(date+'-priced-candidate.json');
  assert.equal(d.schema,'V930_CHIPS_PRICED_CANDIDATE_V1');assert.equal(d.date,date);assert.equal(d.industryAsOf,asOf);
  assert.equal(d.rows.length,d.counts.matched);assert.equal(d.issues.length,d.counts.missingOrUnverified);
@@ -29,7 +32,7 @@ for(const date of dates){
   for(const k of keys){assert.ok(Number.isSafeInteger(r[k+'Shares']));assert.ok(near(r.estimatedNetYi[k+'Yi'],r[k+'Shares']*r.close/1e8));}
   assert.equal(r.foreignShares+r.trustShares+r.dealerShares,r.totalShares);rows.set(key,r);
  }
- daily.push({date,rows,counts:d.counts});
+ if(date===movementDate)movementRows=rows;else daily.push({date,rows,counts:d.counts});
 }
 const latest=daily.at(-1).rows;
 const selected=[...latest.keys()].filter(k=>daily.every(d=>d.rows.has(k)));
@@ -77,6 +80,7 @@ assert.equal(sum(sectors,s=>s.stockCount),selected.length);
 assert.equal(Object.values(counts).reduce(add,0),sectors.length);
 const meta={tradeDate:asOf,dates,productionReady:false,scope:'FIXED_COMPLETE_20_SESSION_COMMON_STOCK_COHORT',estimatedValue:true,valueBasis:'各交易日官方未還原收盤價乘以法人淨買賣股數，非實際成交金額',industryAsOf:asOf,industryHistoricalVerified:false,completeCohortCount:selected.length,latestMatched:latest.size,latestExcluded:latest.size-selected.length,dailyCoverage:daily.map(d=>({date:d.date,...d.counts,cohortCount:selected.length})),quadrantBasis:'X=5日淨額; Y=5日平均淨額−20日平均淨額; 圈=20日每日板塊淨額絕對值總和',streakBasis:'近20個完整交易日截尾觀察',zeroBoundary:Flow.zeroBoundary};
 const sector={schema:'V930_CHIPS_SECTOR_CANDIDATE_V1',...meta,sectors,quadrantCounts:counts,marketSummary:{latest:latestSummary,history10d},topStocks:{buy1d:rank(summaries,1,true,20),sell1d:rank(summaries,1,false,20),buy5d:rank(summaries,5,true,20),sell5d:rank(summaries,5,false,20)}};
+if(movementDate)sector.movement=movementBasis({dates,stocks,earliest:movementRows,earliestDate:movementDate});
 const stock={schema:'V930_CHIPS_STOCKS_CANDIDATE_V1',...meta,stocks};
 await fs.mkdir(out,{recursive:true});
 await fs.writeFile(path.join(out,'sector-flow.json'),JSON.stringify(sector));

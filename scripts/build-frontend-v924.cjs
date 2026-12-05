@@ -4,6 +4,21 @@
 const fs=require('node:fs'),path=require('node:path'),crypto=require('node:crypto'),assert=require('node:assert/strict');
 const sha=s=>crypto.createHash('sha256').update(s).digest('hex');
 const VERSION='V9.24-PERF1';
+const release=require('../version-v50.js');
+function stampRelease(html){
+  if(release.displayCode!=='V9.35')return html;
+  const stamp=(a,b)=>{
+    assert.equal(html.split(a).length,2,'release template marker must be unique: '+a);
+    html=html.replace(a,b);
+  };
+  stamp('<title>石頭少爺Agent V9.34</title>','<title>石頭少爺Agent V9.35</title>');
+  stamp('<span class="ui-release-short">V9.34</span>','<span class="ui-release-short">V9.35</span>');
+  stamp('version-v50.js?v=V9.34-RELEASE1','version-v50.js?v=V9.35-RELEASE1');
+  stamp('chips-health-panel-v935.js?v=V9.35-P2I','chips-health-panel-v935.js?v=V9.35-RELEASE1');
+  // Bust presentation/reader entry tags; no script bytes or ranking rules are rewritten.
+  html=html.replace(/\?v=V9\.34-RESEARCH1(?="|')/g,'?v=V9.35-RESEARCH1');
+  return html;
+}
 const optional=['kronos-future-core-v1.js','kronos-future-share-config-v873.js','kronos-future-shares-v873.js','kronos-future-report-v1.js'];
 function build(source,{deferFuture=false}={}){
   const files=[],moves=[],deferred=[];let js=0,css=0;
@@ -29,6 +44,8 @@ function build(source,{deferFuture=false}={}){
   for(const d of deferred)restored=restored.replace(d.replacement,d.original);
   for(const move of moves)restored=restored.replace(move.replacement,move.original);
   assert.equal(restored,source,'original text, inline bytes or script position changed');
+  // The original byte-preserving split is verified before stamping the visible release labels.
+  html=stampRelease(html);
   return {html,files,manifest:{version:VERSION,sourceBytes:Buffer.byteLength(source),htmlBytes:Buffer.byteLength(html),sourceSha256:sha(source),htmlSha256:sha(html),js,css,deferred:deferred.map(x=>x.name),assets:files.map(({content,...meta})=>meta),originalReconstructionIdentical:true}};
 }
 if(require.main===module){
@@ -40,4 +57,4 @@ if(require.main===module){
   fs.writeFileSync(path.join(out,'frontend-v924-manifest.json'),JSON.stringify(result.manifest,null,2)+'\n');
   console.log(JSON.stringify(result.manifest));
 }
-module.exports={build};
+module.exports={build,stampRelease};

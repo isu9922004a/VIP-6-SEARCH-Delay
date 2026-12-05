@@ -14,7 +14,9 @@ const candidateWorkers={
   stock:'https://shitou-stock-analysis-v932.d318426.workers.dev',
   market:'https://shitou-market-analysis-v932.d318426.workers.dev'
 };
-const version=require('../version-v50.js').displayCode;
+const release=require('../version-v50.js');
+const version=release.displayCode;
+const archiveVersion=release.webRankArchiveVersion??version;
 async function startCandidate(){
   const http=require('node:http'),root=path.resolve(__dirname,'..');
   // Use the same extraction/build implementation as Pages, retaining all
@@ -253,7 +255,7 @@ async function main(strategy, output) {
     assert.equal(current.hash, manifest.hash, 'Official manifest changed during scan');
     const {webStrategyNames,webStrategyRules} = await import('../web-strategy-rank-archive-v932.mjs');
     const archive = {...result, schema: 'WEB_STRATEGY_RANK_ARCHIVE_V1', strategy, date, historyManifestHash: manifest.hash,
-      auditMode:candidate?'candidate-pages-replay':'production',testedVersion:version,officialUniverse:manifest.data.universe,
+      auditMode:candidate?'candidate-pages-replay':'production',testedVersion:archiveVersion,testedUiVersion:version,officialUniverse:manifest.data.universe,
       strategyId:strategy,strategyName:webStrategyNames[strategy],ruleVersion:webStrategyRules[strategy],tradingDate:date,
       generatedAt:new Date().toISOString(),marketSnapshotFingerprint:result.snapshotHash,historyManifestFingerprint:manifest.hash,
       universeCount:result.total,scannedCount:result.scanned,eligibleCount:result.formal,

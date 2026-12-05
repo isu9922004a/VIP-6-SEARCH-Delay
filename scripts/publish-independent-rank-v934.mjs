@@ -9,7 +9,7 @@ assert.ok([1,3].includes(strategy)&&path);
 const [raw,historyBytes,marketBytes,indexBytes,calendarBytes]=await Promise.all(
  [path,'data/research/manifest.json','data/market/latest.json','data/index/TAIEX.json','data/market/research-calendar.json'].map(p=>readFile(p)));
 const rank=JSON.parse(raw),history=JSON.parse(historyBytes),market=JSON.parse(marketBytes),index=JSON.parse(indexBytes),calendar=JSON.parse(calendarBytes);
-const {date}=rank,snapshotHash=market.contentSha256,historyManifestHash=digest(historyBytes),version=release.displayCode;
+const {date}=rank,snapshotHash=market.contentSha256,historyManifestHash=digest(historyBytes),version=release.webRankArchiveVersion??release.displayCode;
 assert.equal(date,market.tradeDateIso);
 assert.equal(date,index.closeDate);
 assert.equal(market.marketCoverageReady,true);
