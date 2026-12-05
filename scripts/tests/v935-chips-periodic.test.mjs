@@ -34,3 +34,23 @@ test('tampered bytes, traversal, and a changed estimated amount fail closed',asy
   changed.stocks[code].s[19][5]+=10;
   assert.throws(()=>assembleChipPeriods(sector,changed),/交叉核對/);
 });
+test('published movement compares the same stock cohort using yesterday’s own 20-day mean',()=>{
+  const cohort=sector.sectors[0],first=7.25;
+  const movement={schema:'V935_CHIPS_PREVIOUS_DAY_V1',previousDate:sector.dates.at(-2),earliestDate:'2026-11-05',
+    sectors:Object.fromEntries(sector.sectors.map(s=>[s.name,{cohort:s.stockCount,matched:s.name===cohort.name?s.stockCount:0,firstNetYi:s.name===cohort.name?first:null}]))};
+  // Use an earlier valid ISO date even when the moving official fixture advances.
+  if(movement.earliestDate>=sector.dates[0])movement.earliestDate='2000-01-01';
+  const data=assembleChipPeriods({...sector,movement},stock);
+  const old=data.buckets.find(s=>s.name===cohort.name).flows;
+  for(const n of [1,3,5,10,20]){
+    const r=periodPoints(data,n,math);
+    const point=r.points.find(x=>x.name===cohort.name);
+    const expected=[first,...old.slice(0,-1)],net=expected.slice(-n).reduce((a,b)=>a+b,0);
+    assert.equal(point.previous.date,sector.dates.at(-2));
+    assert.equal(point.previous.net,net);
+    assert.equal(point.previous.accel,net/n-expected.reduce((a,b)=>a+b,0)/20);
+    assert.ok(r.points.filter(x=>x.name!==cohort.name).every(x=>x.previous===null));
+  }
+  movement.sectors[cohort.name].matched--;
+  assert.equal(assembleChipPeriods({...sector,movement},stock).movement,null);
+});

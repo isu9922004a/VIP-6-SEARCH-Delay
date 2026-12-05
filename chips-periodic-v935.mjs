@@ -34,7 +34,18 @@ export function assembleChipPeriods(sector,stock){
       near(sum(item.flows.slice(-5)),baseline.net5dYi)&&near(sum(item.flows),baseline.net20dYi)&&
       near(sum(item.flows.map(Math.abs)),baseline.abs20dYi),'近 1、5、20 日估算金額未能與發布檔交叉核對');
   }
-  return Object.freeze({date:sector.tradeDate,dates:[...dates],cohort:sector.completeCohortCount,buckets:[...buckets.values()]});
+  let movement=null;
+  if(sector.movement?.schema==='V935_CHIPS_PREVIOUS_DAY_V1'&&sector.movement.previousDate===dates.at(-2)&&
+      dateRx.test(sector.movement.earliestDate||'')&&sector.movement.earliestDate<dates[0]&&
+      Object.keys(sector.movement.sectors||{}).length===buckets.size){
+    const extra=sector.movement.sectors;
+    if([...buckets.values()].every(b=>{
+      const x=extra[b.name];
+      return x?.cohort===b.members&&Number.isSafeInteger(x.matched)&&x.matched>=0&&x.matched<=x.cohort&&
+        (x.matched===x.cohort?Number.isFinite(x.firstNetYi):x.firstNetYi===null);
+    }))movement=sector.movement;
+  }
+  return Object.freeze({date:sector.tradeDate,dates:[...dates],cohort:sector.completeCohortCount,buckets:[...buckets.values()],movement});
 }
 
 export function periodPoints(data,n,math){
@@ -42,7 +53,14 @@ export function periodPoints(data,n,math){
   const points=data.buckets.map(({name,members,flows})=>{
     const net=sum(flows.slice(-n)), baseline=sum(flows)/20, daily=net/n, accel=daily-baseline;
     // The full-window mean compared with itself is neutral, not a missing value.
-    return {name,members,net,accel,daily,baseline,quadrant:math.quadrant(net,accel)};
+    let previous=null;
+    const first=data.movement?.sectors[name]?.firstNetYi;
+    if(Number.isFinite(first)){
+      const window=[first,...flows.slice(0,-1)];
+      const pNet=sum(window.slice(-n)),pMean=sum(window)/20;
+      previous={date:data.movement.previousDate,net:pNet,accel:pNet/n-pMean};
+    }
+    return {name,members,net,accel,daily,baseline,quadrant:math.quadrant(net,accel),previous};
   });
   return {date:data.date,start:data.dates.at(-n),n,cohort:data.cohort,points};
 }
@@ -59,6 +77,9 @@ export async function loadChipPeriods(sector,manifest,calendar,{fetcher=fetch,va
   const digest=[...new Uint8Array(await crypto.subtle.digest('SHA-256',bytes))].map(x=>x.toString(16).padStart(2,'0')).join('');
   assert(digest===entry.sha256,'個股籌碼檔指紋不一致');
   const stock=validate(JSON.parse(new TextDecoder('utf-8',{fatal:true}).decode(bytes)),'stocks',calendar);
+  const dayIndex=calendar?.dates?.indexOf(sector.dates?.[0]);
+  if(sector.movement&&(!(dayIndex>0)||calendar.dates[dayIndex-1]!==sector.movement.earliestDate))
+    return assembleChipPeriods({...sector,movement:null},stock);
   return assembleChipPeriods(sector,stock);
 }
 
@@ -114,6 +135,7 @@ export function mountPeriodicChips(host,{sector,manifest,calendar,health,validat
     const mode=control('顯示方式','select');option(mode,'all','全部板塊');option(mode,'focus','四角重點（最多 12 個）');
     const search=control('搜尋產業','input');search.type='search';search.placeholder='例如：半導體';
     const zoom=control('縮放','input');zoom.type='range';zoom.min='1';zoom.max='2.5';zoom.step='0.1';zoom.value='1';
+    const arrows=control('顯示前日移動箭頭','input');arrows.type='checkbox';
     const reset=add(controls,'button','重置圖表');reset.type='button';reset.className='mini-btn';
     const axes=add(area,'p');axes.id='chipsPeriodAxesV935';
     const info=add(area,'p');info.id='chipsPeriodDetailV935';info.setAttribute('role','status');
@@ -130,22 +152,36 @@ export function mountPeriodicChips(host,{sector,manifest,calendar,health,validat
       if(mode.value==='focus')visible=Object.keys(labels).filter(k=>k!=='neutral').flatMap(k=>visible.filter(x=>x.quadrant===k).sort(order).slice(0,3));
       visible.sort(order);
       note.textContent='籌碼日期 '+date+'｜'+cohort.toLocaleString('zh-TW')+' 檔共同樣本｜顯示 '+visible.length+'／'+points.length+' 板塊'+(health.latest!==date?'｜舊資料，非最新交易日':'');
-      axes.textContent='近 '+n+' 日（'+start+' 至 '+date+'）：橫軸＝累計估算淨買賣超（億元）；縱軸＝此期間日均減近 20 日均額（億元／日）。兩軸採對稱對數刻度；圈越大，樣本股票數越多。'+(n===20?' 20 日平均與自身相比，縱軸為 0，不代表各產業沒有買賣超。':'');
+      const withArrows=arrows.checked,previousVisible=visible.filter(p=>p.previous);
+      axes.textContent='近 '+n+' 日（'+start+' 至 '+date+'）：橫軸＝累計估算淨買賣超（億元）；縱軸＝此期間日均減近 20 日均額（億元／日）。兩軸採對稱對數刻度；圈越大，樣本股票數越多。'+(n===20?' 20 日平均與自身相比，縱軸為 0，不代表各產業沒有買賣超。':'')+(withArrows?(previousVisible.length?' 空心圈為前一交易日；箭頭指向本日。相同股票母體通過核驗 '+previousVisible.length+'／'+visible.length+' 板塊。':' 資料不足：沒有同一母體的完整前日基準，不畫箭頭。'):'');
       const w=520,h=340,midX=w/2,midY=h/2;
-      const mx=Math.max(.001,...points.map(p=>Math.abs(SYMLOG(p.net)))),my=Math.max(.001,...points.map(p=>Math.abs(SYMLOG(p.accel))));
+      const scale=withArrows?[...points,...points.flatMap(p=>p.previous?[p.previous]:[])]:points;
+      const mx=Math.max(.001,...scale.map(p=>Math.abs(SYMLOG(p.net)))),my=Math.max(.001,...scale.map(p=>Math.abs(SYMLOG(p.accel))));
+      const coord=p=>[midX+SYMLOG(p.net)/mx*(midX-26),midY-SYMLOG(p.accel)/my*(midY-26)];
       const sz=Number(zoom.value),vw=w/sz,vh=h/sz;
       const svg=svgNode('svg',{viewBox:`${midX-vw/2} ${midY-vh/2} ${vw} ${vh}`,role:'group','aria-label':'板塊資金泡泡圖，近 '+n+' 日',width:'100%',style:'display:block;max-height:440px;touch-action:pan-y;'});
       svg.append(svgNode('line',{x1:0,x2:w,y1:midY,y2:midY,stroke:'#8496a6','stroke-dasharray':'4 4'}),svgNode('line',{x1:midX,x2:midX,y1:0,y2:h,stroke:'#8496a6','stroke-dasharray':'4 4'}));
       const selected=visible.find(x=>x.name===lastSelected)||visible[0],legend=svgNode('text',{x:midX,y:midY-vh/2+18,fill:'#f5dcaa','text-anchor':'middle','font-size':12,'pointer-events':'none'});
       function show(row){
         lastSelected=row.name;legend.textContent=row.name;
-        info.textContent=row.name+'｜'+labels[row.quadrant]+'｜估算 '+signs(row.net)+' 億｜動能差 '+signs(row.accel)+' 億／日。'+explanations[row.quadrant];
+        info.textContent=row.name+'｜'+labels[row.quadrant]+'｜估算 '+signs(row.net)+' 億｜動能差 '+signs(row.accel)+' 億／日。'+explanations[row.quadrant]+(withArrows?(row.previous?' 前日 '+row.previous.date+'：估算 '+signs(row.previous.net)+' 億，動能差 '+signs(row.previous.accel)+' 億／日。':' 前日資料不足，不畫箭頭。'):'');
       }
       if(selected)show(selected);
       else info.textContent='沒有符合目前篩選的板塊。';
       list.replaceChildren();
+      if(withArrows)for(const row of previousVisible){
+        const [x,y]=coord(row),[px,py]=coord(row.previous);
+        const dx=x-px,dy=y-py,dist=Math.hypot(dx,dy),stroke=colors[row.quadrant];
+        const mark=svgNode('g',{'data-period-arrow':row.name,'aria-hidden':'true','pointer-events':'none'});
+        if(dist>1){
+          const ux=dx/dist,uy=dy/dist,tipX=x-ux*Math.min(6,dist/3),tipY=y-uy*Math.min(6,dist/3);
+          mark.append(svgNode('line',{x1:px,y1:py,x2:tipX,y2:tipY,stroke,'stroke-width':1.5}),
+            svgNode('polyline',{points:`${tipX-ux*6-uy*3},${tipY-uy*6+ux*3} ${tipX},${tipY} ${tipX-ux*6+uy*3},${tipY-uy*6-ux*3}`,stroke,fill:'none','stroke-width':1.5}));
+        }
+        mark.append(svgNode('circle',{cx:px,cy:py,r:4,stroke,fill:'none','stroke-width':1.5}));svg.append(mark);
+      }
       for(const row of visible){
-        const x=midX+SYMLOG(row.net)/mx*(midX-26),y=midY-SYMLOG(row.accel)/my*(midY-26);
+        const [x,y]=coord(row);
         const g=svgNode('g',{role:'button',tabindex:0,'aria-label':row.name+' '+labels[row.quadrant],'data-period-bubble':row.name});
         const title=svgNode('title');title.textContent=row.name+'：'+signs(row.net)+' 億、'+signs(row.accel)+' 億／日';
         g.append(title,svgNode('circle',{cx:x,cy:y,r:Math.min(14,5+.55*Math.sqrt(row.members)),fill:colors[row.quadrant],opacity:.86,stroke:'#09131f','stroke-width':1}));
@@ -168,9 +204,9 @@ export function mountPeriodicChips(host,{sector,manifest,calendar,health,validat
       const finish=()=>{if(pinch){zoom.value=String(pinch.value);pinch=null;change();}};
       svg.addEventListener('touchend',finish);svg.addEventListener('touchcancel',finish);
     };
-    for(const item of [period,quadrant,mode])item.addEventListener('change',change);
+    for(const item of [period,quadrant,mode,arrows])item.addEventListener('change',change);
     for(const item of [search,zoom])item.addEventListener('input',change);
-    reset.addEventListener('click',()=>{period.value='5';quadrant.value='all';mode.value='all';search.value='';zoom.value='1';lastSelected='';change();});
+    reset.addEventListener('click',()=>{period.value='5';quadrant.value='all';mode.value='all';search.value='';zoom.value='1';arrows.checked=false;lastSelected='';change();});
     change();
   }
 }

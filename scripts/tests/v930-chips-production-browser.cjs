@@ -37,6 +37,12 @@ const mime={'.html':'text/html','.js':'application/javascript','.mjs':'applicati
        assert.equal(await periodic.locator('[data-period-bubble]').count(),info.sectors);
      }
      assert.match(await p.locator('#chipsPeriodAxesV935').innerText(),/縱軸為 0/);
+     await periodic.getByRole('checkbox',{name:'顯示前日移動箭頭'}).check();
+     const movement=await p.evaluate(()=>ShitouChipsUiV1.getState().sectorDoc.movement);
+     const verified=Object.values(movement?.sectors||{}).filter(x=>Number.isFinite(x.firstNetYi)).length;
+     assert.equal(await periodic.locator('[data-period-arrow]').count(),verified);
+     assert.match(await p.locator('#chipsPeriodAxesV935').innerText(),verified?/空心圈為前一交易日/:/資料不足.*不畫箭頭/);
+
      const name=await periodic.locator('[data-period-bubble]').first().getAttribute('data-period-bubble');
      await periodic.getByRole('searchbox').fill(name);
      assert.equal(await periodic.locator('[data-period-bubble]').count(),1);
