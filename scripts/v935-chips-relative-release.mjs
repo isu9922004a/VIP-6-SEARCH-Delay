@@ -7,7 +7,7 @@ import {assembleRelativeCandidate,sameResponsePair} from './v935-chips-relative-
 const sha=bytes=>createHash('sha256').update(bytes).digest('hex');
 const boards=['TWSE','TPEX'];
 // Use only the already reverified institutional rows and archived OHLCV from the base publisher.
-export async function verifyRelativePublication({dir,sector,stocks,priced,historical,officialEvidence}){
+export async function verifyRelativePublication({dir,sector,stocks,priced,historical,officialEvidence,onStockPairs}){
  const root=path.join(dir,'turnover-audit'),read=async name=>JSON.parse(await fs.readFile(path.join(root,name),'utf8'));
  const declared=await read('relative-candidate.json');
  assert.equal(declared.schema,'V935_CHIPS_RELATIVE_CANDIDATE_V1');assert.equal(declared.productionReady,false);
@@ -60,5 +60,6 @@ export async function verifyRelativePublication({dir,sector,stocks,priced,histor
    Object.values(computed.coverage).every(n=>n===sector.sectors.length);
  console.log('V935_RELATIVE_RELEASE_CHECK '+JSON.stringify({date:sector.tradeDate,exact:entries.length,expected:memberCodes.length*sector.dates.length,complete}));
  if(!complete)return null;
+ if(entries.length===memberCodes.length*sector.dates.length)onStockPairs?.(entries);
  return computed;
 }

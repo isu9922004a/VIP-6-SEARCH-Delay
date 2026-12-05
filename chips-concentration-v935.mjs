@@ -31,7 +31,7 @@ export function mountChipsConcentration(host,{loadPeriods,health,loadBreadth,ope
      const desc=add(content,'p');desc.setAttribute('data-concentration-summary','');desc.setAttribute('role','status');
      add(content,'p','分母是產業內所有正淨買超個股的估算金額，不是板塊買減賣後的淨額。若正買超不到 3 檔或 5 檔，就按實際檔數算，不湊名額。');
      add(content,'p','這是盤後共同樣本，不代表全市場。最大權值股剔除與同日策略交叉尚未核驗，不用其他資料替代。');
-     const breadthStatus=add(content,'p',loadBreadth?'點選按鈕核對此產業有多少股票站上月線。':'此期沒有核驗後的個股月線資料。');
+     const breadthStatus=add(content,'p',loadBreadth?'點選按鈕核對站上月線家數，並查看個股相對資金強度。':'此期沒有核驗後的個股月線資料。');
      breadthStatus.setAttribute('data-concentration-breadth','');breadthStatus.setAttribute('role','status');
      let breadth=null, sequence=0, breadthButton=null;
      if(loadBreadth){
@@ -53,23 +53,41 @@ export function mountChipsConcentration(host,{loadPeriods,health,loadBreadth,ope
          }finally{if(id===sequence&&host.isConnected)breadthButton.disabled=false;}
        });
      }
+     const relSection=add(content,'details');relSection.hidden=true;
+     add(relSection,'summary','個股相對資金強度 TOP 8');
+     add(relSection,'p','近 5 日估算法人淨額 ÷ 同一檔、同一期間的官方實際成交金額。這個比例不是漲幅或勝率；只列正值，不足 8 檔就不補。');
+     const relList=add(relSection,'ol');relList.setAttribute('data-stock-relative-rank','');
      const up=add(add(content,'details'),'summary','近 5 日買超 TOP 8'),dn=add(add(content,'details'),'summary','近 5 日賣超 TOP 8');
      const upList=add(up.parentElement,'ol'),dnList=add(dn.parentElement,'ol');
      const fmt=x=>x===null?'不適用':frac.format(x)+'%';
+     function stockLabel(to,x){
+       if(openStock){
+         const button=add(to,'button',x.code+' '+x.name);button.type='button';
+         button.setAttribute('data-chips-stock-link',x.code);
+         button.setAttribute('aria-label','查最新個股研究 '+x.code+' '+x.name);
+         button.addEventListener('click',()=>openStock(x.code));
+       }else add(to,'span',x.code+' '+x.name);
+     }
      function paint(){
        const r=groups.get(menu.value);
        desc.textContent=menu.value+'｜'+r.total+' 檔｜近 5 日估算淨額 '+signed(r.net)+'｜買超 '+r.buy.length+' 檔（'+fmt(r.buy.length/r.total*100)+'）／賣超 '+r.sell.length+' 檔／持平 '+(r.total-r.buy.length-r.sell.length)+' 檔。'+
          ' 前 3 大 '+fmt(r.top3)+'｜前 5 大 '+fmt(r.top5)+'。'+(r.top3===null?'本期沒有正淨買超，不能計算集中度。':'前 3 大占比越高，越不能把少數股票的買超解讀成整個產業都在轉強。');
+       relList.replaceChildren();
+       relSection.hidden=!breadth;if(!breadth)relSection.open=false;
+       if(breadth){
+         const ranking=breadth.relative;
+         if(ranking===null)add(relList,'li','此期沒有完整的官方實際成交金額，不顯示排行。');
+         else if(!ranking.length)add(relList,'li','目前無正值符合。');
+         else for(const x of ranking.slice(0,8)){
+           const li=add(relList,'li');stockLabel(li,x);
+           add(li,'span','｜相對資金 '+fmt(x.pct)+'｜估算淨額 '+signed(x.estimatedYi)+'｜實際成交 '+frac.format(x.turnoverTwd/1e8)+' 億');
+         }
+       }
        for(const [list,rows] of [[upList,r.buy],[dnList,r.sell]]){
          list.replaceChildren();
          for(const x of rows.slice(0,8)){
            const li=add(list,'li');
-           if(openStock){
-             const button=add(li,'button',x.code+' '+x.name);button.type='button';
-             button.setAttribute('data-chips-stock-link',x.code);
-             button.setAttribute('aria-label','查最新個股研究 '+x.code+' '+x.name);
-             button.addEventListener('click',()=>openStock(x.code));
-           }else add(li,'span',x.code+' '+x.name);
+           stockLabel(li,x);
            const price=breadth?.byCode.get(x.code);
            add(li,'span','｜估算 '+signed(x.net5)+(price?'｜收盤 '+frac.format(price.close)+'／月線 '+frac.format(price.ma20)+(price.above?'（站上）':'（未站上）'):''));
          }

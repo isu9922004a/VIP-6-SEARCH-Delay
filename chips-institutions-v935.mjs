@@ -51,6 +51,19 @@ export function measureSectorMa20(ledger,expectedCodes){
  const above=result.filter(x=>x.above).length;
  return {above,total:result.length,pct:100*above/result.length,byCode:new Map(result.map(r=>[r.code,r]))};
 }
+const validTurnovers=v=>Array.isArray(v)&&v.length===20&&v.every(x=>Number.isSafeInteger(x)&&x>0);
+export function rankSectorRelative(ledger,n=5){
+ require(periods.includes(n)&&Array.isArray(ledger?.stocks)&&ledger.stocks.length>0,'個股資金排行期間不符');
+ if(ledger.stocks.every(s=>s.turnovers===undefined))return null;
+ require(ledger.stocks.every(s=>validTurnovers(s.turnovers)&&validRows(s.rows)),'個股資金排行缺少完整成交金額');
+ const scores=ledger.stocks.map(s=>{
+  const turnoverTwd=s.turnovers.slice(-n).reduce((a,b)=>a+b,0);
+  const estimatedYi=s.rows.slice(-n).reduce((a,row)=>a+row[3],0);
+  require(Number.isSafeInteger(turnoverTwd)&&turnoverTwd>0&&Number.isFinite(estimatedYi),'個股資金排行加總無效');
+  return {code:s.code,name:s.name,estimatedYi,turnoverTwd,pct:estimatedYi*1e8/turnoverTwd*100};
+ });
+ return scores.filter(x=>x.pct>0).sort((a,b)=>b.pct-a.pct||a.code.localeCompare(b.code));
+}
 export function verifyStockInstitution(doc,parent,group){
  const bucket=parent.sectors.find(x=>x.name===group);
  require(bucket&&doc?.schema==='V935_CHIPS_INSTITUTION_STOCKS_V1'&&doc.productionReady===true&&doc.sector===group&&
@@ -58,6 +71,7 @@ export function verifyStockInstitution(doc,parent,group){
    doc.dates?.length===20&&doc.dates.every((d,i)=>d===parent.dates[i]),'個股法人日期或產業不符');
  require(Array.isArray(doc.stocks)&&doc.stocks.length===bucket.count,'個股法人母體不符');
  require(doc.stocks.every(s=>s.closes===undefined)||doc.stocks.every(s=>verifiedCloses(s.closes)),'個股日收盤缺漏');
+ require(doc.stocks.every(s=>s.turnovers===undefined)||doc.stocks.every(s=>validTurnovers(s.turnovers)),'個股實際成交金額缺漏');
  const seen=new Set(),totals=doc.dates.map(()=>[0,0,0,0]);
  for(const s of doc.stocks){
   require(/^\d{4}$/.test(s.code)&&typeof s.name==='string'&&s.name.trim()&&['TWSE','TPEX'].includes(s.market)&&

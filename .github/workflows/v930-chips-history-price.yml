@@ -87,6 +87,7 @@ jobs:
           V935_REQUIRE_INSTITUTION: '1'
           V935_REQUIRE_INSTITUTION_STOCKS: '1'
           V935_REQUIRE_MA20: '1'
+          V935_REQUIRE_STOCK_RELATIVE: '1'
         run: node scripts/tests/v930-chips-production-browser.cjs /tmp/v930-chips-history/staged /tmp/v930-chips-history/staged-evidence
       - name: Install WebKit and its runner dependencies
         run: npx --no-install playwright-core install --with-deps webkit
@@ -97,6 +98,7 @@ jobs:
           V935_REQUIRE_INSTITUTION: '1'
           V935_REQUIRE_INSTITUTION_STOCKS: '1'
           V935_REQUIRE_MA20: '1'
+          V935_REQUIRE_STOCK_RELATIVE: '1'
         run: node scripts/tests/v930-chips-production-browser.cjs /tmp/v930-chips-history/staged /tmp/v930-chips-history/webkit-evidence
       - uses: actions/upload-artifact@v4
         if: always()

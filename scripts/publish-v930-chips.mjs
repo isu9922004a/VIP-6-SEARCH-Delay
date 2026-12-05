@@ -66,10 +66,12 @@ export async function publish(dir,{destination='data/chips',relative=false,insti
  assert.deepEqual(sector.quadrantCounts,quadrants);
  if(movementDate)verifyMovement(sector.movement,movementBasis({dates:sector.dates,stocks:stocks.stocks,earliest:movementRows,earliestDate:movementDate}));
  else assert.ok(!sector.movement,'movement without a verified 21st date');
- const checked=relative?await verifyRelativePublication({dir,sector,stocks,priced,historical,officialEvidence:receipts}):null;
+ let stockPairs=null;
+ const checked=relative?await verifyRelativePublication({dir,sector,stocks,priced,historical,officialEvidence:receipts,
+   onStockPairs:institutionStocks?pairs=>{stockPairs=pairs;}:null}):null;
  const institutionData=institution?assembleInstitution({priced,common,sector}):null;
  assert.ok(!institutionStocks||institutionData,'institutional stock ledgers need verified sector totals');
- const ledgers=institutionStocks?assembleStockInstitution({priced,common,stocks:stocks.stocks,parent:institutionData}):null;
+ const ledgers=institutionStocks?assembleStockInstitution({priced,common,stocks:stocks.stocks,parent:institutionData,stockPairs}):null;
  const releaseId=chipsReleaseId(market.contentSha256,[...bytes,...[checked,institutionData,ledgers].filter(Boolean).map(x=>Buffer.from(JSON.stringify(x)))]),formal=[sector,stocks].map((d,i)=>({...d,schema:i?'V930_CHIPS_STOCKS_V1':'V930_CHIPS_SECTOR_V1',productionReady:true,releaseId,sourceSnapshotHash:market.contentSha256})),bodies=formal.map(d=>Buffer.from(JSON.stringify(d)+'\n'));
  const missingLatest=market.rows.filter(q=>!priced.at(-1).rows.has(q.code)).map(q=>({code:q.code,market:q.market,reason:priced.at(-1).issues.find(x=>x.code===q.code)?.reason||'官方法人表未提供可配對的同日普通股紀錄；不視為零'}));
  const manifestBase={schema:'V930_CHIPS_MANIFEST_V1',contractVersion:'V930_CHIPS_V1',releaseId,tradeDate:sector.tradeDate,historyDates:sector.dates,sourceDates:sector.dates,sourceSnapshotHash:market.contentSha256,universe:market.rows.length,matched:sector.latestMatched,missing:missingLatest.length,missingReasons:missingLatest,complete20DayCohort:common.length,excludedFromCommonCohort:priced.at(-1).rows.size-common.length,sectorCount:sector.sectors.length,quadrantCounts:quadrants,industryAsOf:sector.industryAsOf,industryHistoricalVerified:false,estimatedValueDefinition:sector.valueBasis,zeroBoundary:Flow.zeroBoundary,officialEvidence:receipts,...(movementDate?{movementEvidence:movementReceipts}:{}),candidateHashes:Object.fromEntries(names.map((n,i)=>[n,sha(bytes[i])])),browserValidation:{viewports:ui.results.map(x=>x.viewport),candidateHashes:ui.candidateHashes},generatedAt:new Date().toISOString(),verified:true,productionReady:true,releaseApproved:true,files:{}};
@@ -82,7 +84,7 @@ export async function publish(dir,{destination='data/chips',relative=false,insti
     const documents=bindStockInstitution(ledgers,doc);
     extra.institutionStocks=documents.map(d=>Buffer.from(JSON.stringify(d)+'\n'));
     console.log('V935_INSTITUTION_STOCKS_CHECK '+JSON.stringify({date:doc.tradeDate,ledgers:documents.length,
-      stocks:documents.reduce((n,d)=>n+d.stocks.length,0),dates:doc.dates.length}));
+      stocks:documents.reduce((n,d)=>n+d.stocks.length,0),dates:doc.dates.length,relativeStocks:stockPairs?.length===common.length*doc.dates.length?common.length:0}));
    }
    console.log('V935_INSTITUTION_RELEASE_CHECK '+JSON.stringify({date:doc.tradeDate,cohort:doc.cohort,dates:doc.dates.length,sectors:doc.sectors.length}));
  }

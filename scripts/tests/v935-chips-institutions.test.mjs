@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {webcrypto,createHash} from 'node:crypto';
 import {assembleInstitution,bindInstitution,assembleStockInstitution,bindStockInstitution} from '../v935-chips-institutions.mjs';
-import {loadInstitution,summarizeInstitution,verifyInstitution,periods,buildInstitutionPlot,mountInstitutions,verifyStockInstitution,loadStockInstitution,measureSectorMa20} from '../../chips-institutions-v935.mjs';
+import {loadInstitution,summarizeInstitution,verifyInstitution,periods,buildInstitutionPlot,mountInstitutions,verifyStockInstitution,loadStockInstitution,measureSectorMa20,rankSectorRelative} from '../../chips-institutions-v935.mjs';
 
 const dates=Array.from({length:20},(_,i)=>'2026-11-'+String(i+1).padStart(2,'0'));
 const base={dates,tradeDate:dates.at(-1),releaseId:'a'.repeat(20),sourceSnapshotHash:'b'.repeat(64),sectors:[{name:'甲'},{name:'乙'}],completeCohortCount:2};
@@ -143,4 +143,31 @@ test('industry breadth is from the exact 20-day cohort, with equal closing price
  assert.equal(measureSectorMa20({stocks:codes.map(code=>({code}))},codes),null);
  ledger.stocks[0].closes[2]=null;
  assert.throws(()=>measureSectorMa20(ledger,codes),/缺少或無效/);
+});
+
+test('relative rankings compare each stock to its own actual turnover, not absolute money',()=>{
+ const fake=(code,net,tradeValue)=>({code,name:code,rows:dates.map(()=>[net,0,0,net]),turnovers:dates.map(()=>tradeValue)});
+ const stocks=[fake('1234',2,400_000_000),fake('2345',1,100_000_000),fake('3456',-.5,100_000_000)];
+ const rank=rankSectorRelative({stocks},5);
+ assert.deepEqual(rank.map(x=>x.code),['2345','1234']);
+ assert.equal(rank[0].pct,100);assert.equal(rank[0].turnoverTwd,500_000_000);
+ assert.throws(()=>rankSectorRelative({stocks},7));
+ const noTurn=stocks.map(({turnovers,...s})=>s);
+ assert.equal(rankSectorRelative({stocks:noTurn}),null);
+ delete stocks[0].turnovers;assert.throws(()=>rankSectorRelative({stocks}));
+});
+test('only same-session official pairs yield individual turnover',()=>{
+ const x=inputs(),parent=doc();
+ const stocks={'1234':{n:'甲',market:'TWSE',industry:'甲'},'5678':{n:'乙',market:'TWSE',industry:'乙'}};
+ const stockPairs=x.priced.flatMap(({date,rows})=>[...rows.values()].map(r=>{
+  const scope={code:r.code,date,close:r.close,market:r.market,verified:true},hash='a'.repeat(64);
+  return {sector:r.industry,pair:{flow:{...scope,netShares:r.totalShares,priceSha256:hash},
+   turnover:{...scope,basis:'OFFICIAL_REPORTED',sourceSha256:hash,tradeValue:123}}};
+ }));
+ const options={...x,stocks,parent,stockPairs};
+ const bundles=assembleStockInstitution(options);
+ assert.deepEqual(bundles[1].stocks[0].turnovers,Array(20).fill(123));
+ assert.throws(()=>assembleStockInstitution({...options,stockPairs:stockPairs.slice(1)}));
+ stockPairs[0].pair.turnover.sourceSha256='b'.repeat(64);
+ assert.throws(()=>assembleStockInstitution(options),/未通過配對/);
 });

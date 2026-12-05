@@ -117,7 +117,7 @@
           const summary=doc.createElement('summary'),note=doc.createElement('p');
           summary.textContent=section;note.textContent='無法載入此區塊，請重新整理頁面。';target.replaceChildren(summary,note);
         }
-        const institutions=import('./chips-institutions-v935.mjs?v=V9.35-P2I5');
+        const institutions=import('./chips-institutions-v935.mjs?v=V9.35-P2I6');
         const stockRequests=new Map();
         let institutionRequest=null;
         function institutionFetch(loader){
@@ -152,13 +152,15 @@
         import('./chips-heatmap-v935.mjs?v=V9.35-P2R').then(({mountChipsHeatmap})=>{
           if(heat.isConnected)mountChipsHeatmap(heat,{health,loadPeriods,loadRelative});
         }).catch(()=>moduleError(heat,'07｜20 日板塊資金輪動熱力圖'));
-        import('./chips-concentration-v935.mjs?v=V9.35-P2I5').then(({mountChipsConcentration})=>{
+        import('./chips-concentration-v935.mjs?v=V9.35-P2I6').then(({mountChipsConcentration})=>{
           if(conc.isConnected)mountChipsConcentration(conc,{health,loadPeriods,openStock,
             loadBreadth:manifest.files?.institutionStocks?async(name,codes)=>{
               const parent=await loadInstitution();
               if(!parent)return null;
               const d=await loadStocks(parent,name);
-              return d?(await institutions).measureSectorMa20(d,codes):null;
+              if(!d)return null;
+              const m=await institutions,breadth=m.measureSectorMa20(d,codes);
+              return breadth?{...breadth,relative:m.rankSectorRelative(d)}:null;
             }:null});
         }).catch(()=>moduleError(conc,'08｜產業龍頭與資金集中度'));
 
