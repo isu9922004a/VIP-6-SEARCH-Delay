@@ -8,6 +8,8 @@ on:
       - 'scripts/publish-v930-chips.mjs'
       - 'scripts/v935-chips-movement.mjs'
       - 'scripts/v935-chips-turnover-audit.mjs'
+      - 'scripts/v935-chips-relative-candidate.mjs'
+      - 'scripts/tests/v935-chips-relative-candidate.test.mjs'
       - 'scripts/tests/v935-chips-turnover-audit.test.mjs'
       - 'chips-periodic-v935.mjs'
       - 'chips-heatmap-v935.mjs'
@@ -63,7 +65,7 @@ jobs:
           rm -rf "$stage"
       - name: Audit dated official turnover on the same stock cohort (read-only)
         run: |
-          node --test scripts/tests/v935-chips-turnover-audit.test.mjs
+          node --test scripts/tests/v935-chips-turnover-audit.test.mjs scripts/tests/v935-chips-relative-candidate.test.mjs
           node scripts/v935-chips-turnover-audit.mjs /tmp/v930-chips-history
       - uses: actions/upload-artifact@v4
         if: always()

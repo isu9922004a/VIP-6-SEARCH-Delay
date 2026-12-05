@@ -6,6 +6,8 @@ import {createHash} from 'node:crypto';
 import {createRequire} from 'node:module';
 import assert from 'node:assert/strict';
 import {sourceUrl} from './build-official-research-history.mjs';
+import {normalize} from './normalize-v930-chips.mjs';
+import {assembleRelativeCandidate,sameResponsePair} from './v935-chips-relative-candidate.mjs';
 const {parse,fetchOfficial}=createRequire(import.meta.url)('./update-lifeline-liquidity-v97.cjs');
 const sha=bytes=>createHash('sha256').update(bytes).digest('hex');
 const iso=/^\d{4}-\d\d-\d\d$/;
@@ -69,15 +71,30 @@ async function main(dir){
   }
   const auditDir=path.join(dir,'turnover-audit');
   await fs.mkdir(auditDir,{recursive:true});
-  const summaries=[],bySector=new Map(sec.sectors.map(s=>[s.name,{sector:s.name,...empty()}]));
+  const capture=await read(path.join(dir,'manifest.json'));
+  assert.equal(capture.complete,true);assert.equal(capture.calendarDate,stock.tradeDate);
+  const summaries=[], entries=[], receipts=[],bySector=new Map(sec.sectors.map(s=>[s.name,{sector:s.name,...empty()}]));
   const fetcher=(url,opts)=>fetch(url,{...opts,redirect:'error',headers:{Accept:'application/json','User-Agent':'Mozilla/5.0'}});
   for(const date of dates){
     const priced=await read(path.join(dir,date+'-priced-candidate.json'));
     assert.equal(priced.schema,'V930_CHIPS_PRICED_CANDIDATE_V1');assert.equal(priced.date,date);
     const lookup=new Map(priced.rows.map(r=>[r.market+':'+r.code,r]));assert.equal(lookup.size,priced.rows.length);
     const result={date,...empty(),sources:[]};
-    const sources=new Map();
+    const sources=new Map(),insti=new Map();
     for(const market of markets){
+      const key=date+'-'+market;
+      const declared=capture.results.find(x=>x.market===market&&x.date===date);
+      assert.ok(declared?.verified===true);
+      const shares=await fs.readFile(path.join(dir,key+'.raw'));
+      assert.equal(sha(shares),declared.sha256);
+      const published=await read(path.join(dir,key+'.receipt.json'));
+      assert.equal(published.sha256,declared.sha256);
+      assert.equal(published.date,date);assert.equal(published.market,market);
+      assert.equal(published.source,declared.source);assert.equal(published.verified,true);
+      const institution=normalize(JSON.parse(shares),market,date);
+      const institutions=new Map(institution.map(x=>[x.code,x]));
+      assert.equal(institutions.size,institution.length);
+      insti.set(market,{rows:institutions,receipt:declared});
       try{
         const bytes=await fetchOfficial(sourceUrl(market,date),{fetcher,timeout:15000,kind:market+' 成交額'});
         const source=extractDatedTurnover(bytes,market,date);
@@ -94,8 +111,16 @@ async function main(dir){
       const key=classifyTradeValue({priced:p,archive:{bar:arch.bars.get(date),evidence:arch.days.get(date)},source:sources.get(meta.market)});
       result[key]++;
       bySector.get(meta.industry)[key]++;
+      const source=sources.get(meta.market),institution=insti.get(meta.market);
+      const pair=sameResponsePair({priced:p,institution:institution.rows.get(code),quote:source?.records?.[code],
+        archiveStatus:key,quoteSha:source?.sha256,instiSha:institution.receipt.sha256});
+      if(pair)entries.push({sector:meta.industry,pair});
     }
     assert.equal(Object.keys(empty()).reduce((n,key)=>n+result[key],0),codes.length);
+    for(const source of result.sources){
+      const orig=insti.get(source.market).receipt;
+      receipts.push({date,market:source.market,quote:source,institution:{url:orig.source,sha256:orig.sha256}});
+    }
     summaries.push(result);console.log('V935_TURNOVER_DAY '+JSON.stringify(result));
   }
   const counts=Object.fromEntries(Object.keys(empty()).map(k=>[k,summaries.reduce((n,d)=>n+d[k],0)]));
@@ -108,6 +133,11 @@ async function main(dir){
   await fs.writeFile(path.join(auditDir,'summary.json'),JSON.stringify(report,null,2));
   const {summaries:_a,sectors:_b,...summary}=report;
   console.log('V935_TURNOVER_AUDIT '+JSON.stringify(summary));
+  const relative=assembleRelativeCandidate({dates,stock,sector:sec,entries,sources:receipts});
+  const media=JSON.stringify(relative)+'\n';
+  await fs.writeFile(path.join(auditDir,'relative-candidate.json'),media);
+  console.log('V935_RELATIVE_CANDIDATE '+JSON.stringify({tradeDate:relative.tradeDate,cohort:relative.cohort,
+    eligible:entries.length,expected:report.expected,coverage:relative.coverage,sha256:sha(media),productionReady:false}));
 }
 if(process.argv[1]&&path.resolve(process.argv[1])===fileURLToPath(import.meta.url)){
   main(process.argv[2]||'/tmp/v930-chips-history').catch(e=>{console.error(e);process.exitCode=1;});
