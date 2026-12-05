@@ -16,7 +16,7 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '24'
-      - run: node --test telegram-bot/core.test.mjs telegram-bot/transport-v930.test.mjs telegram-bot/daily-delivery-v932.test.mjs telegram-bot/site-assets.test.mjs telegram-bot/independent-rank.test.mjs scripts/tests/v935-telegram-published-dry-run.test.mjs
+      - run: node --test telegram-bot/core.test.mjs telegram-bot/transport-v930.test.mjs telegram-bot/daily-delivery-v932.test.mjs telegram-bot/site-assets.test.mjs telegram-bot/independent-rank.test.mjs telegram-bot/owner-push-v935.test.mjs scripts/tests/v935-telegram-published-dry-run.test.mjs
       - run: node --check telegram-bot/worker.mjs
       - run: node --check telegram-bot/daily-delivery-v932.mjs
       - name: Read published Telegram data through the manual query path

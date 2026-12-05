@@ -9,3 +9,7 @@
 
 ## V9.29 整合
 本分支選擇性接入 V9.28 Telegram 四個原始檔與測試，不引入舊2560專屬策略修改。/s5 及 /strategy 5 讀取 data/low-base-breakout/latest.json；須通過同日交易日曆、歷史清單原始 SHA256、母體數、排名及完整性核對。部分資料不足可手動查詢但明確標示非完整市場，不推斷零入選。/daily 增加⑤，既有白名單、私聊與 webhook secret 不變。自動推播仍預設關閉；可選試行仍限大盤及⑥；其餘策略未接線前不可宣稱全六套完成。Cloudflare Worker 原名保留以免破壞既有綁定；部署及真實 Telegram 驗收待完成。
+
+## V9.35 單日私人推播驗收（候選）
+只有正式 Worker 的維護者可操作。全量推播保持 `ALLOW_FULL_PUSH=0`。在已比對正式 Worker 版號、保留現有 webhook、白名單及 Durable Object 後，以 Cloudflare 私有環境設定 `OWNER_TEST_PUSH=1`、`OWNER_TEST_PUSH_CHAT_ID`（一個已驗證且在既有白名單內的私人聊天室）、`OWNER_TEST_PUSH_DATE`（指定一個已確認的台灣交易日，YYYY-MM-DD）。不得將聊天室 ID 或 Token 提交 GitHub。未登記 `/subscribe` 的私人聊天室不會發送。日期不符、盤後未滿 18:00、六套同日榜單未核驗、白名單不符或全量開關未保持關閉時不發送。完整日報仍沿用既有分段和同日已確認訊息的去重機制。
+驗收以 Cloudflare 真實 Cron 運行、Telegram 成功回覆及指定私人聊天室的實收為準。GitHub 測試和 `/health` 的設定狀態不代表已送達。測試完成後移除本次私人日期或關閉單日模式；不得因測試開啟全量推播。
