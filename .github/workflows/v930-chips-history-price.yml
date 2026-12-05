@@ -36,6 +36,8 @@ on:
       - 'stock-worker.mjs'
       - 'scripts/v935-offline-worker-breakout.mjs'
       - 'scripts/v935-chips-ex-rights.mjs'
+      - 'scripts/v935-chips-price-reference.mjs'
+      - 'scripts/tests/v935-chips-price-reference.test.mjs'
       - 'scripts/tests/v935-chips-ex-rights.test.mjs'
       - 'scripts/tests/v935-chips-breakout-evidence.test.mjs'
       - 'scripts/tests/v935-chips-reports.test.mjs'
@@ -91,19 +93,29 @@ jobs:
           CHROME_BIN: /usr/bin/google-chrome
       - name: Audit dated official turnover on the same stock cohort (read-only)
         run: |
-          node --test scripts/tests/v935-chips-turnover-audit.test.mjs scripts/tests/v935-chips-relative-candidate.test.mjs scripts/tests/v935-chips-relative-release.test.mjs scripts/tests/v935-chips-concentration.test.mjs scripts/tests/v935-chips-institutions.test.mjs scripts/tests/v935-chips-source-retry.test.mjs scripts/tests/v935-chips-sentiment.test.mjs scripts/tests/v935-chips-sentiment-history.test.mjs scripts/tests/v935-chips-resonance.test.mjs scripts/tests/v935-chips-rank-health.test.mjs scripts/tests/v935-chips-periodic.test.mjs scripts/tests/v935-chips-sector-ranks.test.mjs scripts/tests/v935-chips-risk.test.mjs scripts/tests/v935-chips-watchlist.test.mjs scripts/tests/v935-chips-quality.test.mjs scripts/tests/v935-chips-reports.test.mjs scripts/tests/v935-chips-margin.test.mjs scripts/tests/v935-chips-breakout-evidence.test.mjs scripts/tests/v935-chips-refresh.test.mjs scripts/tests/v935-chips-holders.test.mjs scripts/tests/v935-chips-holders-history.test.mjs scripts/tests/v935-chips-false-breakout.test.mjs scripts/tests/v935-chips-ex-rights.test.mjs
+          node --test scripts/tests/v935-chips-turnover-audit.test.mjs scripts/tests/v935-chips-relative-candidate.test.mjs scripts/tests/v935-chips-relative-release.test.mjs scripts/tests/v935-chips-concentration.test.mjs scripts/tests/v935-chips-institutions.test.mjs scripts/tests/v935-chips-source-retry.test.mjs scripts/tests/v935-chips-sentiment.test.mjs scripts/tests/v935-chips-sentiment-history.test.mjs scripts/tests/v935-chips-resonance.test.mjs scripts/tests/v935-chips-rank-health.test.mjs scripts/tests/v935-chips-periodic.test.mjs scripts/tests/v935-chips-sector-ranks.test.mjs scripts/tests/v935-chips-risk.test.mjs scripts/tests/v935-chips-watchlist.test.mjs scripts/tests/v935-chips-quality.test.mjs scripts/tests/v935-chips-reports.test.mjs scripts/tests/v935-chips-margin.test.mjs scripts/tests/v935-chips-breakout-evidence.test.mjs scripts/tests/v935-chips-refresh.test.mjs scripts/tests/v935-chips-holders.test.mjs scripts/tests/v935-chips-holders-history.test.mjs scripts/tests/v935-chips-false-breakout.test.mjs scripts/tests/v935-chips-ex-rights.test.mjs scripts/tests/v935-chips-price-reference.test.mjs
           node scripts/v935-chips-turnover-audit.mjs /tmp/v930-chips-history
       - name: Validate exchange ex-rights dates without changing price evidence
         run: |
           node --input-type=module <<'NODE'
           import {readFile} from 'node:fs/promises';
           import {fetchExRights} from './scripts/v935-chips-ex-rights.mjs';
+          import {loadReferenceSnapshots,verifyPriceReferences} from './scripts/v935-chips-price-reference.mjs';
           const calendar=JSON.parse(await readFile('data/market/research-calendar.json','utf8'));
           if(calendar.verified!==true||calendar.sourceSnapshotDate!==calendar.dates?.at(-1))throw Error('calendar not verified');
           const range={start:calendar.dates.at(-6),end:calendar.dates.at(-1),evidenceDir:'/tmp/v930-chips-history/ex-rights-audit'};
           for(const market of ['TWSE','TPEX']){
             const {rows,...meta}=await fetchExRights({...range,market});
             console.log('V935_EX_RIGHTS_CHECK '+JSON.stringify(meta));
+          }
+          if(range.end==='2026-12-04'){
+            const dates=calendar.dates.slice(-4),snapshots=await loadReferenceSnapshots(dates);
+            for(const [code,status] of [['2330','ALIGNED'],['3581','ALIGNED'],['2345','DISCONTINUITY']]){
+              const r=JSON.parse(await readFile('data/research/'+range.end+'/'+code+'.json','utf8'));
+              const result=verifyPriceReferences({snapshots,bars:r.canonicalBars,code,market:r.market,dates});
+              if(result?.status!==status)throw Error('price reference did not match official dated case: '+code);
+              console.log('V935_PRICE_REFERENCE_CHECK '+JSON.stringify({code,status,rows:result.rows}));
+            }
           }
           NODE
       - name: Validate the dated release without updating production

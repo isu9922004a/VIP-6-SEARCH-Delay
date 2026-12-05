@@ -1,4 +1,5 @@
 import {evaluateBreakoutEvidenceV935} from './v935-offline-worker-breakout.mjs';
+import {verifyPriceReferences} from './v935-chips-price-reference.mjs';
 import {queryExRightsWindow} from './v935-chips-ex-rights.mjs';
 import {verifyChipsBreakoutPair} from './v935-chips-breakout-evidence.mjs';
 
@@ -10,7 +11,7 @@ export function evaluateFalseBreakRule({age,priorClose,close,neckline,life,relat
  return age<=3&&priorClose>=neckline&&close<neckline&&close<life&&relativeVolume>=1.2&&
    (priorRisk!=='low'||threeDay==='failed');
 }
-export function buildFalseBreakEvidence(input,{corporateActionDates,exRightsReceipt}={}){
+export function buildFalseBreakEvidence(input,{marketSnapshots,exRightsReceipt}={}){
  const pair=verifyChipsBreakoutPair(input);
  if(!pair)return {schema:falseBreakVersion,state:'ARCHIVE_UNVERIFIED'};
  const {todayReport,priorReport,priorDate,tradeDate,todaySha,priorSha,priorLife}=pair;
@@ -26,11 +27,14 @@ export function buildFalseBreakEvidence(input,{corporateActionDates,exRightsRece
     threeDay:today.priorThreeDay?.status?.key};
  const answer=evaluateFalseBreakRule(raw);
  if(answer===null||!priorLife||today.latestRelativeVolume.averageCount!==20)return {...base,state:'MISSING_LIFELINE_OR_VOLUME',raw};
- // Coverage for corporate actions must be supplied by an independently verified calendar, not inferred from a missing record.
+ // Ex-rights receipts are not the entire corporate-action calendar. Also compare
+ // the exchange's reported prior reference against traded closes on every event day,
+ // so a split/reset cannot masquerade as a technical breakdown.
  const datesAtRisk=dates.slice(i),exRights=queryExRightsWindow(exRightsReceipt,{market:input.market,code:input.code,dates:datesAtRisk});
  if(exRights?.status==='EX_RIGHTS_EVENTS')return {...base,state:'EX_RIGHTS_EVENT_EXCLUDED',raw,exRights};
- if(!exRights||!(corporateActionDates instanceof Map)||datesAtRisk.some(d=>corporateActionDates.get(d)!==false))
-   return {...base,state:'CORPORATE_ACTIONS_NOT_CLEARED',raw,exRights};
- return {...base,state:answer?'WARNING':'NO_TRIGGER',raw,exRights,eventDate:br.date,lifeDate:priorLife.k3Date,
+ const priceBasis=verifyPriceReferences({snapshots:marketSnapshots,bars:todayReport.canonicalBars,dates:datesAtRisk,market:input.market,code:input.code});
+ if(priceBasis?.status==='DISCONTINUITY')return {...base,state:'REFERENCE_RESET_EXCLUDED',raw,exRights,priceBasis};
+ if(!exRights||priceBasis?.status!=='ALIGNED')return {...base,state:'CORPORATE_ACTIONS_NOT_CLEARED',raw,exRights,priceBasis};
+ return {...base,state:answer?'WARNING':'NO_TRIGGER',raw,exRights,priceBasis,eventDate:br.date,lifeDate:priorLife.k3Date,
     originalRiskFlags:br.falseBreakoutRisk.flags};
 }
