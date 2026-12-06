@@ -39,8 +39,9 @@ export function installStockWorkspace(document,window){
   const stock=window.ShitouResearchIntegration?.getCurrentStock?.();
   const source=stock?.analysis?.date===date&&String(stock.analysis.code)===code?stock.source:null;
   const selected=source||raw;
-  if(selected!==lastChart){lastChart=selected;mountStockChart(chart,selected);}
   chart.hidden=false;
+  if(selected!==lastChart){lastChart=selected;mountStockChart(chart,selected);}
+  else chart.dispatchEvent(new Event('shitou:stock-chart-layout'));
   if(raw!==lastPosition){lastPosition=raw;mountStockPosition(center,raw);}
   const ranks=[...document.querySelectorAll('.postclose-rank933[data-stock-signal-date]')].map(node=>({
    strategy:Number(node.dataset.strategy),date:node.dataset.stockSignalDate,codes:(node.dataset.stockSignalCodes||'').split(',')
@@ -55,7 +56,7 @@ export function installStockWorkspace(document,window){
   signals.hidden=labels.length===0;
  }
  const observation=new MutationObserver(queue);
- observation.observe(result,{attributes:true,attributeFilter:['style'],childList:true});
+ observation.observe(result,{attributes:true,attributeFilter:['style','class'],childList:true});
  observation.observe(search,{attributes:true,attributeFilter:['disabled']});
  observation.observe(document.body,{attributes:true,attributeFilter:['data-workspace-v831']});
  for(const type of ['shitou:stock-research-v939','shitou:loaded-rank-v939'])document.addEventListener(type,queue);

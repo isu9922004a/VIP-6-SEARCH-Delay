@@ -288,23 +288,21 @@ export function mountStockChart(host, report) {
     'stock939-chart-note'));
   host.replaceChildren(section);
   render(true);
-  // Observe only while this chart is the active result; resizing does not fetch data.
-  if (viewport?.ResizeObserver) {
+  // Drawing must not be tied to element resize delivery in WebKit: changing
+  // the SVG can change its containing height. Only redraw for a new width.
+  if (viewport?.requestAnimationFrame) {
     let frame = 0;
     const resize = () => {
       frame = 0;
       const width = chartWrap.clientWidth;
       if (section.isConnected && width > 0 && width !== renderedWidth) render();
     };
-    const observer = new viewport.ResizeObserver(() => {
-      // SVG updates may change the observed height; avoid layout writes during
-      // the observer delivery cycle and ignore notifications with equal width.
-      if (!section.isConnected || frame || chartWrap.clientWidth === renderedWidth) return;
-      frame = viewport.requestAnimationFrame(resize);
-    });
-    observer.observe(chartWrap);
+    const schedule = () => { if (!frame) frame = viewport.requestAnimationFrame(resize); };
+    viewport.addEventListener('resize', schedule, {passive:true});
+    host.addEventListener('shitou:stock-chart-layout', schedule);
     chartCleanup.set(host, () => {
-      observer.disconnect();
+      viewport.removeEventListener('resize', schedule);
+      host.removeEventListener('shitou:stock-chart-layout', schedule);
       if (frame) viewport.cancelAnimationFrame(frame);
     });
   }

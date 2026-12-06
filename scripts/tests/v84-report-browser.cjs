@@ -115,6 +115,7 @@ fs.mkdirSync(out,{recursive:true});
    // The current stock tab renders the report and export panel inline, not in the legacy modal.
    await page.evaluate(()=>{ShitouWorkspaceV831.select('stock');ShitouWorkspaceV831.renderSummary();});
    await page.locator('#workspaceReportBackdrop').waitFor({state:'hidden'});
+   await openStockTools(page);
    const grid=page.locator('#stockReportActionsPanel .stock-image-generator-grid');
    await grid.waitFor({state:'visible'});
    for(const spec of [{width:1440,max:null,two:true},{width:1440,max:460,two:false},{width:428,max:null,two:false}]){
@@ -127,11 +128,14 @@ fs.mkdirSync(out,{recursive:true});
     },spec,{timeout:5000});
     const geometry=await grid.evaluate(g=>{
      const cards=[...g.querySelectorAll(':scope > .stock-image-generator-card')];
-     return {cards:cards.length,buttons:cards.reduce((n,c)=>n+c.querySelectorAll('.stock-image-generator-actions button').length,0),
+     const core=document.getElementById('stockToolsPrimaryV939'),insideParent=(el,parent)=>{const a=el.getBoundingClientRect(),b=parent.getBoundingClientRect();return a.width>0&&a.left>=b.left-2&&a.right<=b.right+2;};
+     return {grouped:!!core,cards:cards.length,buttons:cards.reduce((n,c)=>n+c.querySelectorAll('.stock-image-generator-actions button').length,0),
+      coreValid:!core||['generateStockBeginnerImageButton','generateStockProfessionalImageButton'].every(id=>{const b=document.getElementById(id);return b&&core.contains(b)&&insideParent(b,core);}),
       inside:cards.every(c=>{const r=c.getBoundingClientRect();return [...c.querySelectorAll('.stock-image-generator-actions button')].every(b=>{const p=b.getBoundingClientRect();return p.width>0&&p.left>=r.left-2&&p.right<=r.right+2;});}),
       overflow:g.scrollWidth>g.clientWidth+2};
     });
-    assert.deepEqual(geometry,{cards:2,buttons:4,inside:true,overflow:false});
+    const {grouped,...checked}=geometry;
+    assert.deepEqual(checked,{cards:2,buttons:grouped?2:4,coreValid:true,inside:true,overflow:false});
    }
    for(const mode of ['Beginner','Professional']){
     // The actual stock controls export a complete long image with the K-line
