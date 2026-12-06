@@ -1,3 +1,4 @@
+import {aiPage,aiScreenText,aiNotReady,marketReportsText,marketReportButtons} from './ai-reports-v942.mjs';
 import {stockLifeText} from './stock-lifeline-v934.mjs';
 import {pickChineseCompanyName} from './transport-v930.mjs';
 import {validateWebStrategyRank,webStrategyArchiveDigest,independentWebRankDigest,webStrategyNames,webStrategyRowText} from '../web-strategy-rank-archive-v932.mjs';
@@ -15,12 +16,13 @@ const positive=n=>Number.isFinite(n)&&n>0;
 export const taipei=now=>{const p=new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Taipei',year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',hourCycle:'h23'}).formatToParts(now);const o=Object.fromEntries(p.map(x=>[x.type,x.value]));return {date:o.year+'-'+o.month+'-'+o.day,minute:Number(o.hour)*60+Number(o.minute)};};
 export function allowed(raw,id){return /^\d+$/.test(String(id))&&String(raw||'').split(',').map(x=>x.trim()).includes(String(id));}
 const aliases={momentum:1,daytrade:2,strong:3,mainforce:4,macd:6};
-export function parse(text){const s=String(text||'').trim().normalize('NFKC');const refresh=s.match(/^\/refresh (\d{4,6})$/);if(refresh)return {type:'stock',code:refresh[1],bypassCache:true};const code=s.match(/^\/?(\d{4,6})(?:@[a-zA-Z0-9_]+)?$/);if(code)return {type:'stock',code:code[1]};const chinese={'大盤':'/market','盤後日報':'/daily','主升':'/momentum','當沖':'/daytrade','飆股':'/strong','主力生命線':'/mainforce','強化MACD+':'/macd','訂閱':'/subscribe','退訂':'/unsubscribe'};if(chinese[s])return parse(chinese[s]);if(/^(?=.{2,24}$)[\p{Script=Han}A-Za-z0-9-]+$/u.test(s)&&/\p{Script=Han}/u.test(s))return {type:'stock_name',name:s};const m=s.match(/^\/(start|help|market|stock|strategy|status|daily|subscribe|unsubscribe|myid|s[1-6]|momentum|daytrade|strong|mainforce|macd)(?:@[a-zA-Z0-9_]+)?(?:\s+(\S+))?$/i);if(!m)return {type:'help'};const type=m[1].toLowerCase();if(Object.hasOwn(aliases,type))return m[2]?{type:'help'}:{type:'strategy',number:aliases[type]};if(/^s[1-6]$/.test(type))return m[2]?{type:'help'}:{type:'strategy',number:Number(type[1])};if(type==='stock')return codeRx.test(m[2]||'')?{type,code:m[2]}:{type:'help'};if(type==='strategy'&&!m[2])return {type:'strategy_menu'};if(type==='strategy')return /^[1-6]$/.test(m[2]||'')?{type,number:Number(m[2])}:{type:'help'};return m[2]?{type:'help'}:{type};}
-export const help='石頭少爺選股神器｜'+release.displayCode+'\n請點選下方按鈕，或輸入股票代號／完整名稱。\n/market 大盤盤後與模型\n/daily 盤後日報（大盤＋六套同日榜單）\n/strategy 六套策略\n/subscribe 訂閱／/unsubscribe 取消\n/status 資料日期｜/myid 我的 ID\n六套策略僅顯示通過同日核驗的正式封存；尚未核驗時明示，不補舊榜。自動推播預設關閉。\n僅使用完成交易日，不下單；研究參考，非買賣建議。';
-export const commands=[['start','主選單'],['market','大盤判讀'],['daily','盤後日報'],['momentum','主升段'],['daytrade','隔日做多現股當沖'],['strong','強勢飆股'],['mainforce','主力生命線成本'],['macd','強化 MACD+'],['strategy','六套選股策略'],['stock','個股查詢：輸入代號'],['status','資料狀態'],['subscribe','登記每日推播'],['unsubscribe','取消訂閱'],['myid','我的 Chat ID'],['help','使用說明']].map(([command,description])=>({command,description}));
+export function parse(text){const s=String(text||'').trim().normalize('NFKC');const refresh=s.match(/^\/refresh (\d{4,6})$/);if(refresh)return {type:'stock',code:refresh[1],bypassCache:true};const code=s.match(/^\/?(\d{4,6})(?:@[a-zA-Z0-9_]+)?$/);if(code)return {type:'stock',code:code[1]};const chinese={'AI篩選':'/ai','AI 篩選':'/ai','大盤圖片':'/market_reports','大盤':'/market','盤後日報':'/daily','主升':'/momentum','當沖':'/daytrade','飆股':'/strong','主力生命線':'/mainforce','強化MACD+':'/macd','訂閱':'/subscribe','退訂':'/unsubscribe'};if(chinese[s])return parse(chinese[s]);if(/^(?=.{2,24}$)[\p{Script=Han}A-Za-z0-9-]+$/u.test(s)&&/\p{Script=Han}/u.test(s))return {type:'stock_name',name:s};const m=s.match(/^\/(start|help|market|market_reports|ai|stock|strategy|status|daily|subscribe|unsubscribe|myid|s[1-6]|momentum|daytrade|strong|mainforce|macd)(?:@[a-zA-Z0-9_]+)?(?:\s+(\S+))?$/i);if(!m)return {type:'help'};const type=m[1].toLowerCase();if(Object.hasOwn(aliases,type))return m[2]?{type:'help'}:{type:'strategy',number:aliases[type]};if(/^s[1-6]$/.test(type))return m[2]?{type:'help'}:{type:'strategy',number:Number(type[1])};if(type==='stock')return codeRx.test(m[2]||'')?{type,code:m[2]}:{type:'help'};if(type==='strategy'&&!m[2])return {type:'strategy_menu'};if(type==='strategy')return /^[1-6]$/.test(m[2]||'')?{type,number:Number(m[2])}:{type:'help'};return m[2]?{type:'help'}:{type};}
+export const help='石頭少爺選股神器｜'+release.displayCode+'\n請點選下方按鈕，或輸入股票代號／完整名稱。\n/market 大盤盤後與模型\n/ai AI 盤後篩選\n/market_reports 大盤圖片報告\n/daily 盤後日報（大盤＋六套同日榜單）\n/strategy 六套策略\n/subscribe 訂閱／/unsubscribe 取消\n/status 資料日期｜/myid 我的 ID\n六套策略僅顯示通過同日核驗的正式封存；尚未核驗時明示，不補舊榜。自動推播預設關閉。\n僅使用完成交易日，不下單；研究參考，非買賣建議。';
+export const commands=[['start','主選單'],['market','大盤判讀'],['ai','AI 盤後篩選'],['market_reports','大盤圖片報告'],['daily','盤後日報'],['momentum','主升段'],['daytrade','隔日做多現股當沖'],['strong','強勢飆股'],['mainforce','主力生命線成本'],['macd','強化 MACD+'],['strategy','六套選股策略'],['stock','個股查詢：輸入代號'],['status','資料狀態'],['subscribe','登記每日推播'],['unsubscribe','取消訂閱'],['myid','我的 Chat ID'],['help','使用說明']].map(([command,description])=>({command,description}));
 const btn=(text,callback_data)=>({text,callback_data});
 const rows=[
  [btn('📈 大盤判讀','/market'),btn('📰 盤後日報','/daily')],
+ [btn('🤖 AI 篩選','/ai'),btn('🖼 大盤圖片','/market_reports')],
  [btn('🚀 主升段','/s1'),btn('⚡ 隔日做多現股當沖','/s2')],
  [btn('🔥 強勢飆股','/s3'),btn('💎 主力生命線成本','/s4')],
  [btn('🎯 帶量突破20日均線','/s5'),btn('📊 強化 MACD+','/s6')],
@@ -30,7 +32,7 @@ const rows=[
 ];
 export const mainKeyboard={inline_keyboard:rows};
 export function callbackCommand(value){return typeof value==='string'&&(rows.some(row=>row.some(b=>b.callback_data===value))||/^\/stock \d{4,6}$/.test(value)||/^\/refresh \d{4,6}$/.test(value))?value:null;}
-export function keyboardFor(cmd){if(cmd.type==='stock'&&codeRx.test(cmd.code))return {inline_keyboard:[[btn('🔄 重查該股','/refresh '+cmd.code),btn('📈 看大盤','/market')],[{text:'🌐 開啟網頁版完整圖表',url:SITE+'?stock='+cmd.code}]]};return ['start','help','strategy_menu'].includes(cmd.type)?mainKeyboard:undefined;}
+export function keyboardFor(cmd){if(cmd.type==='market_reports'||cmd.type==='market')return {inline_keyboard:[marketReportButtons]};if(cmd.type==='ai')return {inline_keyboard:[[{text:'查看完整 AI 診斷',url:aiPage}]]};if(cmd.type==='stock'&&codeRx.test(cmd.code))return {inline_keyboard:[[btn('🔄 重查該股','/refresh '+cmd.code),btn('📈 看大盤','/market')],[{text:'🌐 開啟網頁版完整圖表',url:SITE+'?stock='+cmd.code}]]};return ['start','help','strategy_menu'].includes(cmd.type)?mainKeyboard:undefined;}
 // Explicit runtime invocation; do not pass unbound native fetch or URL objects to workerd.
 const runtimeFetch=(url,opts)=>globalThis.fetch(String(url),opts);
 class DataError extends Error{constructor(code){super(code);this.code=code;}}
@@ -284,6 +286,19 @@ export async function manualDailyRanks(date,fetcher=runtimeFetch){
 export async function response(cmd,fetcher=runtimeFetch,now=new Date(),retryFetch){
  if(cmd.type==='help'||cmd.type==='start')return help;
  if(cmd.type==='strategy_menu')return strategyMenu;
+ if(cmd.type==='market_reports')return marketReportsText;
+ if(cmd.type==='ai'){
+  try{
+   const {data:index}=await read('data/index/TAIEX.json',fetcher);
+   const date=expectedSession(index,now);
+   if(index.symbol==='TAIEX'&&index.market==='TWSE_INDEX'&&index.completed===true&&index.closeDate===date){
+    const text=await aiScreenText(path=>read(path,fetcher).then(r=>r.data),date);
+    if(text)return text;
+   }
+  }catch{/* No stale or unauthenticated result is displayed. */}
+  if(retryFetch)return response(cmd,retryFetch,now);
+  return aiNotReady;
+ }
  try{
   const market=await getMarket(fetcher,now,{includeDailyContext:cmd.type==='daily'});
   if(cmd.type==='market')return market.text;
