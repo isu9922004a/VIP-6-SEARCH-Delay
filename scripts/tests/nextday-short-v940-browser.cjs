@@ -33,7 +33,7 @@ const data=JSON.parse(fs.readFileSync(path.join(root,'data/nextday-short/latest.
   assert.equal(await results.locator('article').count(),scan.candidates.length);
   if(scan.candidates.length){
    const code=scan.candidates[0].code;
-   const link=results.locator('article').first().getByRole('link',{name:new RegExp(code+' 個股詳情')});
+   const link=results.locator('article').first().getByRole('link',{name:'查看個股詳情：'+code,exact:true});
    assert.equal(new URL(await link.getAttribute('href')).searchParams.get('stock'),code);
   }
   assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));

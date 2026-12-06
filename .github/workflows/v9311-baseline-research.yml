@@ -51,7 +51,14 @@ jobs:
           const sidecar=" // Read-only K-line evidence uses the original completed, verified price series; never changes scanner eligibility, score or ranking.\n const attack=typeof module==='object'&&module.exports?require('./kline-attack-v90.js'):globalThis.ShitouKlineAttack;\n if(attack?.evaluate)result.klineAttack=attack.evaluate(r,{type:'stock',code,asOf:date});\n";
           const files=new Set([...Object.keys(baseline.sources),'stock-worker.mjs','main-force-lifeline-core-v97.js','main-force-lifeline-scanner-v97.js','main-force-lifeline-ranking-v971.js','strategy-low-base-breakout-v929.js','strategy-low-base-lifecycle-v929.js','strategy-low-base-scanner-v929.js','macd-plus-filter-v1.js','enhanced-macd-v923.js','strong-stock-ui-v47.js','research-chart-layout-v921.js','kline-life-03-report-v1.js','life-line-visual-v913.js','life-risk-transparency-v916.js','heikin-ashi-life-v920.js','mobile-image-share-v1.js']);
           for(const file of files){
-            const a=read(base,file),b=read(candidate,file);
+            let a=read(base,file),b=read(candidate,file);
+            if(file==='strong-stock-ui-v47.js'){
+              // Permit only the two reviewed V9.40 presentation edits, then
+              // compare the original scanner, formula and persistent cache bytes.
+              const marker='ShitouSelectionFunnelV940?.native(3,target,scan)';
+              if(a.includes(marker))a=require(path.join(base,'scripts/fixtures/protected-strong-stock-v940.cjs'))(a);
+              if(b.includes(marker))b=require(path.join(candidate,'scripts/fixtures/protected-strong-stock-v940.cjs'))(b);
+            }
             if(file==='strong-stock-ui-v47.js' && sha(a)==='f07d13fe9e565bc0045c467a86f962507c91cbe4e4039bd40972e05964f7e40f')
               assert.equal(sha(b),'3b508d4aafa264f616eea4e988e7027de42026712cff0e53dabb843486c543a0','verified persistent scan cache');
             else if(file==='life-line-visual-v913.js' && sha(a)==='0c9723a626a9edd42b8d6e7f2457b587cdc2c2d7656482af9d6b91186add453b')
