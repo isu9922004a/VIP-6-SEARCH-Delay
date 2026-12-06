@@ -2,12 +2,12 @@
 (function(root){'use strict';
 const doc=root.document;if(!doc)return;
 const by=id=>doc.getElementById(id);
-const tech936=root.ShitouReleaseV50?.displayCode&&['V9.36','V9.37'].includes(root.ShitouReleaseV50.displayCode);
+const tech936=root.ShitouReleaseV50?.displayCode&&['V9.36','V9.37','V9.38'].includes(root.ShitouReleaseV50.displayCode);
 let settingsRequest;
 function techModule(key,file){
  if(root[key])return Promise.resolve(root[key]);
  return new Promise((resolve,reject)=>{
-  const script=doc.createElement('script');script.src=new URL('./'+file+'?v='+root.ShitouReleaseV50.displayCode+(root.ShitouReleaseV50.displayCode==='V9.37'?'-READ1':'-LABELS1'),doc.baseURI).href;
+  const script=doc.createElement('script');script.src=new URL('./'+file+'?v='+root.ShitouReleaseV50.displayCode+(['V9.37','V9.38'].includes(root.ShitouReleaseV50.displayCode)?'-READ1':'-LABELS1'),doc.baseURI).href;
   script.onload=()=>root[key]?resolve(root[key]):reject(Error(file+' 未載入'));
   script.onerror=()=>reject(Error(file+' 載入失敗'));doc.head.append(script);
  });
@@ -33,7 +33,7 @@ async function loadMarketVisual(doc){
   if(root[key])continue;
   await new Promise((resolve,reject)=>{
    const script=doc.createElement('script');
-   script.src=new URL('./'+file+'?v='+(tech936&&file==='market-life-visual-v913.js'?root.ShitouReleaseV50.displayCode+(root.ShitouReleaseV50.displayCode==='V9.37'?'-READ1':'-LABELS1'):root.ShitouReleaseV50?.reportPreviewCacheVersion||'V9.30-REGRESSION2'),doc.baseURI).href;
+   script.src=new URL('./'+file+'?v='+(tech936&&file==='market-life-visual-v913.js'?root.ShitouReleaseV50.displayCode+(['V9.37','V9.38'].includes(root.ShitouReleaseV50.displayCode)?'-READ1':'-LABELS1'):root.ShitouReleaseV50?.reportPreviewCacheVersion||'V9.30-REGRESSION2'),doc.baseURI).href;
    script.async=false;
    script.onload=()=>root[key]?resolve():reject(Error(file+' 載入後未提供繪圖模組'));
    script.onerror=()=>reject(Error(file+' 載入失敗'));

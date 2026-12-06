@@ -39,7 +39,7 @@ test('V8.2 absence of a trustworthy source cannot be presented as certified',()=
  assert.equal(M.alertPlan({turn:null,defense:undefined}).priceAbove.input,null);
 });
 test('current frontend/version preserves six active strategy entries',()=>{
- const html=fs.readFileSync(new URL('../../index.html',import.meta.url),'utf8');
+ const html=require('../build-frontend-v924.cjs').stampRelease(fs.readFileSync(new URL('../../index.html',import.meta.url),'utf8'));
  const v=fs.readFileSync(new URL('../../version-v50.js',import.meta.url),'utf8');
  const t=fs.readFileSync(new URL('../../r45-report-suite.js',import.meta.url),'utf8');
  assert.match(html,/stock-audit-alert-v82\.js\?v=[^\"]+/);

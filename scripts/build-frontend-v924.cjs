@@ -6,7 +6,7 @@ const sha=s=>crypto.createHash('sha256').update(s).digest('hex');
 const VERSION='V9.24-PERF1';
 const release=require('../version-v50.js');
 function stampRelease(html){
-  if(!['V9.35','V9.36','V9.37'].includes(release.displayCode))return html;
+  if(!['V9.35','V9.36','V9.37','V9.38'].includes(release.displayCode))return html;
   const v=release.displayCode;
   const stamp=(a,b)=>{
     const oldCount=html.split(a).length-1,newCount=html.split(b).length-1;
@@ -15,15 +15,19 @@ function stampRelease(html){
     assert.equal(newCount,a===b?1:0,'display release marker must not be duplicated: '+b);
     html=html.replace(a,b);
   };
-  stamp('<title>石頭少爺Agent V9.34</title>','<title>石頭少爺Agent '+v+'</title>');
-  stamp('<span class="ui-release-short">V9.34</span>','<span class="ui-release-short">'+v+'</span>');
-  stamp('version-v50.js?v=V9.34-RELEASE1','version-v50.js?v='+v+'-RELEASE1');
+  const template=v==='V9.38'?'V9.37':'V9.34';
+  stamp('<title>石頭少爺Agent '+template+'</title>','<title>石頭少爺Agent '+v+'</title>');
+  stamp('<span class="ui-release-short">'+template+'</span>','<span class="ui-release-short">'+v+'</span>');
+  stamp('version-v50.js?v='+template+'-RELEASE1','version-v50.js?v='+v+'-RELEASE1');
   stamp('chips-health-panel-v935.js?v=V9.35-P2I','chips-health-panel-v935.js?v=V9.35-RELEASE1');
   // Bust presentation/reader entry tags; no script bytes or ranking rules are rewritten.
-  html=html.replace(/\?v=V9\.34-RESEARCH1(?="|')/g,'?v='+v+'-RESEARCH1');
+  html=html.replace(/\?v=V9\.(?:34|37)-RESEARCH1(?="|')/g,'?v='+v+'-RESEARCH1');
   if(v==='V9.36')stamp('market-life-ui-v96.js?v=V9.30-IMAGE-HOTFIX1','market-life-ui-v96.js?v=V9.36-LABELS1');
   if(v==='V9.37')stamp('market-life-ui-v96.js?v=V9.37-LABELS1','market-life-ui-v96.js?v=V9.37-READ1');
-  if(v==='V9.37')stamp('strategy-extensions-v1.js?v=V9.37-RESEARCH1','strategy-extensions-v1.js?v=V9.37-READ1');
+  if(['V9.37','V9.38'].includes(v))stamp('strategy-extensions-v1.js?v='+v+'-RESEARCH1','strategy-extensions-v1.js?v='+v+(v==='V9.38'?'-RISK1':'-READ1'));
+  if(v==='V9.38'){
+    stamp('market-life-ui-v96.js?v=V9.37-LABELS1','market-life-ui-v96.js?v=V9.38-READ1');
+  }
   return html;
 }
 const optional=['kronos-future-core-v1.js','kronos-future-share-config-v873.js','kronos-future-shares-v873.js','kronos-future-report-v1.js'];

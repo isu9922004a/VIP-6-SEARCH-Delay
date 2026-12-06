@@ -51,7 +51,7 @@ test('four-model report uses Chinese sections while retaining legacy client inte
  assert.match(text,/【技術現況】/);
 });
 test('frontend loads research localization before report, indicator study before research model, and updates visible version',()=>{
- const html=fs.readFileSync(path.join(root,'index.html'),'utf8');
+ const html=require('../build-frontend-v924.cjs').stampRelease(fs.readFileSync(path.join(root,'index.html'),'utf8'));
  assert.ok(html.indexOf('indicator-multi-v1.js')<html.indexOf('four-models-research-v1.js'));
  assert.ok(html.indexOf('research-zh-tw-v1.js')<html.indexOf('research-report-v1.js'));
  assert.ok(html.includes('<title>石頭少爺Agent '+require('../../version-v50.js').displayCode+'</title>'));

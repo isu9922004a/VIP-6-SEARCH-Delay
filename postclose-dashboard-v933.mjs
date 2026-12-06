@@ -1,5 +1,7 @@
 import {archiveVersionForUi,readVerifiedWebRank,webStrategyArchiveDigest,independentWebRankDigest,webStrategyRowText} from './web-strategy-rank-archive-v932.mjs';
 import {buildRiskSnapshot,riskDisplayRows} from './market-risk-snapshot-v934.mjs';
+import {postcloseVolume,paintVolumeCard,mountVolumeCard} from './volume-card-v938.mjs?v=V9.38-RISK1';
+import {mountRiskNav} from './risk-nav-v938.mjs?v=V9.38-RISK1';
 import {loadNextDayRank} from './nextday-daytrade-rank-v932.mjs';
 
 const hashPattern=/^[a-f0-9]{64}$/;
@@ -195,6 +197,7 @@ function mount(document,window){
       window.tridentEngineV361?.({close:history.close,dailySeries:checked.bars}):null;
     const summary=marketSummary(history,checked,life,levels);
     if(!summary)throw Error('盤後資料未對齊');
+    if(generation===summaryGeneration)paintVolumeCard(document,postcloseVolume({index:history,checked,life}));
     const risk=life?.sourceVerified&&life?.currentTrend?.state?
       adapter.fields(life)?.overview?.trendSummary:null;
     paint(summary,null,risk);
@@ -204,10 +207,12 @@ function mount(document,window){
     if(generation!==summaryGeneration)return;
     section.replaceChildren(title,marketStatus);
     marketStatus.textContent='最近完成交易日的大盤資料尚未核驗。原有研究與圖片入口仍可使用。';
+    paintVolumeCard(document,null);
   }
  }
  if(host){
-  refreshMarket();mountRisk(section);
+  refreshMarket();
+  if(window.ShitouReleaseV50?.displayCode==='V9.38'){mountRiskNav(document);mountVolumeCard(document);}else mountRisk(section);
   document.getElementById('market-refresh')?.addEventListener('click',()=>{shared.delete(indexPath);refreshMarket();});
  }
 
