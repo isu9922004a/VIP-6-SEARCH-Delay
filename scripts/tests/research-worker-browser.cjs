@@ -22,8 +22,8 @@ const out=path.resolve(process.argv[2]||path.join(root,'../worker-browser')),bef
    }
    requests.push(url.href);
    const respond=data=>route.fulfill({status:200,contentType:'application/json',body:JSON.stringify(data)});
-   if(url.hostname==='shitou-agent-fib-api.d318426.workers.dev'&&url.searchParams.get('stock')==='9933')return live?route.continue():respond(fixture.stock);
-   if(url.hostname==='shitou-taiwanmarket-api.d318426.workers.dev'){
+   if(url.hostname==='shitou-stock-analysis-v932.d318426.workers.dev'&&url.searchParams.get('stock')==='9933')return live?route.continue():respond(fixture.stock);
+   if(url.hostname==='shitou-market-analysis-v932.d318426.workers.dev'){
     if(url.searchParams.get('market')==='ALL_STOCKS')return live?route.continue():respond(fixture.snapshot);
     if(url.searchParams.get('market')==='DEEP_SCAN'&&url.searchParams.get('codes')==='9933'&&url.searchParams.get('profile')==='DAILY_ONLY')return live?route.continue():respond(fixture.daily);
    }return route.abort();
@@ -32,7 +32,7 @@ const out=path.resolve(process.argv[2]||path.join(root,'../worker-browser')),bef
   // Only stock-name resolution and unrelated external assistant fetches are stubbed.
   // The real search button, stock response mapping, wrappers, canonical fetch,
   // validation, research and image button all execute the application's own code.
-  await page.evaluate(()=>{globalThis.resolveStockInput=async()=>({code:'9933',officialName:'中鼎',directory:{}});globalThis.loadShitoAssistantEvidenceV47=async()=>null;});
+  await page.evaluate(()=>{globalThis.resolveStockInput=async()=>({code:'9933',officialName:'中鼎',directory:{}});globalThis.loadShitoAssistantEvidenceV47=async()=>null;globalThis.ShitouWorkspaceV831?.select('stock');});
   await page.locator('#stockInput').fill('9933');await page.locator('#searchButton').click();
   await page.waitForFunction(()=>!!globalThis.ShitouResearchIntegration?.getCurrentStock(),{},{timeout:live?120000:25000});
   const current=await page.evaluate(()=>({analysis:ShitouResearchIntegration.getCurrentStock().analysis,metrics:ShitouResearchIntegration.getCurrentStock().metrics,summary:ShitouResearchReport.lines(ShitouResearchIntegration.getCurrentStock().analysis),version:ShitouReleaseV50.displayCode}));
@@ -49,17 +49,14 @@ const out=path.resolve(process.argv[2]||path.join(root,'../worker-browser')),bef
   }
   let clicked;
   await page.evaluate(()=>{globalThis.__capturedResearchPreview=null;globalThis.strongStockShowPagesV47=(pages,options)=>{globalThis.__capturedResearchPreview={title:options.title,audits:pages.map(p=>JSON.parse(p.dataset.researchAudit))};};});
-  // Current workbench keeps the research card collapsed until the user opens it.
-  const front=page.locator('#workspaceFourReportButton');
-  if(await front.count()){
-   await front.click();
-   assert.equal(await page.locator('#researchStock').isVisible(),true);
-   const card=page.locator('#researchStock .research-stock-card');
-   if(!(await card.evaluate(e=>e.open)))await card.locator('>summary').click();
-  }
-  const previewButton=page.locator('#researchStock .research-card-actions>button').first();
-  assert.equal(await previewButton.isVisible(),true);
-  await previewButton.click();await page.waitForFunction(()=>!!globalThis.__capturedResearchPreview);clicked=await page.evaluate(()=>globalThis.__capturedResearchPreview);
+  // The workbench now mounts report actions directly; the old #researchStock card
+  // is retired. Check the current user-facing preview plus the legacy report payload.
+  await page.locator('#stockLifeReportButton').click();
+  await page.waitForFunction(()=>ShitouLifeViewer94.getState()?.pages?.length>=4&&document.getElementById('imagePreviewImg')?.naturalWidth===1284,{},{timeout:30000});
+  const life=await page.evaluate(()=>JSON.parse(ShitouLifeViewer94.getState().pages[0].dataset.life98Audit));
+  assert.equal(life.model.code,'9933');assert.equal(life.model.date,current.analysis.date);
+  await page.evaluate(()=>{closeInfographicPreviewV3328();const I=ShitouResearchIntegration;return I.preview([I.getCurrentStock().analysis],{stockMode:true});});
+  await page.waitForFunction(()=>!!globalThis.__capturedResearchPreview);clicked=await page.evaluate(()=>globalThis.__capturedResearchPreview);
   assert.equal(clicked.title,'四策略研究｜白話行動指南');assert.equal(clicked.audits[0].mode,'SINGLE_STOCK');assert.equal(clicked.audits[0].code,'9933');assert.equal(clicked.audits[0].date,current.analysis.date);assert.ok(clicked.audits[0].noClipping);const expectedFields=await page.evaluate(()=>ShitouResearchReport.view(ShitouResearchIntegration.getCurrentStock().analysis).actionGuide.summary);assert.ok(expectedFields.length>0);assert.deepEqual(clicked.audits[0].fields,expectedFields);assert.deepEqual(errors,[]);
   assert.ok(requests.some(url=>url.includes('profile=DAILY_ONLY')));assert.ok(requests.some(url=>url.includes('market=ALL_STOCKS')));
   fs.writeFileSync(path.join(out,'recorded-worker-results.json'),JSON.stringify({status:'PASS',before,live,scope:live?'Actual UI search / live project Worker network, desktop Chromium, not physical Safari':'Actual UI search / captured real Worker responses, not a physical Safari or live browser API call',capturedAt:live?new Date().toISOString():fixture.capturedAt,current,requests,errors,clicked},null,2));
