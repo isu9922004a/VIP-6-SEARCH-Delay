@@ -2,9 +2,9 @@
   "schema": "ETF_HOLDINGS_DIFF_V941",
   "asOf": "2026-12-04",
   "previousDate": "2026-12-03",
-  "generatedAt": "2026-12-06T14:15:23.117Z",
+  "generatedAt": "2026-12-06T14:18:53.967Z",
   "trackedCount": 21,
-  "updatedCount": 6,
+  "updatedCount": 8,
   "funds": [
     {
       "code": "00980A",
@@ -35,12 +35,13 @@
       "code": "00982A",
       "name": "主動群益台灣強棒",
       "category": "active",
-      "status": "pending",
+      "status": "ready",
       "source": {
-        "name": "臺灣證券交易所 ETF e添富",
-        "url": "https://www.twse.com.tw/zh/ETFortune/etfInfo/00982A"
+        "name": "群益投信｜基金投資組合",
+        "url": "https://www.capitalfund.com.tw/etf/product/detail/399/portfolio"
       },
-      "reason": "尚未建立可核驗的基金持股股數來源",
+      "asOf": "2026-12-04",
+      "previousDate": "2026-12-03",
       "changes": []
     },
     {
@@ -96,13 +97,35 @@
       "code": "00992A",
       "name": "主動群益科技創新",
       "category": "active",
-      "status": "pending",
+      "status": "ready",
       "source": {
-        "name": "臺灣證券交易所 ETF e添富",
-        "url": "https://www.twse.com.tw/zh/ETFortune/etfInfo/00992A"
+        "name": "群益投信｜基金投資組合",
+        "url": "https://www.capitalfund.com.tw/etf/product/detail/500/portfolio"
       },
-      "reason": "尚未建立可核驗的基金持股股數來源",
-      "changes": []
+      "asOf": "2026-12-04",
+      "previousDate": "2026-12-03",
+      "changes": [
+        {
+          "code": "3026",
+          "name": "禾伸堂",
+          "kind": "add",
+          "beforeShares": 1088000,
+          "afterShares": 1118000,
+          "deltaShares": 30000,
+          "close": 466,
+          "estimatedNTD": 13980000
+        },
+        {
+          "code": "3661",
+          "name": "世芯-KY",
+          "kind": "add",
+          "beforeShares": 266000,
+          "afterShares": 366000,
+          "deltaShares": 100000,
+          "close": 4220,
+          "estimatedNTD": 422000000
+        }
+      ]
     },
     {
       "code": "0050",

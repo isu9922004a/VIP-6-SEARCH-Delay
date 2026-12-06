@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import {mkdir, mkdtemp, readFile, rm, writeFile} from 'node:fs/promises';
 import {tmpdir} from 'node:os';
 import {join} from 'node:path';
+import {parseCapitalHoldings} from '../etf-holdings-capital-v941.mjs';
 import test from 'node:test';
 import {buildCloseQuotes, compareFundSnapshots} from '../../etf-holdings-data-v941.mjs';
 import {assertAdjacentSession, parseNomuraAssets, refreshEtfHoldings} from '../update-etf-holdings-v941.mjs';
@@ -85,4 +86,23 @@ test('one failure degrades independently; same-day verified archive survives an 
     await assert.rejects(refreshEtfHoldings({...args, adapters:{}}), /倒退/);
     assert.deepEqual(JSON.parse(await readFile(join(output,'latest.json'),'utf8')), a);
   } finally { await rm(temp, {recursive:true,force:true}); }
+});
+
+test('Capital accepts the actual-day portfolio, not its later creation date or incomplete shares', () => {
+  const nextDate = '2026-12-07';
+  const code = '00982A';
+  const raw = {code:200, data:{
+    pcf:{fundName:'群益台灣精選強棒主動式ETF基金', date1:nextDate, date2:date, dollar:'TWD', totUnit:100000, nav:2000000, totStock:'5.0000'},
+    stocks:[{date1:'2026/12/7 上午 12:00:00', stocNo:'2330', stocName:'台積電', weight:5, share:100, shareFormat:'100'}]
+  }};
+  const quotes = buildCloseQuotes(market(date, [quote(date, '2330', 1000)]));
+  const args = {code, date, nextDate, quotes};
+  assert.equal(parseCapitalHoldings(raw, args).rows[0].shares, 100);
+  assert.throws(() => parseCapitalHoldings(raw, {...args, date:previous}), /持股日期/);
+  assert.throws(() => parseCapitalHoldings({...raw, data:{...raw.data, stocks:[]}}, args), /未核驗/);
+  const wrongTotal = structuredClone(raw);
+  wrongTotal.data.pcf.totStock = '7.0000';
+  assert.throws(() => parseCapitalHoldings(wrongTotal, args), /股票占比/);
+  const wrongClose = buildCloseQuotes(market(date, [quote(date, '2330', 1100)]));
+  assert.throws(() => parseCapitalHoldings(raw, {...args, quotes:wrongClose}), /同日收盤/);
 });

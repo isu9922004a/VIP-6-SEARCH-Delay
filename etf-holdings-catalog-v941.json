@@ -25,9 +25,10 @@
       "name": "主動群益台灣強棒",
       "category": "active",
       "source": {
-        "name": "臺灣證券交易所 ETF e添富",
-        "url": "https://www.twse.com.tw/zh/ETFortune/etfInfo/00982A"
-      }
+        "name": "群益投信｜基金投資組合",
+        "url": "https://www.capitalfund.com.tw/etf/product/detail/399/portfolio"
+      },
+      "adapter": "capital-fund-portfolio"
     },
     {
       "code": "00984A",
@@ -71,9 +72,10 @@
       "name": "主動群益科技創新",
       "category": "active",
       "source": {
-        "name": "臺灣證券交易所 ETF e添富",
-        "url": "https://www.twse.com.tw/zh/ETFortune/etfInfo/00992A"
-      }
+        "name": "群益投信｜基金投資組合",
+        "url": "https://www.capitalfund.com.tw/etf/product/detail/500/portfolio"
+      },
+      "adapter": "capital-fund-portfolio"
     },
     {
       "code": "0050",

@@ -1,5 +1,6 @@
 import {mkdir, readFile, readdir, rename, writeFile} from 'node:fs/promises';
 import {join} from 'node:path';
+import {fetchCapitalHoldings} from './etf-holdings-capital-v941.mjs';
 import {fetchYuantaHoldings} from './etf-holdings-yuanta-v941.mjs';
 import {fileURLToPath} from 'node:url';
 import {
@@ -100,7 +101,8 @@ function pending(fund, reason, dates = {}) {
   return {code: fund.code, name: fund.name, category: fund.category, status: 'pending',
     ...(fund.source ? {source: fund.source} : {}), ...dates, reason, changes: []};
 }
-const defaultAdapters = {'nomura-fund-assets': fetchNomuraHoldings, 'yuanta-fund-weights': fetchYuantaHoldings};
+const defaultAdapters = {'nomura-fund-assets': fetchNomuraHoldings, 'yuanta-fund-weights': fetchYuantaHoldings,
+  'capital-fund-portfolio': fetchCapitalHoldings};
 
 export async function refreshEtfHoldings({
   output = dirs.report, marketDirectory = dirs.quote, adapters = defaultAdapters, catalog,
