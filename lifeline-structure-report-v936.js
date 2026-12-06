@@ -28,7 +28,7 @@ function model(result,{name,code,unit}){
      ['C｜弱勢延續','留意 '+(result.support?'前低 '+price(result.support.price):'最近已確認低點')+
       (result.volumeLevel.label==='大量支撐'?'、大量支撐 '+price(result.volumeLevel.price):'')+(result.lifeLine?'、原始 K3 '+price(result.lifeLine):'')+' 是否在收盤失守。']]};
 }
-function page(result,{name,code,unit,document:doc=root.document,watermark=false,release='V9.36'}={}){
+function page(result,{name,code,unit,document:doc=root.document,watermark=false,release=root.ShitouReleaseV50?.displayCode||'V9.36'}={}){
  const m=model(result,{name,code,unit});if(!m||!doc)return null;
  const title=m.title,filename='石頭少爺_'+release+'_'+code+'_'+m.asOf.replaceAll('-','')+'_技術結構.png';
  const audit=JSON.stringify({schema:result.version,asOf:m.asOf,units:unit,rows:m.rows,remarks:m.remarks,scenarios:m.scenarios,originalK3:result.lifeLine});
