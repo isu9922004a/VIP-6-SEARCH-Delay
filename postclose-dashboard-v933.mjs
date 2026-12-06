@@ -1,8 +1,19 @@
-import {archiveVersionForUi,readVerifiedWebRank,webStrategyArchiveDigest,independentWebRankDigest,webStrategyRowText} from './web-strategy-rank-archive-v932.mjs';
+import {archiveVersionForUi,readVerifiedWebRank,webStrategyArchiveDigest,independentWebRankDigest,partialDisplayDigest,partialDisplayCoverage,partialDisplayStrategies,webStrategyRowText} from './web-strategy-rank-archive-v932.mjs';
 import {buildRiskSnapshot,riskDisplayRows} from './market-risk-snapshot-v934.mjs';
 import {postcloseVolume,paintVolumeCard,mountVolumeCard} from './volume-card-v938.mjs?v=V9.38-RISK1';
 import {mountRiskNav} from './risk-nav-v938.mjs?v=V9.38-RISK1';
 import {loadNextDayRank} from './nextday-daytrade-rank-v932.mjs';
+import * as marketArchiveModule from './strategy-low-base-lifecycle-v929.js';
+import {renderSelectionFunnel} from './stock-selection-funnel-v940.mjs';
+import {createStockDetailLink} from './stock-jump-v940.mjs';
+const marketArchiveChecks=new WeakMap();
+function verifyPartialMarket(market,date) {
+ if(!marketArchiveChecks.has(market)){
+  const engine=marketArchiveModule.default||globalThis.ShitouLowBaseLifecycleV929;
+  marketArchiveChecks.set(market,engine.verifyArchive(market,date).catch(()=>null));
+ }
+ return marketArchiveChecks.get(market);
+}
 
 const hashPattern=/^[a-f0-9]{64}$/;
 const datePattern=/^\d{4}-\d{2}-\d{2}$/;
@@ -37,10 +48,16 @@ export function marketFacts(facts,history,summary){
  if(!b||![b.up,b.down,b.flat].every(x=>Number.isSafeInteger(x)&&x>=0)||b.up+b.down+b.flat<800||!Number.isSafeInteger(facts.turnover)||facts.turnover<=0)return null;
  return {turnover:facts.turnover,up:b.up,down:b.down,flat:b.flat};
 }
-export function rankState(rank){
+export function rankState(rank,display){
  if(rank?.complete===true&&rank.unavailable===0&&Number.isSafeInteger(rank.formal)&&rank.formal>=0&&Array.isArray(rank.top8))
-   return {key:rank.formal?'verified':'empty',label:rank.formal?'已核驗｜'+rank.formal+' 檔候選':'已核驗｜當日零檔',rows:rank.top8,candidateCodes:(rank.rows||rank.top8).map(r=>String(r.code)),date:rank.date,generatedAt:rank.generatedAt};
- if(rank?.complete===false&&Number.isSafeInteger(rank.unavailable)&&rank.unavailable>0)return {key:'partial',label:'資料不足｜'+rank.unavailable+' 檔待核對，完整榜單未發布',date:rank.date};
+   return {key:rank.formal?'verified':'empty',label:rank.formal?'已核驗｜'+rank.formal+' 檔候選':'已核驗｜當日零檔',archive:rank,rows:rank.top8,candidateCodes:(rank.rows||rank.top8).map(r=>String(r.code)),date:rank.date,generatedAt:rank.generatedAt};
+ if(display){
+   const integer=n=>n.toLocaleString('zh-TW');
+   const label='初篩母體 '+integer(display.universe)+' 檔｜深入已核驗 '+integer(display.deep)+' 檔｜略過 '+integer(display.skipped)+' 檔資料未齊';
+   return {key:'partial-verified',label,archive:rank,display,date:rank.date,generatedAt:rank.generatedAt,rows:rank.top8,
+     candidateCodes:rank.rows.map(r=>String(r.code))};
+ }
+ if(rank?.complete===false&&Number.isSafeInteger(rank.unavailable)&&rank.unavailable>0)return {key:'partial',label:'資料不足｜'+rank.unavailable+' 檔待核對，完整榜單未發布',archive:rank?.coverage?rank:null,date:rank.date};
  return {key:'pending',label:'同日完整榜單尚未核驗'};
 }
 export function evidenceLines(row,strategy){
@@ -56,13 +73,23 @@ export function evidenceLines(row,strategy){
    strategy===4?'完成日 K 失守原報告生命線，這項支撐觀察不再成立。':'此封存未提供逐檔失效價，不用收盤價或分數代替。';
  return [['為何入選',core[0]],['等待確認',core[1]],['何時失效',detail]];
 }
-export async function readDatedRank({strategy,market,date,version,readText,hash=digest}){
+export async function readDatedRank({strategy,market,date,version,readText,hash=digest,allowPartial=false}){
  if(!datePattern.test(date)||market?.tradeDateIso!==date||market.marketCoverageReady!==true||
     !hashPattern.test(market.contentSha256||'')||!Array.isArray(market.rows)||!market.rows.length)return rankState(null);
  if(strategy===2){
-   try{return rankState(await loadNextDayRank(date,readText));}catch{/* A dated website archive can still exist. */}
+   try{return rankState(await loadNextDayRank(date,readText,{includeFunnel:allowPartial}));}catch{/* A dated website archive can still exist. */}
  }
  const dir='data/web-strategy-ranks/'+date+'/';
+ let diagnostic=null,best=null;
+ const consider=async (rank,history,identity)=>{
+   if(rank.complete)return rankState(rank);
+   const verifiedHistory=history?.schema==='OFFICIAL_RESEARCH_MANIFEST_V1'&&history.verified===true&&history.date===date;
+   const display=allowPartial&&verifiedHistory&&partialDisplayStrategies.includes(strategy)&&await verifyPartialMarket(market,date)&&
+      partialDisplayCoverage(rank,identity,market.rows);
+   if(display&&(!best||display.skipped<best.display.skipped))best=rankState(rank,display);
+   diagnostic??=rankState(rank);
+   return null;
+ };
  try{
    const [manifestText,historyText]=await Promise.all([readText(dir+'manifest.json'),readText('data/research/manifest.json')]);
    const history=JSON.parse(historyText),manifest=JSON.parse(manifestText);
@@ -73,12 +100,17 @@ export async function readDatedRank({strategy,market,date,version,readText,hash=
    const receipt=webStrategyArchiveDigest(manifest,identity);
    if(receipt){
      const {rank}=await readVerifiedWebRank({identity,receipt,digest:hash,readRaw:()=>readText(dir+'strategy-'+strategy+'.json')});
-     return rankState(rank);
+     const complete=await consider(rank,history,identity);
+     if(complete)return complete;
+     if(!allowPartial)return diagnostic;
    }
  }catch{/* Missing or mismatched receipts are not zero candidates. */}
- if(strategy===1||strategy===3){
+ const choices=(strategy===1||strategy===3||(allowPartial&&strategy===4))?['manual']:[];
+ if(allowPartial&&partialDisplayStrategies.includes(strategy))choices.push('display');
+ for(const mode of choices){
    try{
-     const stem=dir+'manual-strategy-'+strategy;
+     if(mode==='display'&&!(await verifyPartialMarket(market,date)))continue;
+     const stem=dir+mode+'-strategy-'+strategy;
      const [receiptText,historyText]=await Promise.all([readText(stem+'.receipt.json'),readText('data/research/manifest.json')]);
      const history=JSON.parse(historyText),proof=JSON.parse(receiptText);
      if(history.schema!=='OFFICIAL_RESEARCH_MANIFEST_V1'||history.verified!==true||history.date!==date||
@@ -86,13 +118,17 @@ export async function readDatedRank({strategy,market,date,version,readText,hash=
      const acceptedVersion=archiveVersionForUi(version,proof.version);
      if(!acceptedVersion)throw Error('archive release');
      const identity={strategy,date,version:acceptedVersion,snapshotHash:market.contentSha256,historyManifestHash:await hash(historyText),universe:market.rows.length};
-     const receipt=independentWebRankDigest(proof,identity);
+     const receipt=(mode==='display'?partialDisplayDigest:independentWebRankDigest)(proof,identity);
      if(receipt){
-       const {rank}=await readVerifiedWebRank({identity,receipt,digest:hash,readRaw:()=>readText(stem+'.json')});
-       return rankState(rank);
+       const {rank}=await readVerifiedWebRank({identity,receipt,digest:hash,readRaw:()=>readText(stem+'.json'),
+         displayMarketRows:mode==='display'?market.rows:undefined});
+       const complete=await consider(rank,history,identity);
+       if(complete)return complete;
+       if(!allowPartial)return diagnostic;
      }
    }catch{/* Do not substitute an older or unverified receipt. */}
  }
+ if(best||diagnostic)return best||diagnostic;
 
  try{
    const src=nativeSources[strategy];
@@ -106,7 +142,7 @@ export async function readDatedRank({strategy,market,date,version,readText,hash=
 function mount(document,window){
  if(document.getElementById('postclose-dashboard-style933'))return;
  const style=document.createElement('link');style.id='postclose-dashboard-style933';style.rel='stylesheet';
- style.href=new URL('./postclose-dashboard-v933.css?v=1',document.baseURI).href;document.head.append(style);
+ style.href=new URL('./postclose-dashboard-v933.css?v=2',document.baseURI).href;document.head.append(style);
  const element=(tag,content,cls)=>{const e=document.createElement(tag);if(content)e.textContent=content;if(cls)e.className=cls;return e;};
  const readText=async path=>{
   const response=await window.fetch(new URL('./'+path,document.baseURI),{cache:'no-cache',signal:AbortSignal.timeout(12000)});
@@ -210,9 +246,10 @@ function mount(document,window){
     paintVolumeCard(document,null);
   }
  }
+ const v940=window.ShitouReleaseV50?.displayCode==='V9.40';
  if(host){
   refreshMarket();
-  if(['V9.38','V9.39'].includes(window.ShitouReleaseV50?.displayCode)){mountRiskNav(document);mountVolumeCard(document);}else mountRisk(section);
+  if(['V9.38','V9.39','V9.40'].includes(window.ShitouReleaseV50?.displayCode)){mountRiskNav(document);mountVolumeCard(document);}else mountRisk(section);
   document.getElementById('market-refresh')?.addEventListener('click',()=>{shared.delete(indexPath);refreshMarket();});
  }
 
@@ -225,24 +262,35 @@ function mount(document,window){
   try{
     const [index,market]=await Promise.all([readJSON(indexPath),readJSON('data/market/latest.json')]);
     const date=window.ShitouMainForceLife97?.latestSession(index.tradingCalendar,new Date());
-    result=await readDatedRank({strategy,market,date,version:window.ShitouReleaseV50?.webRankArchiveVersion??window.ShitouReleaseV50?.displayCode,readText:read});
+    result=await readDatedRank({strategy,market,date,version:window.ShitouReleaseV50?.webRankArchiveVersion??window.ShitouReleaseV50?.displayCode,readText:read,allowPartial:v940});
   }catch{result=rankState(null);}
   panel.dataset.state=result.key;
   status.textContent=(result.date?result.date+' 盤後｜':'')+result.label;
   if(result.generatedAt&&Number.isFinite(Date.parse(result.generatedAt)))panel.append(element('small','封存時間：'+new Date(result.generatedAt).toLocaleString('zh-TW',{timeZone:'Asia/Taipei'})));
-  if(result.key!=='verified')return;
-  if(window.ShitouReleaseV50?.displayCode==='V9.39'){
+  if(v940){
+    const archive=result.archive, coverage=result.display;
+    const scan=coverage&&[1,3].includes(strategy)&&!archive?.funnelStats?{...archive,
+      funnelStats:{universe:coverage.universe,initial:coverage.initial,deep:coverage.deep,qualified:coverage.qualified}}:archive;
+    renderSelectionFunnel(panel,{strategy,scan,source:'archive'});
+  }
+  if(result.key==='partial-verified'){
+    panel.append(element('small',result.rows.length?'僅列已核對範圍，非全市場排名；可使用「強制重掃」補核。':
+     '已核對範圍暫無候選；不代表全市場沒有符合標的。可使用「強制重掃」補核。'));
+  }
+  if(!['verified','partial-verified'].includes(result.key)||!result.rows.length)return;
+  if(v940||window.ShitouReleaseV50?.displayCode==='V9.39'){
     panel.dataset.stockSignalDate=result.date;
     panel.dataset.stockSignalCodes=result.candidateCodes.join(',');
     document.dispatchEvent(new Event('shitou:loaded-rank-v939'));
   }
   const details=element('details');
-  details.append(element('summary','直接查看已核驗榜單 · 前 '+result.rows.length+' 檔'));
+  details.append(element('summary',(result.key==='partial-verified'?'查看已核驗範圍':'直接查看已核驗榜單')+' · 前 '+result.rows.length+' 檔'));
   const list=element('ol',null,'postclose-candidates933');
   for(const row of result.rows){
     const li=element('li'),card=element('details');
     card.append(element('summary',webStrategyRowText(row,strategy)));
     for(const [label,value] of evidenceLines(row,strategy))card.append(element('p',label+'：'+value));
+    if(v940)card.append(createStockDetailLink(document,row.code));
     li.append(card);list.append(li);
   }
   details.append(list);panel.append(details);
@@ -254,6 +302,7 @@ function mount(document,window){
     const panel=element('aside',null,'postclose-rank933');panel.dataset.strategy=String(index+1);
     const status=element('p','盤後榜單｜開啟本區後核對','postclose-status933');status.setAttribute('role','status');
     panel.append(status);
+    if(v940)renderSelectionFunnel(panel,{strategy:index+1,scan:null,source:'archive'});
     const lead=target.querySelector(':scope > h2,:scope > h3,:scope > .section-title,:scope > .momentum-hero,:scope > .daytrade-hero');
     if(lead)lead.after(panel);else target.prepend(panel);
     observer.observe(panel);

@@ -22,6 +22,9 @@ on:
       - 'risk-*v938*'
       - 'risk-outlook.html'
       - 'stock-*-v939.*'
+      - 'stock-*-v940.*'
+      - 'nextday-short-v940*'
+      - 'data/nextday-short/**'
       - 'volume-card-v938.*'
       - 'strategy-scan-cache-v932.mjs'
       - 'web-strategy-rank-archive-v932.mjs'
@@ -43,6 +46,7 @@ jobs:
         run: |
           node scripts/validate-v930.cjs
           node scripts/verify-nextday-daytrade-v1.mjs
+          node scripts/publish-nextday-short-v940.mjs --verify
   deploy:
     needs: verify
     permissions:
@@ -69,6 +73,8 @@ jobs:
           release="$(node -p "require('./version-v50.js').displayCode")"
           files=(risk-outlook.html risk-desk-v938-model.mjs risk-desk-v938.mjs risk-desk-v938.css risk-desk-entry-v938.mjs risk-nav-v938.mjs risk-nav-v938.css volume-card-v938.mjs volume-card-v938.css market-risk-snapshot-v934.mjs postclose-dashboard-v933.mjs postclose-dashboard-v933.css strategy-extensions-v1.js nextday-daytrade-ui-v1.js nextday-daytrade-result-v1.mjs nextday-daytrade-archive-v1.mjs strong-stock-ui-v47.js research-official-history-v1.js data/nextday-daytrade/latest.json version-v50.js release-compact-v1.js mario-theme-v930.js elliott-wave-report-v1.js strategy-low-base-breakout-v929.js life-line-visual-v913.js market-life-visual-v913.js)
           files+=(stock-workspace-v939.mjs stock-workspace-v939.css stock-chart-v939.mjs stock-chart-v939.css stock-tools-v939.mjs stock-tools-v939.css stock-position-v939.mjs stock-position-v939.css stock-signals-v939.mjs)
+          files+=(stock-jump-v940.mjs stock-jump-v940.css stock-selection-funnel-v940.mjs stock-selection-funnel-v940.css nextday-short-v940-ui.mjs nextday-short-v940.mjs nextday-short-v940.css data/nextday-short/latest.json)
+          files+=("$(node -p "require('./data/nextday-short/latest.json').path")")
           if [[ -f data/low-base-breakout/latest.json ]]; then
             files+=(data/low-base-breakout/latest.json)
           fi

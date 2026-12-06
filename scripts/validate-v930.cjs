@@ -3,7 +3,7 @@ const fs=require('node:fs'),path=require('node:path'),vm=require('node:vm'),cp=r
 const root=path.resolve(__dirname,'..');process.chdir(root);
 for(const page of ['index.html','market-outlook.html']){const html=fs.readFileSync(page,'utf8');let inline=0;for(const match of html.matchAll(/<script\b([^>]*)>([\s\S]*?)<\/script>/gi)){const src=match[1].match(/src=["']([^"']+)["']/i)?.[1];if(src){if(/^https?:/.test(src))continue;const file=src.split('?')[0].replace(/^\.\//,'');assert.ok(fs.existsSync(file),page+' missing '+file);new vm.Script(fs.readFileSync(file,'utf8'),{filename:file});}else if(match[2].trim()){new vm.Script(match[2],{filename:page+' inline '+(++inline)});}}for(const match of html.matchAll(/<link\b[^>]*href=["']([^"']+\.css)(?:\?[^"']*)?["']/gi))assert.ok(fs.existsSync(match[1]),match[1]);console.log(page+': all scripts and styles present; classic JavaScript parses');}
 const release=require('../version-v50.js');
-assert.equal(release.displayCode,'V9.39');
+assert.equal(release.displayCode,'V9.40');
 assert.equal(release.webRankArchiveVersion,'V9.34');
 assert.equal(release.fileVersion,release.displayCode);
 for(const page of ['index.html','market-outlook.html']){
@@ -12,7 +12,7 @@ for(const page of ['index.html','market-outlook.html']){
  assert.ok(html.match(/<title>([^<]+)<\/title>/)?.[1].includes(release.displayCode),page+' title has a stale release');
  assert.ok(html.includes('version-v50.js?v='+release.displayCode+'-RELEASE1'),page+' release script has a stale cache key');
 }
-for(const name of ['risk-desk-v938.mjs','risk-desk-entry-v938.mjs','risk-nav-v938.mjs','volume-card-v938.mjs','stock-workspace-v939.mjs','stock-chart-v939.mjs','stock-tools-v939.mjs','stock-position-v939.mjs','stock-signals-v939.mjs']){
+for(const name of ['risk-desk-v938.mjs','risk-desk-entry-v938.mjs','risk-nav-v938.mjs','volume-card-v938.mjs','stock-workspace-v939.mjs','stock-chart-v939.mjs','stock-tools-v939.mjs','stock-position-v939.mjs','stock-signals-v939.mjs','stock-selection-funnel-v940.mjs','stock-jump-v940.mjs','nextday-short-v940-ui.mjs']){
  const checked=cp.spawnSync(process.execPath,['--check',name],{cwd:root,stdio:'inherit'});assert.equal(checked.status,0,name);
 }
 const riskHtml=fs.readFileSync('risk-outlook.html','utf8');assert.ok(riskHtml.includes(release.displayCode)&&riskHtml.includes('risk-desk-entry-v938.mjs'));

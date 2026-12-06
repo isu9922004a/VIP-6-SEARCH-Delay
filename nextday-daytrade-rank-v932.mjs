@@ -1,7 +1,7 @@
 import * as lifecycleModule from './strategy-low-base-lifecycle-v929.js';
 import {readNextDayResult} from './nextday-daytrade-result-v1.mjs';
 
-export async function loadNextDayRank(date, readText) {
+export async function loadNextDayRank(date, readText, {includeFunnel=false}={}) {
   const [market, release] = await Promise.all(
     ['data/market/latest.json', 'data/nextday-daytrade/latest.json'].map(async path => JSON.parse(await readText(path)))
   );
@@ -14,7 +14,14 @@ export async function loadNextDayRank(date, readText) {
     if (!Number.isFinite(close) || close <= 0) throw Error('候選股收盤價尚未核驗');
     return {code: row.code, name: row.name, date, close};
   });
-  return {date, snapshotHash: market.contentSha256, sourceDigest: scan.contentSha256,
+  let funnel={};
+  if(includeFunnel){
+    const {longArchiveFunnel}=await import('./stock-selection-funnel-v940.mjs');
+    const reasons=Object.create(null);
+    for(const row of scan.auditRows)if(row.status!=='CANDIDATE'&&row.reason)reasons[row.reason]=(reasons[row.reason]||0)+1;
+    funnel={funnelStats:{universe:scan.total,...longArchiveFunnel(scan),qualified:rows.length,reasons}};
+  }
+  return {...funnel,date, snapshotHash: market.contentSha256, sourceDigest: scan.contentSha256,
     total: scan.total, planned: scan.total, scanned: scan.done, deferred: 0, complete: true,
     unavailable: scan.unavailable, formal: rows.length, rows, observations: [], top8: rows.slice(0, 8),
     watchlist: scan.observations,

@@ -93,6 +93,7 @@
     const section = $('macdPlusResult');
     if (!section) return;
     section.style.display = 'block';
+    root.ShitouSelectionFunnelV940?.native(6,section,report);
 
     const meta = $('macdPlusMeta');
     if (meta) {
@@ -143,7 +144,7 @@
         const riskCls = item.riskLabel === '高' ? 'risk-high' : item.riskLabel === '中' ? 'risk-mid' : 'risk-low';
 
         return `
-          <article class="momentum-card macdplus-card ${gradeCls}">
+          <article class="momentum-card macdplus-card ${gradeCls}" data-stock-code="${esc(item.code)}">
             <div class="macdplus-card-head">
               <div class="macdplus-card-title-wrap">
                 <span class="macdplus-rank">#${idx + 1}</span>
@@ -188,6 +189,7 @@
       })
       .join('');
 
+    root.ShitouStockJumpV940?.decorate(6,section,report);
     listEl.querySelectorAll('[data-macd-stock]').forEach((btn) => {
       btn.addEventListener('click', () => jumpToStock(btn.dataset.macdStock));
     });
@@ -273,7 +275,7 @@
         }
         const industries = new Map(currentSnapshot.rows.map(x => [x.code,x.industryName || x.industry || '']));
         const all = r.qualified.map(x => Engine.convertEnhancedCandidate(x,industries.get(x.code),published.sessions.at(-2)));
-        const report = {schema:Engine.SCHEMA,complete:true,published:true,tradeDate:date,marketSnapshotFingerprint:currentSnapshot.contentSha256,prevTradeDate:published.sessions.at(-2),capitalSourceDate:feeds.filter(x=>x.dataset==='companies').map(x=>x.market+' '+x.date).join('／'),totalUniverse:r.total,preFiltered:'3 項',deepScanned:'完整',totalQualified:all.length,rejectCounts:{},top:all.slice(0,8),all,sources:feeds,comparison:r.comparison};
+        const report = {schema:Engine.SCHEMA,complete:true,published:true,tradeDate:date,marketSnapshotFingerprint:currentSnapshot.contentSha256,prevTradeDate:published.sessions.at(-2),capitalSourceDate:feeds.filter(x=>x.dataset==='companies').map(x=>x.market+' '+x.date).join('／'),totalUniverse:r.total,ordinaryUniverse:r.pool?.TWSE&&r.pool?.TPEX?r.pool.TWSE.common+r.pool.TPEX.common:null,funnelStats:r.funnelStats,preFiltered:'3 項',deepScanned:'完整',totalQualified:all.length,rejectCounts:{},top:all.slice(0,8),all,sources:feeds,comparison:r.comparison};
         await saveReport(cached,report,identity);if(state.abortRequested)return;
         state.lastReport=report;renderResult(report);setProgress(100,'新版完整核驗完成｜全市場 '+r.total+' 檔｜符合 '+all.length+' 檔｜顯示 Top '+report.top.length);return;
       }

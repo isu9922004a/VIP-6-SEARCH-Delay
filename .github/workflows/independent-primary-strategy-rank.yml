@@ -14,7 +14,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        strategy: [1, 3]
+        strategy: [1, 3, 4]
     timeout-minutes: 25
     runs-on: ubuntu-latest
     permissions:

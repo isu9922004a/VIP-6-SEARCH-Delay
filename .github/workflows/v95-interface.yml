@@ -11,6 +11,9 @@ on:
       - research-v83/workspace-v831.js
       - scripts/tests/v95-*
       - stock-*-v939.*
+      - stock-*-v940.*
+      - nextday-short-v940*
+      - data/nextday-short/**
       - scripts/tests/stock-workspace-v939-browser.cjs
       - scripts/fixtures/v95-interface-baseline.json
       - .github/workflows/v95-interface.yml
@@ -36,6 +39,8 @@ jobs:
         run: node scripts/tests/v95-ui-browser.cjs /tmp/v95-ui
       - name: Verify 6614 official post-close stock workspace on mobile and desktop
         run: node scripts/tests/stock-workspace-v939-browser.cjs /tmp/v95-ui/stock-v939
+      - name: Check post-close short-side switching, eligibility and stock links
+        run: node scripts/tests/nextday-short-v940-browser.cjs
       - uses: actions/upload-artifact@v4
         if: always()
         with:

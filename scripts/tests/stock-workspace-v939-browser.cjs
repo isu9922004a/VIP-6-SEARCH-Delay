@@ -21,11 +21,21 @@ const type={'.html':'text/html','.css':'text/css','.js':'text/javascript','.mjs'
    if(!file.startsWith(root+path.sep)||!fs.existsSync(file)||!fs.statSync(file).isFile())return route.fulfill({status:404,body:''});
    return route.fulfill({contentType:type[path.extname(file)]||'application/octet-stream',body:fs.readFileSync(file)});
   });
-  await page.goto(base,{waitUntil:'domcontentloaded'});
-  await page.waitForFunction(()=>document.getElementById('stockToolsMoreV939')&&globalThis.ShitouWorkspaceV831);
-  await page.evaluate(()=>ShitouWorkspaceV831.select('stock'));
-  await page.locator('#stockInput').fill('6614');
-  await page.locator('#searchButton').click();
+  await page.goto(base+(release.displayCode==='V9.40'&&width===1440?'/?stock=6614':''),{waitUntil:'domcontentloaded'});
+  await page.waitForFunction(()=>document.getElementById('stockToolsMoreV939')&&globalThis.ShitouWorkspaceV831&&(ShitouReleaseV50.displayCode!=='V9.40'||globalThis.ShitouStockJumpV940));
+  if(release.displayCode==='V9.40'&&width===390){
+   // Exercise the same link used by archive/scan candidate cards then let the
+   // original query run against the repository's real official fallback.
+   await page.evaluate(()=>{
+    const stockLink=ShitouStockJumpV940.create('6614');stockLink.id='stockJumpBrowserProbe';document.body.prepend(stockLink);
+   });
+   await page.locator('#stockJumpBrowserProbe').click();
+   assert.equal(new URL(page.url()).searchParams.get('stock'),'6614');
+  }else if(release.displayCode!=='V9.40'){
+   await page.evaluate(()=>ShitouWorkspaceV831.select('stock'));
+   await page.locator('#stockInput').fill('6614');
+   await page.locator('#searchButton').click();
+  }
   await page.waitForFunction(()=>globalThis.ShitouResearchIntegration?.getCurrentStock()?.analysis?.code==='6614',null,{timeout:45000});
   assert.equal(await page.evaluate(()=>ShitouReleaseV50.displayCode),release.displayCode);
   const chart=page.locator('[data-stock939-chart="ready"]');
