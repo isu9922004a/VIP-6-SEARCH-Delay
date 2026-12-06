@@ -1,0 +1,37 @@
+/* The market-specific pair stays outside the more-report drawer. */
+[data-market-reports-v942]:not(link) {
+  grid-column: 1 / -1;
+  order: 3;
+  display: grid;
+  gap: .5rem;
+  min-width: 0;
+  margin-block: .65rem;
+}
+[data-market-reports-v942] > label {
+  justify-self: end;
+  display: inline-flex;
+  align-items: center;
+  gap: .35rem;
+  min-height: 44px;
+  font-size: .875rem;
+  cursor: pointer;
+}
+[data-market-reports-v942] .market-report-buttons-v942 {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 13.5rem), 1fr));
+  gap: .5rem;
+}
+[data-market-reports-v942] .market-report-buttons-v942 > button {
+  min-height: 48px;
+  width: 100%;
+  min-width: 0;
+  margin: 0;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+[data-market-reports-v942] p[role="status"]:empty { display: none; }
+[data-market-reports-v942] p[role="status"] { font-size: .875rem !important; }
+/* The retained future mount sentinel has no visible controls after moving. */
+section.controls:has(> [data-market-reports-v942]) > [data-future-export-kind="market"]:not(:has(button)) {
+  display: none !important;
+}

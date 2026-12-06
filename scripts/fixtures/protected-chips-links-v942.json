@@ -1,0 +1,22 @@
+[
+  [
+    "    const cls = n > 0 ? 'chips-streak-buy' : 'chips-streak-sell';\n    return `<span class=\"chips-streak ${cls}\">${esc(label)}連 ${Math.abs(n)}${Math.abs(n)===20?'日以上':'日'} ${n > 0 ? '買' : '賣'}</span>`;\n  }\n\n",
+    "    const cls = n > 0 ? 'chips-streak-buy' : 'chips-streak-sell';\n    return `<span class=\"chips-streak ${cls}\">${esc(label)}連 ${Math.abs(n)}${Math.abs(n)===20?'日以上':'日'} ${n > 0 ? '買' : '賣'}</span>`;\n  }\n\n  function jumpToStock(code) {\n    const input = $('stockInput');\n    if (input) input.value = String(code);\n    root.ShitouWorkspaceV831?.select?.('stock');\n    if (typeof root.analyzeStock === 'function') {\n      setTimeout(() => root.analyzeStock(), 40);\n    }\n  }\n\n"
+  ],
+  [
+    "        .map(\n          (st) => `\n          <a class=\"chips-stock-row\" href=\"?stock=${esc(st.code)}\" data-stock-jump-v940=\"${esc(st.code)}\" data-chips-stock-link=\"${esc(st.code)}\" data-jump-code=\"${esc(st.code)}\">\n            <span class=\"chips-sr-left\"><strong>${esc(st.code)} ${esc(st.name)}</strong><small>收 ${st.close}（${st.pct >= 0 ? '+' : ''}${st.pct}%）</small></span>\n            <span class=\"chips-sr-right ${flowClass(st[valKey])}\"><strong>${fmtYi(st[valKey])}</strong><small>${fmtLots(st[lotsKey])}</small></span>\n          </a>\n        `\n        )\n",
+    "        .map(\n          (st) => `\n          <button type=\"button\" class=\"chips-stock-row\" data-jump-code=\"${esc(st.code)}\">\n            <span class=\"chips-sr-left\"><strong>${esc(st.code)} ${esc(st.name)}</strong><small>收 ${st.close}（${st.pct >= 0 ? '+' : ''}${st.pct}%）</small></span>\n            <span class=\"chips-sr-right ${flowClass(st[valKey])}\"><strong>${fmtYi(st[valKey])}</strong><small>${fmtLots(st[lotsKey])}</small></span>\n          </button>\n        `\n        )\n"
+  ],
+  [
+    "    `;\n\n  }\n\n",
+    "    `;\n\n    box.querySelectorAll('[data-jump-code]').forEach((btn) => {\n      btn.addEventListener('click', () => jumpToStock(btn.dataset.jumpCode));\n    });\n  }\n\n"
+  ],
+  [
+    "          .map(\n            (st) => `\n          <a class=\"chips-stock-row\" href=\"?stock=${esc(st.code)}\" data-stock-jump-v940=\"${esc(st.code)}\" data-chips-stock-link=\"${esc(st.code)}\" data-jump-code=\"${esc(st.code)}\">\n            <span class=\"chips-sr-left\"><strong>${esc(st.code)} ${esc(st.name)}</strong><small>${esc(st.industry || '')}</small></span>\n            <span class=\"chips-sr-right ${flowClass(st[mvKey])}\"><strong>${fmtYi(st[mvKey])}</strong><small>${fmtLots(st[mvLots])}</small></span>\n          </a>\n        `\n          )\n",
+    "          .map(\n            (st) => `\n          <button type=\"button\" class=\"chips-stock-row\" data-jump-code=\"${esc(st.code)}\">\n            <span class=\"chips-sr-left\"><strong>${esc(st.code)} ${esc(st.name)}</strong><small>${esc(st.industry || '')}</small></span>\n            <span class=\"chips-sr-right ${flowClass(st[mvKey])}\"><strong>${fmtYi(st[mvKey])}</strong><small>${fmtLots(st[mvLots])}</small></span>\n          </button>\n        `\n          )\n"
+  ],
+  [
+    "        renderSectorBoard(docData);\n      });\n    });\n  }\n",
+    "        renderSectorBoard(docData);\n      });\n    });\n    side.querySelectorAll('[data-jump-code]').forEach((b) => {\n      b.addEventListener('click', () => jumpToStock(b.dataset.jumpCode));\n    });\n  }\n"
+  ]
+]

@@ -15,6 +15,11 @@ on:
       - nextday-short-v940*
       - data/nextday-short/**
       - etf-holdings*
+      - ai-screen-v942*
+      - ai-screen-nav-v942*
+      - market-reports-v942*
+      - chips-stock-link-v942*
+      - data/ai-screen/**
       - data/etf-holdings/**
       - scripts/tests/stock-workspace-v939-browser.cjs
       - scripts/fixtures/v95-interface-baseline.json
@@ -45,6 +50,14 @@ jobs:
         run: node scripts/tests/nextday-short-v940-browser.cjs
       - name: Check the ETF route, dated source coverage, filters and stock detail
         run: node scripts/tests/etf-holdings-v941-browser.cjs
+      - name: Verify complete AI filter, stop, rescan and diagnostic UI
+        run: node scripts/tests/ai-screen-v942-browser.cjs
+      - name: Verify AI screen navigation alongside all existing mobile entries
+        run: node scripts/tests/ai-screen-nav-v942-browser.cjs
+      - name: Verify chip rankings navigate to completed individual research
+        run: node scripts/tests/chips-stock-link-v942-browser.cjs
+      - name: Verify both market reports, previews and watermarked PNGs
+        run: node scripts/tests/market-reports-v942-browser.cjs
       - uses: actions/upload-artifact@v4
         if: always()
         with:

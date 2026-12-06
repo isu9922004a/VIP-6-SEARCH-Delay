@@ -65,15 +65,6 @@
     return `<span class="chips-streak ${cls}">${esc(label)}連 ${Math.abs(n)}${Math.abs(n)===20?'日以上':'日'} ${n > 0 ? '買' : '賣'}</span>`;
   }
 
-  function jumpToStock(code) {
-    const input = $('stockInput');
-    if (input) input.value = String(code);
-    root.ShitouWorkspaceV831?.select?.('stock');
-    if (typeof root.analyzeStock === 'function') {
-      setTimeout(() => root.analyzeStock(), 40);
-    }
-  }
-
   const finite=n=>typeof n==='number'&&Number.isFinite(n);
   const iso=v=>typeof v==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(v);
   const valid=(ok,message)=>{if(!ok)throw Error('資料驗證失敗：'+message);};
@@ -351,10 +342,10 @@
       return list
         .map(
           (st) => `
-          <button type="button" class="chips-stock-row" data-jump-code="${esc(st.code)}">
+          <a class="chips-stock-row" href="?stock=${esc(st.code)}" data-stock-jump-v940="${esc(st.code)}" data-chips-stock-link="${esc(st.code)}" data-jump-code="${esc(st.code)}">
             <span class="chips-sr-left"><strong>${esc(st.code)} ${esc(st.name)}</strong><small>收 ${st.close}（${st.pct >= 0 ? '+' : ''}${st.pct}%）</small></span>
             <span class="chips-sr-right ${flowClass(st[valKey])}"><strong>${fmtYi(st[valKey])}</strong><small>${fmtLots(st[lotsKey])}</small></span>
-          </button>
+          </a>
         `
         )
         .join('');
@@ -391,9 +382,6 @@
       </div>
     `;
 
-    box.querySelectorAll('[data-jump-code]').forEach((btn) => {
-      btn.addEventListener('click', () => jumpToStock(btn.dataset.jumpCode));
-    });
   }
 
   function renderSidebar(docData) {
@@ -512,10 +500,10 @@
           .slice(0, 5)
           .map(
             (st) => `
-          <button type="button" class="chips-stock-row" data-jump-code="${esc(st.code)}">
+          <a class="chips-stock-row" href="?stock=${esc(st.code)}" data-stock-jump-v940="${esc(st.code)}" data-chips-stock-link="${esc(st.code)}" data-jump-code="${esc(st.code)}">
             <span class="chips-sr-left"><strong>${esc(st.code)} ${esc(st.name)}</strong><small>${esc(st.industry || '')}</small></span>
             <span class="chips-sr-right ${flowClass(st[mvKey])}"><strong>${fmtYi(st[mvKey])}</strong><small>${fmtLots(st[mvLots])}</small></span>
-          </button>
+          </a>
         `
           )
           .join('')}
@@ -545,9 +533,6 @@
         }
         renderSectorBoard(docData);
       });
-    });
-    side.querySelectorAll('[data-jump-code]').forEach((b) => {
-      b.addEventListener('click', () => jumpToStock(b.dataset.jumpCode));
     });
   }
 

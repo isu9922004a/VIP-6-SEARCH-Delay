@@ -1,3 +1,4 @@
+import {appendChipsStockLink} from './chips-stock-link-v942.mjs';
 import {verifyFalseBreakBoard} from './chips-false-breakout-v935.mjs';
 import {validateCreditAsset,creditStockSummary} from './chips-margin-v935.mjs';
 // Descriptive alerts only. No probabilities, orders, or automatic changes to existing strategy scores.
@@ -81,7 +82,7 @@ export function verifyRisk(parent,health){
    groups.has(x.sector)&&x.raw?.members===groups.get(x.sector)&&concentrationWarning(x.raw)===true))return null;
  return d;
 }
-export function mountChipsRisk(host,{health,loadInstitution,openStock}){
+export function mountChipsRisk(host,{health,loadInstitution}){
  const add=(dest,tag,t)=>{const el=host.ownerDocument.createElement(tag);if(t!==undefined)el.textContent=t;dest.append(el);return el;};
  add(host,'summary','10｜籌碼風險預警');
  const status=add(host,'p','展開才載入盤後風險。');status.setAttribute('role','status');
@@ -90,8 +91,7 @@ export function mountChipsRisk(host,{health,loadInstitution,openStock}){
  const paint=({code,name,sector,raw},to)=>{
    const row=add(to,'li');
    if(code){
-     const b=add(row,'button',code+' '+name);b.type='button';
-     b.addEventListener('click',()=>openStock?.(code));
+     appendChipsStockLink(row,{code,name});
      add(row,'span','｜'+sector+'｜收盤 '+f(raw.close)+'／月線 '+f(raw.ma20)+' 元');
      add(row,'p','近 5 日漲跌 '+f(raw.return5)+'%｜乖離 '+f(raw.gap)+'%｜當日漲跌 '+f(raw.daily)+'%｜量比 '+f(raw.volumeRatio)+' 倍（'+f(raw.volume)+'／'+f(raw.referenceVolume)+' 股）｜估算淨額前 5 日 '+f(raw.prior)+' 億、近 5 日 '+f(raw.net)+' 億。');
    }else{
@@ -121,7 +121,7 @@ export function mountChipsRisk(host,{health,loadInstitution,openStock}){
        add(group,'p','信用餘額資料日 '+data.tradeDate+'；公開來源：證交所與櫃買中心。完整配對 '+count+'／'+data.cohort+' 檔；借券與大戶資料不在此列。');
        add(group,'p','【後續觀察】每個交易日重算；不再同時符合門檻便解除，缺資料不等於解除。');
        const paintCredit=(parent,items)=>{const list=add(parent,'ol');for(const a of items){
-         const c=rows.get(a.code),li=add(list,'li'),btn=add(li,'button',a.code+' '+a.name);btn.type='button';btn.addEventListener('click',()=>openStock?.(a.code));
+         const c=rows.get(a.code),li=add(list,'li');appendChipsStockLink(li,a);
          add(li,'p',a.sector+'｜'+creditStockSummary(c)+' 前 5 日融資餘額 '+f(c[4])+' 張，增加 '+f(c[3]-c[4])+' 張（'+f(100*(c[3]-c[4])/c[4])+'%）。');
          add(li,'p','同期收盤漲跌 '+f(a.return5)+'%｜估算法人淨額 '+f(a.net)+' 億元。');
        }};
@@ -143,7 +143,7 @@ export function mountChipsRisk(host,{health,loadInstitution,openStock}){
          add(group,'p',checked?'已核對的樣本沒有觸發，不代表全市場沒有。':'資料不足：目前沒有可下結論的樣本，不列為零檔。');continue;
        }
        const paintFalse=(to,items)=>{const list=add(to,'ol');for(const a of items){
-          const row=add(list,'li'),b=add(row,'button',a.code+' '+a.name);b.type='button';b.addEventListener('click',()=>openStock?.(a.code));
+          const row=add(list,'li');appendChipsStockLink(row,a);
           const m=a.raw;add(row,'p',a.sector+'｜'+a.eventDate+' 突破｜收盤 '+f(m.close)+' 元，原關卡 '+f(m.neckline)+' 元，'+a.lifeDate+' K3 生命線 '+f(m.life)+' 元；量比 '+f(m.relativeVolume)+' 倍。');
           if(a.flags.length)add(row,'p','原突破證據：'+a.flags.join('；')+'。');
        }};

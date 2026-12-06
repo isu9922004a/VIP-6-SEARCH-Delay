@@ -1,0 +1,16 @@
+.ai-nav942{display:inline-flex;align-items:center;gap:.35em;text-decoration:none}
+.ai-nav942 i{font-style:normal}
+.ai-nav942:focus-visible{outline:2px solid #e8c66b;outline-offset:-2px}
+.ai-nav942-desktop{order:22}
+html body.ui-polish-v1.viewport-mobile #mobileBottomDockV90.ai-dock942{grid-template-columns:repeat(7,minmax(0,1fr));gap:2px}
+html body.ui-polish-v1.viewport-mobile #mobileBottomDockV90 .ai-nav942-mobile{
+ display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;min-height:48px;
+ min-width:0;padding:4px 2px;border-radius:10px;color:var(--washi-muted,#ece7da);font-size:10px;
+ font-weight:700;line-height:1.2;text-decoration:none;white-space:nowrap
+}
+html[data-site-theme="mario"] body.ui-polish-v1.viewport-mobile #mobileBottomDockV90 .ai-nav942-mobile{color:#fff5d9}
+.ai-nav942-mobile i{font-size:16px}
+@media(max-width:375px){
+ html body.ui-polish-v1.viewport-mobile #mobileBottomDockV90.ai-dock942 .etf-nav941-mobile,
+ html body.ui-polish-v1.viewport-mobile #mobileBottomDockV90.ai-dock942 .ai-nav942-mobile{font-size:9px;padding-inline:0}
+}

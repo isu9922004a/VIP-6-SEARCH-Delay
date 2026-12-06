@@ -1,3 +1,4 @@
+import {appendChipsStockLink} from './chips-stock-link-v942.mjs';
 import {calculateChipQuality} from './chips-quality-v935.mjs';
 import {verifyRisk,riskRules} from './chips-risk-v935.mjs';
 import {validateCreditAsset} from './chips-margin-v935.mjs';
@@ -73,7 +74,7 @@ export function buildResonanceDetail({stock,ledger,parent,health,date}){
     quality,flags,riskVerified:matchedRisk,concentration,margin,breakout};
 }
 
-export function mountResonance(host,{health,loadRanks,loadPeriods,loadInstitution,loadStocks,openStock}){
+export function mountResonance(host,{health,loadRanks,loadPeriods,loadInstitution,loadStocks}){
   const add=(to,tag,text)=>{const node=host.ownerDocument.createElement(tag);if(text!==undefined)node.textContent=text;to.append(node);return node;};
   add(host,'summary','11｜六套策略籌碼共振');
   const note=add(host,'p','展開才核對當日榜單。');note.setAttribute('role','status');
@@ -104,9 +105,8 @@ export function mountResonance(host,{health,loadRanks,loadPeriods,loadInstitutio
       const draw=(target,rows)=>{
         const ol=add(target,'ol');
         for(const x of rows){
-          const li=add(ol,'li'),button=add(li,'button',x.code+' '+x.name);
-          button.type='button';button.setAttribute('data-resonance-stock',x.code);
-          button.addEventListener('click',()=>openStock?.(x.code));
+          const li=add(ol,'li'),link=appendChipsStockLink(li,x);
+          link.setAttribute('data-resonance-stock',x.code);
           add(li,'span','｜榜單收盤 '+number.format(x.close)+' 元｜'+x.sector);
           add(li,'p','【目前狀況】'+x.strategies.map(m=>webStrategyNames[m.strategy]+(m.status==='partial'?'（部分市場）':'')).join('、')+'。');
           add(li,'p','【白話解讀】個股近 5 日'+flow(x.net5)+'；同行業近 5 日'+flow(x.sectorNet5)+'（共同樣本）。兩者不一定同方向。');

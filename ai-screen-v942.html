@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#111b2c">
+  <title>AI 篩選｜石頭少爺 Agent V9.42</title>
+  <link rel="stylesheet" href="./ai-screen-v942.css">
+  <script type="module" src="./ai-screen-v942.mjs"></script>
+</head>
+<body>
+<main>
+  <header class="ai-header">
+    <div><span class="brand">石頭少爺 Agent V9.42</span><h1>AI 篩選</h1></div>
+    <a href="./index.html">返回總覽</a>
+  </header>
+  <section class="panel controls" aria-labelledby="controls-title">
+    <h2 id="controls-title">盤後雙軌篩選</h2>
+    <div class="buttons">
+      <button id="ai-query" type="button">查詢</button>
+      <button id="ai-stop" type="button" disabled>停止</button>
+      <button id="ai-rescan" type="button">重新掃描</button>
+    </div>
+    <div class="scan-status" id="ai-status" role="status">選擇「查詢」讀取已核驗的盤後資料。</div>
+    <details class="fold"><summary>規則與燈號配額說明</summary>
+      <p>先看近 5 個完成交易日官方日均成交值是否達 1 億元，再核對近 21 日日 K 與同日籌碼。量比為當日成交股數除以前 5 日成交股數中位數；不以收盤價乘股數代替正式成交值。</p>
+      <p>蓄勢：近 10 日振幅不超過 20%，收盤距前高 −8% 至 +1.3%，量比 0.65–1.80 倍。強勢初動：昨日收盤還沒越過前 10 日高點，今日收盤剛越過但不超過 7%，量比至少 1.35 倍。</p>
+      <p>兩軌都以結構 30、量能 25、價位 25、籌碼 20 分計算。異常扣分：爆量長上影 −12、月線乖離過大 −12、單日急漲 −8、法人籌碼偏弱 −10；扣分後須達 65 分，個股不重複列入。</p>
+      <p>綠燈 8／8、黃燈 6／4、紅燈 4／2（蓄勢／初動）；未核驗不發布候選。沿用波動率警戒，HV20 ≥30% 為黃燈；未警戒時以加權月線位階及市場漲跌家數差占比 ±10% 判讀。</p>
+    </details>
+  </section>
+  <section class="panel" id="ai-diagnostics" aria-labelledby="diag-title" hidden>
+    <h2 id="diag-title">四階段篩選漏斗</h2>
+    <ol id="ai-funnel" class="funnel"></ol>
+    <details class="fold">
+      <summary>全市場漏斗診斷與淘汰原因統計</summary>
+      <p id="ai-coverage"></p>
+      <p>資料不足與門檻未達分開計算；雙軌條件可能同時未通過，原因計數不相加。</p>
+      <dl id="ai-reasons"></dl>
+    </details>
+  </section>
+  <section id="ai-results" aria-labelledby="result-title" hidden>
+    <h2 id="result-title">盤後觀察名單</h2>
+    <div id="ai-cards" class="cards"></div>
+  </section>
+  <footer>資料：證交所、櫃買中心官方盤後封存與同日法人籌碼。分數與配額為篩選規則，不是勝率、進出場指令或投資建議。</footer>
+</main>
+</body>
+</html>

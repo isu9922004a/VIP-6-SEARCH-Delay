@@ -37,6 +37,10 @@ jobs:
           test -s /tmp/verified-site/frontend-v924-manifest.json
           test "$(find /tmp/verified-site -maxdepth 1 -name 'index-inline-v924-*' | wc -l)" -eq 15
           node scripts/prepare-pages-runtime-data.cjs /tmp/verified-site
+          if [[ -f scripts/build-ai-screen-v942.mjs ]]; then
+            node scripts/build-ai-screen-v942.mjs --keep-fallback --output /tmp/verified-site/data/ai-screen/latest.json
+            test -s /tmp/verified-site/data/ai-screen/latest.json
+          fi
           test -s /tmp/verified-site/data/kronos/manifest.json
           test -s /tmp/verified-site/data/index/TAIEX.json
           test ! -d /tmp/verified-site/kronos
