@@ -99,6 +99,8 @@ const mime={'.html':'text/html','.js':'application/javascript','.css':'text/css'
     const layout=await page.evaluate(()=>{
      const rendered=ShitouLifeViewer94.getState().pages[0].renderExportRegion();
      const result=JSON.parse(rendered.dataset.lifelineChart937);
+     const latest=result.levels.find(l=>l.key==='latest');
+     result.badgePixel=latest?Array.from(rendered.getContext('2d').getImageData(result.railRight-3,Math.round(latest.labelY)+11,1,1).data):null;
      rendered.width=rendered.height=1;return result;
     });
     fs.writeFileSync(path.join(out,label+'-layout.json'),JSON.stringify(layout,null,2));
@@ -109,6 +111,22 @@ const mime={'.html':'text/html','.js':'application/javascript','.css':'text/css'
     sorted.slice(1).forEach((l,i)=>assert.ok(l.labelY-sorted[i].labelY>=Math.ceil(plot.h*.028)-.001));
     const close=layout.levels.find(l=>l.key==='latest');
     assert.ok(close&&/^[0-9,]+(?:\.[0-9]+)?$/.test(close.text));
+    assert.ok(drawn.includes(close.text),'latest price must be drawn in full, not truncated');
+    const font=layout.typography;
+    assert.ok(font.latestWidth.required<=font.latestWidth.available);
+    assert.deepEqual(font.closeBadge,{background:'#FFF1C2',foreground:'#624100',outline:'#94670B'});
+    assert.deepEqual(layout.badgePixel,[255,241,194,255],'exported PNG canvas needs a light gold close badge');
+    assert.equal(font.legend.length,layout.levels.length-1);
+    for(const label of font.legend){
+     assert.equal(label.fontSize,27);
+     assert.ok(drawn.includes(label.text)&&!label.text.includes('…'));
+     assert.ok(label.x+label.w<=1245&&label.y+27<=plot.y-30);
+    }
+    assert.ok(new Set(font.legend.map(l=>l.y)).size<=2);
+    if(expectedAudit==='marketLifeAudit'){
+     assert.equal(close.text,'40,963.46');
+     assert.equal(new Set(font.legend.map(l=>l.y)).size,2);
+    }
     assert.equal(layout.levels.filter(l=>l.key!=='latest'&&/[,\d]/.test(l.text)&&!/^10日[高低]$/.test(l.text)).length,0);
     assert.ok(layout.candles.some(l=>/^K[0-3]$/.test(l.text)));
     assert.equal(layout.extrema.length,2);
