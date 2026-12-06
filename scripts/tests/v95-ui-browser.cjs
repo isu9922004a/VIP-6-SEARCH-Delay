@@ -92,11 +92,20 @@ const strategies=[
    // Hold the real scanner request; verify cancellation, mutual exclusion,
    // duplicate-click protection and fail-closed behavior without fabricating data.
    await choose(page,width,'daytrade',/當沖標的/);
+   // Entering the panel also loads its passive archived ranking. Finish that
+   // read before counting requests from the explicit scanner button.
+   const rank=page.locator('.postclose-rank933[data-strategy="2"]');
+   const scan=page.locator('#dayTradeScanButton');
+   await scan.scrollIntoViewIfNeeded();
+   if(await rank.count()){
+    await rank.scrollIntoViewIfNeeded();
+    await page.waitForFunction(()=>Boolean(document.querySelector('.postclose-rank933[data-strategy="2"]')?.dataset.state));
+   }
    let requests=0,releaseHeld,arrive;
    const arrived=new Promise(r=>arrive=r),held=new Promise(r=>releaseHeld=r);
-   const pattern='**/data/market/latest.json*';
+   const pattern='**/data/market/latest.json';
    await page.route(pattern,async r=>{requests++;arrive();await held;await r.abort().catch(()=>{});});
-   const scan=page.locator('#dayTradeScanButton');await scan.click();await arrived;
+   await scan.click();await arrived;
    assert.equal(await scan.isDisabled(),true);assert.equal(await scan.getAttribute('aria-busy'),'true');
    await scan.evaluate(b=>{b.click();b.click();});assert.equal(requests,1);
    for(const [key,id] of strategies)if(key!=='daytrade')assert.equal(await page.locator('#'+id).isDisabled(),true);
