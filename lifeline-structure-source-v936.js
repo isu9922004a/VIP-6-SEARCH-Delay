@@ -52,5 +52,37 @@ function fromVerifiedRecord(record,{kind,lifeLine,study=null}={}){
  }
  return core.analyze({bars,asOf,completed:true,lifeLine,volume:{verified,source,unit:'shares',tradeDate:asOf}});
 }
-return Object.freeze({fromVerifiedRecord});
+// Use the captured exchange rows only when every displayed candle is bound to
+// the same completed session, price basis and share denomination.
+function stockReportVolume(record,study,rows){
+ const kind=record?.market,asOf=record?.closeDate,calendar=record?.tradingCalendar;
+ const receipt=record?.officialArchiveEvidence,units=record?.dailySeriesMeta?.volumeUnitSource;
+ const source=record?.canonicalBars??record?.dailySeries;
+ const tip=Array.isArray(rows)?rows.slice(-30):[];
+ if(!['TWSE','TPEX'].includes(kind)||record.completed!==true||record.isComplete===false||
+    record.dailySeriesMeta?.onlyCompletedBars!==true||record.volumeUnit!=='shares'||record.dailySeriesMeta.volumeUnit!=='shares'||
+    !Array.isArray(units)||!units.length||units.some(u=>u.field!=='volume'||u.outputUnit!=='shares')||
+    record.priceAdjustment?.verified!==true||record.priceAdjustment.basis!=='UNADJUSTED_OFFICIAL_OHLC'||
+    study?.sourceVolumeAudit?.uncertain||record.sourceVolumeAudit?.uncertain||
+    study?.dataAsOf!==asOf||String(study.code)!==String(record.stock)||!Array.isArray(source)||
+    receipt?.stock!==record.stock||receipt?.market!==kind||receipt?.date!==asOf||
+    calendar?.verified!==true||!Array.isArray(calendar.dates)||tip.length<6||tip.at(-1).date!==asOf||
+    tip.at(-1).close!==record.close||!sameTail(calendar.dates.filter(d=>d<=asOf),tip))return null;
+ const evidence=receipt.sourceDays?.slice(-tip.length),expected=source.slice(-tip.length);
+ if(!evidence||evidence.length!==tip.length||!tip.every((b,i)=>{
+  const raw=expected[i],p=evidence[i]; if(!p||!raw)return false;
+  const compact=b.date.replaceAll('-','');
+  const expectedUrl=kind==='TWSE'?'https://www.twse.com.tw/exchangeReport/MI_INDEX?response=json&date='+compact+'&type=ALLBUT0999':
+    'https://www.tpex.org.tw/www/zh-tw/afterTrading/dailyQuotes?date='+compact+'&id=&response=json';
+  // Preserve the TPEX archive's existing verified official path and explicit date.
+  const sourceMatches=kind==='TWSE'?p.source===expectedUrl:pureHttps(p.source,['www.tpex.org.tw'])&&
+    new URL(p.source).pathname==='/www/zh-tw/afterTrading/dailyQuotes'&&new URL(p.source).searchParams.get('type')==='EW'&&
+    new URL(p.source).searchParams.get('response')==='json'&&new URL(p.source).searchParams.get('date')?.replace(/\D/g,'')===compact;
+  return raw&&Number.isSafeInteger(b.volume)&&b.volume>=0&&p.date===b.date&&hash.test(p.sourceSha256??'')&&sourceMatches&&
+    ['date','open','high','low','close','volume'].every(k=>raw[k]===b[k]);
+ }))return null;
+ const average5=tip.slice(-6,-1).reduce((sum,b)=>sum+b.volume,0)/5,last=tip.at(-1).volume;
+ return average5>0?{verified:true,date:asOf,unit:'股',last,average5,ratio:last/average5,source:kind+'｜交易所官方日報'}:null;
+}
+return Object.freeze({fromVerifiedRecord,stockReportVolume});
 });
