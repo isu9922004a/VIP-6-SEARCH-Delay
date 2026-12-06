@@ -84,5 +84,19 @@ function stockReportVolume(record,study,rows){
  const average5=tip.slice(-6,-1).reduce((sum,b)=>sum+b.volume,0)/5,last=tip.at(-1).volume;
  return average5>0?{verified:true,date:asOf,unit:'股',last,average5,ratio:last/average5,source:kind+'｜交易所官方日報'}:null;
 }
-return Object.freeze({fromVerifiedRecord,stockReportVolume});
+function stockReportVolumeFromSnapshot(record,study,rows,archive,proof){
+ if(record?.officialArchiveEvidence)return stockReportVolume(record,study,rows);
+ const bound=record?.officialHistoryEvidence;
+ if(!bound||!proof||!archive?.officialArchiveEvidence||
+    record.completed!==true||record.isComplete===false||record.closeDate!==archive.closeDate||
+    record.close!==archive.close||record.stock!==archive.stock||record.market!==archive.market||
+    record.volumeUnit!=='shares'||record.dailySeriesMeta?.volumeUnit!=='shares'||record.sourceVolumeAudit?.uncertain||
+    !hash.test(bound.sha256??'')||bound.sha256!==proof.sha256||
+    bound.date!==proof.date||bound.date!==archive.closeDate||bound.code!==proof.code||bound.code!==archive.stock||
+    bound.market!==proof.market||bound.market!==archive.market||
+    bound.historyFingerprint!==proof.historyFingerprint||
+    proof.historyFingerprint!==archive.officialArchiveEvidence.historyFingerprint)return null;
+ return stockReportVolume(archive,study,rows);
+}
+return Object.freeze({fromVerifiedRecord,stockReportVolume,stockReportVolumeFromSnapshot});
 });

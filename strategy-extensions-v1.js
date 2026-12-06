@@ -275,7 +275,7 @@ function dependency(name,file){
  if(root[name])return Promise.resolve(root[name]);
  if(loading.has(name))return loading.get(name);
  const pending=new Promise((resolve,reject)=>{
-  const script=d.createElement('script');script.src=new URL('./'+file+'?v='+(tech936&&(/lifeline-.*v936|life-line-visual-v913/.test(file))?root.ShitouReleaseV50.displayCode+'-SHARES1':cacheIdentity),d.baseURI).href;
+  const script=d.createElement('script');script.src=new URL('./'+file+'?v='+(tech936&&(/lifeline-.*v936|life-line-visual-v913/.test(file))?root.ShitouReleaseV50.displayCode+'-SHARES2':cacheIdentity),d.baseURI).href;
   script.onload=()=>root[name]?resolve(root[name]):reject(Error(file+' 模組未就緒'));
   script.onerror=()=>reject(Error(file+' 載入失敗'));d.head.append(script);
  }).catch(e=>{loading.delete(name);throw e;});
@@ -313,8 +313,9 @@ async function openStock(kind,button,status){
    const result=root.ShitouLifelineStructureSource936.fromVerifiedRecord(s.source,{kind:'stock',study});
    if(result){
     const bound=root.ShitouKlineLife03.withSource(analysis,s.source);
-    const volume=bound.sourceBindingError?null:root.ShitouLifelineStructureSource936.stockReportVolume(s.source,
-      {...study,sourceVolumeAudit:bound.sourceVolumeAudit??study.sourceVolumeAudit},study.validatedBars);
+    const history=root.ShitouOfficialResearchHistory,archive=history?.get(s.code,s.date);
+    const volume=bound.sourceBindingError?null:root.ShitouLifelineStructureSource936.stockReportVolumeFromSnapshot(s.source,
+      {...study,sourceVolumeAudit:bound.sourceVolumeAudit??study.sourceVolumeAudit},study.validatedBars,archive,archive?history.proof(archive):null);
     technical={result,flags:pref.resolve(state),mode:state.mode,volume};
    }
   }
