@@ -13,7 +13,8 @@ const server=http.createServer((req,res)=>{
  let browser;
  try{
   browser=await chromium.launch({executablePath:process.env.CHROME_BIN||'/usr/bin/chromium',headless:true,args:['--no-sandbox']});
-  const page=await browser.newPage({viewport:{width:390,height:844},isMobile:true,deviceScaleFactor:3,hasTouch:true});
+  const context=await browser.newContext({viewport:{width:390,height:844},isMobile:true,deviceScaleFactor:3,hasTouch:true});
+  const page=await context.newPage();
   await page.clock.setFixedTime(new Date(history.closeDate+'T22:00:00+08:00'));
   const origin='http://127.0.0.1:'+server.address().port;
   await page.route('**/*',route=>route.request().url().startsWith(origin)?route.continue():route.abort());
@@ -34,6 +35,31 @@ const server=http.createServer((req,res)=>{
   assert.ok(overflow<=1,'Mobile summary must not introduce horizontal overflow');
   assert.equal(await page.locator('#marketLifeReportButton').count(),1);
   assert.equal(await page.locator('#marketMagicKlineReportButton').count(),1);
+  if(require('../../version-v50.js').displayCode==='V9.38'){
+   const volume=page.locator('#uxKpiVolumeCard');
+   await volume.waitFor({timeout:20000});
+   if(history.closeDate==='2026-12-04'){
+    await page.waitForFunction(()=>document.getElementById('uxKpiVolumeCard')?.innerText.includes('107.74'));
+    assert.match(await volume.innerText(),/107[.]74[\s\S]*6[.]48[\s\S]*0[.]96/);
+   }
+   assert.equal(await page.locator('[data-risk-nav="mobile"]').isVisible(),true);
+   assert.equal(await page.locator('[data-risk-nav="shortcut"]').getAttribute('href'),origin+'/risk-outlook.html');
+   const riskPage=await page.context().newPage();
+   await riskPage.clock.setFixedTime(new Date(history.closeDate+'T22:00:00+08:00'));
+   const requests=[];
+   await riskPage.route('**/*',route=>{const url=route.request().url();requests.push(url);return url.startsWith(origin)?route.continue():route.abort();});
+   await riskPage.goto(origin+'/risk-outlook.html',{waitUntil:'domcontentloaded'});
+   await riskPage.locator('.risk938-chart[data-session-count="32"]').waitFor({timeout:20000});
+   assert.match(await riskPage.locator('.risk938-date').innerText(),new RegExp(history.closeDate));
+   for(const layer of ['bands','thresholds','signals']){
+    const toggle=riskPage.locator('input[name='+layer+']'),visual=riskPage.locator('svg [data-layer='+layer+']');
+    await toggle.setChecked(false);assert.equal(await visual.count(),0);
+    await toggle.setChecked(true);assert.ok(await visual.count()>0);
+   }
+   assert.ok(requests.every(x=>x.startsWith(origin)));
+   assert.ok(await riskPage.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));
+   await riskPage.close();
+  }else{
   const risk=page.locator('#market-risk-v934');
   await risk.locator('summary').click();
   await risk.locator('dl').waitFor({timeout:20000});
@@ -42,6 +68,7 @@ const server=http.createServer((req,res)=>{
     assert.match(text,/64[.]4%/);assert.match(text,/44,817[.]15/);
     assert.match(text,/非官方鎖停/);assert.match(text,/588[.]34 億元/);
     assert.match(text,/1613 漲／244 跌/);
+  }
   }
   await page.evaluate(()=>globalThis.ShitouWorkspaceV831?.select('filters','daytrade'));
   const second=page.locator('.postclose-rank933[data-strategy="2"]');

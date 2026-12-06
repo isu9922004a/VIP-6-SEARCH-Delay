@@ -1,0 +1,15 @@
+.risk-nav938-shortcut{display:inline-flex;align-items:center;justify-content:center;min-height:44px}
+.risk-nav938-desktop{order:20}
+html body.ui-polish-v1.viewport-mobile .mobile-bottom-dock .risk-nav938-mobile{
+ display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;min-height:48px;
+ padding:4px 2px;border-radius:10px;color:var(--washi-muted,#ECE7DA);line-height:1.2;font-size:11px;font-weight:700;text-decoration:none;
+}
+.risk-nav938-mobile i{font-style:normal;font-size:16px}
+.risk-nav938:focus-visible,.risk938-sitebar a:focus-visible{outline:2px solid #e8c66b;outline-offset:-2px}
+.risk-outlook938{margin:0;min-width:0;background:#0c1323;color:#edf2f9;font:16px/1.5 system-ui,sans-serif}
+.risk938-sitebar{max-width:1190px;margin:auto;padding:14px clamp(12px,4vw,26px);display:flex;align-items:center;flex-wrap:wrap;gap:8px 20px;justify-content:space-between}
+.risk938-sitebar a{padding:7px 9px;border-radius:6px;color:#dbe7ff;text-decoration:none;white-space:nowrap}
+.risk938-sitebar .risk938-brand,.risk938-sitebar [aria-current]{color:#f3d681;font-weight:750}
+.risk938-sitebar [aria-current]{background:#26324b}
+.risk938-sitebar nav{display:flex;flex-wrap:wrap;gap:3px}
+#risk-desk-root938{max-width:1240px;margin:auto;padding:0 clamp(10px,3vw,26px) 28px}

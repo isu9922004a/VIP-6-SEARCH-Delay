@@ -1,0 +1,21 @@
+/* V9.38 verified completed-session market volume. Legacy four-card layout is unchanged. */
+.ux-kpi-grid.ux-kpi-grid-v938 {
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+}
+.ux-kpi-volume .ux-kpi-value { color: var(--gold-bright); }
+.ux-kpi-volume-detail {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 3px 10px;
+  line-height: 1.55;
+}
+.ux-kpi-volume-detail span { white-space: nowrap; }
+@media (max-width: 1040px) {
+  .ux-kpi-grid.ux-kpi-grid-v938 {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .ux-kpi-grid-v938 .ux-kpi-volume { grid-column: 1 / -1; }
+}
+html body.ui-polish-v1.viewport-mobile .ux-kpi-grid-v938 .ux-kpi-volume {
+  grid-column: 1 / -1;
+}

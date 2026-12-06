@@ -270,7 +270,7 @@ if(shared?.show&&shared?.close){
  root.closeInfographicPreviewV3328=()=>{root.ShitouLifeViewer94?.reset();return shared.close();};
 }
 const loading=new Map(),cacheIdentity=root.ShitouReleaseV50.reportPreviewCacheVersion;
-const tech936=root.ShitouReleaseV50?.displayCode&&['V9.36','V9.37'].includes(root.ShitouReleaseV50.displayCode);
+const tech936=root.ShitouReleaseV50?.displayCode&&['V9.36','V9.37','V9.38'].includes(root.ShitouReleaseV50.displayCode);
 function dependency(name,file){
  if(root[name])return Promise.resolve(root[name]);
  if(loading.has(name))return loading.get(name);
@@ -391,7 +391,7 @@ function installReports(){
 }
 function install(){
  installStrategies();installReports();
- import(new URL('./postclose-dashboard-v933.mjs?v=V9.34-1',d.baseURI).href).catch(error=>console.warn('盤後摘要暫未載入',error?.message));
+ import(new URL('./postclose-dashboard-v933.mjs?v=V9.38-RISK1',d.baseURI).href).catch(error=>console.warn('盤後摘要暫未載入',error?.message));
 }
 if(d.readyState==='loading')d.addEventListener('DOMContentLoaded',install,{once:true});else install();
 })(globalThis);
