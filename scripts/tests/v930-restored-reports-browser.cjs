@@ -99,6 +99,8 @@ const mime={'.html':'text/html','.js':'application/javascript','.css':'text/css'
     const layout=await page.evaluate(()=>{
      const rendered=ShitouLifeViewer94.getState().pages[0].renderExportRegion();
      const result=JSON.parse(rendered.dataset.lifelineChart937);
+     const latest=result.levels.find(l=>l.key==='latest');
+     result.badgePixel=latest?Array.from(rendered.getContext('2d').getImageData(result.railRight-3,Math.round(latest.labelY)+11,1,1).data):null;
      rendered.width=rendered.height=1;return result;
     });
     fs.writeFileSync(path.join(out,label+'-layout.json'),JSON.stringify(layout,null,2));
@@ -112,6 +114,8 @@ const mime={'.html':'text/html','.js':'application/javascript','.css':'text/css'
     assert.ok(drawn.includes(close.text),'latest price must be drawn in full, not truncated');
     const font=layout.typography;
     assert.ok(font.latestWidth.required<=font.latestWidth.available);
+    assert.deepEqual(font.closeBadge,{background:'#FFF1C2',foreground:'#624100',outline:'#94670B'});
+    assert.deepEqual(layout.badgePixel,[255,241,194,255],'exported PNG canvas needs a light gold close badge');
     assert.equal(font.legend.length,layout.levels.length-1);
     for(const label of font.legend){
      assert.equal(label.fontSize,27);

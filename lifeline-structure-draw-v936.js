@@ -119,6 +119,7 @@ const compactFormat=new Intl.NumberFormat('zh-TW',{maximumFractionDigits:2});
 const priceText=n=>finite(n)?compactFormat.format(n):'資料不足';
 const concise={resistance:'前高壓',support:'前低撐',bullSupport:'多方撐',bearResistance:'空方壓',k3:'生命線',
  high10:'10日高',low10:'10日低',volumeSupport:'大量撐',volumePressure:'大量壓',volumeKey:'大量價'};
+const closeBadge=Object.freeze({background:'#FFF1C2',foreground:'#624100',outline:'#94670B'});
 const priority={latest:100,k3:90,resistance:80,bearResistance:79,support:75,bullSupport:70,volumeSupport:65,volumePressure:65,volumeKey:65,low10:60,high10:59};
 const eventText={breakWatch:'破觀',breakConfirmed:'突破',supportLost:'失守',retestWatch:'回測',retestHeld:'守穩',falseBreak:'假破'};
 const overlaps=(a,b,m=3)=>a.x<b.x+b.w+m&&a.x+a.w+m>b.x&&a.y<b.y+b.h+m&&a.y+a.h+m>b.y;
@@ -138,7 +139,7 @@ function compactPlan(result,{bars,chart,xAt,yAt,settings={},mode='professional',
    .filter(v=>v>=y+14&&v<=bottom-14&&rows.every(r=>Math.abs(v-r.labelY)>=gap-.001))
    .sort((a,b)=>Math.abs(a-goal)-Math.abs(b-goal))[0];
   if(finite(labelY))rows.push({...l,anchor,labelY,text:l.key==='latest'?priceText(l.price):concise[l.key],
-   color:l.key==='latest'?'#202A34':l.key==='k3'?'#075985':l.color??colors[l.key]??'#31445B'});
+   color:l.key==='latest'?closeBadge.outline:l.key==='k3'?'#075985':l.color??colors[l.key]??'#31445B'});
  }
  const used=[], extrema=[];
  const extreme=(key,kind,color)=>{
@@ -224,13 +225,15 @@ function paintCompact(ctx,layout,{legendY,legendLeft=35,legendWidth=1210,axisX,f
   segment(chart.x,l.anchor,right,l.anchor);ctx.setLineDash([]);
   // Matching colors tie badges to short horizontal ticks; no crossing leaders.
   segment(right,l.anchor,right+7,l.anchor);
-  ctx.fillStyle=l.color;ctx.fillRect(railX,l.labelY-15,railW,30);
+  const quote=l.key==='latest';
+  ctx.fillStyle=quote?closeBadge.background:l.color;ctx.fillRect(railX,l.labelY-15,railW,30);
+  if(quote){ctx.strokeStyle=closeBadge.outline;ctx.lineWidth=1.5;ctx.strokeRect(railX+.75,l.labelY-14.25,railW-1.5,28.5);}
   // Reserve full space for the only numeric badge. Right-align it without
   // ellipsis, preserving precision independently of other label widths.
   let size=l.key==='latest'?28:25;setFont(size,800);
   while(size>22&&ctx.measureText(l.text).width>railTextWidth)setFont(--size,800);
   const actual=Math.ceil(ctx.measureText(l.text).width);
-  fillText(l.text,railX+6+(l.key==='latest'?Math.max(0,railTextWidth-actual):0),l.labelY-14,Math.max(actual+1,railTextWidth),size,'#FFFFFF',800,size);
+  fillText(l.text,railX+6+(l.key==='latest'?Math.max(0,railTextWidth-actual):0),l.labelY-14,Math.max(actual+1,railTextWidth),size,quote?closeBadge.foreground:'#FFFFFF',800,size);
   if(l.key==='latest')latestWidth={required:actual,available:railTextWidth,fontSize:size};
  }
  for(const a of extrema)text(a.text,a.x,a.y,a.w,a.color);
@@ -244,7 +247,7 @@ function paintCompact(ctx,layout,{legendY,legendLeft=35,legendWidth=1210,axisX,f
   triangle(e.cx,e.y+3,-1,e.color);text(e.text,e.x+7,e.y+5,53,e.color);
  }
  ctx.restore();
- return {legend,railRight:railX+railW,latestWidth};
+ return {legend,railRight:railX+railW,latestWidth,closeBadge};
 }
 
 return Object.freeze({plan,paint,colors,priceText,compactPlan,paintCompact});
