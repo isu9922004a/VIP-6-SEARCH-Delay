@@ -114,8 +114,11 @@ const mime={'.html':'text/html','.js':'application/javascript','.css':'text/css'
     assert.equal(layout.extrema.length,2);
     if(expectedAudit==='marketLifeAudit'){
      assert.ok(drawn.includes('收盤 40,963.46 點'));
-     assert.ok(drawn.includes('集中市場成交股數來源待核對（不使用量比）'));
-     assert.equal(layout.volumeVerified,false);
+     assert.ok(drawn.some(s=>s.includes('10,774,189,769 股')&&s.includes('量比')));
+     assert.equal(layout.volumeVerified,true);
+    }else{
+     assert.equal(layout.volumeVerified,true);
+     assert.ok(drawn.some(s=>s.includes('28,456 張')&&s.includes('量比')));
     }
    }
    if(label.startsWith('reference-')){

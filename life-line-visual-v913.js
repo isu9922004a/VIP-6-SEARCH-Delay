@@ -47,7 +47,9 @@ function build(study,{document:doc=globalThis.document,record=null,display=null,
  const ranges=m.range||{},lifeCurrent=finite(line)&&!m.referenceOnly&&m.currentRole==='SUPPORT';
  const obs=Info.observe(m,intel,false);
  const scenario=obs.scenarios,fours=m.four||[];
- const volumeVerified=m.volume.verified;
+ const reportVolume=technical&&Object.hasOwn(technical,'volume')
+   ?technical.volume??{...m.volume,verified:false,last:null,ratio:null,average5:null}:m.volume;
+ const volumeVerified=reportVolume.verified;
  const mkVol=v=>finite(v)?Math.round(v/1000).toLocaleString('en-US')+' 張':'資料不足';
  const RUNTIME_RELEASE=v916?(globalThis.ShitouReleaseV50?.displayCode||'V9.20'):RELEASE;
  const Transparency=v916?(typeof module==='object'&&module.exports?require('./life-risk-transparency-v916.js'):globalThis.ShitouTransparency916):null;
@@ -138,7 +140,7 @@ function build(study,{document:doc=globalThis.document,record=null,display=null,
     ['目前方向',obs.reason,C.mint,'◎'],
     ['走勢依據',obs.lineText,C.gold,'▥'],
     ['反彈先看哪裡',obs.rebound,C.orange,'◇'],
-    ['成交量',volumeVerified?(m.volume.ratio<1?'量縮不代表一定止跌。':m.volume.ratio>1?'量增也不代表一定轉強。':'量與前五日平均相同。')+'先看收盤能否守住。':'成交量資料尚未確認。',C.gold,'▥']
+    ['成交量',volumeVerified?(reportVolume.ratio<1?'量縮不代表一定止跌。':reportVolume.ratio>1?'量增也不代表一定轉強。':'量與前五日平均相同。')+'先看收盤能否守住。':'成交量資料尚未確認。',C.gold,'▥']
    ];
    rows.forEach((r,i)=>{const y=1801+i*95;round(30,y,594,88,10,C.card2,'#526B80',1);fit(r[3],40,y+23,48,38,r[2],800,32);fit(r[0],94,y+22,185,33,r[2],800,28);hr(280,y+5,280,y+81,'#526B80',1);paragraph(r[1],294,y+5,314,24,C.ink,3,1.07,590);});
    round(649,1727,621,472,18,C.card,C.line,2);
@@ -230,7 +232,7 @@ function build(study,{document:doc=globalThis.document,record=null,display=null,
    }
    const volLabelY=y+(Structure?(volumeVerified?876:1011):765);
    if(volumeVerified||!Structure){round(26,volLabelY,110,46,8,C.card2,C.line,1);fit('成交量',36,volLabelY+8,94,29,C.ink,720,24);}
-   const vs=volumeVerified?'量 '+mkVol(m.volume.last)+'　量比 '+num(m.volume.ratio)+'　前5日均量 '+mkVol(m.volume.average5):'量能待核對（不使用未驗證量比）';
+   const vs=volumeVerified?'量 '+mkVol(reportVolume.last)+'　量比 '+num(reportVolume.ratio)+'　前5日均量 '+mkVol(reportVolume.average5):'量能待核對（不使用未驗證量比）';
    fit(vs,Structure&&!volumeVerified?35:160,volLabelY+7,930,25,C.ink,660,22);
    for(const idx of [0,5,10,15,20,25,29])if(idx<bars.length){const xx=xAt(idx);fit(date(bars[idx].date),Math.max(38,xx-56),(Structure?p.y+p.h+81:y+959),102,25,C.muted,540,21);}
    if(visible('lifelines')&&fours.length&&markers.length<fours.length)fit('部分 K3～K0 不在近30日範圍；完整歷史見第2頁。',(Structure&&!volumeVerified?735:40),y+1033,(Structure&&!volumeVerified?490:915),24,C.muted,520,22);
@@ -273,7 +275,7 @@ function build(study,{document:doc=globalThis.document,record=null,display=null,
  };
  const snapshot={observation:obs,life913:intel,code:m.code,name:m.name,date:m.date,close:m.close,line:m.line,state:m.lifecycleState,role:m.currentRole,referenceOnly:m.referenceOnly,ma:m.ma,range:m.range,volume:m.volume,events:m.events,markers:fours.map(k=>({label:k.label,date:k.date})),source:m.source,chartBarDates:bars.map(b=>b.date),chartMa60Available:extendedMA[60].filter(finite).length};
  const basePages=[1,2].map(i=>{
-  const audit={version:VERSION,release:RUNTIME_RELEASE,width:W,height:H,page:i,pages:totalPages,title:i===1?'個股分析':'生命線形成教學',model:snapshot,chartBars:bars.length,trophy:true,reportOnly:true,originalEventId:m.eventId,researchOnly:true,affectsEligibility:false,affectsRanking:false,automaticTrade:false};
+  const audit={version:VERSION,release:RUNTIME_RELEASE,width:W,height:H,page:i,pages:totalPages,title:i===1?'個股分析':'生命線形成教學',model:i===1?{...snapshot,volume:reportVolume}:snapshot,chartBars:bars.length,trophy:true,reportOnly:true,originalEventId:m.eventId,researchOnly:true,affectsEligibility:false,affectsRanking:false,automaticTrade:false};
   const filename='石頭少爺_'+RUNTIME_RELEASE+'_'+m.code+'_'+(m.date||'日期待核對').replaceAll('-','')+'_P0'+i+'_'+(i===1?'個股分析':'生命線形成教學')+'.png';
    const dataset={life98Audit:JSON.stringify(audit),life972Audit:JSON.stringify(audit),life94Audit:JSON.stringify(audit),fullBleed:'true',shareAsSingleImage:'true',filename};
    if(i===1&&Structure)dataset.lifelineStructure936=JSON.stringify({mode:technical.mode,flags:technical.flags,asOf:m.date,result:technical.result});
