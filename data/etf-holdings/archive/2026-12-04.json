@@ -3,7 +3,7 @@
   "asOf": "2026-12-04",
   "previousDate": "2026-12-03",
   "generatedAt": "2026-12-06T14:59:59.891Z",
-  "trackedCount": 22,
+  "trackedCount": 96,
   "updatedCount": 9,
   "funds": [
     {
@@ -1560,6 +1560,894 @@
       "source": {
         "name": "臺灣證券交易所 ETF e添富",
         "url": "https://www.twse.com.tw/zh/ETFortune/etfInfo/00940"
+      },
+      "reason": "尚未建立可核驗的基金持股股數來源",
+      "changes": []
+    },
+    {
+      "code": "00400A",
+      "name": "主動國泰動能高息",
+      "category": "active",
+      "status": "pending",
+      "source": {
+        "name": "臺灣證券交易所｜ETF 名錄（非持股來源）",
+        "url": "https://www.twse.com.tw/zh/ETFortune/etfInfo/00400A"
+      },
+      "reason": "尚未建立可核驗的基金持股股數來源",
+      "changes": []
+    },
+    {
+      "code": "00401A",
+      "name": "主動摩根台灣鑫收",
+      "category": "active",
+      "status": "pending",
+      "source": {
+        "name": "臺灣證券交易所｜ETF 名錄（非持股來源）",
+        "url": "https://www.twse.com.tw/zh/ETFortune/etfInfo/00401A"
+      },
+      "reason": "尚未建立可核驗的基金持股股數來源",
+      "changes": []
+    },
+    {
+      "code": "00403A",
+      "name": "主動統一升級50",
+      "category": "active",
+      "status": "pending",
+      "source": {
+        "name": "臺灣證券交易所｜ETF 名錄（非持股來源）",
+        "url": "https://www.twse.com.tw/zh/ETFortune/etfInfo/00403A"
+      },
+      "reason": "尚未建立可核驗的基金持股股數來源",
+      "changes": []
+    },
+    {
+      "code": "00404A",
+      "name": "主動聯博動能50",
+      "category": "active",
+      "status": "pending",
+      "source": {
+        "name": "臺灣證券交易所｜ETF 名錄（非持股來源）",
+        "url": "https://www.twse.com.tw/zh/ETFortune/etfInfo/00404A"
+      },
+      "reason": "尚未建立可核驗的基金持股股數來源",
+      "changes": []
+    },
+    {
+      "code": "00405A",
+      "name": "主動富邦台灣龍耀",
+      "category": "active",
+      "status": "pending",
+      "source": {
+        "name": "臺灣證券交易所｜ETF 名錄（非持股來源）",
+        "url": "https://www.twse.com.tw/zh/ETFortune/etfInfo/00405A"
+      },
+      "reason": "尚未建立可核驗的基金持股股數來源",
+      "changes": []
+    },
+    {
+      "code": "00407A",
+      "name": "主動凱基台灣",
+      "category": "active",
+      "status": "pending",
+      "source": {
+        "name": "臺灣證券交易所｜ETF 名錄（非持股來源）",
+        "url": "https://www.twse.com.tw/zh/ETFortune/etfInfo/00407A"
+      },
+      "reason": "尚未建立可核驗的基金持股股數來源",
+      "changes": []
+    },
+    {
+      "code": "00408A",
+      "name": "主動第一金優股息",
+      "category": "active",
+      "status": "pending",
+      "source": {
+        "name": "臺灣證券交易所｜ETF 名錄（非持股來源）",
+        "url": "https://www.twse.com.tw/zh/ETFortune/etfInfo/00408A"
+      },
+      "reason": "尚未建立可核驗的基金持股股數來源",
+      "changes": []
+    },
+    {
+      "code": "00410A",
+      "name": "主動永豐科技趨勢",
+      "category": "active",
+      "status": "pending",
+      "source": {
+        "name": "臺灣證券交易所｜ETF 名錄（非持股來源）",
+        "url": "https://www.twse.com.tw/zh/ETFortune/etfInfo/00410A"
+      },
+      "reason": "尚未建立可核驗的基金持股股數來源",
+      "changes": []
+    },
+    {
+      "code": "00413A",
+      "name": "主動玉山關鍵科技",
+      "category": "active",
+      "status": "pending",
+      "source": {
+        "name": "臺灣證券交易所｜ETF 名錄（非持股來源）",
+        "url": "https://www.twse.com.tw/zh/ETFortune/etfInfo/00413A"
+      },
+      "reason": "尚未建立可核驗的基金持股股數來源",
+      "changes": []
+    },
+    {
+      "code": "00415A",
+      "name": "主動群益核心50",
+      "category": "active",
+      "status": "pending",
+      "source": {
+        "name": "臺灣證券交易所｜ETF 名錄（非持股來源）",
+        "url": "https://www.twse.com.tw/zh/ETFortune/etfInfo/00415A"
+      },
+      "reason": "尚未建立可核驗的基金持股股數來源",
+      "changes": []
+    },
+    {
+      "code": "00416A",
+      "name": "主動台新臺灣中小",
+      "category": "active",
+      "status": "pending",
+      "source": {
+        "name": "臺灣證券交易所｜ETF 名錄（非持股來源）",
+        "url": "https://www.twse.com.tw/zh/ETFortune/etfInfo/00416A"
+      },
+      "reason": "尚未建立可核驗的基金持股股數來源",
+      "changes": []
+    },
+    {
+      "code": "00418A",
+      "name": "主動復華台灣新星",
+      "category": "active",
+      "status": "pending",
+      "source": {
+        "name": "臺灣證券交易所｜ETF 名錄（非持股來源）",
+        "url": "https://www.twse.com.tw/zh/ETFortune/etfInfo/00418A"
+      },
+      "reason": "尚未建立可核驗的基金持股股數來源",
+      "changes": []
+    },
+    {
+      "code": "00419A",
+      "name": "主動施羅德AI台股",
+      "category": "active",
+      "status": "pending",
+      "source": {
+        "name": "臺灣證券交易所｜ETF 名錄（非持股來源）",
+        "url": "https://www.twse.com.tw/zh/ETFortune/etfInfo/00419A"
+      },
+      "reason": "尚未建立可核驗的基金持股股數來源",
+      "changes": []
+    },
+    {
+      "code": "00993A",
+      "name": "主動安聯台灣",
+      "category": "active",
+      "status": "pending",
+      "source": {
+        "name": "臺灣證券交易所｜ETF 名錄（非持股來源）",
+        "url": "https://www.twse.com.tw/zh/ETFortune/etfInfo/00993A"
+      },
+      "reason": "尚未建立可核驗的基金持股股數來源",
+      "changes": []
+    },
+    {
+      "code": "00994A",
+      "name": "主動第一金台股優",
+      "category": "active",
+      "status": "pending",
+      "source": {
+        "name": "臺灣證券交易所｜ETF 名錄（非持股來源）",
+        "url": "https://www.twse.com.tw/zh/ETFortune/etfInfo/00994A"
+      },
+      "reason": "尚未建立可核驗的基金持股股數來源",
+      "changes": []
+    },
+    {
+      "code": "00995A",
+      "name": "主動中信台灣卓越",
+      "category": "active",
+      "status": "pending",
+      "source": {
+        "name": "臺灣證券交易所｜ETF 名錄（非持股來源）",
+        "url": "https://www.twse.com.tw/zh/ETFortune/etfInfo/00995A"
+      },
+      "reason": "尚未建立可核驗的基金持股股數來源",
+      "changes": []
+    },
+    {
+      "code": "00996A",
+      "name": "主動兆豐台灣豐收",
+      "category": "active",
+      "status": "pending",
+      "source": {
+        "name": "臺灣證券交易所｜ETF 名錄（非持股來源）",
+        "url": "https://www.twse.com.tw/zh/ETFortune/etfInfo/00996A"
+      },
+      "reason": "尚未建立可核驗的基金持股股數來源",
+      "changes": []
+    },
+    {
+      "code": "00999A",
+      "name": "主動野村臺灣高息",
+      "category": "active",
+      "status": "pending",
+      "source": {
+        "name": "臺灣證券交易所｜ETF 名錄（非持股來源）",
+        "url": "https://www.twse.com.tw/zh/ETFortune/etfInfo/00999A"
+      },
+      "reason": "尚未建立可核驗的基金持股股數來源",
+      "changes": []
+    },
+    {
+      "code": "0051",
+      "name": "元大中型100",
+      "category": "passive",
+      "status": "pending",
+      "source": {
+        "name": "臺灣證券交易所｜ETF 名錄（非持股來源）",
+        "url": "https://www.twse.com.tw/zh/ETFortune/etfInfo/0051"
+      },
+      "reason": "尚未建立可核驗的基金持股股數來源",
+      "changes": []
+    },
+    {
+      "code": "0053",
+      "name": "元大科技市值(原:元大電子)",
+      "category": "passive",
+      "status": "pending",
+      "source": {
+        "name": "臺灣證券交易所｜ETF 名錄（非持股來源）",
+        "url": "https://www.twse.com.tw/zh/ETFortune/etfInfo/0053"
+      },
+      "reason": "尚未建立可核驗的基金持股股數來源",
+      "changes": []
+    },
+    {
+      "code": "0054",
+      "name": "元大台商50",
+      "category": "passive",
+      "status": "pending",
+      "source": {
+        "name": "臺灣證券交易所｜ETF 名錄（非持股來源）",
+        "url": "https://www.twse.com.tw/zh/ETFortune/etfInfo/0054"
+      },
+      "reason": "尚未建立可核驗的基金持股股數來源",
+      "changes": []
+    },
+    {
+      "code": "0055",
+      "name": "元大MSCI金融",
+      "category": "passive",
+      "status": "pending",
+      "source": {
+        "name": "臺灣證券交易所｜ETF 名錄（非持股來源）",
+        "url": "https://www.twse.com.tw/zh/ETFortune/etfInfo/0055"
+      },
+      "reason": "尚未建立可核驗的基金持股股數來源",
+      "changes": []
+    },
+    {
+      "code": "0057",
+      "name": "富邦摩台",
+      "category": "passive",
+      "status": "pending",
+      "source": {
+        "name": "臺灣證券交易所｜ETF 名錄（非持股來源）",
+        "url": "https://www.twse.com.tw/zh/ETFortune/etfInfo/0057"
+      },
+      "reason": "尚未建立可核驗的基金持股股數來源",
+      "changes": []
+    },
+    {
+      "code": "0058",
+      "name": "富邦發達",
+      "category": "passive",
+      "status": "pending",
+      "source": {
+        "name": "臺灣證券交易所｜ETF 名錄（非持股來源）",
+        "url": "https://www.twse.com.tw/zh/ETFortune/etfInfo/0058"
+      },
+      "reason": "尚未建立可核驗的基金持股股數來源",
+      "changes": []
+    },
+    {
+      "code": "0059",
+      "name": "富邦金融",
+      "category": "passive",
+      "status": "pending",
+      "source": {
+        "name": "臺灣證券交易所｜ETF 名錄（非持股來源）",
+        "url": "https://www.twse.com.tw/zh/ETFortune/etfInfo/0059"
+      },
+      "reason": "尚未建立可核驗的基金持股股數來源",
+      "changes": []
+    },
+    {
+      "code": "0060",
+      "name": "新台灣",
+      "category": "passive",
+      "status": "pending",
+      "source": {
+        "name": "臺灣證券交易所｜ETF 名錄（非持股來源）",
+        "url": "https://www.twse.com.tw/zh/ETFortune/etfInfo/0060"
+      },
+      "reason": "尚未建立可核驗的基金持股股數來源",
+      "changes": []
+    },
+    {
+      "code": "006201",
+      "name": "元大富櫃50",
+      "category": "passive",
+      "status": "pending",
+      "source": {
+        "name": "證券櫃檯買賣中心｜ETF 名錄（非持股來源）",
+        "url": "https://info.tpex.org.tw/ETF/zh/detail.html?query=006201"
+      },
+      "reason": "尚未建立可核驗的基金持股股數來源",
+      "changes": []
+    },
+    {
+      "code": "006203",
+      "name": "元大MSCI台灣",
+      "category": "passive",
+      "status": "pending",
+      "source": {
+        "name": "臺灣證券交易所｜ETF 名錄（非持股來源）",
+        "url": "https://www.twse.com.tw/zh/ETFortune/etfInfo/006203"
+      },
+      "reason": "尚未建立可核驗的基金持股股數來源",
+      "changes": []
+    },
+    {
+      "code": "006204",
+      "name": "永豐臺灣加權",
+      "category": "passive",
+      "status": "pending",
+      "source": {
+        "name": "臺灣證券交易所｜ETF 名錄（非持股來源）",
+        "url": "https://www.twse.com.tw/zh/ETFortune/etfInfo/006204"
+      },
+      "reason": "尚未建立可核驗的基金持股股數來源",
+      "changes": []
+    },
+    {
+      "code": "00690",
+      "name": "兆豐藍籌30",
+      "category": "passive",
+      "status": "pending",
+      "source": {
+        "name": "臺灣證券交易所｜ETF 名錄（非持股來源）",
+        "url": "https://www.twse.com.tw/zh/ETFortune/etfInfo/00690"
+      },
+      "reason": "尚未建立可核驗的基金持股股數來源",
+      "changes": []
+    },
+    {
+      "code": "00692",
+      "name": "富邦公司治理",
+      "category": "passive",
+      "status": "pending",
+      "source": {
+        "name": "臺灣證券交易所｜ETF 名錄（非持股來源）",
+        "url": "https://www.twse.com.tw/zh/ETFortune/etfInfo/00692"
+      },
+      "reason": "尚未建立可核驗的基金持股股數來源",
+      "changes": []
+    },
+    {
+      "code": "00701",
+      "name": "國泰股利精選30",
+      "category": "passive",
+      "status": "pending",
+      "source": {
+        "name": "臺灣證券交易所｜ETF 名錄（非持股來源）",
+        "url": "https://www.twse.com.tw/zh/ETFortune/etfInfo/00701"
+      },
+      "reason": "尚未建立可核驗的基金持股股數來源",
+      "changes": []
+    },
+    {
+      "code": "00728",
+      "name": "第一金工業30",
+      "category": "passive",
+      "status": "pending",
+      "source": {
+        "name": "臺灣證券交易所｜ETF 名錄（非持股來源）",
+        "url": "https://www.twse.com.tw/zh/ETFortune/etfInfo/00728"
+      },
+      "reason": "尚未建立可核驗的基金持股股數來源",
+      "changes": []
+    },
+    {
+      "code": "00730",
+      "name": "富邦臺灣優質高息",
+      "category": "passive",
+      "status": "pending",
+      "source": {
+        "name": "臺灣證券交易所｜ETF 名錄（非持股來源）",
+        "url": "https://www.twse.com.tw/zh/ETFortune/etfInfo/00730"
+      },
+      "reason": "尚未建立可核驗的基金持股股數來源",
+      "changes": []
+    },
+    {
+      "code": "00731",
+      "name": "復華富時高息低波",
+      "category": "passive",
+      "status": "pending",
+      "source": {
+        "name": "臺灣證券交易所｜ETF 名錄（非持股來源）",
+        "url": "https://www.twse.com.tw/zh/ETFortune/etfInfo/00731"
+      },
+      "reason": "尚未建立可核驗的基金持股股數來源",
+      "changes": []
+    },
+    {
+      "code": "00733",
+      "name": "臺灣中小A級動能50 ETF基金",
+      "category": "passive",
+      "status": "pending",
+      "source": {
+        "name": "臺灣證券交易所｜ETF 名錄（非持股來源）",
+        "url": "https://www.twse.com.tw/zh/ETFortune/etfInfo/00733"
+      },
+      "reason": "尚未建立可核驗的基金持股股數來源",
+      "changes": []
+    },
+    {
+      "code": "00742",
+      "name": "新光內需收益",
+      "category": "passive",
+      "status": "pending",
+      "source": {
+        "name": "臺灣證券交易所｜ETF 名錄（非持股來源）",
+        "url": "https://www.twse.com.tw/zh/ETFortune/etfInfo/00742"
+      },
+      "reason": "尚未建立可核驗的基金持股股數來源",
+      "changes": []
+    },
+    {
+      "code": "00888",
+      "name": "永豐台灣ESG",
+      "category": "passive",
+      "status": "pending",
+      "source": {
+        "name": "證券櫃檯買賣中心｜ETF 名錄（非持股來源）",
+        "url": "https://info.tpex.org.tw/ETF/zh/detail.html?query=00888"
+      },
+      "reason": "尚未建立可核驗的基金持股股數來源",
+      "changes": []
+    },
+    {
+      "code": "00891",
+      "name": "中信關鍵半導體",
+      "category": "passive",
+      "status": "pending",
+      "source": {
+        "name": "臺灣證券交易所｜ETF 名錄（非持股來源）",
+        "url": "https://www.twse.com.tw/zh/ETFortune/etfInfo/00891"
+      },
+      "reason": "尚未建立可核驗的基金持股股數來源",
+      "changes": []
+    },
+    {
+      "code": "00892",
+      "name": "富邦台灣半導體",
+      "category": "passive",
+      "status": "pending",
+      "source": {
+        "name": "臺灣證券交易所｜ETF 名錄（非持股來源）",
+        "url": "https://www.twse.com.tw/zh/ETFortune/etfInfo/00892"
+      },
+      "reason": "尚未建立可核驗的基金持股股數來源",
+      "changes": []
+    },
+    {
+      "code": "00894",
+      "name": "中信小資高價30",
+      "category": "passive",
+      "status": "pending",
+      "source": {
+        "name": "臺灣證券交易所｜ETF 名錄（非持股來源）",
+        "url": "https://www.twse.com.tw/zh/ETFortune/etfInfo/00894"
+      },
+      "reason": "尚未建立可核驗的基金持股股數來源",
+      "changes": []
+    },
+    {
+      "code": "00896",
+      "name": "中信綠能及電動車",
+      "category": "passive",
+      "status": "pending",
+      "source": {
+        "name": "臺灣證券交易所｜ETF 名錄（非持股來源）",
+        "url": "https://www.twse.com.tw/zh/ETFortune/etfInfo/00896"
+      },
+      "reason": "尚未建立可核驗的基金持股股數來源",
+      "changes": []
+    },
+    {
+      "code": "00900",
+      "name": "富邦特選高股息30",
+      "category": "passive",
+      "status": "pending",
+      "source": {
+        "name": "臺灣證券交易所｜ETF 名錄（非持股來源）",
+        "url": "https://www.twse.com.tw/zh/ETFortune/etfInfo/00900"
+      },
+      "reason": "尚未建立可核驗的基金持股股數來源",
+      "changes": []
+    },
+    {
+      "code": "00901",
+      "name": "永豐智能車供應鏈",
+      "category": "passive",
+      "status": "pending",
+      "source": {
+        "name": "臺灣證券交易所｜ETF 名錄（非持股來源）",
+        "url": "https://www.twse.com.tw/zh/ETFortune/etfInfo/00901"
+      },
+      "reason": "尚未建立可核驗的基金持股股數來源",
+      "changes": []
+    },
+    {
+      "code": "00904",
+      "name": "台新臺灣半導體30",
+      "category": "passive",
+      "status": "pending",
+      "source": {
+        "name": "臺灣證券交易所｜ETF 名錄（非持股來源）",
+        "url": "https://www.twse.com.tw/zh/ETFortune/etfInfo/00904"
+      },
+      "reason": "尚未建立可核驗的基金持股股數來源",
+      "changes": []
+    },
+    {
+      "code": "00905",
+      "name": "FT臺灣Smart",
+      "category": "passive",
+      "status": "pending",
+      "source": {
+        "name": "臺灣證券交易所｜ETF 名錄（非持股來源）",
+        "url": "https://www.twse.com.tw/zh/ETFortune/etfInfo/00905"
+      },
+      "reason": "尚未建立可核驗的基金持股股數來源",
+      "changes": []
+    },
+    {
+      "code": "00907",
+      "name": "永豐優息存股",
+      "category": "passive",
+      "status": "pending",
+      "source": {
+        "name": "臺灣證券交易所｜ETF 名錄（非持股來源）",
+        "url": "https://www.twse.com.tw/zh/ETFortune/etfInfo/00907"
+      },
+      "reason": "尚未建立可核驗的基金持股股數來源",
+      "changes": []
+    },
+    {
+      "code": "00912",
+      "name": "中信臺灣智慧50",
+      "category": "passive",
+      "status": "pending",
+      "source": {
+        "name": "臺灣證券交易所｜ETF 名錄（非持股來源）",
+        "url": "https://www.twse.com.tw/zh/ETFortune/etfInfo/00912"
+      },
+      "reason": "尚未建立可核驗的基金持股股數來源",
+      "changes": []
+    },
+    {
+      "code": "00913",
+      "name": "兆豐台灣晶圓製造ETF",
+      "category": "passive",
+      "status": "pending",
+      "source": {
+        "name": "臺灣證券交易所｜ETF 名錄（非持股來源）",
+        "url": "https://www.twse.com.tw/zh/ETFortune/etfInfo/00913"
+      },
+      "reason": "尚未建立可核驗的基金持股股數來源",
+      "changes": []
+    },
+    {
+      "code": "00921",
+      "name": "兆豐龍頭等權重",
+      "category": "passive",
+      "status": "pending",
+      "source": {
+        "name": "臺灣證券交易所｜ETF 名錄（非持股來源）",
+        "url": "https://www.twse.com.tw/zh/ETFortune/etfInfo/00921"
+      },
+      "reason": "尚未建立可核驗的基金持股股數來源",
+      "changes": []
+    },
+    {
+      "code": "00922",
+      "name": "國泰台灣領袖50 ETF基金",
+      "category": "passive",
+      "status": "pending",
+      "source": {
+        "name": "臺灣證券交易所｜ETF 名錄（非持股來源）",
+        "url": "https://www.twse.com.tw/zh/ETFortune/etfInfo/00922"
+      },
+      "reason": "尚未建立可核驗的基金持股股數來源",
+      "changes": []
+    },
+    {
+      "code": "00923",
+      "name": "群益台ESG低碳50",
+      "category": "passive",
+      "status": "pending",
+      "source": {
+        "name": "臺灣證券交易所｜ETF 名錄（非持股來源）",
+        "url": "https://www.twse.com.tw/zh/ETFortune/etfInfo/00923"
+      },
+      "reason": "尚未建立可核驗的基金持股股數來源",
+      "changes": []
+    },
+    {
+      "code": "00927",
+      "name": "群益半導體收益",
+      "category": "passive",
+      "status": "pending",
+      "source": {
+        "name": "臺灣證券交易所｜ETF 名錄（非持股來源）",
+        "url": "https://www.twse.com.tw/zh/ETFortune/etfInfo/00927"
+      },
+      "reason": "尚未建立可核驗的基金持股股數來源",
+      "changes": []
+    },
+    {
+      "code": "00928",
+      "name": "中信上櫃ESG30",
+      "category": "passive",
+      "status": "pending",
+      "source": {
+        "name": "證券櫃檯買賣中心｜ETF 名錄（非持股來源）",
+        "url": "https://info.tpex.org.tw/ETF/zh/detail.html?query=00928"
+      },
+      "reason": "尚未建立可核驗的基金持股股數來源",
+      "changes": []
+    },
+    {
+      "code": "00930",
+      "name": "永豐ESG低碳高息",
+      "category": "passive",
+      "status": "pending",
+      "source": {
+        "name": "臺灣證券交易所｜ETF 名錄（非持股來源）",
+        "url": "https://www.twse.com.tw/zh/ETFortune/etfInfo/00930"
+      },
+      "reason": "尚未建立可核驗的基金持股股數來源",
+      "changes": []
+    },
+    {
+      "code": "00932",
+      "name": "兆豐永續高息等權",
+      "category": "passive",
+      "status": "pending",
+      "source": {
+        "name": "臺灣證券交易所｜ETF 名錄（非持股來源）",
+        "url": "https://www.twse.com.tw/zh/ETFortune/etfInfo/00932"
+      },
+      "reason": "尚未建立可核驗的基金持股股數來源",
+      "changes": []
+    },
+    {
+      "code": "00934",
+      "name": "中信成長高股息",
+      "category": "passive",
+      "status": "pending",
+      "source": {
+        "name": "臺灣證券交易所｜ETF 名錄（非持股來源）",
+        "url": "https://www.twse.com.tw/zh/ETFortune/etfInfo/00934"
+      },
+      "reason": "尚未建立可核驗的基金持股股數來源",
+      "changes": []
+    },
+    {
+      "code": "00935",
+      "name": "野村臺灣新科技50",
+      "category": "passive",
+      "status": "pending",
+      "source": {
+        "name": "臺灣證券交易所｜ETF 名錄（非持股來源）",
+        "url": "https://www.twse.com.tw/zh/ETFortune/etfInfo/00935"
+      },
+      "reason": "尚未建立可核驗的基金持股股數來源",
+      "changes": []
+    },
+    {
+      "code": "00936",
+      "name": "台新永續高息中小型ETF",
+      "category": "passive",
+      "status": "pending",
+      "source": {
+        "name": "臺灣證券交易所｜ETF 名錄（非持股來源）",
+        "url": "https://www.twse.com.tw/zh/ETFortune/etfInfo/00936"
+      },
+      "reason": "尚未建立可核驗的基金持股股數來源",
+      "changes": []
+    },
+    {
+      "code": "00938",
+      "name": "凱基優選30",
+      "category": "passive",
+      "status": "pending",
+      "source": {
+        "name": "臺灣證券交易所｜ETF 名錄（非持股來源）",
+        "url": "https://www.twse.com.tw/zh/ETFortune/etfInfo/00938"
+      },
+      "reason": "尚未建立可核驗的基金持股股數來源",
+      "changes": []
+    },
+    {
+      "code": "00939",
+      "name": "統一台灣高息動能ETF基金",
+      "category": "passive",
+      "status": "pending",
+      "source": {
+        "name": "臺灣證券交易所｜ETF 名錄（非持股來源）",
+        "url": "https://www.twse.com.tw/zh/ETFortune/etfInfo/00939"
+      },
+      "reason": "尚未建立可核驗的基金持股股數來源",
+      "changes": []
+    },
+    {
+      "code": "00943",
+      "name": "兆豐電子高息等權",
+      "category": "passive",
+      "status": "pending",
+      "source": {
+        "name": "臺灣證券交易所｜ETF 名錄（非持股來源）",
+        "url": "https://www.twse.com.tw/zh/ETFortune/etfInfo/00943"
+      },
+      "reason": "尚未建立可核驗的基金持股股數來源",
+      "changes": []
+    },
+    {
+      "code": "00944",
+      "name": "野村趨勢動能高息",
+      "category": "passive",
+      "status": "pending",
+      "source": {
+        "name": "臺灣證券交易所｜ETF 名錄（非持股來源）",
+        "url": "https://www.twse.com.tw/zh/ETFortune/etfInfo/00944"
+      },
+      "reason": "尚未建立可核驗的基金持股股數來源",
+      "changes": []
+    },
+    {
+      "code": "00946",
+      "name": "群益科技高息成長",
+      "category": "passive",
+      "status": "pending",
+      "source": {
+        "name": "臺灣證券交易所｜ETF 名錄（非持股來源）",
+        "url": "https://www.twse.com.tw/zh/ETFortune/etfInfo/00946"
+      },
+      "reason": "尚未建立可核驗的基金持股股數來源",
+      "changes": []
+    },
+    {
+      "code": "00947",
+      "name": "台新臺灣IC設計動能ETF基金",
+      "category": "passive",
+      "status": "pending",
+      "source": {
+        "name": "臺灣證券交易所｜ETF 名錄（非持股來源）",
+        "url": "https://www.twse.com.tw/zh/ETFortune/etfInfo/00947"
+      },
+      "reason": "尚未建立可核驗的基金持股股數來源",
+      "changes": []
+    },
+    {
+      "code": "00952",
+      "name": "凱基台灣AI 50",
+      "category": "passive",
+      "status": "pending",
+      "source": {
+        "name": "臺灣證券交易所｜ETF 名錄（非持股來源）",
+        "url": "https://www.twse.com.tw/zh/ETFortune/etfInfo/00952"
+      },
+      "reason": "尚未建立可核驗的基金持股股數來源",
+      "changes": []
+    },
+    {
+      "code": "00961",
+      "name": "FT臺灣永續高息",
+      "category": "passive",
+      "status": "pending",
+      "source": {
+        "name": "臺灣證券交易所｜ETF 名錄（非持股來源）",
+        "url": "https://www.twse.com.tw/zh/ETFortune/etfInfo/00961"
+      },
+      "reason": "尚未建立可核驗的基金持股股數來源",
+      "changes": []
+    },
+    {
+      "code": "00962",
+      "name": "台新AI優息動能基金",
+      "category": "passive",
+      "status": "pending",
+      "source": {
+        "name": "臺灣證券交易所｜ETF 名錄（非持股來源）",
+        "url": "https://www.twse.com.tw/zh/ETFortune/etfInfo/00962"
+      },
+      "reason": "尚未建立可核驗的基金持股股數來源",
+      "changes": []
+    },
+    {
+      "code": "009802",
+      "name": "富邦旗艦50",
+      "category": "passive",
+      "status": "pending",
+      "source": {
+        "name": "臺灣證券交易所｜ETF 名錄（非持股來源）",
+        "url": "https://www.twse.com.tw/zh/ETFortune/etfInfo/009802"
+      },
+      "reason": "尚未建立可核驗的基金持股股數來源",
+      "changes": []
+    },
+    {
+      "code": "009803",
+      "name": "玉山市值動能50",
+      "category": "passive",
+      "status": "pending",
+      "source": {
+        "name": "臺灣證券交易所｜ETF 名錄（非持股來源）",
+        "url": "https://www.twse.com.tw/zh/ETFortune/etfInfo/009803"
+      },
+      "reason": "尚未建立可核驗的基金持股股數來源",
+      "changes": []
+    },
+    {
+      "code": "009804",
+      "name": "聯邦台灣精彩50ETF基金",
+      "category": "passive",
+      "status": "pending",
+      "source": {
+        "name": "臺灣證券交易所｜ETF 名錄（非持股來源）",
+        "url": "https://www.twse.com.tw/zh/ETFortune/etfInfo/009804"
+      },
+      "reason": "尚未建立可核驗的基金持股股數來源",
+      "changes": []
+    },
+    {
+      "code": "009808",
+      "name": "華南永昌優選50",
+      "category": "passive",
+      "status": "pending",
+      "source": {
+        "name": "臺灣證券交易所｜ETF 名錄（非持股來源）",
+        "url": "https://www.twse.com.tw/zh/ETFortune/etfInfo/009808"
+      },
+      "reason": "尚未建立可核驗的基金持股股數來源",
+      "changes": []
+    },
+    {
+      "code": "009809",
+      "name": "富邦淨零ESG50",
+      "category": "passive",
+      "status": "pending",
+      "source": {
+        "name": "臺灣證券交易所｜ETF 名錄（非持股來源）",
+        "url": "https://www.twse.com.tw/zh/ETFortune/etfInfo/009809"
+      },
+      "reason": "尚未建立可核驗的基金持股股數來源",
+      "changes": []
+    },
+    {
+      "code": "009816",
+      "name": "凱基台灣TOP50",
+      "category": "passive",
+      "status": "pending",
+      "source": {
+        "name": "臺灣證券交易所｜ETF 名錄（非持股來源）",
+        "url": "https://www.twse.com.tw/zh/ETFortune/etfInfo/009816"
       },
       "reason": "尚未建立可核驗的基金持股股數來源",
       "changes": []
