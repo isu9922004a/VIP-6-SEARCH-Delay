@@ -6,7 +6,7 @@ const sha=s=>crypto.createHash('sha256').update(s).digest('hex');
 const VERSION='V9.24-PERF1';
 const release=require('../version-v50.js');
 function stampRelease(html){
-  if(!['V9.35','V9.36'].includes(release.displayCode))return html;
+  if(!['V9.35','V9.36','V9.37'].includes(release.displayCode))return html;
   const v=release.displayCode;
   const stamp=(a,b)=>{
     const oldCount=html.split(a).length-1,newCount=html.split(b).length-1;
@@ -21,7 +21,7 @@ function stampRelease(html){
   stamp('chips-health-panel-v935.js?v=V9.35-P2I','chips-health-panel-v935.js?v=V9.35-RELEASE1');
   // Bust presentation/reader entry tags; no script bytes or ranking rules are rewritten.
   html=html.replace(/\?v=V9\.34-RESEARCH1(?="|')/g,'?v='+v+'-RESEARCH1');
-  if(v==='V9.36')stamp('market-life-ui-v96.js?v=V9.30-IMAGE-HOTFIX1','market-life-ui-v96.js?v=V9.36-LABELS1');
+  if(['V9.36','V9.37'].includes(v))stamp('market-life-ui-v96.js?v=V9.30-IMAGE-HOTFIX1','market-life-ui-v96.js?v='+v+'-LABELS1');
   return html;
 }
 const optional=['kronos-future-core-v1.js','kronos-future-share-config-v873.js','kronos-future-shares-v873.js','kronos-future-report-v1.js'];

@@ -138,6 +138,8 @@ function build(study,{document:doc=globalThis.document,record=null,display=null,
    fit(status,x+18,y+45,w-36,37,color,780,27);
   }
   function page1(){
+   const compactNum=n=>new Intl.NumberFormat('zh-TW',{maximumFractionDigits:2}).format(n);
+   const pagePrice=n=>finite(n)?compactNum(n):'資料不足';
    header('第 1 / 2 頁｜大盤風險分析（趨勢・關鍵價位・隔日觀察）');
    round(M,123,W-M*2,147,20,C.card,C.line,2);
    fit('台灣加權指數',33,142,445,51,C.ink,820,40);fit('（TAIEX）',33,208,445,34,C.muted,700,28);
@@ -145,13 +147,12 @@ function build(study,{document:doc=globalThis.document,record=null,display=null,
    fit('▦ 最新完成交易日',524,142,360,30,C.ink,700);
    fit(m.date||'資料不足',555,190,300,41,C.ink,760);
    hr(915,147,915,252,C.line,2);
-   fit('收盤',927,172,76,32,C.ink,760,27);
-   fit(num(m.close),1013,151,249,46,C.gold,850,33);fit('點',1218,207,44,29,C.gold,750,24);
+   fit('收盤 '+pagePrice(m.close)+' 點',931,164,326,38,C.gold,850,29);
    marketCards.forEach((c,i)=>stateCard(i%2?652:14,i<2?285:391,618,c.label,c.value,c.color));
    round(M,500,W-2*M,134,20,'#F1F5F9',C.line,2);
    round(22,506,131,122,16,'#EDE9FE','#A89DD9',2);
    fit('關鍵',39,518,104,38,C.ink,740);fit('價位',39,561,104,38,C.ink,740);
-   const metrics=marketMetrics;
+   const metrics=marketMetrics.map(([label,value,color])=>[label,value.replace(/-?\d+(?:\.\d+)?/g,n=>pagePrice(Number(n))),color]);
    const mw=219;metrics.forEach((a,i)=>{const x=155+i*mw;fit(a[0],x+3,516,208,30,C.ink,710,25);fit(a[1],x+5,557,208,43,a[2],800,29);if(i)hr(x-3,510,x-3,623,C.line,1.5);});
    drawChart();
    round(14,1727,624,472,18,C.card,C.line,2);
@@ -171,9 +172,9 @@ function build(study,{document:doc=globalThis.document,record=null,display=null,
    });
    round(14,2213,773,429,18,C.card,C.line,2);title(33,2226,'▦ 已確認的歷史紀錄（生命線事件）',C.ink,735);
    hr(61,2299,750,2299,'#175EA8',4);
-   const hs=Info.historyFields(m,obs).map((row,i)=>({...row,price:row.date?num(row.value):'—',color:[C.gold,C.gold,C.gold,C.mint,C.risk,C.green][i]}));
+   const hs=Info.historyFields(m,obs).map((row,i)=>({...row,price:row.date?pagePrice(row.value):'—',color:[C.gold,C.gold,C.gold,C.mint,C.risk,C.green][i]}));
    hs.slice(0,6).forEach((e,i)=>{const x=24+i*126;round(x,2315,119,238,15,'#F4F7FA',e.color,1.3);round(x+49,2287,18,18,9,e.color,null);fit(date(e.date),x+7,2338,106,27,C.ink,730,23);fit(e.label,x+5,2390,109,40,e.color,810,23);fit(e.field,x+8,2449,107,22,C.muted,600,20);fit(e.price,x+4,2489,112,24,C.ink,760,18);});
-   fit('K3 原始生命線 '+num(line)+' 點；歷史事件均以完成日收盤確認。',32,2580,735,25,C.muted,620,23);
+   fit('K3 原始生命線 '+pagePrice(line)+' 點；歷史事件均以完成日收盤確認。',32,2580,735,25,C.muted,620,23);
    round(800,2213,470,429,18,'#FFF8E8',C.gold,2.5);
    title(814,2227,'☼ 目前綜合觀察',C.ink,439);
    paragraph(marketSummary,821,2294,425,28,C.ink,9,1.19,630);
@@ -183,9 +184,9 @@ function build(study,{document:doc=globalThis.document,record=null,display=null,
    const x=14,y=650,w=W-28,h=1061;round(x,y,w,h,18,'#FFFFFF',C.line,2);
    title(x+21,y+14,'▥ 日 K 線走勢與關鍵位置（近30個交易日）');
    const legend=[[5,C.ink],[10,C.blue],[20,C.green],[60,C.gold]];
-   if(!technicalDraw||flags.averages!==false)legend.forEach(([n,col],i)=>{const xx=38+i*308;hr(xx,y+87,xx+33,y+87,col,8);fit('MA'+n+' '+num(m.ma[n]),xx+44,y+67,247,27,C.ink,640,23);});
+   if((!technicalDraw||flags.averages!==false))legend.forEach(([n,col],i)=>{const xx=35+i*302;hr(xx,y+77,xx+29,y+77,col,6);fit('MA'+n+' '+(technicalDraw?technicalDraw.priceText(m.ma[n]):num(m.ma[n])),xx+37,y+63,252,26,technicalDraw?col:C.ink,760,22);});
    if(!bars.length){title(45,y+250,'尚無經核對的完成日 K，暫不畫技術線。',C.risk);return;}
-   const p=technicalDraw?{x:25,y:y+205,w:880,h:548}:{x:25,y:y+148,w:1119,h:611};const left=p.x,right=p.x+p.w;
+   const p=technicalDraw?{x:35,y:y+164,w:982,h:volumeVerified?595:741}:{x:25,y:y+148,w:1119,h:611};const left=p.x,right=p.x+p.w;
    const levels=[];
    if(finite(intel.activeSupportEvent?.lifeLinePrice))levels.push({value:intel.activeSupportEvent.lifeLinePrice,title:'多方支撐 '+num(intel.activeSupportEvent.lifeLinePrice)+' 點',color:C.green,kind:'support'});
    if(finite(intel.activeResistanceEvent?.lifeLinePrice))levels.push({value:intel.activeResistanceEvent.lifeLinePrice,title:'空方壓力 '+num(intel.activeResistanceEvent.lifeLinePrice)+' 點',color:C.risk,kind:'resistance'});
@@ -196,16 +197,18 @@ function build(study,{document:doc=globalThis.document,record=null,display=null,
    if(firstRes&&!levels.some(v=>Math.abs(v.value-firstRes.price)<.01))levels.push({value:firstRes.price,title:'確認壓力 '+num(firstRes.price),color:C.orange,kind:'level'});
    const chartLevels=technicalDraw?levels.filter(v=>v.kind==='range'?flags.recentExtrema!==false:
      v.kind==='level'?flags.levels!==false:flags.lifelines!==false):levels;
-   const railLevels=chartLevels.map(v=>({key:'market-'+v.kind,text:v.kind==='line'?'K3生命線':v.title.replace(/ [0-9]+\.[0-9]{2}.*$/,''),
-     price:v.value,color:v.color}));
-   if(technicalDraw&&finite(m.close))railLevels.push({key:'market-close',text:'最新收盤',price:m.close,color:C.ink});
+   const railKeys={line:'k3',support:'bullSupport',resistance:'bearResistance'};
+   const railLevels=chartLevels.filter(v=>v.kind!=='level').map(v=>({
+    key:railKeys[v.kind]||(v.title.startsWith('近10日高')?'high10':'low10'),price:v.value,color:v.color
+   }));
+   if(technicalDraw&&finite(m.close))railLevels.push({key:'latest',price:m.close});
    const result=technical?.result;
    const technicalPriceLevels=technicalDraw?[...(flags.levels===false?[]:[result.resistance?.price,result.support?.price]),
      ...(flags.volume===false||result.volumeLevel?.status!=='verified'?[]:[result.volumeLevel.price])].filter(finite):[];
    const vals=bars.flatMap(b=>[b.high,b.low]);if(!technicalDraw||flags.averages!==false)for(const n of [5,10,20,60])vals.push(...extendedMA[n].filter(finite));for(const l of chartLevels)vals.push(l.value);vals.push(...technicalPriceLevels);
    const lo=Math.min(...vals),hi=Math.max(...vals),pad=Math.max((hi-lo)*.075,1),min=lo-pad,max=hi+pad;
    const scale=v=>p.y+(max-v)/(max-min)*p.h,step=p.w/bars.length,xAt=i=>p.x+step*(i+.5);
-   for(let i=0;i<=7;i++){const yy=p.y+p.h*i/7;hr(left,yy,right,yy,C.grid,1);fit(num(max-(max-min)*i/7),technicalDraw?1161:1154,yy-13,technicalDraw?104:110,25,C.muted,530,22);}
+   for(let i=0;i<=7;i++){const yy=p.y+p.h*i/7;hr(left,yy,right,yy,C.grid,1);if(!technicalDraw)fit(num(max-(max-min)*i/7),1154,yy-13,110,25,C.muted,530,22);}
    for(let i=0;i<=6;i++)hr(left+p.w*i/6,p.y,left+p.w*i/6,p.y+p.h,C.grid,1);
    ctx.save();ctx.beginPath();ctx.rect(p.x,p.y,p.w,p.h);ctx.clip();
    const cols={5:C.ink,10:C.blue,20:C.green,60:C.gold};
@@ -213,10 +216,13 @@ function build(study,{document:doc=globalThis.document,record=null,display=null,
    bars.forEach((b,i)=>{const col=b.close>b.open?C.up:b.close<b.open?C.down:C.muted,xx=xAt(i),wid=Math.max(5,step*.55);hr(xx,scale(b.high),xx,scale(b.low),col,2);ctx.fillStyle=col;ctx.fillRect(xx-wid/2,Math.min(scale(b.open),scale(b.close)),wid,Math.max(3,Math.abs(scale(b.open)-scale(b.close))));});
    if(!technicalDraw)for(const v of levels){hr(left,scale(v.value),right,scale(v.value),v.color,3,[13,9]);}
    ctx.restore();
+   const markers=flags.lifelines!==false?fours.filter(e=>e.bar&&bars.some(b=>b.date===e.date)):[];
    if(technicalDraw){
-    const overlay=technicalDraw.plan(result,{bars,chart:p,xAt,yAt:scale,settings:flags,
-      mode:technical.mode,unit:'點',additionalLevels:railLevels});
-    technicalDraw.paint(ctx,overlay,{railWidth:240,headY:y+176,bottomY:y+760});
+    const ticks=Array.from({length:8},(_,i)=>({y:p.y+p.h*i/7,price:max-(max-min)*i/7}));
+    const layout=technicalDraw.compactPlan(result,{bars,chart:p,xAt,yAt:scale,settings:flags,
+     mode:technical.mode,additionalLevels:railLevels,markers,ticks});
+    technicalDraw.paintCompact(ctx,layout,{legendY:y+109,axisX:W-134,fillText:fit});
+    canvas.dataset.lifelineChart937=JSON.stringify({plot:p,volumeVerified,levels:layout.levels,candles:layout.candles,events:layout.events,extrema:layout.extrema,ticks,axisX:W-134,railRight:right+112});
    }
    let placed=[];
    if(!technicalDraw)for(const l of levels.slice().sort((a,b)=>b.value-a.value)){
@@ -225,23 +231,22 @@ function build(study,{document:doc=globalThis.document,record=null,display=null,
     placed.push(tagY);const tw=Math.min(370,Math.max(220,l.title.length*28+23));
     round(28,tagY,tw,36,9,l.color,null);fit(l.title,37,tagY+4,tw-15,27,'#FFFFFF',820,22);
    }
-   const markers=fours.filter(e=>e.bar&&bars.some(b=>b.date===e.date));
    const tagStart=Math.max(480,Math.min(690,right-580));
-   if(!technicalDraw||flags.lifelines!==false)markers.forEach((k,i)=>{const idx=bars.findIndex(b=>b.date===k.date),bx=xAt(idx),by=scale(bars[idx].high),labelX=tagStart+i*141,yy=y+105;round(labelX,yy,131,69,12,'#EEF3F7','#AABDCB',1.5);fit(k.label,labelX+29,yy+6,100,31,C.gold,820);fit(k.date.slice(5),labelX+5,yy+41,122,21,C.ink,560,20);hr(labelX+65,yy+69,bx,by-7,'#65798B',2);round(bx-5,by-7,10,10,5,C.green,null);});
-   const volTop=y+(technicalDraw?842:816),volBottom=y+945,volHeight=volBottom-volTop;
-   hr(26,volTop,technicalDraw?right:1145,volTop,C.grid,1);
+   if(!technicalDraw)markers.forEach((k,i)=>{const idx=bars.findIndex(b=>b.date===k.date),bx=xAt(idx),by=scale(bars[idx].high),labelX=tagStart+i*141,yy=y+105;round(labelX,yy,131,69,12,'#EEF3F7','#AABDCB',1.5);fit(k.label,labelX+29,yy+6,100,31,C.gold,820);fit(k.date.slice(5),labelX+5,yy+41,122,21,C.ink,560,20);hr(labelX+65,yy+69,bx,by-7,'#65798B',2);round(bx-5,by-7,10,10,5,C.green,null);});
+   const volTop=y+(technicalDraw?925:816),volBottom=y+(technicalDraw?1019:945),volHeight=volBottom-volTop;
    if(volumeVerified){
+   hr(26,volTop,technicalDraw?right:1145,volTop,C.grid,1);
    const maxVol=Math.max(1,...bars.map(b=>b.volume)),volumeColor=b=>b.close>b.open?C.up:b.close<b.open?C.down:C.muted;
    bars.forEach((b,i)=>{const bh=b.volume/maxVol*volHeight,ww=Math.max(4,step*.56);ctx.fillStyle=volumeColor(b);ctx.fillRect(xAt(i)-ww/2,volBottom-bh,ww,bh);});
    const volAvg=bars.map((b,i)=>{const index=m.bars.length-bars.length+i;return index>=5?m.bars.slice(index-5,index).reduce((sum,v)=>sum+v.volume,0)/5:null;});
    ctx.strokeStyle=C.gold;ctx.lineWidth=3;ctx.beginPath();let began=false;volAvg.forEach((v,i)=>{if(!finite(v)){began=false;return;}const yy=volBottom-v/maxVol*volHeight;if(!began){ctx.moveTo(xAt(i),yy);began=true;}else ctx.lineTo(xAt(i),yy);});ctx.stroke();
    }
-   const volLabelY=y+(technicalDraw?790:765);
-   round(26,volLabelY,162,46,8,C.card2,C.line,1);fit('成交股數',36,volLabelY+8,145,29,C.ink,720,24);
+   const volLabelY=y+(technicalDraw?(volumeVerified?876:1011):765);
+   if(volumeVerified||!technicalDraw){round(26,volLabelY,162,46,8,C.card2,C.line,1);fit('成交股數',36,volLabelY+8,145,29,C.ink,720,24);}
    const vs=volumeVerified?'量 '+mkVol(volume.last)+'　量比 '+num(volume.ratio)+'　前5日均量 '+mkVol(volume.average5):'集中市場成交股數來源待核對（不使用量比）';
-   fit(vs,209,volLabelY+7,886,29,C.ink,660,23);
-   for(const idx of [0,5,10,15,20,25,29])if(idx<bars.length){const xx=xAt(idx);fit(date(bars[idx].date),Math.max(38,xx-56),y+959,102,25,C.muted,540,21);}
-   if((!technicalDraw||flags.lifelines!==false)&&fours.length&&markers.length<fours.length)fit('部分 K3～K0 不在近30日範圍；完整歷史見第2頁。',40,y+1018,915,26,C.muted,520,22);
+   fit(vs,technicalDraw&&!volumeVerified?35:209,volLabelY+7,886,25,C.ink,660,22);
+   for(const idx of [0,5,10,15,20,25,29])if(idx<bars.length){const xx=xAt(idx);fit(date(bars[idx].date),Math.max(38,xx-56),(technicalDraw?p.y+p.h+81:y+959),102,25,C.muted,540,21);}
+   if((!technicalDraw||flags.lifelines!==false)&&fours.length&&markers.length<fours.length)fit('部分 K3～K0 不在近30日範圍；完整歷史見第2頁。',(technicalDraw&&!volumeVerified?735:40),y+1033,(technicalDraw&&!volumeVerified?490:915),24,C.muted,520,22);
   }
   function page2(){
    header('第 2 / 2 頁｜K3～K0 生命線形成教學');

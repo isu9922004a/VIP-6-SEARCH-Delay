@@ -114,5 +114,120 @@ function paint(ctx,layout,{plotRight=layout?.chart?.x+layout?.chart?.w,headY=lay
  }
  ctx.restore();
 }
-return Object.freeze({plan,paint,colors});
+// First-page presentation only.  All prices and dates come from the existing model.
+const compactFormat=new Intl.NumberFormat('zh-TW',{maximumFractionDigits:2});
+const priceText=n=>finite(n)?compactFormat.format(n):'資料不足';
+const concise={resistance:'前高壓',support:'前低撐',bullSupport:'多方撐',bearResistance:'空方壓',k3:'生命線',
+ high10:'10日高',low10:'10日低',volumeSupport:'大量撐',volumePressure:'大量壓',volumeKey:'大量價'};
+const priority={latest:100,k3:90,resistance:80,bearResistance:79,support:75,bullSupport:70,volumeSupport:65,volumePressure:65,volumeKey:65,low10:60,high10:59};
+const eventText={breakWatch:'破觀',breakConfirmed:'突破',supportLost:'失守',retestWatch:'回測',retestHeld:'守穩',falseBreak:'假破'};
+const overlaps=(a,b,m=3)=>a.x<b.x+b.w+m&&a.x+a.w+m>b.x&&a.y<b.y+b.h+m&&a.y+a.h+m>b.y;
+function compactPlan(result,{bars,chart,xAt,yAt,settings={},mode='professional',additionalLevels=[],markers=[],ticks=[]}){
+ const {x,y,w,h}=chart,right=x+w,bottom=y+h;
+ const byDate=new Map(bars.map((b,i)=>[b.date,i]));
+ const swings=(result?.zigzag||[]).filter(s=>byDate.has(s.occurredAt));
+ const line=present(settings,'swingLine')?swings.map(s=>({x:xAt(byDate.get(s.occurredAt)),y:yAt(s.price)})):[];
+ const bounds=bars.map((b,i)=>({x:xAt(i)-Math.max(3,w/bars.length*.275),y:yAt(b.high),w:Math.max(6,w/bars.length*.55),h:Math.max(2,yAt(b.low)-yAt(b.high))}));
+ const rows=[],gap=Math.max(31,Math.ceil(h*.028));
+ const all=[...additionalLevels,...levelsFor(result||{},settings)]
+  .filter(l=>finite(l.price)&&finite(yAt(l.price))&&(l.key==='latest'||concise[l.key]))
+  .sort((a,b)=>(priority[b.key]||0)-(priority[a.key]||0));
+ for(const l of all){
+  const anchor=yAt(l.price),goal=pos(anchor,y+14,bottom-14);
+  const labelY=[goal,y+14,bottom-14,...rows.flatMap(r=>[r.labelY-gap,r.labelY+gap])]
+   .filter(v=>v>=y+14&&v<=bottom-14&&rows.every(r=>Math.abs(v-r.labelY)>=gap-.001))
+   .sort((a,b)=>Math.abs(a-goal)-Math.abs(b-goal))[0];
+  if(finite(labelY))rows.push({...l,anchor,labelY,text:l.key==='latest'?priceText(l.price):concise[l.key],
+   color:l.key==='latest'?'#202A34':l.key==='k3'?'#075985':l.color??colors[l.key]??'#31445B'});
+ }
+ const used=[], extrema=[];
+ const extreme=(key,kind,color)=>{
+  const value=(kind==='high'?Math.max:Math.min)(...bars.map(b=>b[key]));
+  const index=bars.findLastIndex(b=>b[key]===value),cx=xAt(index),cy=yAt(value);
+  const width=Math.max(60,priceText(value).length*14+19),tryLeft=cx>x+w*.7;
+  const dir=kind==='high'?-1:1;
+  for(const dy of [0,dir*16,dir*31,dir*47,-dir*15,-dir*29,dir*62]){
+   for(const side of (tryLeft?[-1,1]:[1,-1])){
+    for(const space of [13,21,30,43]){
+    const rect={x:side<0?cx-width-space:cx+space,y:cy-11+dy,w:width,h:23};
+    if(rect.x<x||rect.x+width>right||rect.y<y-29||rect.y+23>bottom+4||used.some(b=>overlaps(rect,b))||bounds.some(b=>overlaps(rect,b,0)))continue;
+    extrema.push({...rect,color,text:side<0?priceText(value)+'→':'←'+priceText(value)});used.push(rect);return;
+    }
+   }
+  }
+ };
+ const add=(kind,text,index,sides,color)=>{
+  const cx=xAt(index),b=bars[index],width=kind==='head'||kind==='bottom'?29:37,height=25;
+  for(let lane=0;lane<30;lane+=1)for(const side of sides){
+   const anchor=yAt(side==='above'?b.high:b.low),markerX=pos(cx-width/2,x,right-width);
+   const markerY=side==='above'?anchor-32-lane*28:anchor+7+lane*28;
+   // Reserve the pointer itself as well as the pill.
+   const box={x:markerX,y:markerY-(side==='below'?6:0),w:width,h:height+6};
+   if(box.y<y-40||box.y+box.h>bottom+5||used.some(v=>overlaps(box,v))||
+      bounds.some((v,i)=>i!==index&&overlaps(box,v,0)))continue;
+   used.push(box);return {kind,text,index,cx,x:markerX,y:markerY,w:width,h:height,side,color,pointer:lane===0};
+  }
+  return null;
+ };
+ const candles=[];
+ if(present(settings,'pivots'))for(const kind of ['head','bottom']){
+  for(const s of swings.filter(s=>s.kind===kind).slice(-(mode==='full'?3:2)).reverse()){
+   const tag=add(kind,kind==='head'?'頭':'底',byDate.get(s.occurredAt),[kind==='head'?'above':'below'],colors[kind]);
+   if(tag)candles.push(tag);
+  }
+ }
+ if(present(settings,'lifelines'))for(const k of markers){
+  const index=byDate.get(k.date),short=String(k.label).match(/K[0-3]/)?.[0];
+  if(index===undefined||!short)continue;
+  const here=candles.find(v=>v.index===index),sides=here?.side==='above'?['below','above']:['above','below'];
+  const tag=add('life',short,index,sides,'#574124');if(tag)candles.push(tag);
+ }
+ extreme("high","high","#AA2030");extreme("low","low","#137443");
+ const events=[];
+ const allowed=e=>['breakWatch','breakConfirmed','supportLost'].includes(e.kind)?present(settings,'breaks'):present(settings,'retests');
+ for(const e of (result?.events||[]).filter(e=>eventText[e.kind]&&allowed(e)&&byDate.has(e.date)).slice(-(mode==='full'?3:1)).reverse()){
+  const cx=xAt(byDate.get(e.date)),left=pos(cx-31,x,right-62);
+  for(let lane=0;lane<3;lane++){
+   const box={x:left,y:bottom+10+lane*24,w:62,h:23};
+   if(events.some(t=>overlaps(box,t,1)))continue;
+   events.push({...box,cx,text:eventText[e.kind],color:colors[e.kind]});break;
+  }
+ }
+ return {chart,line,candles,events,extrema,levels:rows,ticks:ticks.filter(t=>finite(t.price))};
+}
+function paintCompact(ctx,layout,{legendY,legendLeft=35,legendWidth=1210,axisX,fillText}){
+ const {chart,line,candles,events,extrema,levels,ticks}=layout,right=chart.x+chart.w;
+ const segment=(x1,y1,x2,y2)=>{ctx.beginPath();ctx.moveTo(x1,y1);ctx.lineTo(x2,y2);ctx.stroke();};
+ const text=(value,x,y,width,color)=>fillText(value,x,y,width,22,color,800,18);
+ const triangle=(x,y,dir,color)=>{ctx.fillStyle=color;ctx.beginPath();ctx.moveTo(x-5,y);ctx.lineTo(x+5,y);ctx.lineTo(x,y+dir*6);ctx.closePath();ctx.fill();};
+ ctx.save();
+ if(line.length>=2){
+  ctx.strokeStyle='#89929B';ctx.lineWidth=1.3;ctx.beginPath();
+  line.forEach((p,i)=>i?ctx.lineTo(p.x,p.y):ctx.moveTo(p.x,p.y));ctx.stroke();
+ }
+ const legends=levels.filter(l=>l.key!=='latest'),itemW=legendWidth/Math.max(1,legends.length);
+ legends.forEach((l,i)=>text(l.text+' '+priceText(l.price),legendLeft+i*itemW,legendY,itemW-8,l.color));
+ for(const t of ticks)text(priceText(t.price),axisX,t.y-11,119,'#596674');
+ for(const l of levels.slice().reverse()){
+  ctx.strokeStyle=l.color;ctx.lineWidth=l.key==='k3'?2.4:1.35;ctx.setLineDash([6,5]);
+  segment(chart.x,l.anchor,right,l.anchor);ctx.setLineDash([]);
+  // Matching colors tie badges to short horizontal ticks; no crossing leaders.
+  segment(right,l.anchor,right+7,l.anchor);
+  ctx.fillStyle=l.color;ctx.fillRect(right+13,l.labelY-13,99,26);
+  text(l.text,right+19,l.labelY-11,88,'#FFFFFF');
+ }
+ for(const a of extrema)text(a.text,a.x,a.y,a.w,a.color);
+ for(const a of candles){
+  ctx.fillStyle=a.color;ctx.beginPath();ctx.roundRect(a.x,a.y,a.w,a.h,a.kind==='life'?5:2);ctx.fill();
+  const tipX=pos(a.cx,a.x+6,a.x+a.w-6);
+  if(a.pointer)triangle(tipX,a.side==='above'?a.y+a.h:a.y,a.side==='above'?1:-1,a.color);
+  text(a.text,a.x+3,a.y+2,a.w-5,'#FFFFFF');
+ }
+ for(const e of events){
+  triangle(e.cx,e.y+3,-1,e.color);text(e.text,e.x+7,e.y+5,53,e.color);
+ }
+ ctx.restore();
+}
+
+return Object.freeze({plan,paint,colors,priceText,compactPlan,paintCompact});
 });

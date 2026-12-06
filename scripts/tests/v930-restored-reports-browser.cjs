@@ -95,6 +95,29 @@ const mime={'.html':'text/html','.js':'application/javascript','.css':'text/css'
     assert.deepEqual(info.audit.model.observation.scenarios.map(s=>s.title),['開始變好','還不確定','繼續變弱']);
     for(const t of ['情境 A','情境 B','情境 C'])assert.ok(drawn.some(x=>x.includes(t)));
    }
+   if(label.startsWith('v937-')){
+    const layout=await page.evaluate(()=>{
+     const rendered=ShitouLifeViewer94.getState().pages[0].renderExportRegion();
+     const result=JSON.parse(rendered.dataset.lifelineChart937);
+     rendered.width=rendered.height=1;return result;
+    });
+    fs.writeFileSync(path.join(out,label+'-layout.json'),JSON.stringify(layout,null,2));
+    assert.ok(layout.railRight<layout.axisX);
+    const plot=layout.plot;
+    assert.ok(plot.h>700===!layout.volumeVerified);
+    const sorted=layout.levels.slice().sort((a,b)=>a.labelY-b.labelY);
+    sorted.slice(1).forEach((l,i)=>assert.ok(l.labelY-sorted[i].labelY>=Math.ceil(plot.h*.028)-.001));
+    const close=layout.levels.find(l=>l.key==='latest');
+    assert.ok(close&&/^[0-9,]+(?:\.[0-9]+)?$/.test(close.text));
+    assert.equal(layout.levels.filter(l=>l.key!=='latest'&&/[,\d]/.test(l.text)&&!/^10日[高低]$/.test(l.text)).length,0);
+    assert.ok(layout.candles.some(l=>/^K[0-3]$/.test(l.text)));
+    assert.equal(layout.extrema.length,2);
+    if(expectedAudit==='marketLifeAudit'){
+     assert.ok(drawn.includes('收盤 40,963.46 點'));
+     assert.ok(drawn.includes('集中市場成交股數來源待核對（不使用量比）'));
+     assert.equal(layout.volumeVerified,false);
+    }
+   }
    if(label.startsWith('reference-')){
     const m=info.audit.model,market=expectedAudit==='marketLifeAudit';
     const expected=market?{date:'2026-11-20',code:'TAIEX',close:36033.29,line:41930.03,ma:[39157.46,41118.50,42719.57,45710.92],high:44525.24,low:35738.68}:{date:'2026-11-24',code:'2471',close:60.60,line:59.60,ma:[60.62,64.73,58.20,53.29],high:78.20,low:53.70};
@@ -103,7 +126,7 @@ const mime={'.html':'text/html','.js':'application/javascript','.css':'text/css'
     equalPrice(m.close,expected.close,'close');equalPrice(m.line,expected.line,'K3');
     [5,10,20,60].forEach((n,i)=>equalPrice(m.ma[n],expected.ma[i],'MA'+n));
     equalPrice(m.range.high,expected.high,'10-day high');equalPrice(m.range.low,expected.low,'10-day low');
-    for(const value of [expected.close,expected.ma[0],expected.high,expected.low])assert.ok(drawn.some(x=>x.includes(value.toFixed(2))),label+' missing actual Canvas value '+value);
+    for(const value of [expected.close,expected.ma[0],expected.high,expected.low])assert.ok(drawn.some(x=>x.replaceAll(',','').includes(String(value))),label+' missing actual Canvas value '+value);
     if(market){assert.equal(info.audit.marketRisk.activeScenario,'C');assert.equal(info.audit.marketRisk.risk.level,3);}
     else{assert.equal(m.observation.signal,'已重新站回重要價位');equalPrice(m.observation.shortTerm.historicalResistance,66,'historical resistance');}
     fs.writeFileSync(path.join(out,label+'-audit.json'),JSON.stringify(info.audit,null,2));
@@ -177,7 +200,7 @@ const mime={'.html':'text/html','.js':'application/javascript','.css':'text/css'
   });
   await check(historicalStock,'reference-2471-20261124','#stockLifeReportButton','life98Audit',/個股生命線/);
   await historicalStock.close();
-  if(require('../../version-v50.js').displayCode==='V9.36'){
+  if(require('../../version-v50.js').displayCode==='V9.37'){
    const p=await setup(true,'index.html',{date:'2026-12-04',indexFixture:'../../data/index/TAIEX.json',stockCode:'2330',stockDate:'2026-12-04'});
    await p.evaluate(async()=>{
     const response=await fetch('./data/research/2026-12-04/2330.json');if(!response.ok)throw Error('fixture missing');
@@ -190,12 +213,12 @@ const mime={'.html':'text/html','.js':'application/javascript','.css':'text/css'
    await settings.click();
    const mode=p.locator('#stockTechnicalPanel936 select');
    await mode.selectOption('full');
-   await check(p,'v936-stock-twse-2330','#stockLifeReportButton','life98Audit',/個股生命線/);
+   await check(p,'v937-stock-twse-2330','#stockLifeReportButton','life98Audit',/個股生命線/);
    assert.equal(results.at(-1).pages,5,'12/4 stock launch must include the technical appendix');
    await p.reload({waitUntil:'load'});
    assert.equal(await p.evaluate(()=>JSON.parse(localStorage.getItem('shitou.lifeline.technical-labels.v936')).mode),'full');
    await p.evaluate(()=>ShitouWorkspaceV831.select('market'));
-   await check(p,'v936-market-taiex','#marketLifeReportButton','marketLifeAudit',/大盤生命線/);
+   await check(p,'v937-market-taiex','#marketLifeReportButton','marketLifeAudit',/大盤生命線/);
    assert.equal(results.at(-1).pages,5,'12/4 market launch must include the technical appendix');
    await p.close();
   }
