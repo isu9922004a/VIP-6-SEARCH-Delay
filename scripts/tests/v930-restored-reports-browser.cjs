@@ -1,4 +1,5 @@
 'use strict';
+const openStockTools=require('./open-stock-tools-v939.cjs');
 // Use dated repository receipts, not live/intraday data. Native LINE is mocked:
 // this exercises the browser file-share handoff, not delivery in the LINE app.
 const fs=require('node:fs'),path=require('node:path'),http=require('node:http'),assert=require('node:assert/strict'),{chromium,webkit}=require('playwright-core');
@@ -12,7 +13,7 @@ function decodedPixels(file,width,height){
 }
 const root=path.resolve(__dirname,'../..'),site=path.resolve(process.env.V930_REPORT_SITE_DIR||root),out=path.resolve(process.argv[2]||'/tmp/v930-restored-reports');
 fs.mkdirSync(out,{recursive:true});
-const mime={'.html':'text/html','.js':'application/javascript','.css':'text/css','.json':'application/json','.svg':'image/svg+xml','.png':'image/png','.jpg':'image/jpeg'};
+const mime={'.html':'text/html','.js':'application/javascript','.mjs':'application/javascript','.css':'text/css','.json':'application/json','.svg':'image/svg+xml','.png':'image/png','.jpg':'image/jpeg'};
 (async()=>{
  const results=[],errors=[],server=http.createServer((req,res)=>{
   const u=new URL(req.url,'http://localhost'),p=path.resolve(site,'.'+(u.pathname==='/'?'/index.html':decodeURIComponent(u.pathname)));
@@ -191,6 +192,7 @@ const mime={'.html':'text/html','.js':'application/javascript','.css':'text/css'
     globalThis.shitouGetLastReportV82=()=>raw;document.getElementById('stockInput').value='5013';
     ShitouResearchIntegration.captureStockQuery(raw);ShitouResearchIntegration.mountStock(raw);document.getElementById('result').style.display='block';ShitouWorkspaceV831.renderSummary();
    });
+   await openStockTools(page);
    await layout(page,['#stockLifeReportButton','#stockMagicKlineReportButton']);
    await check(page,label+'-stock-life','#stockLifeReportButton','life98Audit',/個股生命線/);
    await check(page,label+'-magic-kline','#stockMagicKlineReportButton','heikinAshiAudit',/神奇K線/);
@@ -219,9 +221,10 @@ const mime={'.html':'text/html','.js':'application/javascript','.css':'text/css'
    globalThis.shitouGetLastReportV82=()=>raw;document.getElementById('stockInput').value='2471';
    ShitouResearchIntegration.captureStockQuery(raw);ShitouResearchIntegration.mountStock(raw);document.getElementById('result').style.display='block';ShitouWorkspaceV831.renderSummary();
   });
+  await openStockTools(historicalStock);
   await check(historicalStock,'reference-2471-20261124','#stockLifeReportButton','life98Audit',/個股生命線/);
   await historicalStock.close();
-  if(['V9.37','V9.38'].includes(require('../../version-v50.js').displayCode)){
+  if(['V9.37','V9.38','V9.39'].includes(require('../../version-v50.js').displayCode)){
    const p=await setup(true,'index.html',{date:'2026-12-04',indexFixture:'../../data/index/TAIEX.json',stockCode:'2330',stockDate:'2026-12-04'});
    await p.evaluate(async()=>{
     const response=await fetch('./data/research/2026-12-04/2330.json');if(!response.ok)throw Error('fixture missing');
@@ -230,6 +233,7 @@ const mime={'.html':'text/html','.js':'application/javascript','.css':'text/css'
     ShitouResearchIntegration.captureStockQuery(raw);ShitouResearchIntegration.mountStock(raw);
     document.getElementById('result').style.display='block';ShitouWorkspaceV831.renderSummary();
    });
+   await openStockTools(p);
    const settings=p.locator('#stockTechnicalLabels936');
    await settings.click();
    const mode=p.locator('#stockTechnicalPanel936 select');

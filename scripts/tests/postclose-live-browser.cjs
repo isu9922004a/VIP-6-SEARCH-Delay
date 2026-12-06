@@ -1,4 +1,5 @@
 'use strict';
+const openStockTools=require('./open-stock-tools-v939.cjs');
 const fs=require('node:fs'),path=require('node:path'),crypto=require('node:crypto'),cp=require('node:child_process'),assert=require('node:assert/strict'),{chromium}=require('playwright-core');
 const stockCode=process.env.LIVE_WAVE_STOCK_CODE||'8039';
 const root=path.resolve(__dirname,'../..'),base=process.env.RESEARCH_BROWSER_ORIGIN||'https://isu9922004a.github.io/VIP-6-SEARCH-Delay/',out=path.resolve(process.argv[2]||'/tmp/postclose-live-wave');fs.mkdirSync(out,{recursive:true});
@@ -14,6 +15,7 @@ const root=path.resolve(__dirname,'../..'),base=process.env.RESEARCH_BROWSER_ORI
   assert.equal(source.engine,'ELLIOTT_VISUAL_RESEARCH_3');assert.equal(source.release,require('../../version-v50.js').displayCode);assert.equal(source.date,expected);assert.equal(source.date,source.marketDate);
   // Reproduce the visible user workflow: a stock's wave actions belong to the opened full report.
   // The analysis is already prepared above; a hidden button must not be force-clicked.
+  await openStockTools(page);
   await page.locator('#waveStockCleanButton').waitFor({state:'visible',timeout:15000});
   for(const kind of (process.env.LIVE_WAVE_STOCK_ONLY==='1'?['stock']:['stock','market'])){
    if(kind==='market'){await page.goto(base+'market-outlook.html?wave-v88='+Date.now(),{waitUntil:'load',timeout:60000});await page.evaluate(()=>document.fonts.ready);await page.waitForFunction(()=>independentMarketState()?.state==='AVAILABLE',null,{timeout:60000});}

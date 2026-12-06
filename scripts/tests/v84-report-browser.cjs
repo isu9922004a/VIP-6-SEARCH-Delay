@@ -1,4 +1,5 @@
 'use strict';
+const openStockTools=require('./open-stock-tools-v939.cjs');
 const fs=require('fs'),path=require('path'),http=require('http'),assert=require('node:assert/strict');
 const {chromium}=require(process.env.PLAYWRIGHT_MODULE||'playwright-core');
 const root=path.resolve(__dirname,'../..'),out=path.resolve(process.argv[2]||path.join(root,'evidence/v84'));
@@ -178,6 +179,7 @@ fs.mkdirSync(out,{recursive:true});
    // to use an old response on the current session's clock.
    if(result.date!==manifest.date){
     await page.evaluate(()=>{ShitouWorkspaceV831.select('stock');ShitouWorkspaceV831.renderSummary();});
+    await openStockTools(page);
     await page.locator('#stockLifeReportButton').click();
     await page.waitForFunction(()=>document.getElementById('restoredStockImageStatus')?.textContent.includes('請先完成個股盤後查詢及資料核對'),null,{timeout:15000});
     assert.equal(await page.locator('#imagePreviewModal.show').count(),0,'stale stock must not open a life-line report');
@@ -189,6 +191,7 @@ fs.mkdirSync(out,{recursive:true});
     ShitouResearchIntegration.captureStockQuery(raw);ShitouResearchIntegration.mountStock(raw);
     document.getElementById('result').style.display='block';ShitouWorkspaceV831.renderSummary();
    },current);
+   await openStockTools(page);
    for(const [id,key] of [['stockLifeReportButton','life98Audit'],['stockMagicKlineReportButton','heikinAshiAudit']]){
     await page.locator('#'+id).click();
     await page.waitForFunction(()=>{const i=document.getElementById('imagePreviewImg');return i?.complete&&i.naturalWidth===1284&&i.naturalHeight===2778&&((pages)=>pages?.length===4||(pages?.length===5&&!!pages[4].dataset.v936StructureAudit))(ShitouLifeViewer94.getState()?.pages)&&ShitouImageShareV1.getState()?.files?.length>0;},null,{timeout:60000}).catch(async error=>{console.error('STOCK_LIFE_DIAGNOSTIC '+JSON.stringify(await page.evaluate(id=>({id,status:document.getElementById('restoredStockImageStatus')?.textContent,modal:document.getElementById('imagePreviewModal')?.classList.contains('show'),size:[document.getElementById('imagePreviewImg')?.naturalWidth,document.getElementById('imagePreviewImg')?.naturalHeight],pages:globalThis.ShitouLifeViewer94?.getState()?.pages?.map(p=>p.filename),code:globalThis.ShitouResearchIntegration?.getCurrentStock()?.analysis?.code,date:globalThis.ShitouResearchIntegration?.getCurrentStock()?.analysis?.date,errors:globalThis.ShitouResearchIntegration?.getCurrentStock()?.analysis?.validation} ),id)));throw error;});

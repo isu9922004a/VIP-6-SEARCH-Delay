@@ -1,4 +1,5 @@
 'use strict';
+const openStockTools=require('./open-stock-tools-v939.cjs');
 const fs=require('fs'),path=require('path'),http=require('http'),assert=require('assert/strict'),{chromium}=require('playwright-core');
 const root=path.resolve(__dirname,'../..'),out=path.resolve(process.argv[2]||'/tmp/v94-mobile');fs.mkdirSync(out,{recursive:true});
 (async()=>{const server=http.createServer((req,res)=>{const p=path.resolve(root,'.'+new URL(req.url,'http://localhost').pathname.replace(/^\/$/,'/index.html'));if(!p.startsWith(root+path.sep)){res.writeHead(403);return res.end();}fs.readFile(p,(e,b)=>{res.setHeader('Content-Type',/\.m?js$/.test(p)?'application/javascript':p.endsWith('.json')?'application/json':p.endsWith('.css')?'text/css':'text/html');res.end(e?'':b);});});await new Promise(r=>server.listen(0,'127.0.0.1',r));let browser;const results=[];
@@ -22,6 +23,7 @@ const show=async()=>{await page.waitForFunction(()=>!!document.getElementById('s
  if(a?.code!=='8099'||a.date!==manifest.date||!a.validation?.technicalModelAvailable)throw Error('8099 無法完成當期個股核驗');
  return manifest.date;
  });
+ await openStockTools(page);
  await page.locator('#stockLifeReportButton').click();
  await page.waitForFunction(()=>((pages)=>pages?.length===4||(pages?.length===5&&!!pages[4].dataset.v936StructureAudit))(ShitouLifeViewer94.getState()?.pages)&&ShitouImageShareV1.getState()?.files?.length===1&&document.getElementById('imagePreviewImg')?.naturalHeight===2778&&!document.getElementById('imageShareButton').disabled,null,{timeout:60000});
  return page.evaluate(date=>({date,pages:ShitouLifeViewer94.getState().pages.length,technical:!!ShitouLifeViewer94.getState().pages[4]?.dataset.v936StructureAudit,state:ShitouImageShareV1.getState().files.length,selected:ShitouLifeViewer94.getState().index}),date);

@@ -1,4 +1,5 @@
 'use strict';
+const openStockTools=require('./open-stock-tools-v939.cjs');
 // One display template for every stock. Replay real archived OHLCV; no live API calls.
 const fs=require('node:fs'),path=require('node:path'),assert=require('node:assert/strict'),crypto=require('node:crypto'),{chromium,webkit}=require('playwright-core');
 const root=path.resolve(__dirname,'../..'),out=path.resolve(process.argv[2]||'/tmp/stock-wave-clear'),before=process.env.STOCK_WAVE_BEFORE||'/tmp/stock-wave-clear-before',snapshot=require('../../data/market/latest.json'),codes=['1416','3702','6561','3005','6443','2492','2363','2221','1476','4526','4743','5904','8111'];fs.mkdirSync(out,{recursive:true});
@@ -39,6 +40,7 @@ const files=new Set(['elliott-wave-stock-beginner-v1.js','elliott-wave-report-v1
   Object.defineProperty(navigator,'share',{configurable:true,value:async p=>window.__waveShares.push(p.files.map(f=>({size:f.size,type:f.type,name:f.name})))});
  });
  async function downloadWave(marked){
+  await openStockTools(page);
   const id=marked?'waveStockMarkedButton':'waveStockCleanButton';
   await page.locator('#'+id).click();
   try{

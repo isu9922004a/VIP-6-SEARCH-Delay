@@ -1,4 +1,5 @@
 'use strict';
+const openStockTools=require('./open-stock-tools-v939.cjs');
 const fs=require('node:fs'),path=require('node:path'),http=require('node:http'),assert=require('node:assert/strict');
 const {chromium}=require(process.env.PLAYWRIGHT_MODULE||'playwright-core');
 const root=path.resolve(__dirname,'../..'),out=path.resolve(process.argv[2]||path.join(root,'evidence/r16/browser'));
@@ -103,6 +104,7 @@ const normalize=s=>String(s).replace(/[\s｜]/g,'');
    const bounds=await page.locator('#stockReportActionsPanel').evaluate(x=>({left:x.getBoundingClientRect().left,right:x.getBoundingClientRect().right,scroll:x.scrollWidth,width:x.clientWidth}));assert.ok(bounds.left>=0&&bounds.right<=428.5&&bounds.scroll<=bounds.width+1,JSON.stringify(bounds));
    const available=await page.evaluate(()=>ShitouResearchIntegration.getCurrentStock().analysis.validation.technicalModelAvailable);
    if(available){
+    await openStockTools(page);
     await page.locator('#stockLifeReportButton').click();await page.waitForFunction(()=>((pages)=>pages?.length===4||(pages?.length===5&&!!pages[4].dataset.v936StructureAudit))(ShitouLifeViewer94.getState()?.pages)&&document.getElementById('imagePreviewImg')?.naturalWidth===1284&&ShitouImageShareV1.getState()?.files?.length>0,null,{timeout:60000});
     const identity=await page.evaluate(()=>{const a=JSON.parse(ShitouLifeViewer94.getState().pages[0].dataset.life98Audit);return {code:String(a.model.code),date:a.model.date};});assert.deepEqual(identity,{code:result.code,date:result.date});await page.locator('.image-modal-close').click();openingChecks++;
    }

@@ -1,10 +1,11 @@
 'use strict';
+const openStockTools=require('./open-stock-tools-v939.cjs');
 const fs=require('node:fs'),path=require('node:path'),http=require('node:http'),assert=require('node:assert/strict'),{chromium}=require('playwright-core');
 const root=path.resolve(__dirname,'../..'),out=path.resolve(process.argv[2]||'/tmp/v98-life');
 fs.mkdirSync(out,{recursive:true});
 const png=b=>{assert.equal(b.subarray(1,4).toString(),'PNG');assert.equal(b.readUInt32BE(16),1284);assert.equal(b.readUInt32BE(20),2778);assert.ok(b.length>15000);};
 (async()=>{
- const server=http.createServer((req,res)=>{const u=new URL(req.url,'http://localhost'),f=path.resolve(root,'.'+(u.pathname==='/'?'/index.html':decodeURIComponent(u.pathname)));if(!f.startsWith(root+path.sep)){res.writeHead(403);res.end();return;}fs.readFile(f,(e,b)=>{if(e){res.writeHead(404);res.end();return;}res.setHeader('Content-Type',f.endsWith('.js')?'application/javascript':f.endsWith('.json')?'application/json':f.endsWith('.css')?'text/css':f.endsWith('.html')?'text/html':'application/octet-stream');res.end(b);});});
+ const server=http.createServer((req,res)=>{const u=new URL(req.url,'http://localhost'),f=path.resolve(root,'.'+(u.pathname==='/'?'/index.html':decodeURIComponent(u.pathname)));if(!f.startsWith(root+path.sep)){res.writeHead(403);res.end();return;}fs.readFile(f,(e,b)=>{if(e){res.writeHead(404);res.end();return;}res.setHeader('Content-Type',/\.m?js$/.test(f)?'application/javascript':f.endsWith('.json')?'application/json':f.endsWith('.css')?'text/css':f.endsWith('.html')?'text/html':'application/octet-stream');res.end(b);});});
  await new Promise(r=>server.listen(0,'127.0.0.1',r));const origin=process.env.V98_LIVE_ORIGIN||'http://127.0.0.1:'+server.address().port+'/';
  let browser;
  try{
@@ -35,6 +36,7 @@ const png=b=>{assert.equal(b.subarray(1,4).toString(),'PNG');assert.equal(b.read
     document.getElementById('result').style.display='block';ShitouWorkspaceV831.renderSummary();
     return {close:raw.close,lastVolume:bars.at(-1)?.volume,bars:bars.length,ma5:bars.slice(-5).reduce((sum,b)=>sum+b.close,0)/5};
    },{code,date});
+   await openStockTools(page);
    await page.locator('#stockLifeReportButton').click();
    await page.waitForFunction(()=>document.getElementById('imagePreviewModal').classList.contains('show')&&document.getElementById('life94Status')?.textContent.includes('備妥'));
    const a=await page.evaluate(()=>{const pages=ShitouLifeViewer94.getState().pages;return {life:pages.slice(0,3).map(p=>JSON.parse(p.dataset.life98Audit)),magic:JSON.parse(pages[3].dataset.heikinAshiAudit),total:pages.length,technical:pages[4]?.dataset?.v936StructureAudit?JSON.parse(pages[4].dataset.v936StructureAudit):null};});

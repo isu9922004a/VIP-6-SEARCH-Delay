@@ -1,0 +1,64 @@
+import {mountStockChart} from './stock-chart-v939.mjs';
+import {mountStockTools} from './stock-tools-v939.mjs';
+import {mountStockPosition} from './stock-position-v939.mjs';
+import {stockSignalLabels} from './stock-signals-v939.mjs';
+
+export function installStockWorkspace(document,window){
+ const result=document.getElementById('result'),search=document.getElementById('searchButton');
+ const top=result?.querySelector('.stock-top'),center=document.getElementById('beginnerCommandCenterV46');
+ if(!result||!search||!top||!center||document.getElementById('stockChartHostV939'))return;
+ for(const name of ['stock-workspace','stock-chart','stock-position']){
+  const style=document.createElement('link');style.rel='stylesheet';
+  style.href=new URL('./'+name+'-v939.css',document.baseURI).href;document.head.append(style);
+ }
+ const chart=document.createElement('section');
+ chart.id='stockChartHostV939';chart.className='panel stock-workspace-chart939';chart.hidden=true;
+ center.before(chart);
+ const signals=document.createElement('div');
+ signals.id='stockSignalStripV939';signals.className='stock-signal-strip939';signals.hidden=true;
+ signals.setAttribute('role','list');signals.setAttribute('aria-label','已核驗的同日盤後訊號');top.after(signals);
+ mountStockTools(document);
+ let scheduled=false,lastChart,shownLabels='',lastPosition,watchedChip;
+ const smallObserver=new MutationObserver(queue);
+ function queue(){if(!scheduled){scheduled=true;queueMicrotask(render);}}
+ function hide(){chart.hidden=true;signals.hidden=true;}
+ function render(){
+  scheduled=false;
+  const chipsCard=document.getElementById('stockChipsCardV90');
+  const etf=!!document.getElementById('etf912Notice');
+  if(chipsCard!==watchedChip){
+   smallObserver.disconnect();watchedChip=chipsCard;
+   if(chipsCard)smallObserver.observe(chipsCard,{childList:true});
+  }
+  const raw=window.shitouGetLastReportV82?.();
+  const code=String(raw?.code||raw?.stock||''),date=raw?.closeDate;
+  if(etf||!raw||!/^\d{4,6}$/.test(code)||!/^\d{4}-\d{2}-\d{2}$/.test(date||'')||
+     search.disabled||result.style.display!=='block'||document.body.dataset.workspaceV831!=='stock'){
+   hide();return;
+  }
+  const stock=window.ShitouResearchIntegration?.getCurrentStock?.();
+  const source=stock?.analysis?.date===date&&String(stock.analysis.code)===code?stock.source:null;
+  const selected=source||raw;
+  if(selected!==lastChart){lastChart=selected;mountStockChart(chart,selected);}
+  chart.hidden=false;
+  if(raw!==lastPosition){lastPosition=raw;mountStockPosition(center,raw);}
+  const ranks=[...document.querySelectorAll('.postclose-rank933[data-stock-signal-date]')].map(node=>({
+   strategy:Number(node.dataset.strategy),date:node.dataset.stockSignalDate,codes:(node.dataset.stockSignalCodes||'').split(',')
+  }));
+  const stocks=window.ShitouChipsUiV1?.getState?.()?.stocksDoc;
+  const labels=stockSignalLabels({code,date,ranks,stocks}),key=labels.join('|');
+  if(shownLabels!==key){
+   shownLabels=key;signals.replaceChildren(...labels.map(label=>{
+     const span=document.createElement('span');span.setAttribute('role','listitem');span.textContent=label;return span;
+   }));
+  }
+  signals.hidden=labels.length===0;
+ }
+ const observation=new MutationObserver(queue);
+ observation.observe(result,{attributes:true,attributeFilter:['style'],childList:true});
+ observation.observe(search,{attributes:true,attributeFilter:['disabled']});
+ observation.observe(document.body,{attributes:true,attributeFilter:['data-workspace-v831']});
+ for(const type of ['shitou:stock-research-v939','shitou:loaded-rank-v939'])document.addEventListener(type,queue);
+ queue();
+}
+installStockWorkspace(document,window);

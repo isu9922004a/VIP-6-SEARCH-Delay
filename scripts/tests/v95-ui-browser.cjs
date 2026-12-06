@@ -1,4 +1,5 @@
 'use strict';
+const openStockTools=require('./open-stock-tools-v939.cjs');
 const fs=require('node:fs'),path=require('node:path'),assert=require('node:assert/strict'),{chromium}=require('playwright-core');
 const root=path.resolve(__dirname,'../..'),out=path.resolve(process.argv[2]||'/tmp/v95-ui');fs.mkdirSync(out,{recursive:true});
 const read=name=>JSON.parse(fs.readFileSync(path.join(root,name)));
@@ -64,6 +65,7 @@ const strategies=[
    assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),key+' horizontal overflow at '+width);
   }
   await bind(page);
+  await openStockTools(page);
   for(const id of ['stockLifeReportButton','stockMagicKlineReportButton','stockSimpleAnalysisButton','stockMultiResearchCsv','stockMultiResearchTxt']){
    const b=page.locator('#'+id);assert.equal(await b.count(),1,id);assert.ok(await b.isVisible(),id+' at '+width);
   }
