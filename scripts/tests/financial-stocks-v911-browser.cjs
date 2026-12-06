@@ -1,4 +1,5 @@
 'use strict';
+const openStockTools=require('./open-stock-tools-v939.cjs');
 const fs=require('node:fs'),path=require('node:path'),http=require('node:http'),assert=require('node:assert/strict');
 const {chromium}=require('playwright-core');
 const root=path.resolve(__dirname,'../..'),out=path.resolve(process.argv[2]||'/tmp/financial-v911');
@@ -6,7 +7,7 @@ const market=JSON.parse(fs.readFileSync(path.join(root,'data/market/latest.json'
 const finance=market.rows.filter(q=>String(q.industryCode)==='17');
 fs.mkdirSync(out,{recursive:true});
 const server=http.createServer((req,res)=>{const name=decodeURIComponent(new URL(req.url,'http://localhost').pathname),file=path.resolve(root,'.'+(name==='/'?'/index.html':name));if(!file.startsWith(root+path.sep)){res.writeHead(403);return res.end();}
- fs.readFile(file,(e,bytes)=>{res.writeHead(e?404:200,{'Content-Type':file.endsWith('.js')?'application/javascript':file.endsWith('.html')?'text/html':file.endsWith('.json')?'application/json':file.endsWith('.css')?'text/css':'application/octet-stream'});res.end(e?'':bytes);});
+ fs.readFile(file,(e,bytes)=>{res.writeHead(e?404:200,{'Content-Type':/\.m?js$/.test(file)?'application/javascript':file.endsWith('.html')?'text/html':file.endsWith('.json')?'application/json':file.endsWith('.css')?'text/css':'application/octet-stream'});res.end(e?'':bytes);});
 });
 (async()=>{
  assert.ok(finance.length>=20);assert.equal(manifest.date,market.tradeDateIso);
@@ -35,6 +36,7 @@ const server=http.createServer((req,res)=>{const name=decodeURIComponent(new URL
      return {code:a?.code,date:a?.date,available:a?.validation?.technicalModelAvailable===true};
     },raw);
     assert.equal(current.code,q.code);assert.equal(current.date,manifest.date);
+    await openStockTools(page);
     const button=page.locator('#stockLifeReportButton');
     assert.equal(await button.count(),1);assert.ok(await button.isVisible());
     await button.click();

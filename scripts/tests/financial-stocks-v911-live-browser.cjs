@@ -1,4 +1,5 @@
 'use strict';
+const openStockTools=require('./open-stock-tools-v939.cjs');
 const fs=require('node:fs'),path=require('node:path'),assert=require('node:assert/strict'),{chromium}=require('playwright-core');
 const base=process.env.RESEARCH_BROWSER_ORIGIN;
 assert.ok(base&&/^https:\/\//.test(base),'Set live HTTPS RESEARCH_BROWSER_ORIGIN');
@@ -45,6 +46,7 @@ async function published(p){
     ShitouResearchIntegration.captureStockQuery(raw);ShitouResearchIntegration.mountStock(raw);
     document.getElementById('result').style.display='block';ShitouWorkspaceV831.renderSummary();
    },raw);
+   await openStockTools(page);
    const button=page.locator('#stockLifeReportButton');
    assert.equal(await button.count(),1);
    assert.ok(await button.isVisible(),code+' must have its current independent report entry');

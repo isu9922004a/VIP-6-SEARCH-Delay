@@ -24,7 +24,7 @@ test('full-bleed iPhone image layout keeps enlarged text inside safe bounds',()=
 });
 test('frontend and report declare the current release and local assets use explicit cache versions',()=>{
  const html=require('../build-frontend-v924.cjs').stampRelease(fs.readFileSync(path.join(root,'index.html'),'utf8'));const v=require('../../version-v50.js');
- assert.match(v.displayCode,/^(?:V8\.(?:2\.\d+|3|4|5|6(?:\.\d+)?|7(?:\.\d+)?|8)|V9\.(?:[0-9]|(?:[12][0-9]|3[0-8]))(?:\.\d+)?)(?:-R\d+)?$/);assert.equal(v.fileVersion,v.displayCode);
+ assert.match(v.displayCode,/^(?:V8\.(?:2\.\d+|3|4|5|6(?:\.\d+)?|7(?:\.\d+)?|8)|V9\.(?:[0-9]|(?:[12][0-9]|3[0-9]))(?:\.\d+)?)(?:-R\d+)?$/);assert.equal(v.fileVersion,v.displayCode);
  assert.equal(html.match(/<title>([^<]+)<\/title>/)?.[1],v.displayRelease);
  const src=fs.readFileSync(path.join(root,'research-report-v1.js'),'utf8');
  assert.match(src,/displayCode=globalThis\.ShitouReleaseV50\?\.displayCode/);
@@ -35,7 +35,7 @@ test('frontend and report declare the current release and local assets use expli
  // the cache allowlist for all unrelated scripts remain unchanged.
  const chipsPreview=new Map([['./chips-health-v935.js','V9.35-P0'],['./chips-health-panel-v935.js','V9.35-RELEASE1']]);
  for(const [file,key] of chipsPreview)exact(file.slice(2),key);
- for(const file of ['four-models-research-v1.js','research-integration-v1.js','research-report-v1.js','research-v83/market-simple-report.js','research-v83/market.js','research-v83/stock-simple-report.js','stock-audit-alert-v82.js','strategy-extensions-v1.js'])exact(file,v.displayCode+(file==='strategy-extensions-v1.js'&&v.displayCode==='V9.38'?'-RISK1':file==='strategy-extensions-v1.js'&&v.displayCode==='V9.37'?'-READ1':'-RESEARCH1'));
+ for(const file of ['four-models-research-v1.js','research-integration-v1.js','research-report-v1.js','research-v83/market-simple-report.js','research-v83/market.js','research-v83/stock-simple-report.js','stock-audit-alert-v82.js','strategy-extensions-v1.js'])exact(file,v.displayCode+(file==='strategy-extensions-v1.js'&&v.displayCode==='V9.39'?'-STOCK1':file==='strategy-extensions-v1.js'&&v.displayCode==='V9.38'?'-RISK1':file==='strategy-extensions-v1.js'&&v.displayCode==='V9.37'?'-READ1':'-RESEARCH1'));
  for(const file of ['market-report-comfort-v864.js','market-report-refresh-v864.js'])exact(file,v.reportPreviewCacheVersion);
  const legacy=new Map([
   ...['research-v83/workspace-v831.css','ux-enhance-v1.js'].map(file=>['./'+file,'9.1LX']),
@@ -45,7 +45,7 @@ test('frontend and report declare the current release and local assets use expli
   if(!/\.(?:js|css)\?v=/.test(url))continue;
   const [file,key]=url.split('?v=');
   if(legacy.has(file)&&legacy.get(file)===key||chipsPreview.get(file)===key)continue;
-  assert.match(url,/\?v=(?:V8\.(?:2\.\d+|3(?:\.1)?|4|5|6(?:\.\d+)?|7(?:\.\d+)?|8)|V9\.(?:[0-9]|(?:[12][0-9]|3[0-8]))(?:\.\d+)?)(?:-R\d+)?(?:-[A-Z0-9]+(?:\.[0-9]+)*)*$/,url);
+  assert.match(url,/\?v=(?:V8\.(?:2\.\d+|3(?:\.1)?|4|5|6(?:\.\d+)?|7(?:\.\d+)?|8)|V9\.(?:[0-9]|(?:[12][0-9]|3[0-9]))(?:\.\d+)?)(?:-R\d+)?(?:-[A-Z0-9]+(?:\.[0-9]+)*)*$/,url);
  }
  const css=fs.readFileSync(path.join(root,'research-mobile-v1.css'),'utf8');assert.match(css,/research-stock-card/);assert.match(css,/@media\(max-width:600px\)/);
 });

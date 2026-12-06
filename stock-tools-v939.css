@@ -1,0 +1,57 @@
+/* Scoped to the report toolbar; original button states/styles are retained. */
+#stockReportActionsPanel :is(.stock-tools-primary-v939,.stock-tools-status-v939,.stock-tools-more-v939) {
+  grid-column: 1 / -1;
+  min-width: 0;
+  max-width: 100%;
+}
+#stockReportActionsPanel .stock-tools-primary-v939 {
+  display: grid;
+  grid-template-columns: repeat(4,minmax(0,1fr));
+  gap: 8px;
+}
+#stockReportActionsPanel .stock-tools-primary-v939 > button {
+  width: 100%;
+  margin: 0;
+  min-width: 0;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+#stockReportActionsPanel #generateStockBeginnerImageButton {order: 1;}
+#stockReportActionsPanel #generateStockProfessionalImageButton {order: 2;}
+#stockReportActionsPanel #copyReportButton {order: 3;}
+#stockReportActionsPanel #futureStockCleanButton {order: 4;}
+#stockReportActionsPanel .stock-tools-primary-v939:not(:has(> button:not([hidden]))),
+#stockReportActionsPanel .stock-tools-status-v939:not(:has(> :not([hidden]))),
+#stockReportActionsPanel .stock-tools-archive-v939 > [data-future-export-kind="stock"]:not(:has(> button:not([hidden]))),
+#stockReportActionsPanel .stock-tools-archive-v939 > .stock-image-generator-grid:not(:has(button:not([hidden]))),
+#stockReportActionsPanel .stock-tools-archive-v939 > .stock-image-generator-actions:not(:has(> button:not([hidden]))),
+#stockReportActionsPanel .stock-tools-archive-v939 > [data-wave-export-kind="stock"]:not(:has(> button:not([hidden]))),
+#stockReportActionsPanel :is(.stock-tools-primary-v939,.stock-tools-archive-v939) button[hidden] {
+  display: none !important;
+}
+#stockReportActionsPanel .stock-tools-primary-v939:not(:has(> button:not([hidden]))) + .stock-tools-status-v939 {
+  display: none;
+}
+#stockReportActionsPanel .stock-tools-more-v939 {
+  border: 1px solid var(--info-border,#adc1d5);
+  border-radius: 10px;
+}
+#stockReportActionsPanel .stock-tools-more-v939 > summary {
+  cursor: pointer;
+  min-height: 44px;
+  padding: 10px 12px;
+  line-height: 24px;
+  font-weight: 700;
+  box-sizing: border-box;
+}
+#stockReportActionsPanel .stock-tools-archive-v939 {
+  display: grid;
+  grid-template-columns: minmax(0,1fr);
+  gap: 10px;
+  padding: 0 12px 12px;
+}
+#stockReportActionsPanel .stock-tools-archive-v939 > * {min-width: 0;}
+#stockReportActionsPanel .stock-tools-archive-v939 :is(button,p) {overflow-wrap: anywhere;}
+@media(max-width: 800px) {
+  #stockReportActionsPanel .stock-tools-primary-v939 {grid-template-columns: repeat(2,minmax(0,1fr));}
+}

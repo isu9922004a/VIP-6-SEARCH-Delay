@@ -1,0 +1,79 @@
+'use strict';
+const fs=require('node:fs'),path=require('node:path'),assert=require('node:assert/strict');
+const {chromium}=require('playwright-core');
+const root=path.resolve(__dirname,'../..'),base='https://stock-workspace.test';
+const release=require('../../version-v50.js'),manifest=require('../../data/research/manifest.json');
+const out=process.argv[2];if(out)fs.mkdirSync(out,{recursive:true});
+const type={'.html':'text/html','.css':'text/css','.js':'text/javascript','.mjs':'text/javascript','.json':'application/json','.png':'image/png','.svg':'image/svg+xml'};
+(async()=>{
+ const browser=await chromium.launch({executablePath:process.env.CHROME_BIN||'/usr/bin/google-chrome',headless:true,args:['--no-sandbox']});
+ try{
+ for(const width of [390,1440]){
+  const page=await browser.newPage({viewport:{width,height:width===390?844:980},isMobile:width===390,hasTouch:width===390,acceptDownloads:true});
+  const errors=[],network=[];page.on('pageerror',e=>errors.push(e.message));
+  await page.clock.setFixedTime(new Date(manifest.date+'T12:20:00Z'));
+  // Make the original search use its official signed archive fallback, without
+  // fabricating Worker history, strategy results or signals.
+  await page.route('**/*',async route=>{
+   const u=new URL(route.request().url());network.push(u.href);
+   if(u.origin!==base)return route.abort();
+   const file=path.resolve(root,'.'+(u.pathname==='/'?'/index.html':u.pathname));
+   if(!file.startsWith(root+path.sep)||!fs.existsSync(file)||!fs.statSync(file).isFile())return route.fulfill({status:404,body:''});
+   return route.fulfill({contentType:type[path.extname(file)]||'application/octet-stream',body:fs.readFileSync(file)});
+  });
+  await page.goto(base,{waitUntil:'domcontentloaded'});
+  await page.waitForFunction(()=>document.getElementById('stockToolsMoreV939')&&globalThis.ShitouWorkspaceV831);
+  await page.evaluate(()=>ShitouWorkspaceV831.select('stock'));
+  await page.locator('#stockInput').fill('6614');
+  await page.locator('#searchButton').click();
+  await page.waitForFunction(()=>globalThis.ShitouResearchIntegration?.getCurrentStock()?.analysis?.code==='6614',null,{timeout:45000});
+  assert.equal(await page.evaluate(()=>ShitouReleaseV50.displayCode),release.displayCode);
+  const chart=page.locator('[data-stock939-chart="ready"]');
+  await chart.waitFor({timeout:12000});
+  const bars=chart.locator('rect[data-kbar]');
+  for(const range of [30,60,120]){
+   await chart.locator('[data-range="'+range+'"]').click();
+   assert.equal(await chart.getAttribute('data-displayed-bars'),String(range));
+   assert.equal(await bars.count(),range);
+  }
+  assert.equal(await chart.locator('[data-line]').count(),4);
+  assert.equal(await chart.locator('[data-volume-metric]').count(),4);
+  if(manifest.date==='2026-12-04')assert.match(await chart.locator('[data-volume-metric="today"]').innerText(),/4,430,322/);
+  const grid=page.locator('#beginnerCommandCenterV46 .v46-level-grid');
+  assert.equal(await grid.locator(':scope > .v46-level-card').count(),9);
+  assert.equal(await grid.evaluate(n=>getComputedStyle(n).gridTemplateColumns.split(' ').length),3);
+  assert.match(await page.locator('.v46-audience-grid').innerText(),/沒有持股[\s\S]*已經有持股/);
+  assert.match(await page.locator('.stock939-opening').innerText(),/明日開盤適合度/);
+  const drawer=page.locator('.stock939-research-drawer');
+  assert.equal(await drawer.getAttribute('open'),null);
+  assert.ok(await page.locator('#waveStockCardV49').isVisible());
+  assert.ok(await page.locator('#selectionRiskCardV53247').isVisible());
+  assert.equal(await drawer.locator('.stock939-research-notes').isVisible(),false);
+  await drawer.locator('summary').click();
+  assert.ok(await drawer.locator('.stock939-research-notes').isVisible());
+  if(out)await page.screenshot({path:path.join(out,'6614-'+width+'.png'),fullPage:true});
+  const core=page.locator('#stockToolsPrimaryV939'),more=page.locator('#stockToolsMoreV939');
+  const coreIds=['generateStockBeginnerImageButton','generateStockProfessionalImageButton','copyReportButton','futureStockCleanButton'];
+  for(const id of coreIds)assert.equal(await core.locator('#'+id).count(),1);
+  assert.equal(await more.getAttribute('open'),null);
+  await more.locator('summary').click();
+  for(const id of ['stockLifeReportButton','stockMagicKlineReportButton','stockSimpleAnalysisButton','stockMultiResearchCsv','stockMultiResearchTxt','stockMultiResearchDrax']){
+   const b=more.locator('#'+id);assert.equal(await b.count(),1);assert.ok(await b.isVisible(),id);
+  }
+  if(width===390){
+   await more.locator('#stockLifeReportButton').click();
+   await page.waitForFunction(()=>document.getElementById('imagePreviewImg')?.naturalWidth===1284&&ShitouLifeViewer94.getState()?.pages?.length>=4,null,{timeout:35000});
+   const dl=page.waitForEvent('download');await page.locator('#imageDownloadLink').click();
+   const local=await (await dl).path(),bytes=fs.readFileSync(local);
+   assert.equal(bytes.readUInt32BE(0),0x89504e47);assert.equal(bytes.readUInt32BE(16),1284);
+   await page.locator('#imagePreviewModal .image-modal-close').click();
+   const csv=page.waitForEvent('download');await more.locator('#stockMultiResearchCsv').click();assert.match((await csv).suggestedFilename(),/\.csv/i);
+  }
+  assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));
+  assert.ok(network.every(u=>!u.includes('mis.twse.com.tw')), 'Forbidden intraday source');
+  assert.deepEqual(errors,[]);
+  console.log('V939_STOCK_PASS',width,manifest.date);
+  await page.close();
+ }
+ }finally{await browser.close();}
+})().catch(error=>{console.error(error);process.exitCode=1;});

@@ -1,8 +1,9 @@
 'use strict';
+const openStockTools=require('./open-stock-tools-v939.cjs');
 const fs=require('node:fs'),path=require('node:path'),http=require('node:http'),assert=require('node:assert/strict'),{chromium}=require(process.env.PLAYWRIGHT_MODULE||'playwright-core');
 const root=path.resolve(__dirname,'../..'),live=process.env.RESEARCH_LIVE==='1',out=process.argv[2]||'/tmp/research-official-v829';fs.mkdirSync(out,{recursive:true});
 (async()=>{const snapshot=require('../../data/market/latest.json'),date=snapshot.tradeDateIso,market={type:'MARKET_SCAN_SNAPSHOT',mode:'ALL_STOCKS',rows:snapshot.rows,exclusionStatus:snapshot.exclusionStatus,meta:{total:snapshot.rows.length,targetTradeDate:date,completedTradeDate:date,expectedTradeDate:date,twseQuoteDate:date,tpexQuoteDate:date,marketCoverageReady:true,industryCoverageReady:true,snapshotTimelinessReady:true,snapshotContentSha256:snapshot.contentSha256,companySourcesReady:{twse:true,tpex:true},ordinaryValidTotal:snapshot.rows.length}};
- const server=http.createServer((req,res)=>{const name=new URL(req.url,'http://local').pathname,file=path.resolve(root,'.'+(name==='/'?'/index.html':name));if(!file.startsWith(root+path.sep)){res.writeHead(403);return res.end();}fs.readFile(file,(e,b)=>{res.writeHead(e?404:200,{'Content-Type':file.endsWith('.js')?'text/javascript':file.endsWith('.css')?'text/css':file.endsWith('.html')?'text/html':'application/json'});res.end(e?'':b);});});await new Promise(r=>server.listen(0,'127.0.0.1',r));let browser;
+ const server=http.createServer((req,res)=>{const name=new URL(req.url,'http://local').pathname,file=path.resolve(root,'.'+(name==='/'?'/index.html':name));if(!file.startsWith(root+path.sep)){res.writeHead(403);return res.end();}fs.readFile(file,(e,b)=>{res.writeHead(e?404:200,{'Content-Type':/\.m?js$/.test(file)?'text/javascript':file.endsWith('.css')?'text/css':file.endsWith('.html')?'text/html':'application/json'});res.end(e?'':b);});});await new Promise(r=>server.listen(0,'127.0.0.1',r));let browser;
  try{const base=live?process.env.RESEARCH_BROWSER_ORIGIN:'http://127.0.0.1:'+server.address().port+'/';if(!base)throw Error('RESEARCH_BROWSER_ORIGIN is required when RESEARCH_LIVE=1');console.log('OFFICIAL_BROWSER_SITE='+base);browser=await chromium.launch({executablePath:process.env.CHROME_BIN||'/usr/bin/google-chrome',args:['--no-sandbox']});const results=[];
  for(const code of ['2330','8039','7704']){const page=await browser.newPage({viewport:{width:428,height:926},isMobile:true,hasTouch:true,acceptDownloads:true}),errors=[];page.on('pageerror',e=>errors.push(e.message));let fullRequests=0,dayRequests=0;
   if(!live){await page.clock.setFixedTime(new Date(date+'T11:00:00Z'));await page.route('**/*',route=>{const u=new URL(route.request().url()),reply=x=>route.fulfill({contentType:'application/json',body:JSON.stringify(x)});
@@ -19,6 +20,7 @@ const root=path.resolve(__dirname,'../..'),live=process.env.RESEARCH_LIVE==='1',
   assert.equal(result.guideVersion,'ACTION_GUIDE_8_2_10');if(result.comparison){assert.equal(result.comparison.entry,+result.watch.toFixed(2));assert.equal(result.comparison.target,+result.target.toFixed(2));assert.equal(result.comparison.stop,+result.longStop.toFixed(2));assert.equal(result.comparison.costsIncluded,false);}
   const actions=page.locator('#stockReportActionsPanel');
   await actions.waitFor({state:'visible'});
+  await openStockTools(page);
   const download=page.waitForEvent('download');
   await actions.locator('#stockMultiResearchTxt').click();
   const report=await download;

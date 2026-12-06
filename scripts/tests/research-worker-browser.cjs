@@ -1,11 +1,12 @@
 'use strict';
+const openStockTools=require('./open-stock-tools-v939.cjs');
 const fs=require('node:fs'),path=require('node:path'),http=require('node:http'),assert=require('node:assert/strict');
 const {chromium}=require(process.env.PLAYWRIGHT_MODULE||'playwright-core');
 const root=path.resolve(process.env.RESEARCH_ROOT_OVERRIDE||path.join(__dirname,'../..'));
 const fixture=JSON.parse(fs.readFileSync(path.join(__dirname,'../fixtures/9933-worker-responses-20261022.json'),'utf8'));
 const out=path.resolve(process.argv[2]||path.join(root,'../worker-browser')),before=process.argv.includes('--before'),live=process.env.LIVE_WORKER_NETWORK==='1';fs.mkdirSync(out,{recursive:true});
 (async()=>{
- const server=http.createServer((req,res)=>{const name=decodeURIComponent(new URL(req.url,'http://localhost').pathname),file=path.resolve(root,name==='/'?'index.html':'.'+name);if(!file.startsWith(root+path.sep)){res.writeHead(403);return res.end();}fs.readFile(file,(err,bytes)=>{if(err){res.writeHead(404);return res.end();}res.setHeader('Content-Type',file.endsWith('.js')?'text/javascript':file.endsWith('.css')?'text/css':file.endsWith('.html')?'text/html':'application/json');res.end(bytes);});});
+ const server=http.createServer((req,res)=>{const name=decodeURIComponent(new URL(req.url,'http://localhost').pathname),file=path.resolve(root,name==='/'?'index.html':'.'+name);if(!file.startsWith(root+path.sep)){res.writeHead(403);return res.end();}fs.readFile(file,(err,bytes)=>{if(err){res.writeHead(404);return res.end();}res.setHeader('Content-Type',/\.m?js$/.test(file)?'text/javascript':file.endsWith('.css')?'text/css':file.endsWith('.html')?'text/html':'application/json');res.end(bytes);});});
  await new Promise(resolve=>server.listen(0,'127.0.0.1',resolve));let browser;const errors=[],requests=[];
  try{
   browser=await chromium.launch({executablePath:process.env.CHROME_BIN||'C:/Program Files/Google/Chrome/Application/chrome.exe',headless:true});
@@ -51,6 +52,7 @@ const out=path.resolve(process.argv[2]||path.join(root,'../worker-browser')),bef
   await page.evaluate(()=>{globalThis.__capturedResearchPreview=null;globalThis.strongStockShowPagesV47=(pages,options)=>{globalThis.__capturedResearchPreview={title:options.title,audits:pages.map(p=>JSON.parse(p.dataset.researchAudit))};};});
   // The workbench now mounts report actions directly; the old #researchStock card
   // is retired. Check the current user-facing preview plus the legacy report payload.
+  await openStockTools(page);
   await page.locator('#stockLifeReportButton').click();
   await page.waitForFunction(()=>ShitouLifeViewer94.getState()?.pages?.length>=4&&document.getElementById('imagePreviewImg')?.naturalWidth===1284,{},{timeout:30000});
   const life=await page.evaluate(()=>JSON.parse(ShitouLifeViewer94.getState().pages[0].dataset.life98Audit));

@@ -1,4 +1,5 @@
 'use strict';
+const openStockTools=require('./open-stock-tools-v939.cjs');
 const RELEASE=require('../../version-v50').displayCode;
 
 const fs=require('fs'),path=require('path'),assert=require('node:assert/strict');
@@ -14,6 +15,7 @@ try{const page=await browser.newPage({viewport:{width:428,height:926},isMobile:t
  await page.waitForFunction(()=>shitouGetLastReportV82()?.code==='2313'||document.querySelector('#error')?.textContent.trim(),{},{timeout:120000});
  const state=await page.evaluate(()=>({code:shitouGetLastReportV82()?.code,date:shitouGetLastReportV82()?.closeDate,error:document.querySelector('#error')?.textContent}));assert.equal(state.code,'2313',JSON.stringify(state));checks.push(state);console.log('PASS live query',state);
  await page.evaluate(()=>ShitouWorkspaceV831.openReport('full'));
+ await openStockTools(page);
  // V8.7.2 layout regression: two image cards must not overlap or overflow
  // when nested inside the desktop two-column copy-actions grid.
  for(const spec of [{width:1440,expectTwo:true,maxWidth:null},{width:1440,expectTwo:false,maxWidth:460},{width:428,expectTwo:false,maxWidth:null}]){
@@ -25,14 +27,15 @@ try{const page=await browser.newPage({viewport:{width:428,height:926},isMobile:t
    const box=e=>{const r=e.getBoundingClientRect();return {left:r.left,right:r.right,top:r.top,bottom:r.bottom,width:r.width,height:r.height};};
    const cards=[...grid.querySelectorAll(':scope > .stock-image-generator-card')],buttons=cards.flatMap(c=>[...c.querySelectorAll('.stock-image-generator-actions button')].map(b=>({button:box(b),card:box(c)})));
    const cr=cards.map(box),inside=buttons.every(({button,card})=>button.width>0&&button.left>=card.left-2&&button.right<=card.right+2),separated=cr.length===2&&!(Math.min(cr[0].right,cr[1].right)-Math.max(cr[0].left,cr[1].left)>2&&Math.min(cr[0].bottom,cr[1].bottom)-Math.max(cr[0].top,cr[1].top)>2);
-   return {cardCount:cards.length,buttonCount:buttons.length,inside,separated,twoColumns:cr.length===2&&Math.abs(cr[0].top-cr[1].top)<3,gridWidth:box(grid).width,outerWidth:box(actions).width,gridOverflow:grid.scrollWidth>grid.clientWidth+2};
+   return {cardCount:cards.length,buttonCount:buttons.length,inside,separated,twoColumns:cr.length===2&&Math.abs(cr[0].top-cr[1].top)<3,gridWidth:box(grid).width,outerWidth:box(grid.closest('.stock-tools-archive-v939')||actions).width,nested:!!grid.closest('#stockToolsMoreV939'),coreButtons:document.querySelectorAll('#stockToolsPrimaryV939 > button').length,gridOverflow:grid.scrollWidth>grid.clientWidth+2};
   },spec.maxWidth);
-  assert.equal(layout.cardCount,2,JSON.stringify(layout));assert.equal(layout.buttonCount,4,JSON.stringify(layout));
+  assert.equal(layout.cardCount,2,JSON.stringify(layout));assert.equal(layout.buttonCount,layout.nested?2:4,JSON.stringify(layout));
+  if(layout.nested)assert.equal(layout.coreButtons,4,JSON.stringify(layout));
   assert.equal(layout.inside,true,'image buttons must stay inside their cards '+JSON.stringify(layout));
   assert.equal(layout.separated,true,'stock image cards must not overlap '+JSON.stringify(layout));
   assert.equal(layout.gridOverflow,false,'stock image grid must not overflow '+JSON.stringify(layout));
   assert.equal(layout.twoColumns,spec.expectTwo,'incorrect responsive card count '+JSON.stringify({spec,layout}));
-  if(spec.expectTwo)assert.ok(layout.gridWidth>=layout.outerWidth-4,'nested grid must span both desktop columns: '+JSON.stringify(layout));
+  if(spec.expectTwo)assert.ok(layout.gridWidth>=layout.outerWidth-(layout.nested?28:4),'nested grid must span both desktop columns: '+JSON.stringify(layout));
   const label=spec.maxWidth?'narrow-container':spec.width+'px';
   await page.locator('#stockReportActionsPanel .stock-image-generator-grid').screenshot({path:path.join(out,'export-cards-'+label+'.png')});
   checks.push({layout:label,...layout});console.log('PASS export card layout',label);

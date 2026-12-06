@@ -1,4 +1,5 @@
 'use strict';
+const openStockTools=require('./open-stock-tools-v939.cjs');
 const fs=require('fs'),path=require('path'),http=require('http'),assert=require('node:assert/strict');
 const {chromium}=require(process.env.PLAYWRIGHT_MODULE||'playwright-core');
 const root=path.resolve(__dirname,'../..'),out=path.resolve(process.argv[2]||path.join(root,'evidence/v84'));
@@ -114,6 +115,7 @@ fs.mkdirSync(out,{recursive:true});
    // The current stock tab renders the report and export panel inline, not in the legacy modal.
    await page.evaluate(()=>{ShitouWorkspaceV831.select('stock');ShitouWorkspaceV831.renderSummary();});
    await page.locator('#workspaceReportBackdrop').waitFor({state:'hidden'});
+   await openStockTools(page);
    const grid=page.locator('#stockReportActionsPanel .stock-image-generator-grid');
    await grid.waitFor({state:'visible'});
    for(const spec of [{width:1440,max:null,two:true},{width:1440,max:460,two:false},{width:428,max:null,two:false}]){
@@ -126,11 +128,14 @@ fs.mkdirSync(out,{recursive:true});
     },spec,{timeout:5000});
     const geometry=await grid.evaluate(g=>{
      const cards=[...g.querySelectorAll(':scope > .stock-image-generator-card')];
-     return {cards:cards.length,buttons:cards.reduce((n,c)=>n+c.querySelectorAll('.stock-image-generator-actions button').length,0),
+     const core=document.getElementById('stockToolsPrimaryV939'),insideParent=(el,parent)=>{const a=el.getBoundingClientRect(),b=parent.getBoundingClientRect();return a.width>0&&a.left>=b.left-2&&a.right<=b.right+2;};
+     return {grouped:!!core,cards:cards.length,buttons:cards.reduce((n,c)=>n+c.querySelectorAll('.stock-image-generator-actions button').length,0),
+      coreValid:!core||['generateStockBeginnerImageButton','generateStockProfessionalImageButton'].every(id=>{const b=document.getElementById(id);return b&&core.contains(b)&&insideParent(b,core);}),
       inside:cards.every(c=>{const r=c.getBoundingClientRect();return [...c.querySelectorAll('.stock-image-generator-actions button')].every(b=>{const p=b.getBoundingClientRect();return p.width>0&&p.left>=r.left-2&&p.right<=r.right+2;});}),
       overflow:g.scrollWidth>g.clientWidth+2};
     });
-    assert.deepEqual(geometry,{cards:2,buttons:4,inside:true,overflow:false});
+    const {grouped,...checked}=geometry;
+    assert.deepEqual(checked,{cards:2,buttons:grouped?2:4,coreValid:true,inside:true,overflow:false});
    }
    for(const mode of ['Beginner','Professional']){
     // The actual stock controls export a complete long image with the K-line
@@ -178,6 +183,7 @@ fs.mkdirSync(out,{recursive:true});
    // to use an old response on the current session's clock.
    if(result.date!==manifest.date){
     await page.evaluate(()=>{ShitouWorkspaceV831.select('stock');ShitouWorkspaceV831.renderSummary();});
+    await openStockTools(page);
     await page.locator('#stockLifeReportButton').click();
     await page.waitForFunction(()=>document.getElementById('restoredStockImageStatus')?.textContent.includes('請先完成個股盤後查詢及資料核對'),null,{timeout:15000});
     assert.equal(await page.locator('#imagePreviewModal.show').count(),0,'stale stock must not open a life-line report');
@@ -189,6 +195,7 @@ fs.mkdirSync(out,{recursive:true});
     ShitouResearchIntegration.captureStockQuery(raw);ShitouResearchIntegration.mountStock(raw);
     document.getElementById('result').style.display='block';ShitouWorkspaceV831.renderSummary();
    },current);
+   await openStockTools(page);
    for(const [id,key] of [['stockLifeReportButton','life98Audit'],['stockMagicKlineReportButton','heikinAshiAudit']]){
     await page.locator('#'+id).click();
     await page.waitForFunction(()=>{const i=document.getElementById('imagePreviewImg');return i?.complete&&i.naturalWidth===1284&&i.naturalHeight===2778&&((pages)=>pages?.length===4||(pages?.length===5&&!!pages[4].dataset.v936StructureAudit))(ShitouLifeViewer94.getState()?.pages)&&ShitouImageShareV1.getState()?.files?.length>0;},null,{timeout:60000}).catch(async error=>{console.error('STOCK_LIFE_DIAGNOSTIC '+JSON.stringify(await page.evaluate(id=>({id,status:document.getElementById('restoredStockImageStatus')?.textContent,modal:document.getElementById('imagePreviewModal')?.classList.contains('show'),size:[document.getElementById('imagePreviewImg')?.naturalWidth,document.getElementById('imagePreviewImg')?.naturalHeight],pages:globalThis.ShitouLifeViewer94?.getState()?.pages?.map(p=>p.filename),code:globalThis.ShitouResearchIntegration?.getCurrentStock()?.analysis?.code,date:globalThis.ShitouResearchIntegration?.getCurrentStock()?.analysis?.date,errors:globalThis.ShitouResearchIntegration?.getCurrentStock()?.analysis?.validation} ),id)));throw error;});

@@ -42,7 +42,9 @@ function captureStockQuery(input,{activate=false}={}){
  latestStockQuery={analysis,metrics:stockMetrics(raw,analysis),source:U.freeze(structuredClone(source(input)))};
  if(activate)activeKind='STOCK_QUERY';
  const selector=by('researchKind');if(selector)selector.value=activeKind;
- render();return latestStockQuery;
+ render();
+ if(root.ShitouReleaseV50?.displayCode==='V9.39')document.dispatchEvent(new Event('shitou:stock-research-v939'));
+ return latestStockQuery;
 }
 function clearStockQuery(){root.ShitouDraxPriceReminder?.clear();previewSerial++;latestStockQuery=null;root.closeInfographicPreviewV3328?.();root.ShitouImageShareV1?.clear();by('researchStock')?.remove();if(activeKind==='STOCK_QUERY')render();}
 function researchCard(a,number,prefix='研究',expanded=false){

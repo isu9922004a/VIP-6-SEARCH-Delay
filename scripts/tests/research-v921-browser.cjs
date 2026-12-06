@@ -1,9 +1,10 @@
 'use strict';
+const openStockTools=require('./open-stock-tools-v939.cjs');
 const fs=require('node:fs'),path=require('node:path'),http=require('node:http'),assert=require('node:assert/strict'),crypto=require('node:crypto');
 const {chromium}=require('playwright-core'),root=path.resolve(__dirname,'../..'),out=path.resolve(process.argv[2]||'evidence/v921/browser');fs.mkdirSync(out,{recursive:true});
 const Release=require('../../version-v50.js'),raw=require('../../data/research/2026-11-13/4939.json'),second=require('../../data/research/2026-11-13/2330.json');
 const overlap=(a,b)=>a.x<b.x+b.width-1&&a.x+a.width>b.x+1&&a.y<b.y+b.height-1&&a.y+a.height>b.y+1;
-(async()=>{const server=http.createServer((req,res)=>{const file=path.resolve(root,'.'+new URL(req.url,'http://local').pathname.replace(/^\/$/,'/index.html'));if(!file.startsWith(root+path.sep)){res.writeHead(403);return res.end();}fs.readFile(file,(e,b)=>{res.writeHead(e?404:200,{'Content-Type':file.endsWith('.js')?'text/javascript':file.endsWith('.css')?'text/css':file.endsWith('.html')?'text/html':'application/json'});res.end(e?'':b);});});await new Promise(r=>server.listen(0,'127.0.0.1',r));let browser;
+(async()=>{const server=http.createServer((req,res)=>{const file=path.resolve(root,'.'+new URL(req.url,'http://local').pathname.replace(/^\/$/,'/index.html'));if(!file.startsWith(root+path.sep)){res.writeHead(403);return res.end();}fs.readFile(file,(e,b)=>{res.writeHead(e?404:200,{'Content-Type':/\.m?js$/.test(file)?'text/javascript':file.endsWith('.css')?'text/css':file.endsWith('.html')?'text/html':'application/json'});res.end(e?'':b);});});await new Promise(r=>server.listen(0,'127.0.0.1',r));let browser;
 try{browser=await chromium.launch({headless:true,executablePath:process.env.CHROME_BIN||'/usr/bin/google-chrome'});const page=await browser.newPage({viewport:{width:428,height:926},isMobile:true,hasTouch:true,deviceScaleFactor:3,acceptDownloads:true}),base=process.env.RESEARCH_BROWSER_ORIGIN||'http://127.0.0.1:'+server.address().port+'/',origin=new URL(base).origin,errors=[];page.on('pageerror',e=>errors.push(e.message));
 await page.route('**/*',r=>new URL(r.request().url()).origin===origin?r.continue():r.abort());
 await page.goto(base,{waitUntil:'load'});await page.waitForFunction(()=>!!globalThis.ShitouChartLayout921&&!!globalThis.ShitouResearchIntegration);await page.evaluate(()=>document.fonts.ready);
@@ -44,7 +45,7 @@ assert.ok(result.outputs.find(r=>r.label==='TEST-long').height>result.outputs.fi
  const front=page.locator('#stockLifeReportButton'),status=page.locator('#restoredStockImageStatus');
  const modal=page.locator('#imagePreviewModal');
  await page.evaluate(()=>{Object.defineProperty(navigator,'canShare',{configurable:true,value:()=>true});Object.defineProperty(navigator,'share',{configurable:true,value:async({files})=>{globalThis.__shared=files.map(f=>({name:f.name,size:f.size,type:f.type}));}});});
- await bindStock(raw);assert.ok(await front.isVisible());
+ await bindStock(raw);await openStockTools(page);assert.ok(await front.isVisible());
  assert.equal(await front.evaluate(e=>!!e.closest('#stockReportActionsPanel')),true);
  const panel=page.locator('#stockReportActionsPanel');
  assert.ok(await panel.evaluate(e=>e.scrollWidth<=e.clientWidth+1));

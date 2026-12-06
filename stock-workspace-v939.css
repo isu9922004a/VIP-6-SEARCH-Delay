@@ -1,0 +1,7 @@
+#stockChartHostV939[hidden],#stockSignalStripV939[hidden]{display:none!important}
+.stock-signal-strip939{display:flex;flex-wrap:wrap;gap:.4rem;margin:.55rem 0 .75rem}
+.stock-signal-strip939>span{border:1px solid rgba(125,211,252,.64);border-radius:1rem;padding:.25rem .64rem;background:#102b48;color:#dff3ff;font:700 .78rem/1.45 system-ui,sans-serif;overflow-wrap:anywhere}
+.stock-workspace-chart939{min-width:0;max-width:100%;box-sizing:border-box}
+
+/* The themed main must not trap the fixed report below its backdrop. */
+html[data-site-theme="mario"] body.ui-polish-v1.workspace-report-locked main.container{z-index:auto}

@@ -1,4 +1,5 @@
 'use strict';
+const openStockTools=require('./open-stock-tools-v939.cjs');
 const fs=require('node:fs'),path=require('node:path'),http=require('node:http'),assert=require('node:assert/strict'),{chromium}=require('playwright-core');
 const root=path.resolve(__dirname,'../..'),out=path.resolve(process.argv[2]||'/tmp/v913-acceptance');
 fs.mkdirSync(out,{recursive:true});
@@ -7,7 +8,7 @@ function checkPng(b){assert.equal(b.subarray(1,4).toString(),'PNG');assert.equal
  const server=http.createServer((req,res)=>{
   const u=new URL(req.url,'http://localhost'),p=path.resolve(root,'.'+(u.pathname==='/'?'/index.html':decodeURIComponent(u.pathname)));
   if(!p.startsWith(root+path.sep)){res.writeHead(403);return res.end();}
-  fs.readFile(p,(err,b)=>{if(err){res.writeHead(404);return res.end();}res.setHeader('Content-Type',p.endsWith('.js')?'application/javascript':p.endsWith('.json')?'application/json':p.endsWith('.css')?'text/css':p.endsWith('.html')?'text/html':'application/octet-stream');res.end(b);});
+  fs.readFile(p,(err,b)=>{if(err){res.writeHead(404);return res.end();}res.setHeader('Content-Type',/\.m?js$/.test(p)?'application/javascript':p.endsWith('.json')?'application/json':p.endsWith('.css')?'text/css':p.endsWith('.html')?'text/html':'application/octet-stream');res.end(b);});
  });
  await new Promise(resolve=>server.listen(0,'127.0.0.1',resolve));
  const origin='http://127.0.0.1:'+server.address().port+'/';
@@ -30,6 +31,7 @@ function checkPng(b){assert.equal(b.subarray(1,4).toString(),'PNG');assert.equal
    ShitouWorkspaceV831.renderSummary();
   });
   await stock.locator('#mobileBottomDockV90 [data-mdock="stock"]').click();
+  await openStockTools(stock);
   await stock.locator('#stockLifeReportButton').click();
   await stock.waitForFunction(()=>document.getElementById('imagePreviewModal')?.classList.contains('show')&&ShitouLifeViewer94.getState()?.pages?.length>=4,{},{timeout:30000});
   const a=await stock.evaluate(()=>{const pages=ShitouLifeViewer94.getState().pages;if(pages.length!==4&&!(pages.length===5&&pages[4].dataset.v936StructureAudit))throw Error('invalid report pages');return pages.slice(0,4).map(p=>JSON.parse(p.dataset.life98Audit));});

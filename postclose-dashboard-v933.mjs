@@ -39,7 +39,7 @@ export function marketFacts(facts,history,summary){
 }
 export function rankState(rank){
  if(rank?.complete===true&&rank.unavailable===0&&Number.isSafeInteger(rank.formal)&&rank.formal>=0&&Array.isArray(rank.top8))
-   return {key:rank.formal?'verified':'empty',label:rank.formal?'已核驗｜'+rank.formal+' 檔候選':'已核驗｜當日零檔',rows:rank.top8,date:rank.date,generatedAt:rank.generatedAt};
+   return {key:rank.formal?'verified':'empty',label:rank.formal?'已核驗｜'+rank.formal+' 檔候選':'已核驗｜當日零檔',rows:rank.top8,candidateCodes:(rank.rows||rank.top8).map(r=>String(r.code)),date:rank.date,generatedAt:rank.generatedAt};
  if(rank?.complete===false&&Number.isSafeInteger(rank.unavailable)&&rank.unavailable>0)return {key:'partial',label:'資料不足｜'+rank.unavailable+' 檔待核對，完整榜單未發布',date:rank.date};
  return {key:'pending',label:'同日完整榜單尚未核驗'};
 }
@@ -212,7 +212,7 @@ function mount(document,window){
  }
  if(host){
   refreshMarket();
-  if(window.ShitouReleaseV50?.displayCode==='V9.38'){mountRiskNav(document);mountVolumeCard(document);}else mountRisk(section);
+  if(['V9.38','V9.39'].includes(window.ShitouReleaseV50?.displayCode)){mountRiskNav(document);mountVolumeCard(document);}else mountRisk(section);
   document.getElementById('market-refresh')?.addEventListener('click',()=>{shared.delete(indexPath);refreshMarket();});
  }
 
@@ -231,6 +231,11 @@ function mount(document,window){
   status.textContent=(result.date?result.date+' 盤後｜':'')+result.label;
   if(result.generatedAt&&Number.isFinite(Date.parse(result.generatedAt)))panel.append(element('small','封存時間：'+new Date(result.generatedAt).toLocaleString('zh-TW',{timeZone:'Asia/Taipei'})));
   if(result.key!=='verified')return;
+  if(window.ShitouReleaseV50?.displayCode==='V9.39'){
+    panel.dataset.stockSignalDate=result.date;
+    panel.dataset.stockSignalCodes=result.candidateCodes.join(',');
+    document.dispatchEvent(new Event('shitou:loaded-rank-v939'));
+  }
   const details=element('details');
   details.append(element('summary','直接查看已核驗榜單 · 前 '+result.rows.length+' 檔'));
   const list=element('ol',null,'postclose-candidates933');

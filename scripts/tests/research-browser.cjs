@@ -1,3 +1,4 @@
+const openStockTools=require('./open-stock-tools-v939.cjs');
 const fs=require('fs'),path=require('path'),http=require('http'),assert=require('node:assert/strict'),{chromium}=require(process.env.PLAYWRIGHT_MODULE||(fs.existsSync(path.resolve(__dirname,'../../node_modules/playwright-core'))?'playwright-core':path.resolve(__dirname,'../../../browser-runtime/package'))),{bars,report}=require('../research-fixtures.cjs');
 const release=require('../../version-v50.js');
 const {fixture9933}=require('../research-v822-fixture.cjs');
@@ -81,6 +82,7 @@ await check('9933 SYNTHETIC both image modes encode identical summaries and real
 await check('current individual image entry uses verified stock identity',async()=>{
  const raw=JSON.parse(fs.readFileSync(path.join(root,'data/research/2026-11-13/4939.json')));
  await page.evaluate(raw=>{ShitouWorkspaceV831.select('stock');ShitouResearchIntegration.clearStockQuery();globalThis.shitouGetLastReportV82=()=>raw;document.getElementById('stockInput').value=raw.stock;ShitouResearchIntegration.captureStockQuery(raw);ShitouResearchIntegration.mountStock(raw);document.getElementById('result').style.display='block';ShitouWorkspaceV831.renderSummary();},raw);
+ await openStockTools(page);
  await page.locator('#stockLifeReportButton').click();await page.waitForFunction(()=>((pages)=>pages?.length===4||(pages?.length===5&&!!pages[4].dataset.v936StructureAudit))(ShitouLifeViewer94.getState()?.pages)&&ShitouImageShareV1.getState()?.files?.length>0);
  const a=await page.evaluate(()=>JSON.parse(ShitouLifeViewer94.getState().pages[0].dataset.life98Audit));assert.equal(String(a.model.code),'4939');assert.equal(a.model.date,'2026-11-13');await page.locator('.image-modal-close').click();
 });

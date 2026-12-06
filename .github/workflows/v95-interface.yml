@@ -10,6 +10,8 @@ on:
       - version-v50.js
       - research-v83/workspace-v831.js
       - scripts/tests/v95-*
+      - stock-*-v939.*
+      - scripts/tests/stock-workspace-v939-browser.cjs
       - scripts/fixtures/v95-interface-baseline.json
       - .github/workflows/v95-interface.yml
   workflow_dispatch:
@@ -32,6 +34,8 @@ jobs:
       - run: sudo apt-get update -qq && sudo apt-get install -y fonts-noto-cjk
       - name: Click six strategies, scans, research, PNG download and absence states at mobile and desktop widths
         run: node scripts/tests/v95-ui-browser.cjs /tmp/v95-ui
+      - name: Verify 6614 official post-close stock workspace on mobile and desktop
+        run: node scripts/tests/stock-workspace-v939-browser.cjs /tmp/v95-ui/stock-v939
       - uses: actions/upload-artifact@v4
         if: always()
         with:
