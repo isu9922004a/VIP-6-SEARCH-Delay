@@ -18,11 +18,21 @@ export function webStrategyArchiveDigest(manifest, {strategy,date,version,snapsh
 // Read-only receipt for a single independently replayed strategy. Never use it
 // to certify a complete six-strategy archive or authorize scheduled delivery.
 export function independentWebRankDigest(receipt, {strategy,date,version,snapshotHash,historyManifestHash}) {
-  return (strategy === 1 || strategy === 3) &&
+  return (strategy === 1 || strategy === 3 || strategy === 4) &&
     receipt?.schema === 'WEB_STRATEGY_SINGLE_RECEIPT_V1' && receipt.strategy === strategy &&
     receipt.date === date && receipt.version === version &&
     receipt.snapshotHash === snapshotHash && receipt.historyManifestHash === historyManifestHash &&
     hashPattern.test(receipt.sha256||'') ? receipt.sha256 : null;
+}
+
+// A display-only receipt identifies one finished scan, not an all-strategy
+// archive. Telegram never reads these paths or enables this validation mode.
+export const partialDisplayStrategies = Object.freeze([1,3,4]);
+export function partialDisplayDigest(receipt,{strategy,date,version,snapshotHash,historyManifestHash}) {
+ return partialDisplayStrategies.includes(strategy)&&receipt?.schema==='WEB_STRATEGY_DISPLAY_RECEIPT_V1'&&
+   receipt.strategy===strategy&&receipt.date===date&&receipt.version===version&&
+   receipt.snapshotHash===snapshotHash&&receipt.historyManifestHash===historyManifestHash&&
+   hashPattern.test(receipt.sha256||'')?receipt.sha256:null;
 }
 
 const number = (value) => value.toLocaleString('zh-TW',{maximumFractionDigits:2});
@@ -51,7 +61,7 @@ const secondaryRules = {
   }
 };
 
-export function validateWebStrategyRank(archive, {strategy, date, universe, snapshotHash, historyManifestHash, version} = {}) {
+export function validateWebStrategyRank(archive, {strategy, date, universe, snapshotHash, historyManifestHash, version} = {}, {displayOnly=false} = {}) {
   const r = archive;
   const coverage = r?.coverage;
   const nativeUniverse = strategy === 6 ? r?.total : universe;
@@ -74,7 +84,7 @@ export function validateWebStrategyRank(archive, {strategy, date, universe, snap
   if ((strategy === 2 || strategy >= 4 || r.ruleVersion !== undefined) &&
       (r.ruleVersion !== webStrategyRules[strategy] || r.strategyName !== webStrategyNames[strategy] ||
        !Number.isFinite(Date.parse(r.generatedAt)))) return false;
-  if (strategy >= 4 && (r.planned !== nativeUniverse || r.coverage.failed !== 0 || r.coverage.unparsed !== 0)) return false;
+  if (strategy >= 4 && (r.planned !== nativeUniverse || ((!displayOnly || strategy !== 4) && r.coverage.failed !== 0) || r.coverage.unparsed !== 0)) return false;
 
   const seen = new Set();
   for (const row of [...r.rows, ...r.observations]) {
@@ -93,6 +103,29 @@ export function validateWebStrategyRank(archive, {strategy, date, universe, snap
 }
 
 
+// The broad universe completed its initial screen; deep verification counts
+// only the planned queue. Cap unavailable rows in absolute and broad-universe
+// terms, and also require a useful majority of the strategy's deep queue.
+export function partialDisplayCoverage(rank,identity,marketRows){
+ const c=rank?.coverage;
+ if(!partialDisplayStrategies.includes(identity?.strategy)||rank?.complete!==false||
+    !validateWebStrategyRank(rank,identity,{displayOnly:true})||
+    rank.unavailable<1||rank.unavailable>20||rank.unavailable*100>rank.total*2||
+    rank.unavailable*10>rank.planned||c.unparsed!==0||
+    (rank.strategy===1&&c.countsBalanced!==true)||
+    (rank.strategy===3&&c.verified!==rank.scanned-rank.unavailable)||
+    !Array.isArray(marketRows)||marketRows.length!==identity.universe)return null;
+ const quotes=new Map(marketRows.map(row=>[String(row?.code),row]));
+ if(quotes.size!==identity.universe||quotes.has('undefined'))return null;
+ // All candidates must be independently identifiable in this session's
+ // official quotes before a partially covered ranking can be visible.
+ for(const row of rank.rows){
+   const quote=quotes.get(row.code);
+   if(!quote||quote.close!==row.close||String(quote.quoteDate||'').replaceAll('-','')!==rank.date.replaceAll('-',''))return null;
+ }
+ return {universe:rank.total,initial:rank.planned,deep:rank.scanned-rank.unavailable,skipped:rank.unavailable,qualified:rank.formal};
+}
+
 // V9.34 changes only presentation. The unchanged engines can replay a matching
 // V9.33 receipt while the producer starts stamping new archives V9.34.
 export function archiveVersionForUi(ui,archive){
@@ -100,10 +133,10 @@ export function archiveVersionForUi(ui,archive){
 }
 
 const pendingReads=new Map();
-export async function readVerifiedWebRank({identity,receipt,digest,readRaw,indexedDB=globalThis.indexedDB}){
+export async function readVerifiedWebRank({identity,receipt,digest,readRaw,indexedDB=globalThis.indexedDB,displayMarketRows}){
   if(!hashPattern.test(receipt||''))throw Error('正式榜單指紋未核驗');
   const {date,strategy,version,snapshotHash,historyManifestHash}=identity;
-  const key={date,strategy,ruleVersion:webStrategyRules[strategy],scope:'published-archive',
+  const key={date,strategy,ruleVersion:webStrategyRules[strategy],scope:displayMarketRows?'partial-display-archive':'published-archive',
     snapshotVersion:[version,snapshotHash,historyManifestHash,receipt].join(':'),params:{}};
   const handle=JSON.stringify(key);
   if(pendingReads.has(handle))return pendingReads.get(handle);
@@ -112,7 +145,7 @@ export async function readVerifiedWebRank({identity,receipt,digest,readRaw,index
     const saved=(await cache?.read(key))?.result?.raw;
     const verified=async raw=>{
       if(typeof raw!=='string'||await digest(raw)!==receipt)return null;
-      try{const parsed=JSON.parse(raw);return validateWebStrategyRank(parsed,identity)?parsed:null;}catch{return null;}
+      try{const parsed=JSON.parse(raw);return (displayMarketRows?partialDisplayCoverage(parsed,identity,displayMarketRows):validateWebStrategyRank(parsed,identity))?parsed:null;}catch{return null;}
     };
     const cached=await verified(saved);
     if(cached)return {rank:cached,cacheHit:true};

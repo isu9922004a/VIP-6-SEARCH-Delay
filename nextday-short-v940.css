@@ -1,0 +1,11 @@
+.daytrade-shortcut .nextday-short-v940-controls{display:flex;position:relative;z-index:1;gap:8px;margin-bottom:12px;flex-wrap:wrap}
+.daytrade-shortcut .nextday-short-v940-controls button{min-height:44px;padding:8px 16px;cursor:pointer;background:var(--card,#fff);color:var(--text,#172844);border:1px solid #6987a3;border-radius:10px;font:inherit;font-weight:700}
+.daytrade-shortcut .nextday-short-v940-controls button[aria-pressed=true]{background:#163b58;color:#fff;border-color:#163b58}
+.daytrade-shortcut[data-nextday-direction="short"] > :not(.nextday-short-v940-controls):not(.nextday-short-v940-pane),
+#dayTradeResult[data-short-overlay-v940],.nextday-short-v940-pane[hidden]{display:none!important}
+.nextday-short-v940-pane{position:relative;z-index:1;min-width:0;overflow-wrap:anywhere}
+.nextday-short-v940-pane h3,.nextday-short-v940-pane h4{margin:0 0 8px}
+.nextday-short-v940-pane p{font-size:.91rem;line-height:1.55}
+.nextday-short-v940-status{font-weight:700}
+.nextday-short-v940-list{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,250px),1fr));gap:8px}
+.nextday-short-v940-list article{min-width:0}

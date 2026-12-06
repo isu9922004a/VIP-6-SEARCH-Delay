@@ -478,6 +478,22 @@ export async function collect(root, fetcher = fetch, now = new Date(), {captureB
     const stocks = universe.filter(stock => stock.market === market);
     return [market, { total: stocks.length, common: stocks.filter(stock => stock.product === 'COMMON').length }];
   }));
+  // Preserve measured funnel counters even when per-stock rows are stripped
+  // from the compact public result. Source availability and rules are unchanged.
+  if (result.complete) {
+    const basic = result.rows.filter(row => row.gates?.volume === true && row.gates?.capital === true);
+    const reasons = Object.create(null);
+    for (const row of result.rows) {
+      if (row.qualifiesA) continue;
+      const reason = row.reason || (row.gates?.cross === false ? 'MACD 未黃金交叉' : null);
+      if (reason) reasons[reason] = (reasons[reason] || 0) + 1;
+    }
+    result.funnelStats = {
+      universe: Object.values(result.pool).reduce((count, item) => count + item.common, 0),
+      initial: basic.length, deep: basic.filter(row => typeof row.gates?.cross === 'boolean').length,
+      qualified: result.qualified.length, reasons
+    };
+  }
   const historySources = markets.flatMap(market => [...histories[market].values()].map(({ rows, ...receipt }) => ({ ...receipt, market })))
     .sort((a, b) => a.date.localeCompare(b.date) || a.market.localeCompare(b.market));
   const generatedAt = new Date().toISOString();

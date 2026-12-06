@@ -40,6 +40,7 @@ function loadNames(){
 }
 function render(scan){
  last=scan;const host=by('Result');if(!host)return;host.replaceChildren();by('ReportPanel').hidden=false;
+ root.ShitouSelectionFunnelV940?.native(5,host,scan);
  const title=el('div','⑤ 帶量突破20日均線');title.className='section-title';host.appendChild(title);
  const meta=el('div',scan.date+'｜已處理 '+scan.processed+'/'+scan.planned+'｜未處理 '+scan.pending+'｜未深掃 '+scan.deferred+'｜'+(scan.fullMarketCertified?'完整市場已確認':'非完整市場排名'));meta.className='meta';host.appendChild(meta);
  const grid=el('div');grid.className='momentum-summary-grid';
@@ -51,11 +52,12 @@ function render(scan){
  for(const [key,g] of Object.entries(diag.gateCounts||{}))body.appendChild(el('p',S.gateLabel(key)+'：通過 '+g.pass+'／未通過 '+g.fail+'／已計算 '+g.evaluated));
  for(const [reason,n] of Object.entries(diag.unavailableReasons||{}))body.appendChild(el('p',reason+'：'+n+' 檔'));
  body.appendChild(el('p','各條件獨立統計，不能相加當成入選數。未核實資料不視為選股淘汰。'));host.appendChild(panel);}
- const append=(rows,title)=>{host.appendChild(el('h3',title));if(!rows.length){host.appendChild(el('p','本輪沒有此類股票，不補名單。'));return;}rows.forEach((c,i)=>{const detail=el('details'),summary=el('summary',(i+1)+'. '+c.name+'（'+c.code+'）｜'+(Number.isFinite(c.features?.volumeRatioPrev)?c.features.volumeRatioPrev.toFixed(2)+'倍':c.status)),p=el('p',S.lines(c).join('\n'));detail.className='strong-stock-row';p.style.whiteSpace='pre-wrap';detail.append(summary,p);const b=el('button','查詢此股');b.className='copy-btn';b.type='button';b.onclick=()=>{const input=document.getElementById('stockInput');if(input){input.value=c.code;input.dispatchEvent(new Event('input',{bubbles:true}));if(typeof root.analyzeStock==='function')root.analyzeStock();}};detail.appendChild(b);host.appendChild(detail);});};
+ const append=(rows,title)=>{host.appendChild(el('h3',title));if(!rows.length){host.appendChild(el('p','本輪沒有此類股票，不補名單。'));return;}rows.forEach((c,i)=>{const detail=el('details'),summary=el('summary',(i+1)+'. '+c.name+'（'+c.code+'）｜'+(Number.isFinite(c.features?.volumeRatioPrev)?c.features.volumeRatioPrev.toFixed(2)+'倍':c.status)),p=el('p',S.lines(c).join('\n'));detail.className='strong-stock-row';detail.dataset.stockCode=c.code;p.style.whiteSpace='pre-wrap';detail.append(summary,p);const b=el('button','查詢此股');b.className='copy-btn';b.type='button';b.onclick=()=>{const input=document.getElementById('stockInput');if(input){input.value=c.code;input.dispatchEvent(new Event('input',{bubbles:true}));if(typeof root.analyzeStock==='function')root.analyzeStock();}};detail.appendChild(b);host.appendChild(detail);});};
  append(scan.top8,'TOP 8｜依量比、金額、代號排序');append(scan.candidates,'完整正式入選榜單');
  if(scan.followupReview){const section=el('details'),summary=el('summary','前5日突破生命週期追蹤（'+(scan.followups?.length||0)+'筆）');section.appendChild(summary);const f=scan.followupReview;section.appendChild(el('p','歷史封存來源：'+({READY:'已核對',PARTIAL:'部分不足',UNAVAILABLE:'未取得'}[f.state]||f.state)+'｜已核對 '+f.checked+'筆｜資料不足 '+f.unavailable+'筆｜未追蹤股票 '+f.notReviewed+'檔。此區不列入今日新突破排名。'));for(const e of f.sourceErrors||[])section.appendChild(el('p',e.date+'：'+e.reason));for(const x of scan.followups||[]){const p=el('p',S.followupLines(x).join('\n'));p.style.whiteSpace='pre-wrap';section.appendChild(p);}if(!scan.followups?.length)section.appendChild(el('p','目前未確認前5日突破追蹤訊號；資料不足不等同無訊號。'));host.appendChild(section);}
  if(!scan.candidates.length)host.appendChild(el('p',scan.zeroConfirmed?'全市場完整核對，本日無符合必要條件股票。':'資料或掃描未完整，不得宣稱全市場0檔。'));
  const detail=el('details'),summary=el('summary','完整逐檔紀錄、未入選與失敗原因'),pre=el('pre',S.text(scan));detail.append(summary,pre);host.appendChild(detail);
+ root.ShitouStockJumpV940?.decorate(5,host,scan);
  progress(scan.processed,scan.planned);finishUI();
 }
 async function request(part,date,attempt=1,timeoutMs=REQUEST_TIMEOUT_MS){

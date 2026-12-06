@@ -35,7 +35,7 @@ const server=http.createServer((req,res)=>{
   assert.ok(overflow<=1,'Mobile summary must not introduce horizontal overflow');
   assert.equal(await page.locator('#marketLifeReportButton').count(),1);
   assert.equal(await page.locator('#marketMagicKlineReportButton').count(),1);
-  if(['V9.38','V9.39'].includes(require('../../version-v50.js').displayCode)){
+  if(['V9.38','V9.39','V9.40'].includes(require('../../version-v50.js').displayCode)){
    const volume=page.locator('#uxKpiVolumeCard');
    await volume.waitFor({timeout:20000});
    if(history.closeDate==='2026-12-04'){
@@ -76,6 +76,26 @@ const server=http.createServer((req,res)=>{
   await page.waitForFunction(()=>document.querySelector('.postclose-rank933[data-strategy="2"]')?.dataset.state);
   assert.match(await second.innerText(),/已核驗|完整榜單尚未核驗|資料不足/);
   assert.equal(await page.locator('#dayTradeScanButton').count(),1);
+  if(require('../../version-v50.js').displayCode==='V9.40'&&history.closeDate==='2026-12-04'){
+   for(const [strategy,filter,skipped,candidates,refresh] of [[1,'momentum',6,0,'momentumScanButtonRefresh'],[3,'strong',12,7,'strongStockRefresh']]){
+    await page.evaluate(filter=>globalThis.ShitouWorkspaceV831.select('filters',filter),filter);
+    const selector='.postclose-rank933[data-strategy="'+strategy+'"]';
+    const panel=page.locator(selector);await panel.scrollIntoViewIfNeeded();
+    await page.waitForFunction(selector=>document.querySelector(selector)?.dataset.state==='partial-verified',selector);
+    assert.match(await panel.innerText(),new RegExp('略過 '+skipped+' 檔資料未齊'));
+    await page.locator('#'+refresh).waitFor();
+    assert.equal(await panel.locator('ol.postclose-candidates933 > li').count(),candidates);
+    assert.match(await panel.locator('.selection-funnel940 ol').innerText(),/1,949 檔/);
+    if(candidates){
+     await panel.locator(':scope > details:not(.selection-funnel940) > summary').click();
+     const card=panel.locator('ol.postclose-candidates933 > li').first();
+     await card.locator('summary').click();
+     const link=card.getByRole('link',{name:/查看.*個股詳情/});
+     await link.waitFor();
+     assert.match(await link.getAttribute('href'),/\?stock=\d{4}/);
+    }else assert.match(await panel.innerText(),/不代表全市場沒有符合標的/);
+   }
+  }
   console.log('390px: dated market summary, six strategy panels, original report and scan controls');
  }finally{await browser?.close();server.close();}
 })().catch(e=>{console.error(e);process.exitCode=1;});

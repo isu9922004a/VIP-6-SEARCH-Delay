@@ -8,7 +8,7 @@
 .postclose-grid933 dd{margin:2px 0 0;font-size:.875rem;line-height:1.35;font-weight:650}
 .postclose-grid933>div:last-child{grid-column:span 2}
 .postclose-up933{color:#a31629}.postclose-down933{color:#09654b}
-.postclose-rank933[data-state=partial]{border-color:#ae6812;background:#fff8eb;color:#683c08}
+.postclose-rank933[data-state=partial],.postclose-rank933[data-state=partial-verified]{border-color:#ae6812;background:#fff8eb;color:#683c08}
 .postclose-rank933[data-state=pending]{border-color:#8b98a7;background:#f1f4f6;color:#39495a}
 .postclose-rank933[data-state=empty],.postclose-rank933[data-state=verified]{border-color:#52896e}
 .postclose-rank933 summary{display:list-item;cursor:pointer;min-height:44px;padding-block:9px}
@@ -21,3 +21,5 @@
 .postclose-risk-panel934>summary{font-size:1rem;font-weight:700;cursor:pointer;min-height:44px;padding-block:10px}
 .postclose-risk-panel934>summary:focus-visible{outline:2px solid #1d62a5;outline-offset:2px}
 .postclose-risk-grid934>div:last-child{grid-column:1/-1}
+
+.postclose-rank933[data-state=partial-verified] .postclose-status933{font-weight:750}

@@ -36,13 +36,14 @@
     for (const row of scan.auditRows) {
       if (row.status !== 'CANDIDATE') counts.set(row.reason, (counts.get(row.reason) || 0) + 1);
     }
+    root.ShitouSelectionFunnelV940?.native(2, by('dayTradeResult'), scan);
     const candidates = scan.candidates;
     by('dayTradeMeta').textContent = scan.date + '｜已核對 ' + scan.done + '/' + scan.total + ' 檔｜' +
       '候選 ' + candidates.length + '｜日K不足 ' + scan.insufficientHistory + '｜未核驗 ' + scan.unavailable + '｜' + scan.ruleVersion;
     by('dayTradeAudit').replaceChildren(...Array.from(counts, ([reason, count]) => element('p', reason + ' ' + count + ' 檔')));
     const items = candidates.map((row, index) => {
       const content = lines(row);
-      const item = element('article', null, 'rule');
+      const item = element('article', null, 'rule');item.dataset.stockCode=row.code;
       const report = element('button', '查詢完整個股報告', 'copy-btn');
       report.type = 'button';
       report.onclick = () => {
@@ -70,6 +71,7 @@
       watch.append(list);
       by('dayTradeList').append(watch);
     }
+    root.ShitouStockJumpV940?.decorate(2,by('dayTradeResult'),scan);
     by('dayTradeResult').style.display = 'block';
     exports.forEach(button => {
       button.disabled = !scan.complete || (button.dataset.nextdayExport !== 'text' && !candidates.length);

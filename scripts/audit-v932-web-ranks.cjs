@@ -52,7 +52,7 @@ async function readSecondaryRank(page, strategy, target) {
   return page.evaluate(({strategy, error}) => {
     const problem = () => ({error: document.getElementById(error)?.textContent || 'Scan result missing'});
     const emptyCoverage = {data:0,failed:0,pending:0,deferred:0,unparsed:0};
-    let date, snapshotHash, total, scanned, planned, complete, rows, observations = [], coverage;
+    let date, snapshotHash, total, scanned, planned, complete, rows, observations = [], coverage, funnelStats;
     if (strategy === 4) {
       const scan = ShitouMainForceUI97.getSnapshot();
       if (!scan?.completed || scan.stopped) return problem();
@@ -67,6 +67,9 @@ async function readSecondaryRank(page, strategy, target) {
       observations = scan.groups.C.map(pick);
       coverage = {...emptyCoverage,data:scan.counts.insufficient,failed:scan.counts.serviceFailed,
         pending:scan.counts.unfinished,excluded:scan.counts.excluded};
+      funnelStats={universe:scan.counts.total,initial:scan.counts.industryQualified,qualified:rows.length,
+        deep:scan.records.filter(r=>r.industryQualified&&['NEWBORN','NO_SIGNAL'].includes(r.kind)&&!r.missing?.length).length,
+        reasons:{'排除產業／標的':scan.counts.excluded,'日線或資料不足':scan.counts.insufficient,'服務失敗':scan.counts.serviceFailed}};
     } else if (strategy === 5) {
       const scan = ShitouLowBaseUIV929.getLast();
       if (!scan || scan.stopped) return problem();
@@ -81,6 +84,10 @@ async function readSecondaryRank(page, strategy, target) {
       coverage = {...emptyCoverage,data:scan.results.filter(row=>row.status==='INSUFFICIENT_DATA').length,
         failed:scan.results.filter(row=>row.status==='DATA_ERROR').length,pending:scan.pending,deferred:scan.deferred,
         unparsed:scan.identityErrors,excluded:scan.excluded};
+      const basic=scan.results.filter(r=>['VOLUME_PREV','TRADE_VALUE'].every(k=>r.checks?.some(c=>c.key===k&&c.pass===true)));
+      funnelStats={universe:scan.marketTotal,initial:basic.length,qualified:rows.length,
+        deep:basic.filter(r=>r.checks.some(c=>c.key==='CROSS20'&&typeof c.pass==='boolean')).length,
+        reasons:{'排除產業／標的':scan.excluded,'日線或資料不足':coverage.data,'服務失敗':coverage.failed}};
     } else {
       const scan = ShitouMacdPlusUiV1.getLastReport();
       if (!scan?.published || !scan.complete || !scan.marketSnapshotFingerprint) return problem();
@@ -91,9 +98,11 @@ async function readSecondaryRank(page, strategy, target) {
       rows = scan.all.map(({code,name,close,tradeDate,totalScore,volRatio5,paidInCapitalNtd}) =>
         ({code,name,close,date:tradeDate,score:totalScore,volumeRatio:volRatio5,capital:paidInCapitalNtd}));
       coverage = emptyCoverage;
+      funnelStats={universe:scan.ordinaryUniverse,initial:scan.preFiltered,deep:scan.deepScanned,qualified:scan.totalQualified,
+       reasons:scan.rejectCounts,...scan.funnelStats};
     }
     return {date,snapshotHash,total,scanned,planned,deferred:coverage.deferred,complete,
-      unavailable:coverage.data+coverage.failed+coverage.pending+coverage.deferred,coverage,
+      unavailable:coverage.data+coverage.failed+coverage.pending+coverage.deferred,coverage,funnelStats,
       formal:rows.length,rows,observations,top8:rows.slice(0,8)};
   }, {strategy, ...target});
 }
@@ -164,7 +173,7 @@ async function main(strategy, output) {
         const response = await fetch(new URL(file,site), {signal:AbortSignal.timeout(30000)});
         assert.ok(response.ok,file);
         return response.text();
-      });
+      },{includeFunnel:true});
       assert.equal(await page.locator('#dayTradeError').innerText(),'');
       const meta = await page.locator('#dayTradeMeta').innerText();
       assert.ok(meta.includes(date) && meta.includes('候選 '+daytrade.formal+'｜') && meta.includes('nextday-daytrade-v1'));
@@ -203,6 +212,11 @@ async function main(strategy, output) {
         unavailable,
         coverage: strategy===3 ? {data:scan.data,failed:scan.failed,pending:scan.pending,deferred:scan.deferred,unparsed:scan.unparsed,verified:scan.verified} :
           {data:scan.dataSkippedCount,failed:scan.failed,pending:scan.pending,deferred:scan.deferredCount,unparsed:scan.snapshotDropped,countsBalanced:scan.countsBalanced,qualityPass:scan.qualityPass,fullDataReady:scan.fullDataReady},
+        funnelStats:strategy===3?
+          {universe:scan.universe,initial:scan.quick,deep:scan.verified,qualified:rows?.length,
+           reasons:{'排除金融':scan.audit?.financial,'排除生技':scan.audit?.biotech,'排除營建':scan.audit?.construction,'未符合':scan.rejected,'資料待核對':scan.data,'服務失敗':scan.failed}}:
+          {universe:scan.phase1QuoteCount,initial:scan.phase1Eligible,deep:scan.successCount,qualified:rows?.length,
+           reasons:{'排除金融':scan.financialSkipped,'排除生技醫療':scan.biotechSkipped,'等待 C 點':scan.waitingC,'硬條件不符':scan.hardGateSkipped,'分數不足':scan.scoreSkipped,'資料待核對':scan.dataSkippedCount,'服務失敗':scan.failed}},
         formal: rows?.length,
         rows: rows?.map(row),
         observations: observations?.map(row),
