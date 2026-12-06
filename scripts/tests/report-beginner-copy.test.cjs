@@ -265,7 +265,8 @@ test('both active entry points preserve the approved script order and button bin
   const html=fs.readFileSync(path.join(root,file),'utf8'),expected=reviewed[file];
   const scripts=[...html.matchAll(/<script[^>]+src="([^"?]+)/g)].map(m=>m[1]);
   const bindings=[...html.matchAll(/<button\b[^>]*>/g)].map(m=>m[0]);
-  assert.deepEqual(scripts,expected.scripts,file+' script order');
+  const withV942=file==='market-outlook.html'?[...expected.scripts,'./market-reports-v942.mjs']:expected.scripts;
+  assert.deepEqual(scripts,withV942,file+' script order');
   assert.deepEqual(bindings.filter(x=>!/daytrade|nextDayRefresh/i.test(x)),expected.protectedButtons,file+' original non-daytrade buttons');
   assert.deepEqual(bindings.filter(x=>/daytrade|nextDayRefresh/i.test(x)),expected.daytradeButtons,file+' approved daytrade buttons');
   const copy='./report-beginner-copy-v88.js';

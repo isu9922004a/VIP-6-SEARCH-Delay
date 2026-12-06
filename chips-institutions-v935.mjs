@@ -1,3 +1,4 @@
+import {appendChipsStockLink} from './chips-stock-link-v942.mjs';
 import {validateBorrow,borrowStockSummary} from './chips-borrow-v935.mjs';
 import {validateCreditAsset,creditStockSummary} from './chips-margin-v935.mjs';
 import {holdersCatalog,validateHolders,holderStockSummary,holderChangeSummary} from './chips-holders-v935.mjs';
@@ -249,9 +250,11 @@ export function mountInstitutions(host,{load,health,loadStocks}){
     const result=summarizeInstitution(stock?.rows??b?.rows??d.market,n);
     const directions=result.slice(0,3).map(r=>sign(r.yi));
     const aligned=directions.every(s=>s===directions[0])&&directions[0]!==0;
-    summary.textContent=(stock?stock.code+' '+stock.name+'｜'+b.name:b?b.name+'｜'+b.count+' 檔':'固定市場樣本')+'｜'+d.dates.at(-n)+' 至 '+d.tradeDate+'｜'+
+    summary.replaceChildren();
+    if(stock)appendChipsStockLink(summary,stock);
+    add(summary,'span',(stock?'｜'+b.name:b?b.name+'｜'+b.count+' 檔':'固定市場樣本')+'｜'+d.dates.at(-n)+' 至 '+d.tradeDate+'｜'+
       (aligned?'三類法人這段期間的淨買賣方向一致。':'三類法人這段期間的淨買賣方向不一致，或有持平。')+
-      ' 下個交易日可觀察資金方向是否延續，並比對價格表現。';
+      ' 下個交易日可觀察資金方向是否延續，並比對價格表現。');
     figures.replaceChildren();trends.replaceChildren();drawChart(result);
     for(const [i,r] of result.entries())add(figures,'li',labels[i]+'：'+amount(r.yi)+'｜截至最新日'+(r.streak?'連續'+r.streak+'日'+(r.direction>0?'買超':'賣超'):'持平，無連續買賣超'));
     for(const [i,date] of d.dates.entries())add(trends,'li',date+'｜'+result.map((r,k)=>labels[k]+' '+amount(r.trend[i])).join('｜'));

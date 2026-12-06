@@ -1,3 +1,4 @@
+import {appendChipsStockLink} from './chips-stock-link-v942.mjs';
 import {detectStockRisk} from './chips-risk-v935.mjs';
 export const watchVersion='V935_CHIPS_NEXT_SESSION_WATCH_V1';
 const number=new Intl.NumberFormat('zh-TW',{maximumFractionDigits:2});
@@ -59,7 +60,7 @@ export function verifyNextWatchlist(parent,health){
  }
  return seen.size<=doc.cohort?doc:null;
 }
-export function mountWatchlist(host,{health,loadInstitution,openStock}){
+export function mountWatchlist(host,{health,loadInstitution}){
  const add=(to,tag,t)=>{const e=host.ownerDocument.createElement(tag);if(t!==undefined)e.textContent=t;to.append(e);return e;};
  add(host,'summary','12｜下一交易日籌碼觀察名單');
  const status=add(host,'p','展開才核對本日收盤結果。');status.setAttribute('role','status');
@@ -83,8 +84,7 @@ export function mountWatchlist(host,{health,loadInstitution,openStock}){
      const paint=(to,items)=>{
        const list=add(to,'ol');
        for(const {code,name,sector,raw:x} of items){
-         const li=add(list,'li'),button=add(li,'button',code+' '+name);
-         button.type='button';button.addEventListener('click',()=>openStock?.(code));
+         const li=add(list,'li');appendChipsStockLink(li,{code,name});
          add(li,'span','｜'+sector+'｜收盤 '+number.format(x.close)+' 元');
          add(li,'p','【目前狀況】近 5 日估算淨額 '+asString(x.net,' 億')+'（前 5 日 '+asString(x.prior,' 億')+'）；近 5 日漲跌 '+asString(x.return5,'%')+'，月線乖離 '+asString(x.gap,'%')+'，量比 '+number.format(x.volumeRatio)+' 倍。');
          add(li,'p','【主要風險】這些是原始未還原收盤的條件，除權息可能干擾比對。'+(key==='hot'?'強勢不代表不會回檔。':'資料只能說明盤後觀察，不能確認下一日方向。'));

@@ -1,3 +1,4 @@
+import {appendChipsStockLink} from './chips-stock-link-v942.mjs';
 import {capWithoutLargest,capRegistry} from './chips-sector-cap-v935.mjs';
 import {measureResonance} from './chips-resonance-v935.mjs';
 import {webStrategyNames} from './web-strategy-rank-archive-v932.mjs';
@@ -21,7 +22,7 @@ export function measureIndustryStrategies(date,ranks,periods){
  for(const item of r.matches)byIndustry.get(item.sector).push(item);
  return {...r,byIndustry};
 }
-export function mountChipsConcentration(host,{loadPeriods,health,loadBreadth,loadRanks,loadMarketCap,openStock}){
+export function mountChipsConcentration(host,{loadPeriods,health,loadBreadth,loadRanks,loadMarketCap}){
  const add=(to,tag,t)=>{const el=host.ownerDocument.createElement(tag);if(t!==undefined)el.textContent=t;to.append(el);return el;};
  add(host,'summary','08｜產業龍頭與資金集中度');
  const status=add(host,'p','展開才讀取 20 日共同樣本。');status.setAttribute('role','status');
@@ -64,9 +65,10 @@ export function mountChipsConcentration(host,{loadPeriods,health,loadBreadth,loa
          capNote.textContent=menu.value+'｜市值資料'+(r?'核對 '+r.verified+'／'+r.members+' 檔':'尚未核驗')+'，不能確定最大股或重新計算。';return;
        }
        const x=r.largest;
-       capNote.textContent=menu.value+'｜'+data.date+' 估算普通股市值最大：'+x.code+' '+x.name+
-         '（'+frac.format(x.valueTwd/1e8)+' 億元）；拿掉後近 5 日估算淨額 '+signed(r.withoutNet5)+
-         '。用同日收盤價 × 已發行普通股數，不等於實際成交金額、自由流通市值或指數權重。';
+       capNote.textContent=menu.value+'｜'+data.date+' 估算普通股市值最大：';
+       appendChipsStockLink(capNote,x);
+       capNote.append('（'+frac.format(x.valueTwd/1e8)+' 億元）；拿掉後近 5 日估算淨額 '+signed(r.withoutNet5)+
+         '。用同日收盤價 × 已發行普通股數，不等於實際成交金額、自由流通市值或指數權重。');
        for(const [market,meta] of Object.entries(capRegistry)){
          const a=add(capNote,'a',market==='TWSE'?' 證交所開放資料':' 櫃買中心開放資料');a.href=meta.catalog;
        }
@@ -137,12 +139,7 @@ export function mountChipsConcentration(host,{loadPeriods,health,loadBreadth,loa
      const upList=add(up.parentElement,'ol'),dnList=add(dn.parentElement,'ol');
      const fmt=x=>x===null?'不適用':frac.format(x)+'%';
      function stockLabel(to,x){
-       if(openStock){
-         const button=add(to,'button',x.code+' '+x.name);button.type='button';
-         button.setAttribute('data-chips-stock-link',x.code);
-         button.setAttribute('aria-label','查最新個股研究 '+x.code+' '+x.name);
-         button.addEventListener('click',()=>openStock(x.code));
-       }else add(to,'span',x.code+' '+x.name);
+       appendChipsStockLink(to,x);
      }
      function paint(){
        paintCross();paintCap();

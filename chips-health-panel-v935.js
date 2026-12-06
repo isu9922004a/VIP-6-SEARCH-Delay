@@ -140,7 +140,7 @@
           const summary=doc.createElement('summary'),note=doc.createElement('p');
           summary.textContent=section;note.textContent='無法載入此區塊，請重新整理頁面。';target.replaceChildren(summary,note);
         }
-        const institutions=import('./chips-institutions-v935.mjs?v=V9.35-P3M');
+        const institutions=import('./chips-institutions-v935.mjs?v=V9.42');
         const stockRequests=new Map();
         let institutionRequest=null;
         function institutionFetch(loader){
@@ -158,14 +158,6 @@
             .catch(error=>{stockRequests.delete(name);throw error;});
           stockRequests.set(name,pending);return pending;
         }
-        function openStock(code){
-          if(!/^\d{4}$/.test(code))return;
-          const input=$('stockInput');
-          if(!input)return;
-          input.value=code;
-          root.ShitouWorkspaceV831?.select?.('stock');
-          if(typeof root.analyzeStock==='function')setTimeout(()=>root.analyzeStock(),40);
-        }
         import('./chips-sentiment-v935.mjs?v=V9.35-P1H').then(module=>{
           if(sent.isConnected)module.mountSentiment(sent,{load:loadInstitution,manifest,health});
         }).catch(()=>moduleError(sent,'03｜市場情緒指數'));
@@ -181,8 +173,8 @@
         import('./chips-heatmap-v935.mjs?v=V9.35-P2R').then(({mountChipsHeatmap})=>{
           if(heat.isConnected)mountChipsHeatmap(heat,{health,loadPeriods,loadRelative});
         }).catch(()=>moduleError(heat,'07｜20 日板塊資金輪動熱力圖'));
-        import('./chips-concentration-v935.mjs?v=V9.35-P3C').then(({mountChipsConcentration})=>{
-          if(conc.isConnected)mountChipsConcentration(conc,{health,loadPeriods,openStock,loadRanks:()=>loadStrategies(health),loadMarketCap:manifest.files?.institution?loadInstitution:null,
+        import('./chips-concentration-v935.mjs?v=V9.42').then(({mountChipsConcentration})=>{
+          if(conc.isConnected)mountChipsConcentration(conc,{health,loadPeriods,loadRanks:()=>loadStrategies(health),loadMarketCap:manifest.files?.institution?loadInstitution:null,
             loadBreadth:manifest.files?.institutionStocks?async(name,codes)=>{
               const parent=await loadInstitution();
               if(!parent)return null;
@@ -195,18 +187,18 @@
         import('./chips-quality-v935.mjs?v=V9.35-P4Q2').then(({mountQuality})=>{
           if(quality.isConnected)mountQuality(quality,{health,loadInstitution,onSelect:q=>{selectedQuality=q;},loadStocks:manifest.files?.institutionStocks?loadStocks:null});
         }).catch(()=>moduleError(quality,'09｜籌碼品質雷達'));
-        import('./chips-risk-v935.mjs?v=V9.35-P3M').then(({mountChipsRisk})=>{
-          if(risk.isConnected)mountChipsRisk(risk,{health,loadInstitution,openStock});
+        import('./chips-risk-v935.mjs?v=V9.42').then(({mountChipsRisk})=>{
+          if(risk.isConnected)mountChipsRisk(risk,{health,loadInstitution});
         }).catch(()=>moduleError(risk,'10｜籌碼風險預警'));
         import('./chips-reports-v935.mjs?v=V9.35-P5EM').then(({mountChipsReports})=>{
           if(share.isConnected)mountChipsReports(share,{health,sector,loadPeriods,loadInstitution,getQuality:()=>selectedQuality,
             math:root.ShitouChipsMath930,isCurrent:()=>root.ShitouChipsUiV1?.getState?.().sectorDoc?.releaseId===sector.releaseId});
         }).catch(()=>moduleError(share,'13｜圖片報告及 LINE 分享'));
-        import('./chips-watchlist-v935.mjs?v=V9.35-P3W').then(({mountWatchlist})=>{
-          if(watch.isConnected)mountWatchlist(watch,{health,loadInstitution,openStock});
+        import('./chips-watchlist-v935.mjs?v=V9.42').then(({mountWatchlist})=>{
+          if(watch.isConnected)mountWatchlist(watch,{health,loadInstitution});
         }).catch(()=>moduleError(watch,'12｜下一交易日籌碼觀察名單'));
-        import('./chips-resonance-v935.mjs?v=V9.35-P4D').then(({mountResonance})=>{
-          if(res.isConnected)mountResonance(res,{health,loadPeriods,loadRanks:()=>loadStrategies(health),openStock,
+        import('./chips-resonance-v935.mjs?v=V9.42').then(({mountResonance})=>{
+          if(res.isConnected)mountResonance(res,{health,loadPeriods,loadRanks:()=>loadStrategies(health),
             loadInstitution,loadStocks:manifest.files?.institutionStocks?loadStocks:null});
         }).catch(()=>moduleError(res,'11｜六套策略籌碼共振'));
 
