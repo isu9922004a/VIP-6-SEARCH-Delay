@@ -12,6 +12,7 @@ const fmt = (value, suffix = '') => finite(value) ? number.format(value) + suffi
 const ratioText = value => finite(value) ? ratioFmt.format(value) + ' 倍' : '—';
 const divide = (a, b) => finite(a) && finite(b) && b > 0 ? a / b : null;
 const NS = 'http://www.w3.org/2000/svg';
+const chartCleanup = new WeakMap();
 
 function avg(rows, i, count, key) {
   if (i < count - 1 || i >= rows.length) return null;
@@ -193,6 +194,8 @@ function renderPlot(doc, svg, rows, width, focusIndex, selection) {
 
 export function mountStockChart(host, report) {
   if (!host?.ownerDocument) return null;
+  chartCleanup.get(host)?.();
+  chartCleanup.delete(host);
   const doc = host.ownerDocument;
   const el = (tag, value, className) => {
     const node = doc.createElement(tag);
@@ -241,7 +244,7 @@ export function mountStockChart(host, report) {
     row.append(el('dt', label), el('dd', value));
     stats.append(row);
   }
-  let range = 30, focusIndex, displayed, plot;
+  let range = 30, focusIndex, displayed, plot, renderedWidth;
   const viewport = doc.defaultView;
   const buttons = RANGES.map(value => {
     const button = el('button', value + '日');
@@ -267,7 +270,8 @@ export function mountStockChart(host, report) {
     buttons.forEach(button => button.setAttribute('aria-pressed', String(Number(button.dataset.range) === range)));
     info.textContent = model.date + ' 盤後｜' + (displayed.length < range ?
       `僅有 ${displayed.length} / ${range} 根已核對日 K` : `最近 ${displayed.length} 個交易日`);
-    plot = renderPlot(doc, svg, displayed, chartWrap.clientWidth || 640, focusIndex, select);
+    renderedWidth = chartWrap.clientWidth || 640;
+    plot = renderPlot(doc, svg, displayed, renderedWidth, focusIndex, select);
     select(focusIndex);
   }
   chartWrap.addEventListener('keydown', event => {
@@ -286,11 +290,23 @@ export function mountStockChart(host, report) {
   render(true);
   // Observe only while this chart is the active result; resizing does not fetch data.
   if (viewport?.ResizeObserver) {
-    const observer = new viewport.ResizeObserver(entries => {
-      if (!section.isConnected) { observer.disconnect(); return; }
-      if (entries.some(entry => entry.contentRect.width > 0)) render();
+    let frame = 0;
+    const resize = () => {
+      frame = 0;
+      const width = chartWrap.clientWidth;
+      if (section.isConnected && width > 0 && width !== renderedWidth) render();
+    };
+    const observer = new viewport.ResizeObserver(() => {
+      // SVG updates may change the observed height; avoid layout writes during
+      // the observer delivery cycle and ignore notifications with equal width.
+      if (!section.isConnected || frame || chartWrap.clientWidth === renderedWidth) return;
+      frame = viewport.requestAnimationFrame(resize);
     });
     observer.observe(chartWrap);
+    chartCleanup.set(host, () => {
+      observer.disconnect();
+      if (frame) viewport.cancelAnimationFrame(frame);
+    });
   }
   return section;
 }
