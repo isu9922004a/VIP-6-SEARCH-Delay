@@ -10,6 +10,7 @@ const productionSite = 'https://isu9922004a.github.io/VIP-6-SEARCH-Delay/';
 let site=productionSite;
 const candidate=process.env.RANK_AUDIT_MODE==='candidate';
 const durableCandidate=candidate&&process.env.RANK_AUDIT_DURABLE_WORKERS==='1';
+const nativeCacheAudit=candidate&&process.env.RANK_NATIVE_CACHE_AUDIT==='1';
 const candidateWorkers={
   stock:'https://shitou-stock-analysis-v932.d318426.workers.dev',
   market:'https://shitou-market-analysis-v932.d318426.workers.dev'
@@ -105,6 +106,73 @@ async function readSource(file) {
   return {data: JSON.parse(bytes), hash: createHash('sha256').update(bytes).digest('hex')};
 }
 
+// Native scanner acceptance is deliberately separate from official published
+// rank replay: missing input must not be relabeled as a complete scan.
+async function verifyNativeCache(page, context, strategy, target, result, date) {
+  assert.ok([1,3].includes(strategy),'Native acceptance is restricted to strategies 1 and 3');
+  const refresh=strategy===1?'momentumScanButtonRefresh':'strongStockRefresh';
+  const message=strategy===1?'momentumImageMessage':'strongStockProgressText';
+  const scope=strategy===1?'momentumDeepLimit':'strongStockDeepLimit';
+  const readScan=p=>p.evaluate(n=>{
+    const scan=n===1?lastMomentumScanDataV3762:STRONG_STOCK_TEST_API_V47.getLast();
+    return scan?JSON.parse(JSON.stringify(scan)):null;
+  },strategy);
+  const entries=p=>p.evaluate(async({strategy,date})=>{
+    const db=await new Promise((resolve,reject)=>{
+      const req=indexedDB.open('shito-strategy-scan-v932',1);
+      req.onupgradeneeded=()=>{if(!req.result.objectStoreNames.contains('scans'))req.result.createObjectStore('scans');};
+      req.onsuccess=()=>resolve(req.result);req.onerror=()=>reject(req.error);
+    });
+    try {
+      const keys=await new Promise((resolve,reject)=>{const req=db.transaction('scans').objectStore('scans').getAllKeys();req.onsuccess=()=>resolve(req.result);req.onerror=()=>reject(req.error);});
+      return keys.filter(k=>{try{const prefix='shito:strategy-scan:v1:';if(typeof k!=='string'||!k.startsWith(prefix))return false;const m=JSON.parse(k.slice(prefix.length));return m.strategy===strategy&&m.date===date&&m.scope==='all';}catch(_){return false;}});
+    }finally{db.close();}
+  },{strategy,date});
+  assert.equal(await page.locator('#'+scope).inputValue(),'all');
+  await page.waitForFunction(id=>!document.getElementById(id)?.disabled,refresh,{timeout:30000});
+  const cold=await readScan(page);assert.ok(cold);
+  const keys=await entries(page);
+  if(!result.complete){
+    assert.deepEqual(keys,[],'Incomplete native market must not produce a complete-scope cache entry');
+    // Retain the failed completeness gate, but expose the exact input rows so
+    // missing official history can be repaired rather than treated as rejection.
+    const problems=strategy===1?[...(cold.dataSkipped||[]),...(cold.failures||[])]:[...(cold.issues||[])];
+    const details=problems.map(x=>({code:String(x.code??x.stock??x.item?.code??''),status:x.status??x.state??null,reason:String(x.reason??x.error??x.message??x.failureReason??''),failureCode:x.failureCode??null}));
+    const official=(await readSource('data/research/manifest.json')).data;
+    console.error('NATIVE_CACHE_INPUT_DIAGNOSTIC='+JSON.stringify({strategy,date,coverage:result.coverage,issues:details.map(x=>{const e=official.stocks?.[x.code];return {...x,archive:e?{ready:e.ready??null,path:e.path??null,reason:e.reason??e.error??null,market:e.market??null}:null};})}));
+    throw Error('NATIVE_CACHE_BLOCKED strategy='+strategy+' date='+date+' coverage='+JSON.stringify(result.coverage)+'; full-market verification not complete');
+  }
+  assert.equal(keys.length,1,'Complete native scan must persist exactly one all-scope cache identity');
+  await page.close();
+  const warm=await context.newPage();
+  let histories=0;
+  warm.on('request',req=>{if(/\/data\/research\/\d{4}-\d{2}-\d{2}\/\d{4,6}\.json$/.test(new URL(req.url()).pathname))histories++;});
+  try{
+    await warm.clock.setFixedTime(new Date(date+'T11:00:00Z'));
+    await warm.goto(site,{waitUntil:'load',timeout:60000});
+    await warm.evaluate(filter=>ShitouWorkspaceV831.select('filters',filter),target.filter);
+    assert.equal(await warm.locator('#'+scope).inputValue(),'all');
+    await warm.locator('#'+target.button).click();
+    await warm.waitForFunction(({message,date})=>document.getElementById(message)?.textContent.includes('已讀取 '+date+' 同日快取'),{message,date},{timeout:30000});
+    assert.deepEqual(await readScan(warm),cold,'Actual native result must restore without alteration');
+    assert.equal(histories,0,'Persistent hit must not rescan histories');
+    assert.deepEqual(await entries(warm),keys);
+    await warm.locator('#'+refresh).click();
+    await warm.waitForFunction(id=>!document.getElementById(id)?.disabled,refresh,{timeout:17*60*1000});
+    const fresh=await readScan(warm);
+    assert.ok(fresh&&fresh.completed===true);
+    assert.equal(fresh.done,cold.done);assert.equal(fresh.total,cold.total);
+    assert.equal(fresh.failed,0);
+    assert.equal(strategy===1?fresh.dataSkippedCount:fresh.data,0);
+    const codes=x=>(x||[]).map(c=>String(c.code??c.report?.stock??c.report?.code??''));
+    assert.deepEqual(codes(fresh.candidates),codes(cold.candidates),'Forced scan must retain ranking');
+    assert.deepEqual(codes(strategy===1?fresh.lifecycleWaitingCandidates:fresh.selectionParked),codes(strategy===1?cold.lifecycleWaitingCandidates:cold.selectionParked));
+    assert.ok(histories>0,'Forced scan must read verified histories');
+    assert.deepEqual(await entries(warm),keys);
+    console.log('PASS NATIVE_FULL_CACHE strategy='+strategy+' date='+date+' scanned='+result.scanned);
+  }finally{await warm.close();}
+}
+
 async function main(strategy, output) {
   const target = targets[strategy];
   assert.ok(target && output, 'Expected strategy 1–6 and an output file');
@@ -122,7 +190,8 @@ async function main(strategy, output) {
   const browser = await chromium.launch({executablePath: process.env.CHROME_BIN || '/usr/bin/chromium'});
   let page;
   try {
-    page = await browser.newPage();
+    const context = nativeCacheAudit ? await browser.newContext({viewport:{width:428,height:926},deviceScaleFactor:3}) : null;
+    page = context ? await context.newPage() : await browser.newPage();
     // Collect the actual market inputs from the unmodified production scanner.
     // Never replace a Worker hash with the official archive hash in the audit.
     const marketInputs=[];
@@ -267,6 +336,7 @@ async function main(strategy, output) {
     await fs.mkdir(path.dirname(output), {recursive: true});
     await fs.writeFile(output, JSON.stringify(archive) + '\n');
     console.log(JSON.stringify(archive));
+    if(nativeCacheAudit)await verifyNativeCache(page,context,strategy,target,result,date);
   } finally {
     await browser.close();
   }
