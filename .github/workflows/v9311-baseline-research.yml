@@ -56,6 +56,8 @@ jobs:
               assert.equal(sha(b),'3b508d4aafa264f616eea4e988e7027de42026712cff0e53dabb843486c543a0','verified persistent scan cache');
             else if(file==='life-line-visual-v913.js' && sha(a)==='0c9723a626a9edd42b8d6e7f2457b587cdc2c2d7656482af9d6b91186add453b')
               assert.equal(sha(b),'bef1144a34cf32aeae84ef821db1f82f269882fdcc7ed66c4d80473f94eca801','reviewed opt-in V9.36 chart annotations; research and K3 exact comparisons run below');
+            else if(file==='life-line-visual-v913.js' && sha(a)==='bef1144a34cf32aeae84ef821db1f82f269882fdcc7ed66c4d80473f94eca801')
+              assert.equal(sha(b),'61a814c412027d4c0f933236978752c96c7bbdb19030ae5d4ce69cf7040730b3','reviewed V9.37 report presentation only; research and K3 exact comparisons run below');
             else assert.deepEqual(b,a,file);
             console.log('PROTECTED_SOURCE',file,sha(a),sha(b));
           }
