@@ -2,6 +2,16 @@
   "schema": "ETF_HOLDINGS_CATALOG_V941",
   "funds": [
     {
+      "code": "00406A",
+      "name": "主動中信台灣收益",
+      "category": "active",
+      "source": {
+        "name": "中信投信｜申購買回清單：股票實際持股",
+        "url": "https://www.ctbcinvestments.com/Etf/Buyback"
+      },
+      "adapter": "ctbc-fund-portfolio"
+    },
+    {
       "code": "00980A",
       "name": "主動野村臺灣優選",
       "category": "active",
