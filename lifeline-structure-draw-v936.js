@@ -128,7 +128,7 @@ function compactPlan(result,{bars,chart,xAt,yAt,settings={},mode='professional',
  const swings=(result?.zigzag||[]).filter(s=>byDate.has(s.occurredAt));
  const line=present(settings,'swingLine')?swings.map(s=>({x:xAt(byDate.get(s.occurredAt)),y:yAt(s.price)})):[];
  const bounds=bars.map((b,i)=>({x:xAt(i)-Math.max(3,w/bars.length*.275),y:yAt(b.high),w:Math.max(6,w/bars.length*.55),h:Math.max(2,yAt(b.low)-yAt(b.high))}));
- const rows=[],gap=Math.max(31,Math.ceil(h*.028));
+ const rows=[],gap=Math.max(34,Math.ceil(h*.028));
  const all=[...additionalLevels,...levelsFor(result||{},settings)]
   .filter(l=>finite(l.price)&&finite(yAt(l.price))&&(l.key==='latest'||concise[l.key]))
   .sort((a,b)=>(priority[b.key]||0)-(priority[a.key]||0));
@@ -163,7 +163,7 @@ function compactPlan(result,{bars,chart,xAt,yAt,settings={},mode='professional',
    const markerY=side==='above'?anchor-32-lane*28:anchor+7+lane*28;
    // Reserve the pointer itself as well as the pill.
    const box={x:markerX,y:markerY-(side==='below'?6:0),w:width,h:height+6};
-   if(box.y<y-40||box.y+box.h>bottom+5||used.some(v=>overlaps(box,v))||
+   if(box.y<y-32||box.y+box.h>bottom+5||used.some(v=>overlaps(box,v))||
       bounds.some((v,i)=>i!==index&&overlaps(box,v,0)))continue;
    used.push(box);return {kind,text,index,cx,x:markerX,y:markerY,w:width,h:height,side,color,pointer:lane===0};
   }
@@ -195,7 +195,7 @@ function compactPlan(result,{bars,chart,xAt,yAt,settings={},mode='professional',
  }
  return {chart,line,candles,events,extrema,levels:rows,ticks:ticks.filter(t=>finite(t.price))};
 }
-function paintCompact(ctx,layout,{legendY,legendLeft=35,legendWidth=1210,axisX,fillText}){
+function paintCompact(ctx,layout,{legendY,legendLeft=35,legendWidth=1210,axisX,fillText,setFont}){
  const {chart,line,candles,events,extrema,levels,ticks}=layout,right=chart.x+chart.w;
  const segment=(x1,y1,x2,y2)=>{ctx.beginPath();ctx.moveTo(x1,y1);ctx.lineTo(x2,y2);ctx.stroke();};
  const text=(value,x,y,width,color)=>fillText(value,x,y,width,22,color,800,18);
@@ -205,28 +205,46 @@ function paintCompact(ctx,layout,{legendY,legendLeft=35,legendWidth=1210,axisX,f
   ctx.strokeStyle='#89929B';ctx.lineWidth=1.3;ctx.beginPath();
   line.forEach((p,i)=>i?ctx.lineTo(p.x,p.y):ctx.moveTo(p.x,p.y));ctx.stroke();
  }
- const legends=levels.filter(l=>l.key!=='latest'),itemW=legendWidth/Math.max(1,legends.length);
- legends.forEach((l,i)=>text(l.text+' '+priceText(l.price),legendLeft+i*itemW,legendY,itemW-8,l.color));
+ const labels=levels.filter(l=>l.key!=='latest').map(l=>({...l,label:l.text+' '+priceText(l.price)}));
+ const legend=[],legendSize=27,legendLeading=32;
+ let xx=legendLeft,row=0;
+ for(const l of labels){
+  setFont(legendSize,800);
+  const width=Math.ceil(ctx.measureText(l.label).width)+2;
+  if(xx!==legendLeft&&xx+width>legendLeft+legendWidth){row++;xx=legendLeft;}
+  const yy=legendY+row*legendLeading;
+  fillText(l.label,xx,yy,width,legendSize,l.color,800,legendSize);
+  legend.push({text:l.label,x:xx,y:yy,w:width,fontSize:legendSize});xx+=width+28;
+ }
+ const railW=137,railX=right+12,railTextWidth=railW-12;
+ let latestWidth=null;
  for(const t of ticks)text(priceText(t.price),axisX,t.y-11,119,'#596674');
  for(const l of levels.slice().reverse()){
   ctx.strokeStyle=l.color;ctx.lineWidth=l.key==='k3'?2.4:1.35;ctx.setLineDash([6,5]);
   segment(chart.x,l.anchor,right,l.anchor);ctx.setLineDash([]);
   // Matching colors tie badges to short horizontal ticks; no crossing leaders.
   segment(right,l.anchor,right+7,l.anchor);
-  ctx.fillStyle=l.color;ctx.fillRect(right+13,l.labelY-13,99,26);
-  text(l.text,right+19,l.labelY-11,88,'#FFFFFF');
+  ctx.fillStyle=l.color;ctx.fillRect(railX,l.labelY-15,railW,30);
+  // Reserve full space for the only numeric badge. Right-align it without
+  // ellipsis, preserving precision independently of other label widths.
+  let size=l.key==='latest'?28:25;setFont(size,800);
+  while(size>22&&ctx.measureText(l.text).width>railTextWidth)setFont(--size,800);
+  const actual=Math.ceil(ctx.measureText(l.text).width);
+  fillText(l.text,railX+6+(l.key==='latest'?Math.max(0,railTextWidth-actual):0),l.labelY-14,Math.max(actual+1,railTextWidth),size,'#FFFFFF',800,size);
+  if(l.key==='latest')latestWidth={required:actual,available:railTextWidth,fontSize:size};
  }
  for(const a of extrema)text(a.text,a.x,a.y,a.w,a.color);
  for(const a of candles){
   ctx.fillStyle=a.color;ctx.beginPath();ctx.roundRect(a.x,a.y,a.w,a.h,a.kind==='life'?5:2);ctx.fill();
   const tipX=pos(a.cx,a.x+6,a.x+a.w-6);
   if(a.pointer)triangle(tipX,a.side==='above'?a.y+a.h:a.y,a.side==='above'?1:-1,a.color);
-  text(a.text,a.x+3,a.y+2,a.w-5,'#FFFFFF');
+  fillText(a.text,a.x+2,a.y+1,a.w-4,23,'#FFFFFF',800,22);
  }
  for(const e of events){
   triangle(e.cx,e.y+3,-1,e.color);text(e.text,e.x+7,e.y+5,53,e.color);
  }
  ctx.restore();
+ return {legend,railRight:railX+railW,latestWidth};
 }
 
 return Object.freeze({plan,paint,colors,priceText,compactPlan,paintCompact});

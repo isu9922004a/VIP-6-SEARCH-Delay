@@ -275,7 +275,7 @@ function dependency(name,file){
  if(root[name])return Promise.resolve(root[name]);
  if(loading.has(name))return loading.get(name);
  const pending=new Promise((resolve,reject)=>{
-  const script=d.createElement('script');script.src=new URL('./'+file+'?v='+(tech936&&(/lifeline-.*v936|life-line-visual-v913/.test(file))?root.ShitouReleaseV50.displayCode+'-SHARES2':cacheIdentity),d.baseURI).href;
+  const script=d.createElement('script');script.src=new URL('./'+file+'?v='+(tech936&&(/lifeline-.*v936|life-line-visual-v913/.test(file))?root.ShitouReleaseV50.displayCode+'-READ1':cacheIdentity),d.baseURI).href;
   script.onload=()=>root[name]?resolve(root[name]):reject(Error(file+' 模組未就緒'));
   script.onerror=()=>reject(Error(file+' 載入失敗'));d.head.append(script);
  }).catch(e=>{loading.delete(name);throw e;});

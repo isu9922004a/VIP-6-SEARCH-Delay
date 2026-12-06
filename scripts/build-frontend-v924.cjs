@@ -21,8 +21,9 @@ function stampRelease(html){
   stamp('chips-health-panel-v935.js?v=V9.35-P2I','chips-health-panel-v935.js?v=V9.35-RELEASE1');
   // Bust presentation/reader entry tags; no script bytes or ranking rules are rewritten.
   html=html.replace(/\?v=V9\.34-RESEARCH1(?="|')/g,'?v='+v+'-RESEARCH1');
-  if(['V9.36','V9.37'].includes(v))stamp('market-life-ui-v96.js?v=V9.30-IMAGE-HOTFIX1','market-life-ui-v96.js?v='+v+'-LABELS1');
-  if(v==='V9.37')stamp('strategy-extensions-v1.js?v=V9.37-RESEARCH1','strategy-extensions-v1.js?v=V9.37-SHARES2');
+  if(v==='V9.36')stamp('market-life-ui-v96.js?v=V9.30-IMAGE-HOTFIX1','market-life-ui-v96.js?v=V9.36-LABELS1');
+  if(v==='V9.37')stamp('market-life-ui-v96.js?v=V9.37-LABELS1','market-life-ui-v96.js?v=V9.37-READ1');
+  if(v==='V9.37')stamp('strategy-extensions-v1.js?v=V9.37-RESEARCH1','strategy-extensions-v1.js?v=V9.37-READ1');
   return html;
 }
 const optional=['kronos-future-core-v1.js','kronos-future-share-config-v873.js','kronos-future-shares-v873.js','kronos-future-report-v1.js'];

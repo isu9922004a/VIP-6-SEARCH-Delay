@@ -184,9 +184,9 @@ function build(study,{document:doc=globalThis.document,record=null,display=null,
    const x=14,y=650,w=W-28,h=1061;round(x,y,w,h,18,'#FFFFFF',C.line,2);
    title(x+21,y+14,'▥ 日 K 線走勢與關鍵位置（近30個交易日）');
    const legend=[[5,C.ink],[10,C.blue],[20,C.green],[60,C.gold]];
-   if((!technicalDraw||flags.averages!==false))legend.forEach(([n,col],i)=>{const xx=35+i*302;hr(xx,y+77,xx+29,y+77,col,6);fit('MA'+n+' '+(technicalDraw?technicalDraw.priceText(m.ma[n]):num(m.ma[n])),xx+37,y+63,252,26,technicalDraw?col:C.ink,760,22);});
+   if((!technicalDraw||flags.averages!==false))legend.forEach(([n,col],i)=>{const xx=35+i*302;hr(xx,y+77,xx+29,y+77,col,6);fit('MA'+n+' '+(technicalDraw?technicalDraw.priceText(m.ma[n]):num(m.ma[n])),xx+37,y+63,252,technicalDraw?29:26,technicalDraw?col:C.ink,760,22);});
    if(!bars.length){title(45,y+250,'尚無經核對的完成日 K，暫不畫技術線。',C.risk);return;}
-   const p=technicalDraw?{x:35,y:y+164,w:982,h:volumeVerified?595:741}:{x:25,y:y+148,w:1119,h:611};const left=p.x,right=p.x+p.w;
+   const p=technicalDraw?{x:35,y:y+204,w:957,h:volumeVerified?555:701}:{x:25,y:y+148,w:1119,h:611};const left=p.x,right=p.x+p.w;
    const levels=[];
    if(finite(intel.activeSupportEvent?.lifeLinePrice))levels.push({value:intel.activeSupportEvent.lifeLinePrice,title:'多方支撐 '+num(intel.activeSupportEvent.lifeLinePrice)+' 點',color:C.green,kind:'support'});
    if(finite(intel.activeResistanceEvent?.lifeLinePrice))levels.push({value:intel.activeResistanceEvent.lifeLinePrice,title:'空方壓力 '+num(intel.activeResistanceEvent.lifeLinePrice)+' 點',color:C.risk,kind:'resistance'});
@@ -221,8 +221,8 @@ function build(study,{document:doc=globalThis.document,record=null,display=null,
     const ticks=Array.from({length:8},(_,i)=>({y:p.y+p.h*i/7,price:max-(max-min)*i/7}));
     const layout=technicalDraw.compactPlan(result,{bars,chart:p,xAt,yAt:scale,settings:flags,
      mode:technical.mode,additionalLevels:railLevels,markers,ticks});
-    technicalDraw.paintCompact(ctx,layout,{legendY:y+109,axisX:W-134,fillText:fit});
-    canvas.dataset.lifelineChart937=JSON.stringify({plot:p,volumeVerified,levels:layout.levels,candles:layout.candles,events:layout.events,extrema:layout.extrema,ticks,axisX:W-134,railRight:right+112});
+    const typography=technicalDraw.paintCompact(ctx,layout,{legendY:y+109,axisX:W-134,fillText:fit,setFont:font});
+    canvas.dataset.lifelineChart937=JSON.stringify({plot:p,volumeVerified,levels:layout.levels,candles:layout.candles,events:layout.events,extrema:layout.extrema,ticks,axisX:W-134,railRight:typography.railRight,typography});
    }
    let placed=[];
    if(!technicalDraw)for(const l of levels.slice().sort((a,b)=>b.value-a.value)){

@@ -109,6 +109,20 @@ const mime={'.html':'text/html','.js':'application/javascript','.css':'text/css'
     sorted.slice(1).forEach((l,i)=>assert.ok(l.labelY-sorted[i].labelY>=Math.ceil(plot.h*.028)-.001));
     const close=layout.levels.find(l=>l.key==='latest');
     assert.ok(close&&/^[0-9,]+(?:\.[0-9]+)?$/.test(close.text));
+    assert.ok(drawn.includes(close.text),'latest price must be drawn in full, not truncated');
+    const font=layout.typography;
+    assert.ok(font.latestWidth.required<=font.latestWidth.available);
+    assert.equal(font.legend.length,layout.levels.length-1);
+    for(const label of font.legend){
+     assert.equal(label.fontSize,27);
+     assert.ok(drawn.includes(label.text)&&!label.text.includes('…'));
+     assert.ok(label.x+label.w<=1245&&label.y+27<=plot.y-30);
+    }
+    assert.ok(new Set(font.legend.map(l=>l.y)).size<=2);
+    if(expectedAudit==='marketLifeAudit'){
+     assert.equal(close.text,'40,963.46');
+     assert.equal(new Set(font.legend.map(l=>l.y)).size,2);
+    }
     assert.equal(layout.levels.filter(l=>l.key!=='latest'&&/[,\d]/.test(l.text)&&!/^10日[高低]$/.test(l.text)).length,0);
     assert.ok(layout.candles.some(l=>/^K[0-3]$/.test(l.text)));
     assert.equal(layout.extrema.length,2);
