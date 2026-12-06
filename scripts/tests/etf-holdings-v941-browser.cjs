@@ -38,7 +38,7 @@ const kind={'.html':'text/html','.js':'text/javascript','.mjs':'text/javascript'
   assert.equal(await page.locator('#etf-stats button').count(),4);
   assert.equal(await page.locator('#etf-results > section').count(),4);
   const disclosures=page.locator('#etf-coverage');await disclosures.locator('summary').click();
-  assert.equal(await disclosures.locator('li').count(),21);
+  assert.equal(await disclosures.locator('li').count(),snapshot.trackedCount);
   assert.ok(await disclosures.getByRole('link').count()>0);
   const group=page.locator('#etf-category button[data-category="passive"]');
   await group.click();assert.equal(await group.getAttribute('aria-pressed'),'true');

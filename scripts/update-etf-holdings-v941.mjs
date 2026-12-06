@@ -1,5 +1,6 @@
 import {mkdir, readFile, readdir, rename, writeFile} from 'node:fs/promises';
 import {join} from 'node:path';
+import {fetchCtbcHoldings} from './etf-holdings-ctbc-v941.mjs';
 import {fetchCapitalHoldings} from './etf-holdings-capital-v941.mjs';
 import {fetchYuantaHoldings} from './etf-holdings-yuanta-v941.mjs';
 import {fileURLToPath} from 'node:url';
@@ -102,7 +103,7 @@ function pending(fund, reason, dates = {}) {
     ...(fund.source ? {source: fund.source} : {}), ...dates, reason, changes: []};
 }
 const defaultAdapters = {'nomura-fund-assets': fetchNomuraHoldings, 'yuanta-fund-weights': fetchYuantaHoldings,
-  'capital-fund-portfolio': fetchCapitalHoldings};
+  'capital-fund-portfolio': fetchCapitalHoldings, 'ctbc-fund-portfolio': fetchCtbcHoldings};
 
 export async function refreshEtfHoldings({
   output = dirs.report, marketDirectory = dirs.quote, adapters = defaultAdapters, catalog,
