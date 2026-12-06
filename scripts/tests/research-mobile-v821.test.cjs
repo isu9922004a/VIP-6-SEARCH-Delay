@@ -35,7 +35,7 @@ test('frontend and report declare the current release and local assets use expli
  // the cache allowlist for all unrelated scripts remain unchanged.
  const chipsPreview=new Map([['./chips-health-v935.js','V9.35-P0'],['./chips-health-panel-v935.js','V9.35-RELEASE1']]);
  for(const [file,key] of chipsPreview)exact(file.slice(2),key);
- for(const file of ['four-models-research-v1.js','research-integration-v1.js','research-report-v1.js','research-v83/market-simple-report.js','research-v83/market.js','research-v83/stock-simple-report.js','stock-audit-alert-v82.js','strategy-extensions-v1.js'])exact(file,v.displayCode+(file==='strategy-extensions-v1.js'&&v.displayCode==='V9.37'?'-SHARES1':'-RESEARCH1'));
+ for(const file of ['four-models-research-v1.js','research-integration-v1.js','research-report-v1.js','research-v83/market-simple-report.js','research-v83/market.js','research-v83/stock-simple-report.js','stock-audit-alert-v82.js','strategy-extensions-v1.js'])exact(file,v.displayCode+(file==='strategy-extensions-v1.js'&&v.displayCode==='V9.37'?'-SHARES2':'-RESEARCH1'));
  for(const file of ['market-report-comfort-v864.js','market-report-refresh-v864.js'])exact(file,v.reportPreviewCacheVersion);
  const legacy=new Map([
   ...['research-v83/workspace-v831.css','ux-enhance-v1.js'].map(file=>['./'+file,'9.1LX']),
