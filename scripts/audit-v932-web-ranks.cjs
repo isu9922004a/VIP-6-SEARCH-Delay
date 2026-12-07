@@ -43,8 +43,8 @@ const targets = {
   1: {filter: 'momentum', button: 'momentumScanButton', error: 'momentumError'},
   2: {filter: 'daytrade', button: 'dayTradeScanButton', error: 'dayTradeError'},
   3: {filter: 'strong', button: 'strongStockScanButton', error: 'strongStockError'},
-  4: {filter: 'mainforce', button: 'mainForceLifelineRun', error: 'cost97Status'},
-  5: {filter: 'lowbase', button: 'lowBaseRun', error: 'lowBaseError'},
+  4: {filter: 'mainforce', button: 'mainForceLifelineRun', fullScan: 'cost97Refresh', error: 'cost97Status'},
+  5: {filter: 'lowbase', button: 'lowBaseRun', fullScan: 'lowBaseRefresh', error: 'lowBaseError'},
   6: {filter: 'macdplus', button: 'macdPlusScanButton', error: 'macdPlusProgressText'}
 };
 
@@ -157,8 +157,12 @@ async function main(strategy, output) {
       assert.equal(wrapped,true,'candidate official scanner source wrapper missing');
     }
     await page.evaluate(filter => ShitouWorkspaceV831.select('filters', filter), target.filter);
-    const button = page.locator('#' + target.button);
-    await button.click();
+    // The normal query can now replay a verified ranking without proving the
+    // raw scan records that this publishing audit requires. Ask the native
+    // scanner for a complete rescan; keep the run control for the busy check.
+    const trigger = target.fullScan && await page.locator('#' + target.fullScan).count()
+      ? target.fullScan : target.button;
+    await page.locator('#' + trigger).click();
     await page.waitForFunction(({strategy, button, error}) => {
       if (strategy === 2 || strategy >= 4) return !document.getElementById(button)?.disabled;
       const scan = strategy === 1 ? lastMomentumScanDataV3762 :
