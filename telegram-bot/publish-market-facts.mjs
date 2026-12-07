@@ -1,32 +1,55 @@
-import {readFile,mkdir,writeFile} from 'node:fs/promises';
+import {readFile,mkdir,writeFile,appendFile} from 'node:fs/promises';
 import {createHash} from 'node:crypto';
 import {expectedSession,taipei,summarize} from './core.mjs';
 import {officialMarketAmount,officialStockBreadth,parseArchivedTwseMarketFacts} from './market-brief-v1.mjs';
 
-const now=new Date(),t=taipei(now),date=t.date,compact=date.replaceAll('-','');
+const now=new Date(),t=taipei(now);
 const index=JSON.parse(await readFile('data/index/TAIEX.json','utf8'));
-if(t.minute<15*60||index.closeDate!==date||expectedSession(index,now)!==date){
- console.log('Skip: the most recent complete index is not today’s Taiwan session.');
+const date=expectedSession(index,now);
+const earliest=Date.parse(date+'T15:00:00+08:00');
+if(index.closeDate!==date||+now<earliest||+now-earliest>36*3600_000){
+ console.log('No recent verified index for expected session '+date+' (snapshot '+index.closeDate+', Taipei '+t.date+').');
  process.exit(0);
 }
+const compact=date.replaceAll('-','');
 if(index.instrumentType!=='TAIEX'||index.symbol!=='TAIEX'||index.market!=='TWSE_INDEX'||index.priceAdjustment?.basis!=='OFFICIAL_INDEX_LEVEL'||index.priceAdjustment?.verified!==true)throw Error('Unverified official index');
 const r=summarize(index,date,'TAIEX');
-async function capture(endpoint){
- const url='https://www.twse.com.tw/rwd/zh/afterTrading/'+endpoint;
- for(let i=0;i<2;i++){
+const twse='https://www.twse.com.tw';
+async function captureValidated(label,sources){
+ const errors=[];
+ for(const [url,parse] of sources){
   try{
    const reply=await fetch(url,{headers:{Accept:'application/json'},redirect:'error',signal:AbortSignal.timeout(9000)});
-   if(!reply.ok)throw Error('TWSE '+reply.status);
+   if(!reply.ok)throw Error('HTTP '+reply.status);
    const bytes=Buffer.from(await reply.arrayBuffer());
-   if(bytes.length>2e6)throw Error('Unexpected report size');
-   return {body:JSON.parse(bytes.toString('utf8')),sha256:createHash('sha256').update(bytes).digest('hex')};
-  }catch(err){if(i===1)throw err;}
+   if(bytes.length>2e6)throw Error('unexpected report size');
+   const value=parse(JSON.parse(bytes.toString('utf8')));
+   if(value===null)throw Error('date or value mismatch');
+   return {value,sha256:createHash('sha256').update(bytes).digest('hex')};
+  }catch(err){errors.push(new URL(url).pathname+': '+err.name+(err instanceof SyntaxError?' (not JSON)':' '+err.message));}
  }
+ throw Error(label+' '+date+' unavailable: '+errors.join('; '));
 }
-const [amount,breadth]=await Promise.all([capture('FMTQIK?response=json&date='+compact),capture('MI_INDEX?type=MS&response=json&date='+compact)]);
+const fmtqik='FMTQIK?response=json&date='+compact, ms='MI_INDEX?type=MS&response=json&date='+compact;
+const getAmount=body=>officialMarketAmount(body,date,r.close);
+const getBreadth=body=>officialStockBreadth(body,date);
+const [year,month,day]=date.split('-'),roc=(Number(year)-1911)+month+day;
+const openBreadth=rows=>{
+ if(!Array.isArray(rows))return null;
+ const stocks=rows.filter(row=>row?.['類型']==='股票');
+ if(stocks.length!==1||stocks[0]['出表日期']!==roc)return null;
+ const row=stocks[0];
+ if(!['上漲','漲停','下跌','跌停','持平'].every(k=>typeof row[k]==='string'&&/^\d+$/.test(row[k])))return null;
+ return getBreadth({stat:'OK',date:compact,tables:[{title:'漲跌證券數合計',fields:['類型','股票'],
+  data:[['上漲(漲停)',row['上漲']+'('+row['漲停']+')'],['下跌(跌停)',row['下跌']+'('+row['跌停']+')'],['持平',row['持平']]]}]});
+};
+const [amount,breadth]=await Promise.all([
+ captureValidated('TWSE turnover',[[twse+'/rwd/zh/afterTrading/'+fmtqik,getAmount],[twse+'/exchangeReport/'+fmtqik,getAmount]]),
+ captureValidated('TWSE stock breadth',[[twse+'/rwd/zh/afterTrading/'+ms,getBreadth],['https://openapi.twse.com.tw/v1/opendata/twtazu_od',openBreadth]])
+]);
 const payload={
  schema:'TELEGRAM_TWSE_MARKET_FACTS_V1',date,scope:'TWSE_STOCKS',close:r.close,indexReceiptSha256:index.sourceReceipt?.sha256,
- turnover:officialMarketAmount(amount.body,date,r.close),breadth:officialStockBreadth(breadth.body,date),
+ turnover:amount.value,breadth:breadth.value,
  fmtqikSha256:amount.sha256,miIndexSha256:breadth.sha256,publishedAt:now.toISOString()
 };
 if(!parseArchivedTwseMarketFacts(payload,index,date,now))throw Error('Official market archive did not pass the same-date/receipt gate');
@@ -40,3 +63,5 @@ if(previous&&parseArchivedTwseMarketFacts(previous,index,date,now)&&
  await writeFile(file,JSON.stringify(payload)+'\n');
  console.log('Verified model-independent TWSE facts for '+date);
 }
+
+if(process.env.GITHUB_OUTPUT)await appendFile(process.env.GITHUB_OUTPUT,'archive_path='+file+'\n');
