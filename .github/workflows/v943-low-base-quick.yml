@@ -1,0 +1,36 @@
+name: V9.43 fifth strategy fast archive acceptance
+on:
+  pull_request:
+    paths:
+      - 'strategy-low-base-quick-v943.mjs'
+      - 'strategy-low-base-ui-v929.js'
+      - 'scripts/tests/low-base-quick-v943*'
+      - '.github/workflows/v943-low-base-quick.yml'
+permissions:
+  contents: read
+jobs:
+  verify-fast-archive:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    env:
+      CHROME_BIN: /usr/bin/google-chrome
+      LOWBASE_FIXTURE_DIRECTORY: /tmp/lowbase-quick-official
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: {node-version: '24'}
+      - run: npm ci
+      - name: Replay the real archived completed session
+        run: |
+          baseline=9727441b6fe099ed8e79f337a058a854da677792
+          git fetch --no-tags --depth=1 origin "$baseline"
+          for f in data/market/latest.json data/research/manifest.json data/index/TAIEX.json data/low-base-breakout/latest.json; do
+            mkdir -p "$LOWBASE_FIXTURE_DIRECTORY/$(dirname "$f")"
+            git show "$baseline:$f" >"$LOWBASE_FIXTURE_DIRECTORY/$f"
+          done
+      - run: node --test scripts/tests/low-base-quick-v943.test.mjs
+      - run: node scripts/tests/low-base-quick-v943-browser.cjs
+      - name: Preserve the original gates, report generation and exports
+        run: node scripts/tests/restaurant-strict-browser.cjs
+      - run: npm run test:contract
+      - run: npm test
