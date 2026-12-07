@@ -1,0 +1,24 @@
+name: V9.43 ranking PNG and mobile share
+on:
+  pull_request:
+    paths:
+      - 'strategy-ranking-image-v943.mjs'
+      - 'scripts/tests/strategy-ranking-image-v943*'
+      - '.github/workflows/v943-strategy-ranking-image.yml'
+permissions:
+  contents: read
+jobs:
+  ranking-image:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    env:
+      CHROME_BIN: /usr/bin/google-chrome
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: {node-version: '24'}
+      - run: npm ci
+      - run: node --test scripts/tests/strategy-ranking-image-v943.test.mjs
+      - run: node scripts/tests/strategy-ranking-image-v943-browser.cjs
+      - run: npm test
+      - run: npm run test:contract

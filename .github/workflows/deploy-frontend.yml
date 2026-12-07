@@ -38,6 +38,7 @@ on:
       - 'web-strategy-rank-archive-v932.mjs'
       - 'main-force-lifeline-*.js'
       - 'strategy-main-force-quick-v943.mjs'
+      - 'strategy-ranking-image-v943.mjs'
       - 'strategy-low-base-*-v929.js'
       - 'strategy-low-base-quick-v943.mjs'
       - '.github/workflows/deploy-frontend.yml'
@@ -96,6 +97,9 @@ jobs:
           files+=(quant-dashboard-v943.css quant-dashboard-v943.js risk-outlook.html)
           files+=(etf-holdings.html etf-holdings-v941.mjs etf-holdings-v941.css etf-holdings-nav-v941.mjs etf-holdings-nav-v941.css etf-holdings-catalog-v941.json data/etf-holdings/latest.json)
           files+=("data/etf-holdings/archive/$(node -p "require('./data/etf-holdings/latest.json').asOf").json")
+          if [[ -f strategy-ranking-image-v943.mjs ]]; then
+            files+=(strategy-ranking-image-v943.mjs)
+          fi
           if [[ -f strategy-main-force-quick-v943.mjs ]]; then
             files+=(strategy-main-force-quick-v943.mjs main-force-lifeline-ui-v97.js)
           fi

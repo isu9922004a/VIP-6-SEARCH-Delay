@@ -1,3 +1,4 @@
+import {mountRankingImages} from './strategy-ranking-image-v943.mjs';
 import {archiveVersionForUi,readVerifiedWebRank,webStrategyArchiveDigest,independentWebRankDigest,partialDisplayDigest,partialDisplayCoverage,partialDisplayStrategies,webStrategyRowText} from './web-strategy-rank-archive-v932.mjs';
 import {buildRiskSnapshot,riskDisplayRows} from './market-risk-snapshot-v934.mjs';
 import {postcloseVolume,paintVolumeCard,mountVolumeCard} from './volume-card-v938.mjs?v=V9.38-RISK1';
@@ -276,6 +277,10 @@ function mount(document,window){
   if(result.key==='partial-verified'){
     panel.append(element('small',result.rows.length?'僅列已核對範圍，非全市場排名；可使用「強制重掃」補核。':
      '已核對範圍暫無候選；不代表全市場沒有符合標的。可使用「強制重掃」補核。'));
+  }
+  if(['verified','partial-verified','empty'].includes(result.key)){
+    mountRankingImages(panel,strategy,{...result.archive,date:result.date,rows:result.archive?.rows??result.rows??[],
+     complete:result.key!=='partial-verified'},{archive:true});
   }
   if(!['verified','partial-verified'].includes(result.key)||!result.rows.length)return;
   if(v940||window.ShitouReleaseV50?.displayCode==='V9.39'){

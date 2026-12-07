@@ -75,7 +75,7 @@ async function run({force=false}={}){
   const fast=new AbortController(),cancel=()=>fast.abort();
   controller.signal.addEventListener('abort',cancel,{once:true});const deadline=setTimeout(cancel,5500);
   try{
-   const quick=await import(new URL('strategy-main-force-quick-v943.mjs?v=1',base).href);
+   const quick=await import(new URL('strategy-main-force-quick-v943.mjs?v=2',base).href);
    if(!fast.signal.aborted){
     const rank=await quick.loadMainForceQuick({base,signal:fast.signal,loadBundle:opts=>root.ShitouStrategyExtensionsV1.loadBundle(opts)});
     if(rank&&!fast.signal.aborted){

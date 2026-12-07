@@ -119,7 +119,7 @@ async function run({force=false}={}){
    const controller=new AbortController();controllers.add(controller);
    const timer=setTimeout(()=>controller.abort(),5500);
    try{
-    const quick=await import(new URL('strategy-low-base-quick-v943.mjs?v=1',document.baseURI).href);
+    const quick=await import(new URL('strategy-low-base-quick-v943.mjs?v=2',document.baseURI).href);
     if(stopped)return;
     const rank=await quick.loadLowBaseQuick({base:document.baseURI,loadBundle:opts=>root.ShitouStrategyExtensionsV1.loadBundle(opts),signal:controller.signal});
     if(stopped)return;

@@ -1,3 +1,4 @@
+import {mountRankingImages} from './strategy-ranking-image-v943.mjs';
 // Shared stock-detail link; never requests market or ranking data itself.
 export const validStockCode = value => typeof value==='string' && /^\d{4,6}$/.test(value);
 export function stockDetailURL(base,code){
@@ -39,6 +40,7 @@ function codeInTitle(text,strategy){
 export function decorateStockCandidates(strategy,host,scan){
  const spec=selectors[strategy];
  if(!host||!spec)return;
+ mountRankingImages(host,strategy,scan);
  const candidates=mergeRows(scan);
  for(const card of host.querySelectorAll(spec[0])){
   if(card.querySelector('[data-stock-jump-v940]'))continue;
