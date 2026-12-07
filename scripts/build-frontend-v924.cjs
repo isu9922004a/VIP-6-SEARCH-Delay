@@ -37,6 +37,7 @@ function stampRelease(html){
     'nextday-daytrade-ui-v1.js':'V9.33-NEXTDAY1','main-force-lifeline-ui-v97.js':'V9.33-SCAN-CACHE1',
     'strategy-low-base-ui-v929.js':'V9.33-SCAN-CACHE1'
   }))stamp(asset+'?v='+old,asset+'?v=V9.40-SELECTION1');
+  if(v==='V9.43')stamp('strategy-low-base-ui-v929.js?v=V9.40-SELECTION1','strategy-low-base-ui-v929.js?v=V9.43-QUICK1');
   if(v==='V9.43'){
     stamp('<html lang=', '<html data-quant943 lang=');
     stamp('mario-theme-v930.js?v=V9.34-RELEASE1','mario-theme-v930.js?v=V9.43-QUANT1');

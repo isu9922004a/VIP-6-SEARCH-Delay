@@ -113,7 +113,25 @@ async function run({force=false}={}){
  if(running)return;const originalButtons=['momentumScanButton','dayTradeScanButton','strongStockScanButton','towerRun','macdPlusScanButton','mainForceLifelineRun'].map(id=>document.getElementById(id)).filter(Boolean);
  if(originalButtons.some(b=>b.disabled)){note('其他選股工作正在執行或尚未就緒，請完成後再啟動低位階突破。');return;}
  running=true;stopped=false;last=null;requests=0;loadNames();finishUI();progress(0,1);by('Error').textContent='';by('ReportPanel').hidden=true;const prior=originalButtons.map(b=>b.disabled);originalButtons.forEach(b=>b.disabled=true);by('Run').disabled=true;by('Refresh').disabled=true;by('Stop').disabled=false;by('Limit').disabled=true;by('Result').replaceChildren();
- try{note('核對最近完成交易日與普通股資料…');let bundle=await root.ShitouStrategyExtensionsV1.loadBundle();if(stopped)return;
+ try{
+  if(!force&&by('Limit').value==='all'){
+   note('正在讀取同日已核驗的快速榜單…');
+   const controller=new AbortController();controllers.add(controller);
+   const timer=setTimeout(()=>controller.abort(),5500);
+   try{
+    const quick=await import(new URL('strategy-low-base-quick-v943.mjs?v=1',document.baseURI).href);
+    if(stopped)return;
+    const rank=await quick.loadLowBaseQuick({base:document.baseURI,loadBundle:opts=>root.ShitouStrategyExtensionsV1.loadBundle(opts),signal:controller.signal});
+    if(stopped)return;
+    if(rank){
+     quick.paintLowBaseQuick(document,by('Result'),rank);by('ReportPanel').hidden=false;progress(rank.total,rank.total);
+     note(rank.date+'｜同日封存快速顯示｜個股深掃請求 0');return;
+    }
+   }catch(_){/* Missing or stale archive: fall back to the existing verified scan. */}
+   finally{clearTimeout(timer);controllers.delete(controller);}
+  }
+  if(stopped)return;
+  note('核對最近完成交易日與普通股資料…');let bundle=await root.ShitouStrategyExtensionsV1.loadBundle();if(stopped)return;
   const market=F.validateMarket(bundle.meta,bundle.snapshotRows,new Date());if(!market.ok)throw Error(market.reason);D.bind(bundle);
   const plan=S.pool(bundle,by('Limit').value);if(!plan.items.length)throw Error('普通股與快照檢查後沒有可分析股票；請檢查同日量價資料');
   const L=root.ShitouLowBaseLifecycleV929,K=root.ShitouKlineAttack,controller=new AbortController();controllers.add(controller);
