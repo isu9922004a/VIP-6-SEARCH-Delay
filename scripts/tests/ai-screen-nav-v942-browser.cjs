@@ -18,7 +18,7 @@ const mime={'.html':'text/html','.js':'text/javascript','.mjs':'text/javascript'
     return route.fulfill({contentType:mime[path.extname(file)]||'application/octet-stream',body:bytes});
    });
    await page.goto(base+'index.html?ai-verify='+Date.now(),{waitUntil:'domcontentloaded'});
-   await page.waitForFunction(()=>globalThis.ShitouReleaseV50?.displayCode==='V9.42');
+   await page.waitForFunction(()=>['V9.42','V9.43'].includes(globalThis.ShitouReleaseV50?.displayCode));
    const place=width<600?'mobile':'desktop';
    const nav=page.locator('[data-ai-screen-nav="'+place+'"]');
    await nav.waitFor();

@@ -1,0 +1,134 @@
+/* Web presentation only. Report previews and canvas painters keep their own palettes. */
+:root {
+  --bg-canvas: #0B111E;
+  --bg-surface: #111927;
+  --bg-elevated: #172234;
+  --bg-input: #0E1624;
+  --border-subtle: rgba(148, 163, 184, .14);
+  --border-strong: rgba(148, 163, 184, .28);
+  --text-primary: #F1F5F9;
+  --text-secondary: #94A3B8;
+  --text-muted: #64748B;
+  --accent-primary: #EAB308;
+  --accent-hover: #FACC15;
+  --accent-soft: rgba(234, 179, 8, .14);
+  --accent-text: #0B111E;
+  --bull-text: #F87171;
+  --bull-bg: rgba(239, 68, 68, .14);
+  --bear-text: #34D399;
+  --bear-bg: rgba(16, 185, 129, .14);
+  --neutral-text: #CBD5E1;
+  --neutral-bg: rgba(148, 163, 184, .14);
+  --warn-text: #FBBF24;
+  --warn-bg: rgba(245, 158, 11, .14);
+}
+html[data-quant943]:not([data-site-theme=mario]) {
+  background: var(--bg-canvas) !important;
+  color-scheme: dark;
+  --bg: var(--bg-canvas); --panel: var(--bg-surface); --surface: var(--bg-surface);
+  --line: var(--border-strong); --gold: var(--accent-primary); --amber: var(--accent-primary);
+  --text: var(--text-primary); --muted: var(--text-secondary);
+  --up: var(--bull-text); --down: var(--bear-text); --teal: #7dd3fc;
+}
+html[data-quant943]:not([data-site-theme=mario]) body {
+  background: var(--bg-canvas) !important;
+  color: var(--text-primary) !important;
+  font-variant-numeric: tabular-nums;
+}
+html[data-quant943]:not([data-site-theme=mario]) body.ui-polish-v1 {
+  --primary: var(--accent-primary); --on-primary: var(--accent-text); --focus: var(--accent-hover);
+  --gray-0: var(--bg-surface); --gray-50: var(--bg-canvas); --gray-100: var(--bg-elevated);
+  --gray-300: var(--border-strong); --gray-600: var(--text-secondary); --gray-900: var(--text-primary);
+  --shadow-card: none; --shadow-layer: none;
+  --up: var(--bull-text); --down: var(--bear-text);
+  --success-fg: var(--bear-text); --success-bg: var(--bear-bg);
+  --danger-fg: var(--bull-text); --danger-bg: var(--bull-bg);
+  --warning-fg: var(--warn-text); --warning-bg: var(--warn-bg);
+}
+html[data-quant943]:not([data-site-theme=mario]) body :is(.header,header.top,.risk938-sitebar,.up-nav,.mobile-bottom-dock) {
+  background: var(--bg-surface) !important;
+  border-color: var(--border-subtle) !important;
+  box-shadow: none !important;
+  color: var(--text-primary) !important;
+}
+html[data-quant943]:not([data-site-theme=mario]) :is(.header h1,.header .ui-brand-name,.header .ui-brand-accent,.header .ui-release-short) {
+  color: var(--text-primary) !important; -webkit-text-stroke: 0 !important; text-shadow: none !important;
+  letter-spacing: .005em !important;
+}
+html[data-quant943]:not([data-site-theme=mario]) .header .ui-release-short {
+  color: var(--text-secondary) !important; background: transparent !important; border: 0 !important;
+  box-shadow: none !important; font-size: .76rem !important; font-weight: 650 !important;
+}
+html[data-quant943]:not([data-site-theme=mario]) :is(.ui-brand-mark,.header-origin-subtitle,.header .version-pill,.mo-eyebrow,.intro .eyebrow) {display:none !important}
+html[data-quant943]:not([data-site-theme=mario]) .up-nav a {
+  background: transparent !important; border: 1px solid transparent !important;
+  border-radius: 6px !important; color: var(--text-secondary) !important; box-shadow:none !important;
+}
+html[data-quant943]:not([data-site-theme=mario]) :is(.up-nav a,.mobile-bottom-dock button):is(.is-active,.active,[aria-current=location],[aria-current=page]) {
+  color: var(--accent-primary) !important; background: var(--accent-soft) !important;
+  box-shadow: inset 0 -2px var(--accent-primary) !important;
+}
+html[data-quant943]:not([data-site-theme=mario]) main :is(.panel,.ux-kpi-card,.card,.momentum-card,.daytrade-card,.etf-card,.result,.stat,.mo-panel,.mo-chart-card) {
+  background: var(--bg-surface); color: var(--text-primary);
+  border: 1px solid var(--border-subtle); border-radius: 10px; box-shadow: none;
+}
+html[data-quant943]:not([data-site-theme=mario]) body.ui-polish-v1 main :is(.ux-kpi-card,.kachi-section-bar) {
+  border: 1px solid var(--border-subtle) !important; box-shadow: none !important; outline: none !important; text-shadow: none !important;
+  color: var(--text-primary) !important; background: var(--bg-surface) !important;
+}
+html[data-quant943]:not([data-site-theme=mario]) body.ui-polish-v1 main .kachi-section-bar {
+  border-width: 0 0 1px !important; border-radius: 0 !important; background: transparent !important;
+  padding-inline: 0 !important;
+}
+html[data-quant943]:not([data-site-theme=mario]) body.ui-polish-v1 main .kachi-section-bar span {color:var(--text-primary)!important;text-shadow:none!important}
+html[data-quant943]:not([data-site-theme=mario]) :is(.intro h1,.mo-intro h1) {font-size:clamp(1.65rem,4vw,2.65rem);line-height:1.25;letter-spacing:-.025em}
+html[data-quant943]:not([data-site-theme=mario]) :is(.intro h1,.mo-intro h1) br {display:none}
+html[data-quant943]:not([data-site-theme=mario]) main :is(.ux-kpi-label,.ux-kpi-sub,.section-subtitle,.scan-status,.status,.meta,.muted,.notice) {color:var(--text-secondary)}
+html[data-quant943]:not([data-site-theme=mario]) main :is(.ux-kpi-value,.metric strong,.price-item strong,.risk938-value,.score) {font-variant-numeric:tabular-nums;letter-spacing:-.012em}
+html[data-quant943]:not([data-site-theme=mario]) :is(main,header) :is(input:not([type=checkbox],[type=radio],[type=range],[type=file]),select,textarea) {
+  background: var(--bg-input) !important; border: 1px solid var(--border-strong) !important;
+  color: var(--text-primary) !important; border-radius: 8px; box-shadow: none !important;
+}
+html[data-quant943]:not([data-site-theme=mario]) :is(main,header) :is(input,textarea)::placeholder {color:var(--text-secondary);opacity:1}
+html[data-quant943]:not([data-site-theme=mario]) :is(main,header) :is(button.btn,button.mini-btn,.controls button,.buttons button,#marioThemeToggle) {
+  color: var(--text-primary) !important; background: var(--bg-elevated) !important;
+  border: 1px solid var(--border-strong) !important; border-radius: 8px !important;
+  box-shadow:none !important; text-shadow:none !important;
+}
+html[data-quant943]:not([data-site-theme=mario]) :is(#searchButton,#market-refresh,#ai-query):not(:disabled) {
+  color: var(--accent-text) !important; background: var(--accent-primary) !important;
+  border-color: var(--accent-primary) !important; font-weight: 750;
+}
+html[data-quant943]:not([data-site-theme=mario]) :is(#searchButton,#market-refresh,#ai-query):not(:disabled):hover {background:var(--accent-hover)!important}
+html[data-quant943]:not([data-site-theme=mario]) :focus-visible {outline:2px solid var(--accent-hover)!important;outline-offset:3px}
+html[data-quant943]:not([data-site-theme=mario]) main :is(.tags .tag,.macdplus-tag,.macdplus-cap-tag,.score) {
+  box-shadow:none; border-radius:5px; font-weight:650;
+}
+html[data-quant943]:not([data-site-theme=mario]) main :is(.up,.is-up,.tag.early,.verdict.bull) {color:var(--bull-text)}
+html[data-quant943]:not([data-site-theme=mario]) main :is(.down,.is-down,.verdict.bear) {color:var(--bear-text)}
+html[data-quant943]:not([data-site-theme=mario]) main :is(.tag.risk,[data-state=warning]) {color:var(--warn-text)}
+html[data-quant943]:not([data-site-theme=mario]) main :is(.funnel li,.subs span,.metric,.price-item,.risk938-card,.risk938-segments [aria-current]) {background:var(--bg-elevated)}
+html[data-quant943]:not([data-site-theme=mario]) .risk938 {
+  --ink:var(--text-primary);--muted:var(--text-secondary);--line:var(--border-strong);
+  --surface:var(--bg-surface);--faint:var(--bg-elevated);--gold:var(--accent-primary);--index:#7dd3fc;--hv:#d8b4fe;
+}
+html[data-quant943]:not([data-site-theme=mario]) .risk938-grid-line {stroke:var(--border-strong)}
+html[data-quant943]:not([data-site-theme=mario]) .risk938-threshold-label {fill:var(--warn-text)}
+html[data-quant943]:not([data-site-theme=mario]) .risk938-band-area {fill:#a78bfa;fill-opacity:.19}
+html[data-quant943]:not([data-site-theme=mario]) .risk938 input {color-scheme:dark}
+html[data-quant943]:not([data-site-theme=mario]) :is(.footer,main > footer,.note,.quant-disclosures) {color:var(--text-secondary);background:var(--bg-canvas);border-color:var(--border-subtle);box-shadow:none}
+html[data-quant943]:not([data-site-theme=mario]) .quant-disclosures {text-align:start;max-width:72rem;margin:1rem auto 0}
+html[data-quant943]:not([data-site-theme=mario]) .quant-disclosures summary {color:var(--text-primary);cursor:pointer}
+html[data-quant943]:not([data-site-theme=mario]) .quant-disclosures li+li {margin-top:.4rem}
+@media(max-width:600px) {
+  html[data-quant943]:not([data-site-theme=mario]) :is(.header .container,header.top,.risk938-sitebar) {padding-inline:16px}
+  html[data-quant943]:not([data-site-theme=mario]) :is(main.container,.main,.risk938) {min-width:0}
+  html[data-quant943]:not([data-site-theme=mario]) .ai-header {align-items:flex-start;gap:.5rem}
+}
+html[data-quant943]:not([data-site-theme=mario]) .risk938 .risk938-brief {display:none}
+html[data-quant943]:not([data-site-theme=mario]) main :is(.mo-verdict.bull,.mo-verdict.up) {color:var(--bull-text)}
+html[data-quant943]:not([data-site-theme=mario]) main :is(.mo-verdict.bear,.mo-verdict.down) {color:var(--bear-text)}
+html[data-quant943]:not([data-site-theme=mario]) main :is(.workspace-v831-tab[aria-selected=true],.workspace-v831-filter[aria-pressed=true]) {
+  color:var(--accent-hover)!important;background:var(--accent-soft)!important;border-color:var(--border-strong)!important;
+  box-shadow:inset 0 -2px var(--accent-primary)!important;
+}

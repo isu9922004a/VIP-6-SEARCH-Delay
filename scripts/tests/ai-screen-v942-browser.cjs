@@ -3,6 +3,7 @@ const assert=require('node:assert/strict'),fs=require('node:fs'),path=require('n
 const {chromium}=require('playwright-core');
 const root=path.resolve(__dirname,'../..'), origin='https://screen-v942.test/';
 const data=require('../../data/ai-screen/latest.json');
+const release=require('../../version-v50.js').displayCode;
 const types={'.html':'text/html','.mjs':'application/javascript','.css':'text/css','.json':'application/json'};
 const href=origin+'ai-screen-v942.html';
 (async()=>{
@@ -27,7 +28,7 @@ const href=origin+'ai-screen-v942.html';
     return route.fulfill({contentType:types[path.extname(file)]||'application/octet-stream',body:fs.readFileSync(file)});
    });
    await page.goto(href);
-   assert.match(await page.title(),/V9\.42/);
+   assert.ok((await page.title()).endsWith(' '+release),'AI page must display the exact current release');
    await page.locator('#ai-query').click();await page.locator('#ai-stop').click();
    assert.match(await page.locator('#ai-status').innerText(),/已停止/);
    mode='ready';await page.locator('#ai-rescan').click();

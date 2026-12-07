@@ -270,7 +270,7 @@ if(shared?.show&&shared?.close){
  root.closeInfographicPreviewV3328=()=>{root.ShitouLifeViewer94?.reset();return shared.close();};
 }
 const loading=new Map(),cacheIdentity=root.ShitouReleaseV50.reportPreviewCacheVersion;
-const tech936=root.ShitouReleaseV50?.displayCode&&['V9.36','V9.37','V9.38','V9.39','V9.40','V9.41','V9.42'].includes(root.ShitouReleaseV50.displayCode);
+const tech936=root.ShitouReleaseV50?.displayCode&&['V9.36','V9.37','V9.38','V9.39','V9.40','V9.41','V9.42','V9.43'].includes(root.ShitouReleaseV50.displayCode);
 function dependency(name,file){
  if(root[name])return Promise.resolve(root[name]);
  if(loading.has(name))return loading.get(name);
@@ -392,11 +392,11 @@ function installReports(){
 function install(){
  installStrategies();installReports();
  const v=root.ShitouReleaseV50?.displayCode;
- if(['V9.41','V9.42'].includes(v))import(new URL('./etf-holdings-nav-v941.mjs',d.baseURI).href).then(m=>m.mountEtfHoldingsNav(d)).catch(error=>console.warn('ETF 入口暫未載入',error?.message));
- if(v==='V9.42')import(new URL('./market-reports-v942.mjs?v=V9.42',d.baseURI).href).catch(error=>console.warn('大盤圖片入口暫未載入',error?.message));
- if(v==='V9.42')import(new URL('./ai-screen-nav-v942.mjs',d.baseURI).href).then(m=>m.mountAiScreenNav(d)).catch(error=>console.warn('AI 篩選入口暫未載入',error?.message));
- if(['V9.39','V9.40','V9.41','V9.42'].includes(v))import(new URL('./stock-workspace-v939.mjs',d.baseURI).href).catch(error=>console.warn('個股盤後介面暫未載入',error?.message));
- if(['V9.40','V9.41','V9.42'].includes(v)){
+ if(['V9.41','V9.42','V9.43'].includes(v))import(new URL('./etf-holdings-nav-v941.mjs',d.baseURI).href).then(m=>m.mountEtfHoldingsNav(d)).catch(error=>console.warn('ETF 入口暫未載入',error?.message));
+ if(['V9.42','V9.43'].includes(v))import(new URL('./market-reports-v942.mjs?v=V9.42',d.baseURI).href).catch(error=>console.warn('大盤圖片入口暫未載入',error?.message));
+ if(['V9.42','V9.43'].includes(v))import(new URL('./ai-screen-nav-v942.mjs',d.baseURI).href).then(m=>m.mountAiScreenNav(d)).catch(error=>console.warn('AI 篩選入口暫未載入',error?.message));
+ if(['V9.39','V9.40','V9.41','V9.42','V9.43'].includes(v))import(new URL('./stock-workspace-v939.mjs',d.baseURI).href).catch(error=>console.warn('個股盤後介面暫未載入',error?.message));
+ if(['V9.40','V9.41','V9.42','V9.43'].includes(v)){
   import(new URL('./stock-jump-v940.mjs',d.baseURI).href).then(m=>m.installStockJump(d,root)).catch(error=>console.warn('個股跳轉暫未載入',error?.message));
   import(new URL('./stock-selection-funnel-v940.mjs',d.baseURI).href).then(m=>m.installSelectionFunnel(root)).catch(error=>console.warn('選股統計暫未載入',error?.message));
   import(new URL('./nextday-short-v940-ui.mjs',d.baseURI).href).then(m=>m.mountNextDayShort(d,root)).catch(error=>console.warn('盤後當沖空暫未載入',error?.message));
@@ -408,7 +408,7 @@ function install(){
    return result;
   };
  }
- import(new URL('./postclose-dashboard-v933.mjs?v='+(v==='V9.42'?'V9.42-AISCREEN1':v==='V9.41'?'V9.41-ETF1':v==='V9.40'?'V9.40-SELECTION1':v==='V9.39'?'V9.39-STOCK1':'V9.38-RISK1'),d.baseURI).href).catch(error=>console.warn('盤後摘要暫未載入',error?.message));
+ import(new URL('./postclose-dashboard-v933.mjs?v='+(['V9.42','V9.43'].includes(v)?'V9.42-AISCREEN1':v==='V9.41'?'V9.41-ETF1':v==='V9.40'?'V9.40-SELECTION1':v==='V9.39'?'V9.39-STOCK1':'V9.38-RISK1'),d.baseURI).href).catch(error=>console.warn('盤後摘要暫未載入',error?.message));
 }
 if(d.readyState==='loading')d.addEventListener('DOMContentLoaded',install,{once:true});else install();
 })(globalThis);

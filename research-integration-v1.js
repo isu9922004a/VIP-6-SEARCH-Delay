@@ -43,7 +43,7 @@ function captureStockQuery(input,{activate=false}={}){
  if(activate)activeKind='STOCK_QUERY';
  const selector=by('researchKind');if(selector)selector.value=activeKind;
  render();
- if(['V9.39','V9.40','V9.41','V9.42'].includes(root.ShitouReleaseV50?.displayCode))document.dispatchEvent(new Event('shitou:stock-research-v939'));
+ if(['V9.39','V9.40','V9.41','V9.42','V9.43'].includes(root.ShitouReleaseV50?.displayCode))document.dispatchEvent(new Event('shitou:stock-research-v939'));
  return latestStockQuery;
 }
 function clearStockQuery(){root.ShitouDraxPriceReminder?.clear();previewSerial++;latestStockQuery=null;root.closeInfographicPreviewV3328?.();root.ShitouImageShareV1?.clear();by('researchStock')?.remove();if(activeKind==='STOCK_QUERY')render();}

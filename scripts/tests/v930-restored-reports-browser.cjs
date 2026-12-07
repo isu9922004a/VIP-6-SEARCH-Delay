@@ -224,7 +224,7 @@ const mime={'.html':'text/html','.js':'application/javascript','.mjs':'applicati
   await openStockTools(historicalStock);
   await check(historicalStock,'reference-2471-20261124','#stockLifeReportButton','life98Audit',/個股生命線/);
   await historicalStock.close();
-  if(['V9.37','V9.38','V9.39','V9.40','V9.41','V9.42'].includes(require('../../version-v50.js').displayCode)){
+  if(['V9.37','V9.38','V9.39','V9.40','V9.41','V9.42','V9.43'].includes(require('../../version-v50.js').displayCode)){
    const p=await setup(true,'index.html',{date:'2026-12-04',indexFixture:'../../data/index/TAIEX.json',stockCode:'2330',stockDate:'2026-12-04'});
    await p.evaluate(async()=>{
     const response=await fetch('./data/research/2026-12-04/2330.json');if(!response.ok)throw Error('fixture missing');
