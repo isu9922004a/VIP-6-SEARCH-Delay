@@ -132,3 +132,9 @@ html[data-quant943]:not([data-site-theme=mario]) main :is(.workspace-v831-tab[ar
   color:var(--accent-hover)!important;background:var(--accent-soft)!important;border-color:var(--border-strong)!important;
   box-shadow:inset 0 -2px var(--accent-primary)!important;
 }
+
+/* Stock research disclosure only; the Canvas report keeps its original palette. */
+html[data-quant943]:not([data-site-theme=mario]) #stockEngulfRange .engulf-range-panel {
+  color:var(--text-primary);background:var(--bg-surface);border-color:var(--border-strong);
+}
+html[data-quant943]:not([data-site-theme=mario]) #stockEngulfRange .engulf-range-fields dt {color:var(--text-secondary)}

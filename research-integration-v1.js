@@ -43,10 +43,21 @@ function captureStockQuery(input,{activate=false}={}){
  if(activate)activeKind='STOCK_QUERY';
  const selector=by('researchKind');if(selector)selector.value=activeKind;
  render();
+ mountStockEngulfRange();
  if(['V9.39','V9.40','V9.41','V9.42','V9.43'].includes(root.ShitouReleaseV50?.displayCode))document.dispatchEvent(new Event('shitou:stock-research-v939'));
  return latestStockQuery;
 }
-function clearStockQuery(){root.ShitouDraxPriceReminder?.clear();previewSerial++;latestStockQuery=null;root.closeInfographicPreviewV3328?.();root.ShitouImageShareV1?.clear();by('researchStock')?.remove();if(activeKind==='STOCK_QUERY')render();}
+// Keep the report reachable in the new workbench without reviving the old
+// standalone research card or affecting strategy records.
+function mountStockEngulfRange(){
+ const host=by('result'),a=latestStockQuery?.analysis,previous=by('stockEngulfRange');
+ if(!host||!a||latestStockQuery.source?.etfResearchOnly===true||!root.ShitouEngulfRangeReport){previous?.remove();return;}
+ const next=el('section');next.id='stockEngulfRange';
+ next.append(root.ShitouEngulfRangeReport.mount(document,a));
+ if(previous?.parentNode===host)previous.replaceWith(next);
+ else{const legacy=by('shitoAssistantV47');host.insertBefore(next,legacy?.parentNode===host?legacy:host.firstChild);}
+}
+function clearStockQuery(){by('stockEngulfRange')?.remove();root.ShitouDraxPriceReminder?.clear();previewSerial++;latestStockQuery=null;root.closeInfographicPreviewV3328?.();root.ShitouImageShareV1?.clear();by('researchStock')?.remove();if(activeKind==='STOCK_QUERY')render();}
 function researchCard(a,number,prefix='研究',expanded=false){
  const details=el('details');details.className='research-stock-card';details.open=expanded;
  details.dataset.code=String(a.code||'');details.dataset.researchState=String(a.state||'');
