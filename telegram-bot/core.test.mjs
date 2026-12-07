@@ -126,7 +126,8 @@ test('strategy four uses signed same-session sources and preserves website ranki
 test('numbered Telegram reports require the same manifest digest as the website',async()=>{
  const {getWebStrategyRank,sha256}=await import('./core.mjs');
  const {webStrategyNames,webStrategyRules}=await import('../web-strategy-rank-archive-v932.mjs');
- const version=(await import('../version-v50.js')).default.displayCode,snapshotHash='a'.repeat(64),universe=10;
+ const {default:release}=await import('../version-v50.js');
+ const version=release.webRankArchiveVersion??release.displayCode,snapshotHash='a'.repeat(64),universe=10;
  const history=JSON.stringify({schema:'OFFICIAL_RESEARCH_MANIFEST_V1',verified:true,date,snapshotContentSha256:snapshotHash,universe});
  const historyManifestHash=await sha256(new TextEncoder().encode(history));
  const strategy=5,row={code:'2330',name:'台積電',date,close:103,volumeRatioPrev:3,tradeValue:600000000,ma20:102,ma20Prev:100,closePrev:100};
