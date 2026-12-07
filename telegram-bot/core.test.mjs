@@ -126,7 +126,8 @@ test('strategy four uses signed same-session sources and preserves website ranki
 test('numbered Telegram reports require the same manifest digest as the website',async()=>{
  const {getWebStrategyRank,sha256}=await import('./core.mjs');
  const {webStrategyNames,webStrategyRules}=await import('../web-strategy-rank-archive-v932.mjs');
- const version=(await import('../version-v50.js')).default.displayCode,snapshotHash='a'.repeat(64),universe=10;
+ const {default:release}=await import('../version-v50.js');
+ const version=release.webRankArchiveVersion??release.displayCode,snapshotHash='a'.repeat(64),universe=10;
  const history=JSON.stringify({schema:'OFFICIAL_RESEARCH_MANIFEST_V1',verified:true,date,snapshotContentSha256:snapshotHash,universe});
  const historyManifestHash=await sha256(new TextEncoder().encode(history));
  const strategy=5,row={code:'2330',name:'台積電',date,close:103,volumeRatioPrev:3,tradeValue:600000000,ma20:102,ma20Prev:100,closePrev:100};
@@ -144,6 +145,7 @@ test('numbered Telegram reports require the same manifest digest as the website'
  };
  const read=manifest=>getWebStrategyRank(strategy,date,fetcher(manifest),{requireManifest:true});
  assert.match((await read(manifest)).dailyRank.rows[0],/2330 .*3 倍.*6 億/);
+ if(release.displayCode!==version)assert.equal((await read({...manifest,version:release.displayCode})).ready,false);
  assert.equal((await read(null)).ready,false);
  assert.equal((await read({...manifest,ranks:{...manifest.ranks,5:'b'.repeat(64)}})).ready,false);
 });

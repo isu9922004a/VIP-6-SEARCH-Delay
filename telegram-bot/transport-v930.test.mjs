@@ -55,7 +55,8 @@ test('real archive read with public fetch blocked',async t=>{
 test('manual rank aliases retry fresh official data when bound archive is missing',async()=>{
  const {sha256}=await import('./core.mjs');
  const {webStrategyNames,webStrategyRules}=await import('../web-strategy-rank-archive-v932.mjs');
- const version=(await import('../version-v50.js')).default.displayCode;
+ const {default:release}=await import('../version-v50.js');
+ const version=release.webRankArchiveVersion??release.displayCode;
  const ix=JSON.parse(await readFile(new URL('../data/index/TAIEX.json',import.meta.url),'utf8'));
  const date=ix.closeDate,now=new Date(date+'T11:00:00Z'),snapshotHash='a'.repeat(64),universe=10;
  const history=JSON.stringify({schema:'OFFICIAL_RESEARCH_MANIFEST_V1',verified:true,date,snapshotContentSha256:snapshotHash,universe});
