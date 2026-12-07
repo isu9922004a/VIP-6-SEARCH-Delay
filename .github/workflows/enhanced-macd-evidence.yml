@@ -1,10 +1,17 @@
 name: Collect Enhanced MACD official evidence
 on:
   workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/enhanced-macd-evidence.yml']
+  workflow_run:
+    workflows: ['Update TWSE TPEx market snapshot']
+    branches: [main]
+    types: [completed]
   schedule:
-    # Taipei 21:20 and 22:20. Collection requires a current verified
+    # Taipei 21:20, 22:20 and following morning 00:20, 06:20. Requires a verified
     # market snapshot and preserves diagnostics if official data is incomplete.
-    - cron: '20 13,14 * * 1-5'
+    - cron: '20 13,14,16,22 * * 1-5'
 permissions:
   contents: write
 concurrency:
@@ -12,7 +19,10 @@ concurrency:
   cancel-in-progress: false
 jobs:
   collect:
-    if: github.ref == 'refs/heads/main' || github.event_name == 'workflow_dispatch'
+    if: >-
+      (github.event_name != 'workflow_run' && (github.ref == 'refs/heads/main' || github.event_name == 'workflow_dispatch')) ||
+      (github.event_name == 'workflow_run' && github.event.workflow_run.conclusion == 'success' &&
+       github.event.workflow_run.head_branch == 'main' && github.event.workflow_run.head_repository.full_name == github.repository)
     outputs:
       scan_sha256: ${{ steps.publish.outputs.scan_sha256 }}
     runs-on: ubuntu-latest
@@ -22,14 +32,32 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '24'
-      - name: Save current scan and point-in-time company inputs
+      - name: Check the official collection window for automatic recovery
+        id: plan
+        env:
+          EVENT: ${{ github.event_name }}
+        run: |
+          node --input-type=module - <<'NODE'
+          import {readFileSync, appendFileSync} from 'node:fs';
+          import {withinCollectionWindow} from './scripts/collect-enhanced-macd-v923.mjs';
+          const read=path=>JSON.parse(readFileSync(path,'utf8'));
+          const market=read('data/market/latest.json'), prior=read('data/enhanced-macd/latest.json');
+          const done=prior.date===market.tradeDateIso && prior.snapshotHash===market.contentSha256 &&
+            prior.result?.complete===true && prior.result.errors?.length===0 && prior.result.incomplete?.length===0;
+          const shouldRun=process.env.EVENT==='workflow_dispatch' || ((process.env.EVENT!=='workflow_run' || !done) &&
+            market.marketCoverageReady===true && withinCollectionWindow(market.tradeDateIso,new Date()));
+          console.log({date:market.tradeDateIso,done,shouldRun});
+          appendFileSync(process.env.GITHUB_OUTPUT,'scan='+shouldRun+'\n');
+          NODE
+      - if: steps.plan.outputs.scan == 'true'
+        name: Save current scan and point-in-time company inputs
         shell: bash
         run: |
           mkdir -p /tmp/enhanced-macd
           node scripts/collect-enhanced-macd-v923.mjs /tmp/enhanced-macd/latest.json /tmp/enhanced-macd/archive.json /tmp/enhanced-macd/breadth.json 2>&1 | tee /tmp/enhanced-macd/collect.log
       - name: Publish only the complete scan for the verified market snapshot
         id: publish
-        if: success() && github.ref == 'refs/heads/main'
+        if: success() && github.ref == 'refs/heads/main' && steps.plan.outputs.scan == 'true'
         shell: bash
         run: |
           set -euo pipefail
@@ -86,7 +114,7 @@ jobs:
           retention-days: 90
 
   deploy:
-    if: github.ref == 'refs/heads/main'
+    if: github.ref == 'refs/heads/main' && needs.collect.outputs.scan_sha256 != ''
     needs: collect
     permissions:
       contents: read
