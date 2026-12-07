@@ -37,6 +37,9 @@ const out=path.resolve(process.argv[2]||path.join(root,'../worker-browser')),bef
   await page.locator('#stockInput').fill('9933');await page.locator('#searchButton').click();
   await page.waitForFunction(()=>!!globalThis.ShitouResearchIntegration?.getCurrentStock(),{},{timeout:live?120000:25000});
   const current=await page.evaluate(()=>({analysis:ShitouResearchIntegration.getCurrentStock().analysis,metrics:ShitouResearchIntegration.getCurrentStock().metrics,summary:ShitouResearchReport.lines(ShitouResearchIntegration.getCurrentStock().analysis),version:ShitouReleaseV50.displayCode}));
+  const stockEngulf=page.locator('#stockEngulfRange .engulf-range-panel');
+  await stockEngulf.locator('summary').waitFor({state:'visible'});
+  assert.deepEqual(await stockEngulf.evaluate(e=>({code:e.dataset.code,date:e.dataset.date,open:e.open})),{code:'9933',date:current.analysis.date,open:false});
   if(before){assert.equal(current.analysis.state,'INSUFFICIENT_DATA');}
   else{
    assert.equal(current.analysis.state,'HEALTHY_PULLBACK',current.analysis.reason);assert.equal(current.analysis.validation.historyBarCount,fixture.daily.results[0].data.dailySeries.length);

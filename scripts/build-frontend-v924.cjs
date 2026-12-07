@@ -40,8 +40,9 @@ function stampRelease(html){
   if(v==='V9.43')stamp('strategy-low-base-ui-v929.js?v=V9.40-SELECTION1','strategy-low-base-ui-v929.js?v=V9.43-QUICK1');
   if(v==='V9.43'){
     stamp('<html lang=', '<html data-quant943 lang=');
+    stamp('research-integration-v1.js?v=V9.43-RESEARCH1','research-integration-v1.js?v=V9.43-ENGULF1');
     stamp('mario-theme-v930.js?v=V9.34-RELEASE1','mario-theme-v930.js?v=V9.43-QUANT1');
-    stamp('<link rel="stylesheet" href="./mario-theme-v930.css?v=V9.30-1">','<link rel="stylesheet" href="./mario-theme-v930.css?v=V9.30-1">\n<link rel="stylesheet" href="./quant-dashboard-v943.css?v=V9.43-QUANT1">\n<script defer src="./quant-dashboard-v943.js?v=V9.43-QUANT1"></script>');
+    stamp('<link rel="stylesheet" href="./mario-theme-v930.css?v=V9.30-1">','<link rel="stylesheet" href="./mario-theme-v930.css?v=V9.30-1">\n<link rel="stylesheet" href="./quant-dashboard-v943.css?v=V9.43-QUANT2">\n<script defer src="./quant-dashboard-v943.js?v=V9.43-QUANT1"></script>');
   }
   return html;
 }
