@@ -1,3 +1,4 @@
+import {mountRankingImages} from './strategy-ranking-image-v943.mjs';
 import {readNextDayShort} from './nextday-short-v940.mjs';
 import {renderSelectionFunnel} from './stock-selection-funnel-v940.mjs';
 import {createStockDetailLink} from './stock-jump-v940.mjs';
@@ -37,6 +38,7 @@ export function mountNextDayShort(document, window){
   const {final,...stats}=scan.funnelStats;
   renderSelectionFunnel(funnel,{strategy:2,scan:{funnelStats:{...stats,qualified:final}},source:'native'});
   output.replaceChildren(funnel);
+  mountRankingImages(output,'short',scan);
   if(!scan.candidates.length){
    output.append(create('p',skipped?'已核驗範圍內無候選，資料未齊者未作判定。':'本日沒有符合條件的候選。'));
    return;

@@ -1,3 +1,4 @@
+import {mountRankingImages} from './strategy-ranking-image-v943.mjs';
 import { ScreenScan, QUOTAS, TRACKS, STRATEGY_NAMES, SOURCE_REASONS, DIAG_REASONS, FACTORS,
   taipeiLatestScreenDay } from './ai-screen-v942-model.mjs';
 
@@ -36,6 +37,7 @@ function layout(result,data) {
   $('ai-diagnostics').hidden=false;$('ai-results').hidden=false;
   const expected=taipeiLatestScreenDay(data.calendar);
   const stale=expected&&expected>result.date;
+  if(!stale&&result.signal!=='unknown')mountRankingImages(cards,'ai',result);
   const partial=result.reasons.trade+result.reasons.ohlcv+result.reasons.chips;
   setStatus(result.date+' 盤後｜'+QUOTAS[result.signal].name+
     (stale?'｜'+expected+' 最新資料待核驗，目前顯示前次封存':'')+

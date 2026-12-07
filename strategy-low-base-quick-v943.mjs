@@ -1,5 +1,6 @@
 // Browse the same-day published fifth-strategy archive without re-running the
 // historical per-stock scan. This never computes or changes strategy signals.
+import {mountRankingImages} from './strategy-ranking-image-v943.mjs';
 import * as contract from './strategy-low-base-archive-v929.js';
 import {createStockDetailLink} from './stock-jump-v940.mjs';
 
@@ -52,5 +53,6 @@ export function paintLowBaseQuick(document,host,rank){
  }
  section.append(el('p','「強制重掃」可逐檔補核、匯出完整紀錄及產生圖片。'));
  host.replaceChildren(section);
+ mountRankingImages(section,5,rank,{archive:true});
  return section;
 }

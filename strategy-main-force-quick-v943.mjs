@@ -1,4 +1,5 @@
 // Presentation only: use the published fourth-strategy archive, never rescore.
+import {mountRankingImages} from './strategy-ranking-image-v943.mjs';
 import {createStockDetailLink,validStockCode} from './stock-jump-v940.mjs';
 const hex=/^[0-9a-f]{64}$/;
 const fields=['code','name','close','score','grade','distancePct'];
@@ -47,4 +48,5 @@ export function paintMainForceQuick(doc,host,rank){
  }else section.append(el('p',rank.complete?'全市場已核驗，沒有符合條件的股票。':'已核驗範圍沒找到候選，不代表全市場零入選。'));
  section.append(el('p','要逐檔補核或產生完整研究圖片，請使用「強制重掃」。'));
  host.replaceChildren(section);
+ mountRankingImages(section,4,rank,{archive:true});
 }
