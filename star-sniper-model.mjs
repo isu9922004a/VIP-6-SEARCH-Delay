@@ -19,15 +19,19 @@ export function parseTable(raw){
 }
 export function filterStocks(rows,hedgeLimit) {
  if(!Number.isFinite(hedgeLimit)||hedgeLimit<=0||hedgeLimit>100)throw Error('請設定避險淨買超占成交量的上限（大於 0、最多 100%）。');
- const eliminated=[],pending=[],passed=[];
+ const eliminated=[],incomplete=[],passed=[];
  for (const s of rows){
   const {concentration:c,brokerDiff:d,major:m,trust:t,foreign:f,hedge:h,volume:v,change:p}=s;
   const hedgePct=v>0&&Number.isFinite(h)?Math.max(0,h)/v*100:NaN;
-  const rules=[[Number.isFinite(c)&&c<=0,'籌碼集中度未大於 0%'],[Number.isInteger(d)&&d>=0,'家數差未小於 0'],[Number.isFinite(m)&&Number.isFinite(t)&&m<=0&&t<=0,'主力與投信均未淨買超'],[hedgePct>hedgeLimit,'避險淨買超占比 '+hedgePct.toFixed(2)+'% 超過門檻']];
+  const missing=[
+   [!s.name,'名稱'],[!Number.isFinite(c),'籌碼集中度'],[!Number.isInteger(d),'家數差'],
+   [!Number.isFinite(m),'主力'],[!Number.isFinite(t),'投信'],[!Number.isFinite(f),'外資'],
+   [!Number.isFinite(hedgePct),'自營避險或成交量'],[!Number.isFinite(p),'漲跌幅']
+  ].filter(x=>x[0]).map(x=>x[1]);
+  if(missing.length){incomplete.push({code:s.code,name:s.name,missing});continue;}
+  const rules=[[c<=0,'籌碼集中度未大於 0%'],[d>=0,'家數差未小於 0'],[m<=0&&t<=0,'主力與投信均未淨買超'],[hedgePct>hedgeLimit,'避險淨買超占比 '+hedgePct.toFixed(2)+'% 超過門檻']];
   const reasons=rules.filter(r=>r[0]).map(r=>r[1]);
   if(reasons.length){eliminated.push({...s,reasons});continue;}
-  const missing=[[!Number.isFinite(c),'籌碼集中度'],[!Number.isInteger(d),'家數差'],[!(m>0||t>0),'主力或投信'],[!Number.isFinite(t)||!Number.isFinite(f),'投信／外資'],[!Number.isFinite(hedgePct),'避險或成交量'],[!Number.isFinite(p),'漲跌幅']].filter(x=>x[0]).map(x=>x[1]);
-  if(missing.length){pending.push({...s,missing});continue;}
   passed.push({...s,hedgePct});
  }
  const percentile=(r,k)=>passed.length===1?0.5:(passed.filter(s=>s[k]<r[k]).length+(passed.filter(s=>s[k]===r[k]).length-1)/2)/(passed.length-1);
@@ -37,7 +41,7 @@ export function filterStocks(rows,hedgeLimit) {
   const momentum=s.change>=4&&s.change<=9?15:s.change>0&&s.change<10?5:0;
   return {...s,score:Math.round((concentration+institutions+momentum)*100)/100};
  }).sort((a,b)=>b.score-a.score||b.concentration-a.concentration||a.brokerDiff-b.brokerDiff||a.code.localeCompare(b.code));
- return {top:ranked.slice(0,3),total:ranked.length,eliminated,pending};
+ return {top:ranked.slice(0,3),total:ranked.length,eliminated,incomplete};
 }
 export function turnover(volume,shares,vUnit='shares',sUnit='shares'){
  if(!['shares','lots'].includes(vUnit)||!['shares','lots'].includes(sUnit))return null;

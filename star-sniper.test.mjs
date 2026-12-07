@@ -7,7 +7,7 @@ const good=[3,-12,100,70,150,50,1000,7];
 test('嚴格淘汰、避險邊界、不得拿缺值當零',()=>{
  const r=filterStocks(parse(row('1001',...good),row('1002',0,-1,1,2,3,0,1000,4),row('1003',3,0,1,2,3,0,1000,4),row('1004',3,-1,0,-2,3,0,1000,4),row('1005',3,-1,1,2,3,51,1000,4),row('1006',3,-1,1,2,3,'',1000,4)),5);
  assert.deepEqual(r.top.map(x=>x.code),['1001']);
- assert.equal(r.eliminated.length,4);assert.equal(r.pending.length,1);
+ assert.equal(r.eliminated.length,4);assert.equal(r.incomplete.length,1);
  assert.throws(()=>filterStocks([],NaN),/上限/);
 });
 test('投信外資共識優先，僅輸出前三；拒絕重複代號',()=>{
@@ -27,4 +27,11 @@ test('發行股數只面向同日同個股，拒絕來自前一日、重複與�
  assert.equal(officialShares([row,row],q,'20261207'),null);
  assert.equal(officialShares([row],q,'20261208'),null);
  assert.equal(officialShares([{Date:'1151207',SecuritiesCompanyCode:'8299',ClosePrice:'1750',Capitals:'80000000',MarketValue:'140000'}],{code:'8299',market:'TPEX',close:1750},'20261207'),80000000);
+});
+
+test('缺任何一項都剔除，即使另外的法人淨買超，或已不符其他篩選條件',()=>{
+ const r=filterStocks(parse(row('1001',3,-1,'',3,10,0,100,7),
+   row('1002',-2,-2,3,3,'',0,100,7),row('1003',3,-1,1,2,3,0,0,1)),5);
+ assert.equal(r.total,0);assert.equal(r.eliminated.length,0);
+ assert.deepEqual(r.incomplete.map(s=>s.missing),[['主力'],['外資'],['自營避險或成交量']]);
 });

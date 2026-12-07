@@ -15,10 +15,10 @@ $('scan').addEventListener('submit',e=>{
  try{
   const date=$('date').value;if(!date||date>thaiDate())throw Error('資料日期不能晚於台北今天。請只貼已完成交易日的盤後資料。');
   const r=filterStocks(parseTable($('table').value),Number($('hedge').value));
-  set('scan-status',date+'｜自行貼入，未核驗來源｜通過 '+r.total+' 檔 · 淘汰 '+r.eliminated.length+' 檔 · 待補 '+r.pending.length+' 檔'+(r.total?'':'｜沒有合格標的'));
+  set('scan-status',date+'｜自行貼入，未核驗來源｜通過 '+r.total+' 檔 · 淘汰 '+r.eliminated.length+' 檔 · 缺資料剔除 '+r.incomplete.length+' 檔'+(r.total?'':'｜沒有合格標的'));
   r.top.forEach(s=>line('rank',s.name+'｜'+s.score+' 分。集中度 '+sign(s.concentration)+'%、家數差 '+sign(s.brokerDiff)+'；投信 '+sign(s.trust)+'、外資 '+sign(s.foreign)+'（原表單位）。漲跌 '+sign(s.change)+'%。',s.code));
   r.eliminated.forEach(s=>line('rejected',s.code+' '+s.name+'：'+s.reasons.join('；')+'。'));
-  r.pending.forEach(s=>line('rejected',s.code+' '+s.name+'：待補 '+s.missing.join('、')+'，不列入排名。'));
+  r.incomplete.forEach(s=>line('rejected',s.code+' '+s.name+'：資料缺漏（'+s.missing.join('、')+'），已剔除。'));
  }catch(error){set('scan-status',error.message);}
 });
 const resetCalc=()=>set('turnout','');
