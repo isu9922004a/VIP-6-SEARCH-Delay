@@ -70,7 +70,26 @@ function restoreCache(result,c){
 async function run({force=false}={}){
  if(runController||['momentumScanButton','dayTradeScanButton','strongStockScanButton','restaurantRun','structureRun','macdPlusScanButton','lowBaseRun'].some(id=>$(id)?.disabled))return;
  invalidate();snapshot=null;$('cost97Results').replaceChildren();$('cost971Progress').replaceChildren();$('cost971Date').textContent='正在核對最新完成交易日';$('cost971Message').textContent='';busy(true);runController=new AbortController();const controller=runController,timer=setTimeout(()=>{controller.abort();S.stop();},20*60*1000);$('cost97Status').textContent='正在核對全市場資料…';
- try{const signal=AbortSignal.any([controller.signal,AbortSignal.timeout(15000)]),[market,manifest,index,liquidity]=await Promise.all([json('data/market/latest.json',signal),json('data/research/manifest.json',signal),json('data/index/TAIEX.json',signal),json('lifeline-liquidity-v97.json',signal).catch(()=>null)]);if(controller.signal.aborted)throw Error('掃描已停止');
+ try{
+ if(!force&&root.ShitouStrategyExtensionsV1?.loadBundle){
+  const fast=new AbortController(),cancel=()=>fast.abort();
+  controller.signal.addEventListener('abort',cancel,{once:true});const deadline=setTimeout(cancel,5500);
+  try{
+   const quick=await import(new URL('strategy-main-force-quick-v943.mjs?v=1',base).href);
+   if(!fast.signal.aborted){
+    const rank=await quick.loadMainForceQuick({base,signal:fast.signal,loadBundle:opts=>root.ShitouStrategyExtensionsV1.loadBundle(opts)});
+    if(rank&&!fast.signal.aborted){
+     quick.paintMainForceQuick(doc,$('cost97Results'),rank);
+     $('cost971Date').textContent=rank.date+' 盤後結果';
+     $('cost97Status').textContent='已讀取同日封存榜單，不必逐檔重掃。';
+     return;
+    }
+   }
+  }catch(_){/* Missing or invalid daily archive: retain the original scan. */}
+  finally{clearTimeout(deadline);controller.signal.removeEventListener('abort',cancel);cancel();}
+ }
+ if(controller.signal.aborted)throw Error('掃描已停止');
+ const signal=AbortSignal.any([controller.signal,AbortSignal.timeout(15000)]),[market,manifest,index,liquidity]=await Promise.all([json('data/market/latest.json',signal),json('data/research/manifest.json',signal),json('data/index/TAIEX.json',signal),json('lifeline-liquidity-v97.json',signal).catch(()=>null)]);if(controller.signal.aborted)throw Error('掃描已停止');
  const input={market,manifest,calendar:index.tradingCalendar,liquidity};
  const cached=await cacheFor(input);
  if(controller.signal.aborted)throw Error('掃描已停止');

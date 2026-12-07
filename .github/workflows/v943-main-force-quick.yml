@@ -1,0 +1,34 @@
+name: V9.43 fourth strategy fast archive acceptance
+on:
+  pull_request:
+    paths:
+      - 'strategy-main-force-quick-v943.mjs'
+      - 'main-force-lifeline-ui-v97.js'
+      - 'scripts/tests/main-force-quick-v943*'
+      - '.github/workflows/v943-main-force-quick.yml'
+permissions:
+  contents: read
+jobs:
+  verify-fast-archive:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    env:
+      CHROME_BIN: /usr/bin/google-chrome
+      MAIN_FORCE_QUICK_FIXTURE: /tmp/main-force-quick-official
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: {node-version: '24'}
+      - run: npm ci
+      - name: Replay the real archived completed session
+        run: |
+          baseline=615a409d98ae5698a7793db54f20518f9e4ab259
+          git fetch --no-tags --depth=1 origin "$baseline"
+          for f in data/market/latest.json data/research/manifest.json data/index/TAIEX.json data/main-force-lifeline/latest.json; do
+            mkdir -p "$MAIN_FORCE_QUICK_FIXTURE/$(dirname "$f")"
+            git show "$baseline:$f" >"$MAIN_FORCE_QUICK_FIXTURE/$f"
+          done
+      - run: node --test scripts/tests/main-force-quick-v943.test.mjs
+      - run: node scripts/tests/main-force-quick-v943-browser.cjs
+      - run: npm run test:contract
+      - run: npm test
