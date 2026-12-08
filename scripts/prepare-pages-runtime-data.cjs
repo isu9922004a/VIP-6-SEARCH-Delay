@@ -8,4 +8,12 @@ function prepare(site){site=path.resolve(site);const repo=path.resolve(__dirname
  let bytes=0;const count=p=>{for(const e of fs.readdirSync(p,{withFileTypes:true})){const full=path.join(p,e.name);if(e.isDirectory())count(full);else if(e.isFile())bytes+=fs.statSync(full).size;}};count(site);if(bytes>950000000)throw Error('Pages package exceeds the 950 MB safety budget: '+bytes);
  return {keptDates:[...keep].sort(),removedFromDeploymentOnly:removed.sort(),bytes};
 }
-if(require.main===module)console.log('PAGES_RUNTIME_DATA '+JSON.stringify(prepare(process.argv[2]||'/tmp/verified-site')));module.exports={prepare};
+if(require.main===module){
+ const site=path.resolve(process.argv[2]||'/tmp/verified-site');
+ console.log('PAGES_RUNTIME_DATA '+JSON.stringify(prepare(site)));
+ const result=require('node:child_process').spawnSync(process.execPath,[
+   path.join(__dirname,'build-custom-screener.mjs'),path.join(site,'data/custom-screener/latest.json')],
+   {stdio:'inherit',env:{...process.env,CUSTOM_SCREENER_ALLOW_PENDING:'1'}});
+ if(result.error||result.status)console.warn('CUSTOM_SCREENER_PENDING: staged build unavailable');
+}
+module.exports={prepare};
