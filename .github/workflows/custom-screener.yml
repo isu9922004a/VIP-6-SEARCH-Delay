@@ -1,0 +1,36 @@
+name: Verify nine post-close custom strategies
+on:
+  pull_request:
+    paths:
+      - '*custom-screener*'
+      - 'scripts/**/*custom-screener*'
+      - 'scripts/prepare-pages-runtime-data.cjs'
+      - 'strategy-extensions-v1.js'
+      - '.github/workflows/custom-screener.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  verified-preview:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - run: npm ci
+      - run: npm run test:contract
+      - run: npm test
+      - run: npm run research:validate
+      - name: Worker browser contract
+        env:
+          CHROME_BIN: /usr/bin/google-chrome
+        run: npm run test:worker-browser
+      - name: Replay verified snapshot and operate the mobile filter
+        env:
+          CHROME_BIN: /usr/bin/google-chrome
+        run: |
+          DAY="$(node -p "require('./data/market/latest.json').tradeDateIso")"
+          node scripts/build-custom-screener.mjs /tmp/custom-screener.json "${DAY}T17:30:00+08:00"
+          node scripts/tests/custom-screener-browser.cjs /tmp/custom-screener.json
