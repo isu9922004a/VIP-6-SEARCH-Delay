@@ -2,6 +2,11 @@ import {evaluateStrategy, MODES, STRATEGIES} from './custom-screener-strategies.
 import {taipeiLatestScreenDay} from './ai-screen-v942-model.mjs';
 import {createStockDetailLink} from './stock-jump-v940.mjs';
 
+// Only these two filters have supported inputs. Keep the research definitions
+// separate so a missing source never appears as a zero-hit filter in the UI.
+const publishedIds=new Set(['breakout_ma20_ma60','tangled_ma_breakout']);
+const publishedStrategies=STRATEGIES.filter(s=>publishedIds.has(s.id)&&s.dataMode===MODES.exact);
+
 const fmt=new Intl.NumberFormat('zh-TW',{maximumFractionDigits:2});
 const fields={high3dPrev:'前3日最高價',high5dPrev:'前5日最高價',high20dPrev:'前20日最高價',prevClose:'前一交易日收盤',
  high:'日最高價',close:'收盤',changePct:'漲幅',volumeLots:'成交張數',volMa5:'前5日均量',prevMa5:'昨5MA',prevMa10:'昨10MA',
@@ -47,7 +52,7 @@ export function mountCustomScreener(document){
  host.dataset.mounted='true';
  const e=(tag,t,cls)=>{const n=document.createElement(tag);if(t)n.textContent=t;if(cls)n.className=cls;return n;};
  const count=n=>fmt.format(n);
- const summary=e('summary','自訂濾網（9 策略）'),controls=e('div',null,'cs-controls'),status=e('p','展開後讀取最新盤後封存。','cs-status');
+ const summary=e('summary',`自訂濾網（${publishedStrategies.length} 策略）`),controls=e('div',null,'cs-controls'),status=e('p','展開後讀取最新盤後封存。','cs-status');
  const pills=e('div',null,'cs-pills'),sort=e('select'),list=e('ul',null,'cs-results'),diagnostics=e('details',null,'cs-diagnostics'),more=e('button','顯示更多');
  pills.setAttribute('role','group');pills.setAttribute('aria-label','自訂策略');status.setAttribute('role','status');
  sort.setAttribute('aria-label','結果排序');more.type='button';more.hidden=true;
@@ -57,7 +62,7 @@ export function mountCustomScreener(document){
  const retry=e('button','重新載入');retry.hidden=true;retry.type='button';
  controls.append(sort,retry);host.append(summary,pills,controls,status,list,more,diagnostics);
  let data=null,results=null,selected=0,limit=50,loading=false;
- const buttons=STRATEGIES.map((s,i)=>{
+ const buttons=publishedStrategies.map((s,i)=>{
   const b=e('button',s.name+' · —');b.type='button';b.disabled=true;
   b.setAttribute('aria-pressed',String(i===0));
   b.addEventListener('click',()=>{selected=i;limit=50;paint();});
@@ -65,7 +70,7 @@ export function mountCustomScreener(document){
  });
  function paint(){
   if(!results)return;
-  const {matches,incomplete,missing}=results[selected],def=STRATEGIES[selected];
+  const {matches,incomplete,missing}=results[selected],def=publishedStrategies[selected];
   buttons.forEach((b,i)=>{b.setAttribute('aria-pressed',String(i===selected));});
   const mode=def.dataMode===MODES.proxy?'｜法人代理':def.dataMode===MODES.missing?'｜缺券商分點':'';
   status.textContent=data.date+' 盤後｜'+count(matches.length)+' 檔命中'+mode+
@@ -100,9 +105,9 @@ export function mountCustomScreener(document){
   try{
    const [candidate,market]=await Promise.all([read('./data/custom-screener/latest.json'),read('./data/market/latest.json')]);
    data=verifyScreenerInput(candidate,market);
-   results=STRATEGIES.map(d=>summarize(data.rows,d));
+   results=publishedStrategies.map(d=>summarize(data.rows,d));
    buttons.forEach((b,i)=>{
-    const def=STRATEGIES[i],result=results[i];
+    const def=publishedStrategies[i],result=results[i];
     b.disabled=false;b.textContent=def.name+' · '+count(result.matches.length)+(result.incomplete?'*':'');
     if(def.dataMode===MODES.proxy)b.append(e('small','法人代理','cs-badge'));
     if(def.dataMode===MODES.missing)b.append(e('small','缺分點','cs-badge'));
