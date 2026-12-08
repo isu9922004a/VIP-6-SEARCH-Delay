@@ -17,13 +17,17 @@ test('V9.5 preserves exact scanner, strategy, life report/share dependencies and
  }
 });
 test('released workbench preserves its exact state handler and active mobile/desktop navigation',()=>{
- const bytes=fs.readFileSync('research-v83/workspace-v831.js'),blob=crypto.createHash('sha1').update(Buffer.from('blob '+bytes.length+'\0')).update(bytes).digest('hex');
- assert.equal(blob,'fe0bfef4a1f1548ee4da24480e794ee85e17c8ae','unchanged pinned production workspace');
+ const workspace=fs.readFileSync('research-v83/workspace-v831.js','utf8');
+ // Only the two explicit navigation keys may extend the original state handler.
+ const custom=",\n {key:'custom-breakout-ma',label:'突破月季線'},\n {key:'custom-tangled-ma',label:'糾結突破'}";
+ assert.equal(workspace.split(custom).length,2,'two custom destinations added once');
+ const bytes=Buffer.from(workspace.replace(custom,''),'utf8'),blob=crypto.createHash('sha1').update(Buffer.from('blob '+bytes.length+'\0')).update(bytes).digest('hex');
+ assert.equal(blob,'fe0bfef4a1f1548ee4da24480e794ee85e17c8ae','original pinned workspace is intact apart from the two destinations');
  const html=fs.readFileSync('index.html','utf8'),mobile=fs.readFileSync('viewport-mode-v90.js','utf8'),desktop=fs.readFileSync('ui-polish-v85.js','utf8');
  for(const dep of ['research-v83/workspace-v831.js','viewport-mode-v90.js','ui-polish-v85.js'])assert.ok(html.includes(dep),dep);
  assert.deepEqual([...mobile.matchAll(/data-mdock="([^"]+)"[^>]*><i>/g)].map(m=>m[1]),['market','stock','chips','strategies']);
- assert.deepEqual([...mobile.matchAll(/data-msheet-filter="([^"]+)"[^>]*><strong>/g)].map(m=>m[1]),['momentum','daytrade','strong','mainforce','lowbase','macdplus']);
- for(const filter of ['chips','momentum','daytrade','strong','mainforce','lowbase','macdplus'])assert.ok(desktop.includes("filter:'"+filter+"'"),'desktop '+filter);
+ assert.deepEqual([...mobile.matchAll(/data-msheet-filter="([^"]+)"[^>]*><strong>/g)].map(m=>m[1]),['momentum','daytrade','strong','mainforce','lowbase','macdplus','custom-breakout-ma','custom-tangled-ma']);
+ for(const filter of ['chips','momentum','daytrade','strong','mainforce','lowbase','macdplus','custom-breakout-ma','custom-tangled-ma'])assert.ok(desktop.includes("filter:'"+filter+"'"),'desktop '+filter);
  assert.match(mobile,/root\.ShitouWorkspaceV831\?\.select\?\.\(tab, filter\)/);
  assert.match(desktop,/ShitouWorkspaceV831\?\.select\?\.\(entry\.tab,entry\.filter\)/);
 });
