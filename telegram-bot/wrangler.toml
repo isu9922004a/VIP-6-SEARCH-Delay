@@ -6,6 +6,9 @@ workers_dev = true
 ALLOW_PARTIAL_PUSH = "0"
 ALLOW_FULL_PUSH = "0"
 OWNER_TEST_PUSH = "0"
+[observability.logs]
+enabled = true
+invocation_logs = false
 [triggers]
 crons = ["0 10-15 * * *", "30 15 * * *"]
 [[services]]

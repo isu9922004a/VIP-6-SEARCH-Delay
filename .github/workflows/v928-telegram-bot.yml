@@ -15,7 +15,7 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '24'
-      - run: node --test telegram-bot/publish-market-facts.test.mjs telegram-bot/daily-delivery-v932.test.mjs
+      - run: node --test telegram-bot/private-market-receipt.test.mjs telegram-bot/publish-market-facts.test.mjs telegram-bot/daily-delivery-v932.test.mjs
   test:
     runs-on: ubuntu-latest
     timeout-minutes: 8
