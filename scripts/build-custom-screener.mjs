@@ -4,7 +4,7 @@ import {dirname, resolve} from 'node:path';
 import {fileURLToPath} from 'node:url';
 import history from '../research-official-history-v1.js';
 import {taipeiLatestScreenDay} from '../ai-screen-v942-model.mjs';
-import {assignRanks, deriveHistory, institutionalMetrics} from '../custom-screener-strategies.mjs';
+import {assignRanks, assignTrustMembership, deriveHistory, institutionalMetrics} from '../custom-screener-strategies.mjs';
 
 const root=fileURLToPath(new URL('..',import.meta.url));
 const digest=bytes=>createHash('sha256').update(bytes).digest('hex');
@@ -82,6 +82,7 @@ export async function compileCustomScreener(now=new Date()){
  }
  const ranks={volume:assignRanks(rows,'volumeLots','volumeRank'),turnover:assignRanks(rows,'turnover','turnoverRank'),
    trust:assignRanks(rows,'trustBuyLots','trustBuyRank',{positiveOnly:true})};
+ assignTrustMembership(rows);
  return {schema:'CUSTOM_SCREENER_V1',date,snapshotHash:market.contentSha256,historyManifestHash:digest(manifestBytes),
    calendar:market.marketCalendar,universe:today.size,coverage,ranks,chipDate:chips?.tradeDate??null,rows};
 }

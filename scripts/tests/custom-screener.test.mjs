@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import {assignRanks, deriveHistory, evaluateStrategy, institutionalMetrics, isMaTangledBreakout, STRATEGIES} from '../../custom-screener-strategies.mjs';
+import {assignRanks, assignTrustMembership, deriveHistory, evaluateStrategy, institutionalMetrics, isMaTangledBreakout, STRATEGIES} from '../../custom-screener-strategies.mjs';
 import {summarize, verifyScreenerInput} from '../../custom-screener-ui.mjs';
 
 const input={code:'2330', changePct:6, close:110, prevClose:82, high:111, high3dPrev:111, high5dPrev:111,high20dPrev:111,
@@ -16,7 +16,7 @@ STRATEGIES.forEach((def,i)=>test(def.name+'：命中、排除、缺欄位',()=>{
  assert.equal(evaluateStrategy(def.id,{...input,[field]:value}).matched,false);
  const missing=evaluateStrategy(def.id,{...input,[field]:null,institutionalProxy1d:null,institutionalProxy5d:null});
  if(field==='chipConcentration1d')assert.equal(missing.dataMode,'proxy_institutional');
- else assert.ok(missing.missingFields.includes(field));
+ else assert.ok(missing.missingFields.includes(field==='trustBuyRank'?'trustTop500Verified':field));
  assert.equal(missing.matched,false);
 }));
 test('只用昨日的糾結離散，含 3.5% 邊界',()=>{
@@ -75,4 +75,11 @@ test('資料面板拒絕錯日、錯快照、母體重複；缺漏不是零命�
  const out=summarize([row],STRATEGIES[8]);
  assert.equal(out.matches.length,0);assert.equal(out.incomplete,1);
  assert.equal(out.missing.top1BrokerBuyRatio1d,1);
+});
+
+test('部分投信資料只在最壞排名仍入圍時通過',()=>{
+ const rows=[{code:'1111',trustBuyLots:20},{code:'2222',trustBuyLots:10},{code:'3333',trustBuyLots:0},{code:'4444'}];
+ assignTrustMembership(rows,2);
+ assert.deepEqual(rows.map(r=>r.trustTop500Verified),[1,null,0,null]);
+ assert.ok(rows.every(r=>!Object.hasOwn(r,'trustBuyRank')));
 });

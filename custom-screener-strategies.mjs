@@ -8,6 +8,7 @@ const high=n=>gate('近'+n+'日新高',['high','high'+n+'dPrev'],s=>s.high>=s['h
 const rank=(k,n,label)=>gate(label,[k],s=>s[k]>=1&&s[k]<=n);
 const cross=gate('收盤由季線下站上季線',['close','ma60','prevClose','prevMa60'],s=>s.close>s.ma60&&s.prevClose<s.prevMa60);
 const liquid=gate('成交量逾前5日均量2倍',['volumeLots','volMa5'],s=>s.volMa5>0&&s.volumeLots>2*s.volMa5);
+const trustRank=gate('投信買超前500',['trustTop500Verified'],s=>s.trustTop500Verified===1);
 const foreign=above('foreignConsecutiveBuyDays',0,'外資當日買超');
 const trust=above('trustConsecutiveBuyDays',0,'投信當日買超');
 const ma20=up('ma20','prevMa20','20MA↑');
@@ -25,7 +26,7 @@ export const STRATEGIES=Object.freeze([
  make('breakout_ma20_ma60','突破月季線',[cp(1),high(5),liquid,cross,v(500),ma20]),
  make('tangled_ma_breakout','糾結突破',[high(5),liquid,gate('均線糾結突破',tangledKeys,isMaTangledBreakout),v(1000),up('close','ma60','收盤高於60MA'),ma20]),
  make('chip_whale','籌碼大戶選股',[cp(0),foreign,v(2000),up('close','ma10','收盤高於10MA')],{days:1,min:20}),
- make('bull_trust_concentrated','多頭主投集中',[cp(1),high(3),v(1000),rank('trustBuyRank',500,'投信買超前500'),ma20],{days:1,min:15}),
+ make('bull_trust_concentrated','多頭主投集中',[cp(1),high(3),v(1000),trustRank,ma20],{days:1,min:15}),
  make('chip_concentrated_turnover','籌碼集中成交值',[cp(0),v(1000),up('close','ma10','收盤高於10MA'),rank('turnoverRank',250,'成交值前250')],{days:1,min:10}),
  make('four_ma_up_chip_concentrated','四線上揚籌碼集中',[cp(0),high(20),gate('四線多頭排列',['ma5','ma10','ma20','ma60'],s=>s.ma5>s.ma10&&s.ma10>s.ma20&&s.ma20>s.ma60),v(1000),up('close','ma20','收盤高於20MA'),up('ma20','ma60','20MA高於60MA'),up('ma60','prevMa60','60MA↑')],{days:5,min:10}),
  make('bull_foreign_trust_chip','多頭土洋同買籌碼集中',[cp(1),high(3),foreign,trust,v(1000),ma20],{days:1,min:10}),
@@ -35,6 +36,7 @@ export const STRATEGIES=Object.freeze([
 export function evaluateStrategy(id,s,{tangleTolerance=.035}={}){
  const def=STRATEGIES.find(x=>x.id===id);
  if(!def)throw new RangeError('Unknown strategy: '+id);
+ if(num(s.trustBuyRank))s={...s,trustTop500Verified:Number(s.trustBuyRank>=1&&s.trustBuyRank<=500)};
  const failedReasons=[],missingFields=[],signals=[];
  let dataMode=MODES.exact;
  function test(g){
@@ -116,4 +118,18 @@ export function assignRanks(rows,key,target,{positiveOnly=false}={}){
  rows.forEach(r=>{r[target]=0;});
  sorted.forEach((r,i)=>{r[target]=i+1;});
  return true;
+}
+
+// Find provable top-500 membership without mislabeling a partial exact rank.
+// Every unobserved stock could rank ahead, so the known rank plus the unknown
+// count is the worst case; unresolved cutoff membership stays null.
+export function assignTrustMembership(rows,cutoff=500){
+ const unknown=rows.filter(r=>!num(r.trustBuyLots)).length;
+ const sorted=rows.filter(r=>num(r.trustBuyLots)&&r.trustBuyLots>0)
+  .sort((a,b)=>b.trustBuyLots-a.trustBuyLots||a.code.localeCompare(b.code));
+ rows.forEach(r=>{r.trustTop500Verified=num(r.trustBuyLots)&&r.trustBuyLots<=0?0:null;});
+ sorted.forEach((r,i)=>{
+  const rank=i+1;
+  r.trustTop500Verified=rank+unknown<=cutoff?1:rank>cutoff?0:null;
+ });
 }

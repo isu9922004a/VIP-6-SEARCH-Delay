@@ -7,7 +7,7 @@ const fields={high3dPrev:'前3日最高價',high5dPrev:'前5日最高價',high20
  high:'日最高價',close:'收盤',changePct:'漲幅',volumeLots:'成交張數',volMa5:'前5日均量',prevMa5:'昨5MA',prevMa10:'昨10MA',
  ma5:'5MA',ma10:'10MA',ma20:'20MA',ma60:'60MA',prevMa20:'昨20MA',prevMa60:'昨60MA',
  institutionalProxy1d:'同日法人淨買超／成交張數',institutionalProxy5d:'近5日法人淨買超／成交張數',
- trustBuyRank:'全市場投信買超排名',turnoverRank:'全市場成交值排名',volumeRank:'全市場成交量排名',
+ trustTop500Verified:'全市場投信買超前 500 核驗',trustBuyRank:'全市場投信買超排名',turnoverRank:'全市場成交值排名',volumeRank:'全市場成交量排名',
  trustConsecutiveBuyDays:'投信連買日數',foreignConsecutiveBuyDays:'外資連買日數',
  top1BrokerBuyRatio1d:'TOP1 券商買超占比',shareCapitalNtd:'實收股本'};
 export function verifyScreenerInput(data,market,now=new Date()){
