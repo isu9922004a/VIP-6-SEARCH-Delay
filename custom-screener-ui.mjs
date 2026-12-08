@@ -47,7 +47,7 @@ export function mountCustomScreener(document){
  const anchor=document.querySelector('#workspaceSearchPanel > .momentum-shortcut');
  if(!anchor||document.getElementById('custom-screener'))return;
  const style=document.createElement('link');style.rel='stylesheet';
- style.href=new URL('./custom-screener.css',import.meta.url).href;document.head.append(style);
+ style.href=new URL('./custom-screener.css?v=V9.45-STRATEGY1',import.meta.url).href;document.head.append(style);
  const host=document.createElement('section');host.id='custom-screener';anchor.before(host);
  host.dataset.mounted='true';
  const e=(tag,t,cls)=>{const n=document.createElement(tag);if(t)n.textContent=t;if(cls)n.className=cls;return n;};

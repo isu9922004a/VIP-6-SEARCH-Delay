@@ -21,9 +21,9 @@ const type={'.html':'text/html','.css':'text/css','.js':'text/javascript','.mjs'
    if(!file.startsWith(root+path.sep)||!fs.existsSync(file)||!fs.statSync(file).isFile())return route.fulfill({status:404,body:''});
    return route.fulfill({contentType:type[path.extname(file)]||'application/octet-stream',body:fs.readFileSync(file)});
   });
-  await page.goto(base+(['V9.40','V9.41','V9.42','V9.43'].includes(release.displayCode)&&width===1440?'/?stock=6614':''),{waitUntil:'domcontentloaded'});
-  await page.waitForFunction(()=>document.getElementById('stockToolsMoreV939')&&globalThis.ShitouWorkspaceV831&&(!['V9.40','V9.41','V9.42','V9.43'].includes(ShitouReleaseV50.displayCode)||globalThis.ShitouStockJumpV940));
-  if(['V9.40','V9.41','V9.42','V9.43'].includes(release.displayCode)&&width===390){
+  await page.goto(base+(['V9.40','V9.41','V9.42','V9.43','V9.45'].includes(release.displayCode)&&width===1440?'/?stock=6614':''),{waitUntil:'domcontentloaded'});
+  await page.waitForFunction(()=>document.getElementById('stockToolsMoreV939')&&globalThis.ShitouWorkspaceV831&&(!['V9.40','V9.41','V9.42','V9.43','V9.45'].includes(ShitouReleaseV50.displayCode)||globalThis.ShitouStockJumpV940));
+  if(['V9.40','V9.41','V9.42','V9.43','V9.45'].includes(release.displayCode)&&width===390){
    // Exercise the same link used by archive/scan candidate cards then let the
    // original query run against the repository's real official fallback.
    await page.evaluate(()=>{
@@ -31,7 +31,7 @@ const type={'.html':'text/html','.css':'text/css','.js':'text/javascript','.mjs'
    });
    await page.locator('#stockJumpBrowserProbe').click();
    assert.equal(new URL(page.url()).searchParams.get('stock'),'6614');
-  }else if(!['V9.40','V9.41','V9.42','V9.43'].includes(release.displayCode)){
+  }else if(!['V9.40','V9.41','V9.42','V9.43','V9.45'].includes(release.displayCode)){
    await page.evaluate(()=>ShitouWorkspaceV831.select('stock'));
    await page.locator('#stockInput').fill('6614');
    await page.locator('#searchButton').click();
