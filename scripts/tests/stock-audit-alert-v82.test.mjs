@@ -48,7 +48,7 @@ test('current frontend/version preserves six active strategy entries',()=>{
  const mobile=fs.readFileSync(new URL('../../viewport-mode-v90.js',import.meta.url),'utf8');
  const desktop=fs.readFileSync(new URL('../../ui-polish-v85.js',import.meta.url),'utf8');
  const filters=['momentum','daytrade','strong','mainforce','lowbase','macdplus'];
- assert.deepEqual([...mobile.matchAll(/data-msheet-filter="([^"]+)"[^>]*><strong>/g)].map(m=>m[1]),filters);
+ assert.deepEqual([...mobile.matchAll(/data-msheet-filter="([^"]+)"[^>]*><strong>/g)].map(m=>m[1]),[...filters,'custom-breakout-ma','custom-tangled-ma']);
  assert.deepEqual([...mobile.matchAll(/data-mdock="([^"]+)"[^>]*><i>/g)].map(m=>m[1]),['market','stock','chips','strategies']);
  for(const filter of filters)assert.ok(desktop.includes("filter:'"+filter+"'"),filter);
  for(const x of ['momentumScanButton','strongStockScanButton','nextday-daytrade-ui-v1.js','strategy-extensions-v1.js','macdPlusScanButton'])assert.ok(html.includes(x),x);

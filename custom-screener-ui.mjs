@@ -4,8 +4,8 @@ import {createStockDetailLink} from './stock-jump-v940.mjs';
 
 // Only these two filters have supported inputs. Keep the research definitions
 // separate so a missing source never appears as a zero-hit filter in the UI.
-const publishedIds=new Set(['breakout_ma20_ma60','tangled_ma_breakout']);
-const publishedStrategies=STRATEGIES.filter(s=>publishedIds.has(s.id)&&s.dataMode===MODES.exact);
+const publishedIds=new Map([['custom-breakout-ma','breakout_ma20_ma60'],['custom-tangled-ma','tangled_ma_breakout']]);
+const publishedStrategies=new Map([...publishedIds].map(([key,id])=>[key,STRATEGIES.find(s=>s.id===id&&s.dataMode===MODES.exact)]));
 
 const fmt=new Intl.NumberFormat('zh-TW',{maximumFractionDigits:2});
 const fields={high3dPrev:'前3日最高價',high5dPrev:'前5日最高價',high20dPrev:'前20日最高價',prevClose:'前一交易日收盤',
@@ -48,51 +48,42 @@ export function mountCustomScreener(document){
  if(!anchor||document.getElementById('custom-screener'))return;
  const style=document.createElement('link');style.rel='stylesheet';
  style.href=new URL('./custom-screener.css',import.meta.url).href;document.head.append(style);
- const host=document.createElement('details');host.id='custom-screener';anchor.before(host);
+ const host=document.createElement('section');host.id='custom-screener';anchor.before(host);
  host.dataset.mounted='true';
  const e=(tag,t,cls)=>{const n=document.createElement(tag);if(t)n.textContent=t;if(cls)n.className=cls;return n;};
  const count=n=>fmt.format(n);
- const summary=e('summary',`自訂濾網（${publishedStrategies.length} 策略）`),controls=e('div',null,'cs-controls'),status=e('p','展開後讀取最新盤後封存。','cs-status');
- const pills=e('div',null,'cs-pills'),sort=e('select'),list=e('ul',null,'cs-results'),diagnostics=e('details',null,'cs-diagnostics'),more=e('button','顯示更多');
- pills.setAttribute('role','group');pills.setAttribute('aria-label','自訂策略');status.setAttribute('role','status');
+ const title=e('h2',null,'cs-title'),controls=e('div',null,'cs-controls'),status=e('p',null,'cs-status');
+ title.id='custom-screener-title';host.setAttribute('aria-labelledby',title.id);
+ const sort=e('select'),list=e('ul',null,'cs-results'),diagnostics=e('details',null,'cs-diagnostics'),more=e('button','顯示更多');
+ status.setAttribute('role','status');
  sort.setAttribute('aria-label','結果排序');more.type='button';more.hidden=true;
  for(const [value,label] of [['changePct','漲幅'],['volumeLots','成交量'],['turnover','成交值']]){
   const option=e('option',label);option.value=value;sort.append(option);
  }
  const retry=e('button','重新載入');retry.hidden=true;retry.type='button';
- controls.append(sort,retry);host.append(summary,pills,controls,status,list,more,diagnostics);
- let data=null,results=null,selected=0,limit=50,loading=false;
- const buttons=publishedStrategies.map((s,i)=>{
-  const b=e('button',s.name+' · —');b.type='button';b.disabled=true;
-  b.setAttribute('aria-pressed',String(i===0));
-  b.addEventListener('click',()=>{selected=i;limit=50;paint();});
-  pills.append(b);return b;
- });
+ controls.append(sort,retry);host.append(title,controls,status,list,more,diagnostics);
+ let data=null,selected=null,limit=50,loading=false;
+ const results=new Map();
  function paint(){
-  if(!results)return;
-  const {matches,incomplete,missing}=results[selected],def=publishedStrategies[selected];
-  buttons.forEach((b,i)=>{b.setAttribute('aria-pressed',String(i===selected));});
-  const mode=def.dataMode===MODES.proxy?'｜法人代理':def.dataMode===MODES.missing?'｜缺券商分點':'';
-  status.textContent=data.date+' 盤後｜'+count(matches.length)+' 檔命中'+mode+
+  if(!data||!selected)return;
+  if(!results.has(selected.id))results.set(selected.id,summarize(data.rows,selected));
+  const {matches,incomplete,missing}=results.get(selected.id);
+  status.textContent=data.date+' 盤後｜'+count(matches.length)+' 檔命中'+
     (incomplete?'｜'+count(incomplete)+' 檔資料不足，非完整市場結果':'');
   const sorted=[...matches].sort((a,b)=>(b.row[sort.value]??-Infinity)-(a.row[sort.value]??-Infinity)||a.row.code.localeCompare(b.row.code));
-  list.replaceChildren(...sorted.slice(0,limit).map(({row,signals,dataMode})=>{
+  list.replaceChildren(...sorted.slice(0,limit).map(({row,signals})=>{
    const li=e('li'),a=createStockDetailLink(document,row.code);
    a.className='cs-row';
    a.replaceChildren(e('strong',row.code+' '+row.name),e('span',count(row.close)+' 元'),
     e('span',(row.changePct>0?'+':'')+count(row.changePct)+'%',row.changePct>0?'cs-up':row.changePct<0?'cs-down':''),
     e('span',count(row.volumeLots)+' 張'),
-    e('span',[...signals.filter(x=>['20MA↑','60MA↑','四線多頭排列'].includes(x)),
-      ...(signals.includes('外資當日買超')&&signals.includes('投信當日買超')?['土洋同買']:[]),
-      ...(dataMode===MODES.proxy?['法人代理']:[])].join(' · '),'cs-tags'));
+    e('span',[...signals.filter(x=>['20MA↑','收盤高於60MA','均線糾結突破'].includes(x))].join(' · '),'cs-tags'));
    li.append(a);return li;
   }));
   if(!matches.length)list.append(e('li',incomplete?'已核對範圍暫無命中。':'目前無符合條件股票。','cs-empty'));
   more.hidden=sorted.length<=limit;
-  diagnostics.hidden=!incomplete&&def.dataMode!==MODES.proxy;
-  diagnostics.replaceChildren(e('summary',incomplete?'查看缺漏欄位':'法人代理口徑'));
-  if(def.dataMode===MODES.proxy)diagnostics.append(e('p','法人代理＝三大法人淨買超張數 ÷ 同期成交張數，並非券商分點集中度。'+
-   (data.chipDate!==data.date?' 同日法人資料尚未核驗，不使用較早資料。':'')));
+  diagnostics.hidden=!incomplete;
+  diagnostics.replaceChildren(e('summary','查看缺漏欄位'));
   for(const [k,n] of Object.entries(missing))diagnostics.append(e('p',(fields[k]??k)+'：'+count(n)+' 檔無法核對'));
  }
  async function load(){
@@ -105,19 +96,21 @@ export function mountCustomScreener(document){
   try{
    const [candidate,market]=await Promise.all([read('./data/custom-screener/latest.json'),read('./data/market/latest.json')]);
    data=verifyScreenerInput(candidate,market);
-   results=publishedStrategies.map(d=>summarize(data.rows,d));
-   buttons.forEach((b,i)=>{
-    const def=publishedStrategies[i],result=results[i];
-    b.disabled=false;b.textContent=def.name+' · '+count(result.matches.length)+(result.incomplete?'*':'');
-    if(def.dataMode===MODES.proxy)b.append(e('small','法人代理','cs-badge'));
-    if(def.dataMode===MODES.missing)b.append(e('small','缺分點','cs-badge'));
-   });
    paint();
   }catch{data=null;status.textContent='最新盤後封存尚未核驗，暫不顯示命中檔數。';retry.hidden=false;}
   finally{loading=false;}
  }
- host.addEventListener('toggle',()=>{if(host.open)load();});
+ function sync(){
+  const {workspaceV831,workspaceFilterV831}=document.body.dataset;
+  const next=workspaceV831==='filters'?(publishedStrategies.get(workspaceFilterV831)??null):null;
+  if(next===selected)return;
+  selected=next;
+  if(!selected)return;
+  title.textContent=selected.name;limit=50;
+  if(data)paint();else load();
+ }
+ new MutationObserver(sync).observe(document.body,{attributes:true,attributeFilter:['data-workspace-v831','data-workspace-filter-v831']});
  retry.addEventListener('click',load);sort.addEventListener('change',()=>{limit=50;paint();});
  more.addEventListener('click',()=>{limit+=50;paint();});
- if(host.open)load();
+ sync();
 }
