@@ -1,16 +1,24 @@
 import {readFile,mkdir,writeFile,appendFile} from 'node:fs/promises';
 import {createHash} from 'node:crypto';
-import {expectedSession,taipei,summarize} from './core.mjs';
+import {expectedSession,summarize} from './core.mjs';
 import {officialMarketAmount,officialStockBreadth,parseArchivedTwseMarketFacts} from './market-brief-v1.mjs';
 
-const now=new Date(),t=taipei(now);
-const index=JSON.parse(await readFile('data/index/TAIEX.json','utf8'));
-const date=expectedSession(index,now);
+const now=new Date();
+const index=JSON.parse(await readFile(process.env.INDEX_SNAPSHOT || 'data/index/TAIEX.json','utf8'));
+const requested=process.env.TRADE_DATE || '';
+const date=requested || expectedSession(index,now);
 const earliest=Date.parse(date+'T15:00:00+08:00');
-if(index.closeDate!==date||+now<earliest||+now-earliest>36*3600_000){
- console.log('No recent verified index for expected session '+date+' (snapshot '+index.closeDate+', Taipei '+t.date+').');
+const calendar=index.tradingCalendar;
+if (!/^\d{4}-\d{2}-\d{2}$/.test(date) || !Number.isFinite(earliest) ||
+    calendar?.verified!==true || String(calendar.coverageYear)!==date.slice(0,4) ||
+    !calendar.dates?.includes(date) || +now<earliest) {
+ throw Error('Not a completed verified exchange session: '+date);
+}
+if (!requested && +now-earliest>36*3600_000) {
+ console.log('Automatic window closed for '+date+'; use workflow_dispatch with trade_date for a backfill.');
  process.exit(0);
 }
+if (index.closeDate!==date) throw Error('Expected '+date+' index, found '+index.closeDate+'; retry with the same-day snapshot.');
 const compact=date.replaceAll('-','');
 if(index.instrumentType!=='TAIEX'||index.symbol!=='TAIEX'||index.market!=='TWSE_INDEX'||index.priceAdjustment?.basis!=='OFFICIAL_INDEX_LEVEL'||index.priceAdjustment?.verified!==true)throw Error('Unverified official index');
 const r=summarize(index,date,'TAIEX');
@@ -54,13 +62,17 @@ const payload={
 };
 if(!parseArchivedTwseMarketFacts(payload,index,date,now))throw Error('Official market archive did not pass the same-date/receipt gate');
 const dir='data/postmarket-brief',file=dir+'/'+date+'.json';
-const previous=await readFile(file,'utf8').then(JSON.parse).catch(()=>null);
+const previous=await readFile(file,'utf8').then(JSON.parse).catch(err=>{
+ if(err.code==='ENOENT')return undefined;
+ throw err;
+});
 if(previous&&parseArchivedTwseMarketFacts(previous,index,date,now)&&
  JSON.stringify([previous.turnover,previous.breadth])===JSON.stringify([payload.turnover,payload.breadth])){
  console.log('Unchanged '+date);
 }else{
+ if(previous!==undefined)throw Error('Conflicting archive already exists: '+file);
  await mkdir(dir,{recursive:true});
- await writeFile(file,JSON.stringify(payload)+'\n');
+ await writeFile(file,JSON.stringify(payload)+'\n',{flag:'wx'});
  console.log('Verified model-independent TWSE facts for '+date);
 }
 
