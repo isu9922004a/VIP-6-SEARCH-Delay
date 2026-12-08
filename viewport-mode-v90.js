@@ -117,7 +117,7 @@
     if (!dock) return;
     const tab = doc.body?.dataset?.workspaceV831 || 'market';
     const filter = doc.body?.dataset?.workspaceFilterV831 || '';
-    const isStrategyGroup = tab === 'filters' && ['momentum', 'daytrade', 'strong', 'mainforce', 'lowbase', 'macdplus'].includes(filter);
+    const isStrategyGroup = tab === 'filters' && ['momentum', 'daytrade', 'strong', 'mainforce', 'lowbase', 'macdplus', 'custom-breakout-ma', 'custom-tangled-ma'].includes(filter);
 
     dock.querySelectorAll('[data-mdock]').forEach((btn) => {
       const k = btn.dataset.mdock;
@@ -166,6 +166,8 @@
         <button type="button" data-msheet-filter="mainforce"><strong>📐 主力生命線成本</strong><small>盤後新生 K0 與生命線研究</small></button>
         <button type="button" data-msheet-filter="lowbase"><strong>🌟 帶量突破20日均線</strong><small>量比＞2、成交額＞5億元、突破月線</small></button>
         <button type="button" data-msheet-filter="macdplus"><strong>📊 MACD+</strong><small>強化 MACD+黃金交叉</small></button>
+        <button type="button" data-msheet-filter="custom-breakout-ma"><strong>突破月季線</strong></button>
+        <button type="button" data-msheet-filter="custom-tangled-ma"><strong>糾結突破</strong></button>
       </div>
     `;
     sheet.querySelector('.mobile-sheet-close')?.addEventListener('click', closeStrategySheet);

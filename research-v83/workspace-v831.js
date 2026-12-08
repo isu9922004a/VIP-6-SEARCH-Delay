@@ -10,7 +10,9 @@ const filters=[
  {key:'strong',label:'③ 強勢飆股'},
  {key:'mainforce',label:'④ 主力生命線成本'},
  {key:'lowbase',label:'⑤ 帶量突破20日均線'},
- {key:'macdplus',label:'⑥ 強化 MACD+'}
+ {key:'macdplus',label:'⑥ 強化 MACD+'},
+ {key:'custom-breakout-ma',label:'突破月季線'},
+ {key:'custom-tangled-ma',label:'糾結突破'}
 ];
 let currentTab='market',currentFilter='momentum',lastFocus=null,openMode=null,observedCode='';
 let tabs=[],filterButtons=[];

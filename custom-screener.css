@@ -1,7 +1,9 @@
 #custom-screener{display:none;padding:.85rem;margin:1rem 0;background:var(--bg-surface,#111927);border:1px solid var(--border-strong,#465269);border-radius:12px;color:var(--text-primary,#f1f5f9);min-width:0}
-body[data-workspace-v831="filters"]:not([data-workspace-filter-v831="chips"]) #custom-screener{display:block}
-#custom-screener>summary{font-weight:750;cursor:pointer;color:var(--accent-primary,#eab308)}
-.cs-pills,.cs-controls{display:flex;flex-wrap:wrap;gap:.45rem;margin-top:.65rem}
+body[data-workspace-v831="filters"][data-workspace-filter-v831^="custom-"] #custom-screener{display:block}
+body.workspace-v831[data-workspace-v831="filters"][data-workspace-filter-v831^="custom-"] #workspaceSearchPanel>:is(.momentum-shortcut,.daytrade-shortcut,.strong-stock-shortcut,.macdplus-shortcut){display:none!important}
+body.viewport-mobile #mobileStrategySheetV90:not([hidden]){max-height:calc(100dvh - 172px - env(safe-area-inset-bottom,0px));overflow-y:auto;overscroll-behavior:contain}
+#custom-screener>.cs-title{margin:0;font-size:1.1rem;font-weight:750;color:var(--accent-primary,#eab308)}
+.cs-controls{display:flex;flex-wrap:wrap;gap:.45rem;margin-top:.65rem}
 #custom-screener button,#custom-screener select{border:1px solid var(--border-strong,#465269);border-radius:.7rem;background:var(--bg-elevated,#172234);color:inherit;padding:.45rem .6rem;min-height:44px;cursor:pointer}
 #custom-screener button[aria-pressed="true"]{border-color:var(--accent-primary,#eab308)}
 #custom-screener :focus-visible{outline:2px solid var(--accent-hover,#facc15);outline-offset:2px}

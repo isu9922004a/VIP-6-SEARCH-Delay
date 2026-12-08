@@ -6,8 +6,8 @@ test('V9.24 frontend split preserves source exactly and defers only the four dec
  const {build}=require('../build-frontend-v924.cjs');
  const source=read('index.html'),plain=build(source),deferred=build(source,{deferFuture:true});
  assert.equal(plain.manifest.originalReconstructionIdentical,true);
- assert.match(plain.html,/<title>石頭少爺Agent V9\.43<\/title>/);
- assert.ok(plain.html.includes('version-v50.js?v=V9.43-RELEASE1'));
+ assert.match(plain.html,/<title>石頭少爺Agent V9\.45<\/title>/);
+ assert.ok(plain.html.includes('version-v50.js?v=V9.45-RELEASE1'));
  assert.equal(plain.manifest.js,13);
  assert.equal(plain.manifest.css,2);
  assert.equal(plain.files.length,15);

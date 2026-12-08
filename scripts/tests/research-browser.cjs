@@ -38,8 +38,11 @@ await page.locator('#stockReportActionsPanel').screenshot({path:path.join(out,'i
 await page.screenshot({path:path.join(out,'iPhone12ProMax-首頁.png'),fullPage:false});
 await check('individual display fits 390px and desktop without overflow',async()=>{for(const width of [390,1280]){await page.setViewportSize({width,height:926});const b=await page.locator('#stockReportActionsPanel').evaluate(e=>({right:e.getBoundingClientRect().right,w:innerWidth}));assert.ok(b.right<=b.w+.5);}});
 // Synthetic prices use recorded official sessions so the real calendar gate remains active.
-const zseed=fixture9933(),sessions=JSON.parse(fs.readFileSync(path.join(root,'data/research/manifest.json'),'utf8')).researchSessions.filter(d=>d<=zseed.closeDate).slice(-130);assert.equal(sessions.length,130);
-const {canonicalBars:seedBars,dailySeries:seedDaily,expectedTradingDates:seedDates,tradingCalendar:seedCalendar,dataContract:seedContract,originalDailySeries:seedOriginal,...seedMeta}=zseed;
+const zseed=fixture9933(),recorded=JSON.parse(fs.readFileSync(path.join(root,'data/research/manifest.json'),'utf8')).researchSessions;
+// Keep 130 actual, recorded sessions even when the rolling archive no longer reaches the seed's first date.
+const end=Math.max(130,recorded.findLastIndex(d=>d<=zseed.closeDate)+1),sessions=recorded.slice(end-130,end);
+assert.equal(sessions.length,130);
+const {canonicalBars:seedBars,dailySeries:seedDaily,expectedTradingDates:seedDates,tradingCalendar:seedCalendar,dataContract:seedContract,originalDailySeries:seedOriginal,closeDate:seedCloseDate,marketDate:seedMarketDate,...seedMeta}=zseed;
 const zfixture=report(seedBars.map((b,i)=>({...b,date:sessions[i]})),seedMeta);
 await check('9933 SYNTHETIC existing five strategy entries preserve identical individual research',async()=>{
  await bind(zfixture);

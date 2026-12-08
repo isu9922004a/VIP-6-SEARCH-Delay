@@ -35,7 +35,7 @@ const server=http.createServer((req,res)=>{
   assert.ok(overflow<=1,'Mobile summary must not introduce horizontal overflow');
   assert.equal(await page.locator('#marketLifeReportButton').count(),1);
   assert.equal(await page.locator('#marketMagicKlineReportButton').count(),1);
-  if(['V9.38','V9.39','V9.40','V9.41','V9.42','V9.43'].includes(require('../../version-v50.js').displayCode)){
+  if(['V9.38','V9.39','V9.40','V9.41','V9.42','V9.43','V9.45'].includes(require('../../version-v50.js').displayCode)){
    const volume=page.locator('#uxKpiVolumeCard');
    await volume.waitFor({timeout:20000});
    if(history.closeDate==='2026-12-04'){
@@ -76,7 +76,7 @@ const server=http.createServer((req,res)=>{
   await page.waitForFunction(()=>document.querySelector('.postclose-rank933[data-strategy="2"]')?.dataset.state);
   assert.match(await second.innerText(),/已核驗|完整榜單尚未核驗|資料不足/);
   assert.equal(await page.locator('#dayTradeScanButton').count(),1);
-  if(['V9.40','V9.41','V9.42','V9.43'].includes(require('../../version-v50.js').displayCode)&&history.closeDate==='2026-12-04'){
+  if(['V9.40','V9.41','V9.42','V9.43','V9.45'].includes(require('../../version-v50.js').displayCode)&&history.closeDate==='2026-12-04'){
    for(const [strategy,filter,skipped,candidates,refresh] of [[1,'momentum',6,0,'momentumScanButtonRefresh'],[3,'strong',12,7,'strongStockRefresh']]){
     await page.evaluate(filter=>globalThis.ShitouWorkspaceV831.select('filters',filter),filter);
     const selector='.postclose-rank933[data-strategy="'+strategy+'"]';
