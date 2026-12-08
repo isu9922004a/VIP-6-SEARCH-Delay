@@ -64,6 +64,22 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '24'
+      - name: Collect official MACD inputs for the pending release
+        if: matrix.strategy == 6 && github.event_name == 'pull_request'
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p /tmp/v945-macd
+          if node -e "const m=require('./data/market/latest.json'), s=require('./data/enhanced-macd/latest.json'); process.exit(m.tradeDateIso===s.date && m.contentSha256===s.snapshotHash && s.result?.complete===true ? 0 : 1)"; then
+            exit 0
+          fi
+          node scripts/collect-enhanced-macd-v923.mjs /tmp/v945-macd/latest.json /tmp/v945-macd/archive.json /tmp/v945-macd/breadth.json 2>&1 | tee /tmp/v945-macd/collect.log
+      - uses: actions/upload-artifact@v4
+        if: always() && matrix.strategy == 6 && github.event_name == 'pull_request'
+        with:
+          name: v945-official-macd-recovery
+          path: /tmp/v945-macd/
+          if-no-files-found: ignore
       - run: npm ci
       - env:
           CHROME_BIN: /usr/bin/google-chrome
