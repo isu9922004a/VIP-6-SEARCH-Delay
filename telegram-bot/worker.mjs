@@ -1,3 +1,4 @@
+import {privateMarketReceipt} from './private-market-receipt.mjs';
 import {pushMode,pushRecipients} from './owner-push-v935.mjs';
 import release from '../version-v50.js';
 import {allowed,parse,response,getMarket,getWebStrategyRank,taipei,mainKeyboard,keyboardFor,callbackCommand,commands} from './core.mjs';
@@ -23,7 +24,13 @@ const ok=()=>new Response('ok');
 const denied=()=>new Response('not found',{status:404});
 const configured=e=>!!(e.TELEGRAM_BOT_TOKEN&&e.TELEGRAM_WEBHOOK_SECRET&&e.TELEGRAM_CHAT_IDS);
 
-async function telegram(env,method,body){const r=await fetch('https://api.telegram.org/bot'+env.TELEGRAM_BOT_TOKEN+'/'+method,{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify(body),signal:AbortSignal.timeout(15000)});const j=await r.json();if(!r.ok||j.ok!==true)throw Error('Telegram delivery failed');}
+async function telegram(env,method,body){
+ const r=await fetch('https://api.telegram.org/bot'+env.TELEGRAM_BOT_TOKEN+'/'+method,{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify(body),signal:AbortSignal.timeout(15000)});
+ const j=await r.json();
+ if(!r.ok||j.ok!==true)throw Error('Telegram delivery failed');
+ const receipt=privateMarketReceipt(method,body,j.result,env.TELEGRAM_PERSONAL_PUSH_ID);
+ if(receipt)console.info(receipt);
+}
 async function send(env,id,text,keyboard){const parts=htmlChunks(text);for(const [i,part] of parts.entries())await telegram(env,'sendMessage',{chat_id:id,text:part,parse_mode:'HTML',link_preview_options:{is_disabled:true},...(keyboard&&i===parts.length-1?{reply_markup:keyboard}:{})});}
 export function authorizedUpdate(update,env){if(!Number.isSafeInteger(update?.update_id)||update.update_id<0)return null;const q=update.callback_query,m=q?.message||update.message,from=q?q.from:m?.from,id=m?.chat?.id;if(m?.chat?.type!=='private'||from?.id!==id||from?.is_bot||!allowed(env.TELEGRAM_CHAT_IDS,id))return null;const text=q?callbackCommand(q.data):m.text;if(typeof text!=='string'||(q&&(typeof q.id!=='string'||!q.id)))return null;return {kind:'update',id,update:update.update_id,text,...(q?{callbackId:q.id}:{})};}
 export async function preferenceReply(cmd,s,env,id){if(cmd.type==='myid')return '你的 Telegram Chat ID：'+id;if(cmd.type==='subscribe'){await s.put('subscribed',true);const mode=pushMode(env,allowed);return mode.kind==='full'?'已登記每日盤後完整日報；六套資料核驗就緒才發送。':mode.kind==='owner'&&mode.ids.includes(String(id))?'已登記單日私人盤後測試；只有指定交易日的六套資料就緒才發送。':'已登記推播意願；目前自動推播尚未啟用，啟用後才會收到。';}if(cmd.type==='unsubscribe'){await s.put('subscribed',false);return '已取消每日盤後推播。你仍可手動查詢。';}return null;}
