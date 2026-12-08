@@ -3,18 +3,10 @@
   "symbol": "TAIEX",
   "market": "TWSE_INDEX",
   "name": "臺灣加權股價指數",
-  "closeDate": "2026-12-07",
-  "close": 38886.28,
+  "closeDate": "2026-12-08",
+  "close": 38976.81,
   "completed": true,
   "dailySeries": [
-    {
-      "date": "2026-06-12",
-      "open": 43587.63,
-      "high": 44798.88,
-      "low": 43587.63,
-      "close": 44169.04,
-      "volume": 12336471343
-    },
     {
       "date": "2026-06-15",
       "open": 44447.87,
@@ -966,6 +958,14 @@
       "low": 38886.28,
       "close": 38886.28,
       "volume": 11237020272
+    },
+    {
+      "date": "2026-12-08",
+      "open": 38663.35,
+      "high": 39253.95,
+      "low": 38243.98,
+      "close": 38976.81,
+      "volume": 8478915454
     }
   ],
   "dailySeriesMeta": {
@@ -973,10 +973,10 @@
     "requestedBars": 120,
     "minRecommendedBars": 60,
     "returnedBars": 120,
-    "taiexOhlcRowsAvailable": 467,
-    "fmtqikVolumeRowsAvailable": 149,
-    "firstDate": "2026-06-12",
-    "lastDate": "2026-12-07",
+    "taiexOhlcRowsAvailable": 468,
+    "fmtqikVolumeRowsAvailable": 150,
+    "firstDate": "2026-06-15",
+    "lastDate": "2026-12-08",
     "ascending": true,
     "onlyCompletedBars": true,
     "readyForTrident": true,
@@ -1261,11 +1261,11 @@
       "2027-01-28",
       "2027-01-29"
     ],
-    "generatedAt": "2026-12-07T12:00:59.144Z",
+    "generatedAt": "2026-11-12T11:50:16.794Z",
     "futureSessionPolicy": "官方年度API已更新下一年度；本年度沿用有來源指紋的既有核驗交易日曆，並核對當期實際交易日",
     "sourceSha256": "fb3c71ce62aa4819e58d422fa08be383161a830230f84e9a50560e019eee577c",
     "historicalSource": "https://www.twse.com.tw/exchangeReport/FMTQIK",
-    "historicalSnapshotHash": "cb246f6399e0c0707cc6e25f2555b56eadd4cdc6deded5deaf5bf57d938bd681",
+    "historicalSnapshotHash": "92642f6716ba274b5c074f4fe9cf0c3e40ace55ce79b4118e2aa33ef1b3773da",
     "annualSourceStatus": "VERIFIED_SAME_YEAR_CACHE",
     "officialEndpointCoverageYear": "2027",
     "nextYearEvidence": {
@@ -1282,17 +1282,14 @@
         "sourceSha256": "ce33b4c51fbc266503b10a7cc812c4477701a5efd450608cd77e1953f90302d6",
         "announcedOn": "2026-11-17"
       }
-    },
-    "end": "2026-12-07",
-    "independentIndexCalendar": true
+    }
   },
   "sourceReceipt": {
     "url": "https://shitou-taiwanmarket-api.d318426.workers.dev/?market=TAIEX",
     "officialRecovery": null,
-    "retrievedAt": "2026-12-07T12:00:59.144Z",
-    "sha256": "4f1b56930d73f278fb66c6329197521ae57ebcc177e05e01ed3430c9399ef777",
+    "retrievedAt": "2026-12-08T08:28:03.340Z",
+    "sha256": "4e256ffd625ea7495e1ba6d53a1e368823ae99d8a8770f7e8a59fdbd3a3d0f91",
     "confirmedShares": {
-      "2026-10-16": 11820630612,
       "2026-10-19": 12253221834,
       "2026-10-20": 11317471077,
       "2026-10-21": 10565743301,
@@ -1326,26 +1323,9 @@
       "2026-12-02": 12388029881,
       "2026-12-03": 10118164570,
       "2026-12-04": 10774189769,
-      "2026-12-07": 11237020272
+      "2026-12-07": 11237020272,
+      "2026-12-08": 8478915454
     },
-    "officialChecks": [
-      {
-        "month": "2026-10",
-        "url": "https://www.twse.com.tw/exchangeReport/FMTQIK?response=json&date=20261001",
-        "sha256": "23c2920bfdb3f891c6d5aed655262b5ea6d9c289752a7b0e2a434ac8d272bab9"
-      },
-      {
-        "month": "2026-11",
-        "url": "https://www.twse.com.tw/exchangeReport/FMTQIK?response=json&date=20261101",
-        "sha256": "a2586972788a2a9c73788dd121562a13e806545ca45e7006bb92722a99b57d51"
-      },
-      {
-        "month": "2026-12",
-        "url": "https://www.twse.com.tw/exchangeReport/FMTQIK?response=json&date=20261201",
-        "sha256": "ef53ed58dac3c1b5461a2a626db2d987c25ac462088058c4d67a82e7d6b4d4d9"
-      }
-    ],
-    "expectedCompletedDate": "2026-12-07",
     "shareChecks": [
       {
         "month": "2026-10",
@@ -1360,7 +1340,7 @@
       {
         "month": "2026-12",
         "url": "https://www.twse.com.tw/exchangeReport/FMTQIK?response=json&date=20261201",
-        "sha256": "ef53ed58dac3c1b5461a2a626db2d987c25ac462088058c4d67a82e7d6b4d4d9"
+        "sha256": "8060dce62350cbb7156fe9e06669f83867ef4dd3a24af8fb90af043fb26da223"
       }
     ]
   }
