@@ -32,7 +32,9 @@ const server=http.createServer((req,res)=>{
   await host.locator(':scope > summary').click();
   await host.getByRole('button',{name:/突破月季線/}).waitFor();
   await page.waitForFunction(()=>!document.querySelector('#custom-screener .cs-pills button').disabled);
-  assert.equal(await host.locator('.cs-pills button').count(),9);
+  assert.match(await host.locator(':scope > summary').innerText(),/自訂濾網（2 策略）/);
+  assert.equal(await host.locator('.cs-pills button').count(),2);
+  assert.deepEqual((await host.locator('.cs-pills button').allTextContents()).map(t=>t.split(' · ')[0]),['突破月季線','糾結突破']);
   const {STRATEGIES,evaluateStrategy}=await import('../../custom-screener-strategies.mjs');
   const candidates=candidate.rows.filter(r=>evaluateStrategy(STRATEGIES[0].id,r).matched);
   assert.match(await host.locator('.cs-status').innerText(),new RegExp(candidates.length+' 檔命中'));
@@ -44,11 +46,10 @@ const server=http.createServer((req,res)=>{
    assert.ok((await page.locator('#stockInput').inputValue()).endsWith(code));
    await page.evaluate(()=>ShitouWorkspaceV831.select('filters','momentum'));
   }
-  await host.getByRole('button',{name:/籌碼大戶/}).click();
-  assert.match(await host.locator('.cs-status').innerText(),/法人代理/);
-  await host.getByRole('button',{name:/突破季線 主力/}).click();
-  await host.getByText('查看缺漏欄位').click();
-  assert.match(await host.locator('.cs-diagnostics').innerText(),/(?:TOP1|第 1 名) 券商買超占比/);
+  await host.getByRole('button',{name:/糾結突破/}).click();
+  const tangled=candidate.rows.filter(r=>evaluateStrategy('tangled_ma_breakout',r).matched);
+  assert.match(await host.locator('.cs-status').innerText(),new RegExp(tangled.length+' 檔命中'));
+  assert.doesNotMatch(await host.innerText(),/法人代理|缺分點/);
   assert.equal(await host.evaluate(e=>e.scrollWidth<=e.clientWidth+1),true);
   const legacy=page.locator('#momentumScanButton');assert.equal(await legacy.count(),1);
   console.log('CUSTOM_SCREENER_MOBILE OK',candidate.date,candidates.length);
