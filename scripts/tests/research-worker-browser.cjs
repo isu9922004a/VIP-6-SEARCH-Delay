@@ -5,7 +5,22 @@ const {chromium}=require(process.env.PLAYWRIGHT_MODULE||'playwright-core');
 const root=path.resolve(process.env.RESEARCH_ROOT_OVERRIDE||path.join(__dirname,'../..'));
 const fixture=JSON.parse(fs.readFileSync(path.join(__dirname,'../fixtures/9933-worker-responses-20261022.json'),'utf8'));
 const out=path.resolve(process.argv[2]||path.join(root,'../worker-browser')),before=process.argv.includes('--before'),live=process.env.LIVE_WORKER_NETWORK==='1';fs.mkdirSync(out,{recursive:true});
+// A test-only replay of the exact public archive before retention pruned it.
+async function replayMarketArchive(){
+ const recorded=path.join(root,'data/market/archive',fixture.stock.closeDate+'.json');
+ try{return await fs.promises.readFile(recorded);}catch(error){if(error.code!=='ENOENT')throw error;}
+ assert.equal(fixture.stock.closeDate,'2026-10-22');
+ const pin='https://raw.githubusercontent.com/isu9922004a/VIP-6-SEARCH-Delay/f58f9d9254c6b8f89352cf9994c8adbf4f773d12/data/market/archive/2026-10-22.json';
+ const body=process.env.WORKER_MARKET_REPLAY_ARCHIVE?await fs.promises.readFile(process.env.WORKER_MARKET_REPLAY_ARCHIVE):await (async()=>{
+  const response=await fetch(pin,{signal:AbortSignal.timeout(30000)});
+  if(!response.ok)throw Error('Pinned market replay unavailable: '+response.status);
+  return Buffer.from(await response.arrayBuffer());
+ })();
+ assert.equal(require('node:crypto').createHash('sha256').update(body).digest('hex'),'949d6e8580fa002df0ee25454a2b06902ca623134032b361fab210165cfdca6b');
+ return body;
+}
 (async()=>{
+ const replay=live?null:await replayMarketArchive();
  const server=http.createServer((req,res)=>{const name=decodeURIComponent(new URL(req.url,'http://localhost').pathname),file=path.resolve(root,name==='/'?'index.html':'.'+name);if(!file.startsWith(root+path.sep)){res.writeHead(403);return res.end();}fs.readFile(file,(err,bytes)=>{if(err){res.writeHead(404);return res.end();}res.setHeader('Content-Type',/\.m?js$/.test(file)?'text/javascript':file.endsWith('.css')?'text/css':file.endsWith('.html')?'text/html':'application/json');res.end(bytes);});});
  await new Promise(resolve=>server.listen(0,'127.0.0.1',resolve));let browser;const errors=[],requests=[];
  try{
@@ -17,7 +32,7 @@ const out=path.resolve(process.argv[2]||path.join(root,'../worker-browser')),bef
    if(url.hostname==='127.0.0.1'){
     // Keep the recorded Worker replay on its original trade date.
     if(!live&&url.pathname==='/data/market/latest.json'){
-     return route.fulfill({path:path.join(root,'data/market/archive',fixture.stock.closeDate+'.json'),contentType:'application/json'});
+     return route.fulfill({body:replay,contentType:'application/json'});
     }
     return route.continue();
    }
