@@ -9,7 +9,9 @@ assert.equal(release.fileVersion,release.displayCode);
 for(const page of ['index.html','market-outlook.html']){
  const raw=fs.readFileSync(page,'utf8');
  const html=page==='index.html'?require('./build-frontend-v924.cjs').stampRelease(raw):raw;
- assert.ok(html.match(/<title>([^<]+)<\/title>/)?.[1].includes(release.displayCode),page+' title has a stale release');
+ const pageRelease=page==='market-outlook.html'?'V9.46':release.displayCode;
+ assert.ok(html.match(/<title>([^<]+)<\/title>/)?.[1].includes(pageRelease),page+' title has a stale release');
+ if(page==='market-outlook.html')assert.ok(html.includes('class="tag">'+pageRelease+'</span>'),page+' badge has a stale release');
  assert.ok(html.includes('version-v50.js?v='+release.displayCode+'-RELEASE1'),page+' release script has a stale cache key');
 }
 for(const name of ['risk-desk-v938.mjs','risk-desk-entry-v938.mjs','risk-nav-v938.mjs','volume-card-v938.mjs','stock-workspace-v939.mjs','stock-chart-v939.mjs','stock-tools-v939.mjs','stock-position-v939.mjs','stock-signals-v939.mjs','stock-selection-funnel-v940.mjs','stock-jump-v940.mjs','nextday-short-v940-ui.mjs','etf-holdings-v941.mjs','etf-holdings-nav-v941.mjs','ai-screen-nav-v942.mjs','ai-screen-v942-model.mjs','ai-screen-v942.mjs','market-reports-v942.mjs','chips-stock-link-v942.mjs']){

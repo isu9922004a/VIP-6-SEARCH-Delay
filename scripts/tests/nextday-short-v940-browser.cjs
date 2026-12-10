@@ -4,6 +4,11 @@ const {chromium}=require('playwright-core');
 const root=path.resolve(__dirname,'../..'),base='https://short-acceptance.test';
 const mime={'.html':'text/html','.css':'text/css','.js':'text/javascript','.mjs':'text/javascript','.json':'application/json'};
 const data=JSON.parse(fs.readFileSync(path.join(root,'data/nextday-short/latest.json')));
+// Match the official frozen close replay to the dated release, not the rolling market pointer.
+const marketForRelease=fs.readFileSync(path.join(root,'data/market/archive',data.date+'.json'));
+const verifiedMarket=JSON.parse(marketForRelease);
+assert.equal(verifiedMarket.tradeDateIso,data.date);
+assert.equal(verifiedMarket.contentSha256,data.marketSha256);
 (async()=>{
  const browser=await chromium.launch({executablePath:process.env.CHROME_BIN||'/usr/bin/google-chrome',headless:true,args:['--no-sandbox']});
  try{
@@ -12,6 +17,7 @@ const data=JSON.parse(fs.readFileSync(path.join(root,'data/nextday-short/latest.
   await page.clock.setFixedTime(new Date(data.date+'T12:45:00Z'));
   await page.route('**/*',route=>{
    const u=new URL(route.request().url());requests.push(u.href);if(u.origin!==base)return route.abort();
+   if(u.pathname==='/data/market/latest.json')return route.fulfill({contentType:'application/json',body:marketForRelease});
    const p=path.resolve(root,'.'+(u.pathname==='/'?'/index.html':u.pathname));
    if(stale&&u.pathname==='/data/nextday-short/latest.json')return route.fulfill({contentType:'application/json',body:JSON.stringify({...data,date:'2000-01-01'})});
    if(!p.startsWith(root+path.sep)||!fs.existsSync(p)||!fs.statSync(p).isFile())return route.fulfill({status:404,body:''});
