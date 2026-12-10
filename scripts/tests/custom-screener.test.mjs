@@ -83,3 +83,29 @@ test('部分投信資料只在最壞排名仍入圍時通過',()=>{
  assert.deepEqual(rows.map(r=>r.trustTop500Verified),[1,null,0,null]);
  assert.ok(rows.every(r=>!Object.hasOwn(r,'trustBuyRank')));
 });
+
+test('上櫃量能口徑不一致：只使用同日同股、同快照且價量相符的官方日報',async()=>{
+ const {verifiedTpexVolumeSource,verifyScreenerVolume}=await import('../build-custom-screener.mjs');
+ const date='2026-12-09',contentSha256='a'.repeat(64),sourceSha='b'.repeat(64);
+ const quote={code:'8299',market:'TPEX',open:1655,high:1695,low:1615,close:1645,volume:2485000,volumeUnit:'shares',
+  volumeSource:'TPEX_OFFICIAL_DAILY_QUOTES',volumeScope:'OFFICIAL_REPORTED_SCOPE_UNVERIFIED'};
+ const bar={date,open:1655,high:1695,low:1615,close:1645,volume:2587244};
+ const report={volumeUnit:'shares',dailySeries:[bar]};
+ const row={...quote,...bar,verified:true};
+ const archive={schema:'LIFELINE_OFFICIAL_TURNOVER_V97',verified:true,date,snapshotContentSha256:contentSha256,
+  sources:[{date,market:'TPEX',sha256:sourceSha,count:1,url:'https://www.tpex.org.tw/www/zh-tw/afterTrading/dailyQuotes?date=2026/12/09&type=EW&response=json'}],
+  records:{8299:row}};
+ const source=verifiedTpexVolumeSource(archive,{date,contentSha256});
+ assert.equal(verifyScreenerVolume(report,quote,date,source),2587244);
+ assert.equal(verifyScreenerVolume(report,{...quote,volume:bar.volume},date,null),2587244);
+ assert.equal(verifiedTpexVolumeSource(archive,{date,contentSha256:sourceSha}),null);
+ assert.equal(verifiedTpexVolumeSource({...archive,date:'2026-12-08'},{date,contentSha256}),null);
+ assert.equal(verifiedTpexVolumeSource({...archive,sources:[{...archive.sources[0],url:'https://www.tpex.org.tw/other'}]},{date,contentSha256}),null);
+ for(const invalidQuote of [{market:'TWSE'},{volumeUnit:'lots'},{open:1656},{volumeScope:'UNKNOWN'}]){
+  assert.equal(verifyScreenerVolume(report,{...quote,...invalidQuote},date,source),null);
+ }
+ for(const invalidRow of [{code:'2330'},{date:'2026-12-08'},{volume:2485000},{low:1614},{verified:false}]){
+  assert.equal(verifyScreenerVolume(report,quote,date,{8299:{...row,...invalidRow}}),null);
+ }
+ assert.equal(verifyScreenerVolume(report,quote,date,null),null);
+});
