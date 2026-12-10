@@ -166,3 +166,20 @@ html.mo946[data-quant943] {background:var(--bg-canvas)!important}
   html.mo946 .controls label:has(> input[data-market-reports-watermark]) {right:316px}
   html.mo946 .controls label[data-elliott-toggle-wrap] {right:42px}
 }
+
+
+/* WebKit treats the full wave explanation as an intrinsic grid item at 375px.
+   Give both switches their own row on phones so their original labels can wrap. */
+@media(max-width:600px){
+  html.mo946 .controls label:has(> input[data-market-reports-watermark]),
+  html.mo946 .controls label[data-elliott-toggle-wrap] {
+    grid-column:1/-1!important;
+    min-width:0;
+    max-width:100%;
+    white-space:normal;
+    overflow-wrap:anywhere;
+  }
+}
+html.mo946 .controls label[data-elliott-toggle-wrap] {flex-wrap:nowrap!important;min-width:0}
+.mo946 .mo-switch-caption {min-width:0;overflow-wrap:anywhere;white-space:normal}
+.mo946 .mo-export-disclosure > summary .mo-chevron {margin-inline-end:3px;flex:none}

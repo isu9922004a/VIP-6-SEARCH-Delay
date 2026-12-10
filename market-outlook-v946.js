@@ -25,6 +25,15 @@ document.addEventListener('DOMContentLoaded', () => {
     ['futureMarketCleanButton', '大盤未來K棒走勢預測（20交易日）'],
   ];
   const labelReports = () => {
+    // Give Safari a shrinkable text item without replacing the wired checkbox.
+    const wave = controls.querySelector('label[data-elliott-toggle-wrap]');
+    const caption = wave?.lastChild;
+    if (caption?.nodeType === Node.TEXT_NODE) {
+      const label = document.createElement('span');
+      label.className = 'mo-switch-caption';
+      caption.before(label);
+      label.append(caption);
+    }
     for (const [id, name] of reports) {
       const button = document.getElementById(id);
       if (button?.textContent.startsWith('📈')) button.textContent = name;
@@ -56,3 +65,4 @@ document.addEventListener('DOMContentLoaded', () => {
   for (const node of [verdict, scenarios]) observer.observe(node, {childList:true, subtree:true});
   format();
 }, {once:true});
+
