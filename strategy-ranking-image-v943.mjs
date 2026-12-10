@@ -88,11 +88,6 @@ function draw(ctx,raw,x,y,w,size,color,align='left',weight=800){
 export function renderRankingPage(doc,model,page=0,topOnly=false){
  const list=topOnly?model.rows.slice(0,8):model.rows, pages=Math.max(1,Math.ceil(list.length/8)), offset=page*8;
  if(page<0||page>=pages)throw Error('圖片頁碼無效');
- if(model.originalStrong){
-  const {render,scan}=model.originalStrong;
-  const codes=list.slice(offset,offset+8).map(r=>r.code),records=new Map(scan.candidates.map(row=>[String(row.code),row]));
-  if(codes.length&&codes.every(code=>records.has(code)))return render(scan,codes.map(code=>records.get(code)),page+1,pages,offset);
- }
  const canvas=doc.createElement('canvas');canvas.width=1284;canvas.height=2778;canvas.dataset.iphoneFullScreen='1284x2778';canvas.dataset.kachiNative='1';canvas.dataset.reportTheme='original';
  const ctx=canvas.getContext('2d');if(!ctx)throw Error('無法建立圖片');
  const subset=list.slice(offset,offset+8),navy='#123a5a',ink='#18334d',white='#fff',gold='#fff3c2';
@@ -192,8 +187,6 @@ export function mountRankingImages(host,key,scan,options={}){
  marked.get(host)?.remove();marked.delete(host);
  const models=rankingModels(key,scan,options);
  if(!models.length)return;
- const original=host.ownerDocument.defaultView?.STRONG_STOCK_TEST_API_V47;
- if(key===3&&!options.archive&&typeof original?.renderPage==='function')for(const m of models)m.originalStrong={render:original.renderPage,scan};
  const doc=host.ownerDocument,wrap=make(doc,'div');wrap.dataset.strategyRankingImage=key;
  wrap.style.cssText='display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:12px 0;';
  const select=make(doc,'select');select.setAttribute('aria-label','排名圖片榜別');
