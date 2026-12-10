@@ -28,6 +28,31 @@ function verifySnapshot(raw,date){
    throw Error('市場封存檔數不符');
  return map;
 }
+// Only reconcile the known TPEx snapshot scope mismatch using the dated
+// daily-quote archive. Never compare volume from incompatible market scopes.
+export function verifiedTpexVolumeSource(archive,{date,contentSha256}){
+ if(archive?.schema!=='LIFELINE_OFFICIAL_TURNOVER_V97'||archive.verified!==true||
+    archive.date!==date||!isHash(contentSha256)||archive.snapshotContentSha256!==contentSha256||
+    !archive.records||!Array.isArray(archive.sources))return null;
+ const url='https://www.tpex.org.tw/www/zh-tw/afterTrading/dailyQuotes?date='+date.replaceAll('-','/')+'&type=EW&response=json';
+ const receipts=archive.sources.filter(s=>s?.market==='TPEX');
+ if(receipts.length!==1||receipts[0].date!==date||receipts[0].url!==url||
+    !isHash(receipts[0].sha256)||!Number.isSafeInteger(receipts[0].count)||receipts[0].count<1)return null;
+ return archive.records;
+}
+export function verifyScreenerVolume(report,quote,date,officialTpex){
+ const last=report?.dailySeries?.at(-1);
+ if(!last||report.volumeUnit!=='shares'||quote.volumeUnit!=='shares'||
+    last.date!==date||last.close!==quote.close||last.high!==quote.high||!isNtd(last.volume))return null;
+ if(last.volume===quote.volume)return last.volume;
+ if(quote.market!=='TPEX'||quote.volumeSource!=='TPEX_OFFICIAL_DAILY_QUOTES'||
+    quote.volumeScope!=='OFFICIAL_REPORTED_SCOPE_UNVERIFIED')return null;
+ const row=officialTpex?.[quote.code];
+ if(!row||row.verified!==true||row.code!==quote.code||row.market!==quote.market||row.date!==date||
+    row.volume!==last.volume||!['open','high','low','close'].every(key=>Number.isFinite(last[key])&&last[key]>0&&
+    row[key]===last[key]&&quote[key]===last[key]))return null;
+ return row.volume;
+}
 function capitalize(macd,market,date){
  const values=new Map();
  if(macd?.schema!=='ENHANCED_MACD_SCAN_V2'||macd.date!==date||macd.snapshotHash!==market.contentSha256||macd.capitalUnit!=='NTD')return values;
@@ -49,7 +74,9 @@ export async function compileCustomScreener(now=new Date()){
  if(manifest.snapshotContentSha256!==market.contentSha256||manifest.universe!==today.size)
   throw Error('日K母體與同日市場收據不一致');
  const sessions=manifest.researchSessions;
- const [chips,capitalEvidence]=await Promise.all([optional('data/chips/stocks-latest.json'),optional('data/enhanced-macd/latest.json')]);
+ const [chips,capitalEvidence,officialLiquidity]=await Promise.all([optional('data/chips/stocks-latest.json'),
+   optional('data/enhanced-macd/latest.json'),optional('lifeline-liquidity-v97.json')]);
+ const officialTpex=verifiedTpexVolumeSource(officialLiquidity,{date,contentSha256:market.contentSha256});
  const chipReady=chips?.schema==='V930_CHIPS_STOCKS_V1'&&chips.productionReady===true&&chips.tradeDate===date&&
    chips.sourceSnapshotHash===market.contentSha256&&chips.scope==='FIXED_COMPLETE_20_SESSION_COMMON_STOCK_COHORT'&&
    Array.isArray(chips.dates)&&chips.dates.length===20&&chips.dates.every((d,i)=>d===sessions.at(i-20));
@@ -57,15 +84,15 @@ export async function compileCustomScreener(now=new Date()){
  const rows=[],coverage={history:0,institutional1d:0,institutional5d:0,capital:capital.size};
  for(const [code,q] of today){
   const item=manifest.stocks[code];
-  let bars=[];
+  let bars=[],volumeLots=lots(q);
   try{
    if(item?.path!==date+'/'+code+'.json'||item.market!==q.market||!isHash(item.sha256))throw Error('日K清單不符');
    const bytes=await readFile(resolve(root,'data/research',item.path));
    if(digest(bytes)!==item.sha256)throw Error('日K檔案指紋不符');
    const report=history.inspectReport(JSON.parse(bytes),manifest,code);
-   const last=report.dailySeries.at(-1);
-   if(report.volumeUnit!=='shares'||last.date!==date||last.close!==q.close||last.high!==q.high||
-      last.volume!==q.volume)throw Error('日K與最新封存不符');
+   const volume=verifyScreenerVolume(report,q,date,officialTpex);
+   if(volume===null)throw Error('日K與最新封存不符');
+   volumeLots=volume/1000;
    bars=report.dailySeries;coverage.history++;
   }catch{ /* No invented OHLCV or historical values. */ }
   const tech=deriveHistory(bars,sessions);
@@ -73,11 +100,11 @@ export async function compileCustomScreener(now=new Date()){
   const chipRows=c?.market===q.market&&Array.isArray(c.s)&&c.s.length===20&&c.s.every((r,i)=>r?.[0]===chips.dates[i])?c.s:[];
   const byDate=new Map(bars.map(b=>[b.date,b]));
   const pct=institutionalMetrics(chipRows,sessions.slice(-20).map(d=>({
-    date:d,volumeLots:d===date?lots(q):isNtd(byDate.get(d)?.volume)?byDate.get(d).volume/1000:null})));
+    date:d,volumeLots:d===date?volumeLots:isNtd(byDate.get(d)?.volume)?byDate.get(d).volume/1000:null})));
   if(pct.institutionalProxy1d!==null)coverage.institutional1d++;
   if(pct.institutionalProxy5d!==null)coverage.institutional5d++;
   rows.push({...tech,code,name:q.name,market:q.market,close:Number.isFinite(q.close)&&q.close>0?q.close:null,
-    volumeLots:lots(q),turnover:q.tradeValueSource==='OFFICIAL_REPORTED'&&isNtd(q.officialTradeValue)?q.officialTradeValue:null,
+    volumeLots,turnover:q.tradeValueSource==='OFFICIAL_REPORTED'&&isNtd(q.officialTradeValue)?q.officialTradeValue:null,
     ...pct,shareCapitalNtd:capital.get(code)??null});
  }
  const ranks={volume:assignRanks(rows,'volumeLots','volumeRank'),turnover:assignRanks(rows,'turnover','turnoverRank'),
@@ -87,7 +114,7 @@ export async function compileCustomScreener(now=new Date()){
    calendar:market.marketCalendar,universe:today.size,coverage,ranks,chipDate:chips?.tradeDate??null,rows};
 }
 const dest=process.argv[2];
-if(dest){
+if(dest&&resolve(process.argv[1]??'')===fileURLToPath(import.meta.url)){
  try{
   const now=process.argv[3]?new Date(process.argv[3]):new Date();
   const data=await compileCustomScreener(now),parent=dirname(dest),temp=dest+'.'+process.pid;
