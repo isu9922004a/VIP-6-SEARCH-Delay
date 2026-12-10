@@ -19,6 +19,7 @@ on:
       - 'data/low-base-breakout/latest.json'
       - 'strategy-extensions-v1.*'
       - 'scripts/build-custom-screener.mjs'
+      - 'custom-screener-ui.mjs'
       - 'postclose-dashboard-v933.*'
       - 'market-risk-snapshot-v934.mjs'
       - 'risk-*v938*'
@@ -99,7 +100,7 @@ jobs:
           files+=(etf-holdings.html etf-holdings-v941.mjs etf-holdings-v941.css etf-holdings-nav-v941.mjs etf-holdings-nav-v941.css etf-holdings-catalog-v941.json data/etf-holdings/latest.json)
           files+=("data/etf-holdings/archive/$(node -p "require('./data/etf-holdings/latest.json').asOf").json")
           if [[ -f strategy-ranking-image-v943.mjs ]]; then
-            files+=(strategy-ranking-image-v943.mjs)
+            files+=(strategy-ranking-image-v943.mjs custom-screener-ui.mjs)
           fi
           if [[ -f strategy-main-force-quick-v943.mjs ]]; then
             files+=(strategy-main-force-quick-v943.mjs main-force-lifeline-ui-v97.js)

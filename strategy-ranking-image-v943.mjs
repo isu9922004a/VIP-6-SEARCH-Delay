@@ -1,5 +1,6 @@
 // Shared PNG layout based on the strong-stock ranking report. Read-only inputs.
-const names={1:'主動式主升',2:'隔日做多現股當沖',3:'強勢飆股濾網',4:'主力生命線成本',5:'帶量突破20日均線',6:'強化 MACD+',short:'隔日當沖空',ai:'AI 篩選'};
+const names={1:'主動式主升',2:'隔日做多現股當沖',3:'強勢飆股濾網',4:'主力生命線成本',5:'帶量突破20日均線',6:'強化 MACD+',short:'隔日當沖空',ai:'AI 篩選','custom-breakout-ma':'突破月季線','custom-tangled-ma':'糾結突破'};
+const isCustom=key=>key==='custom-breakout-ma'||key==='custom-tangled-ma';
 const dateRe=/^\d{4}-\d{2}-\d{2}$/;
 const fmt=new Intl.NumberFormat('zh-TW',{maximumFractionDigits:2});
 const closeFmt=new Intl.NumberFormat('zh-TW',{minimumFractionDigits:2,maximumFractionDigits:2});
@@ -31,6 +32,17 @@ function record(key,r,date){
   case '5': cells=[vr,price('20 日均線',r.ma20,f.ma20),price('昨日 20 日均線',r.ma20Prev,f.ma20Prev),['已核驗成交值',unit((first(r.amount,r.tradeValue,f.amount)??NaN)/1e8,' 億')]];break;
   case '6': cells=[scoreCell,vr,['股本',unit(first(r.paidInCapitalYi,(r.capital??NaN)/1e8),' 億')],['MACD OSC',n(r.macd?.osc)]];break;
   case 'short': cells=[vr,price('MA5',r.ma5),price('MA10',r.ma10),['上影占振幅',unit(r.upperPct,'%')]];break;
+  case 'custom-breakout-ma':
+  case 'custom-tangled-ma': {
+   const ratio=Number.isFinite(r.volumeLots)&&r.volMa5>0?r.volumeLots/r.volMa5:undefined;
+   cells=[['漲跌幅',unit(r.changePct,'%')],['今日量／前 5 日均量',unit(ratio,' 倍')],
+    price('20 日均線',r.ma20),price('60 日均線',r.ma60)];
+   points=[price('前 5 日最高價',r.high5dPrev),price('前一日收盤',r.prevClose),['成交量',unit(r.volumeLots,' 張')]]
+    .filter(x=>x[1]!=='—').map(x=>x.join(' ')).join('｜');
+   rationale=Array.isArray(r.signals)?r.signals.filter(x=>typeof x==='string').slice(-3).join('｜'):rationale;
+   topic=key==='custom-breakout-ma'?'盤後站上季線':'盤後均線糾結突破';
+   break;
+  }
   case 'ai': cells=['結構','量能','價位','籌碼'].map((label,i)=>[label,Array.isArray(r.sub)?unit(r.sub[i],' / '+[30,25,25,20][i]):'—']);topic=(r.track==='base'?'蓄勢':r.track==='early'?'強勢初動':clean(r.track))+'｜'+n(score)+' 分';rationale=r.flags?.map(x=>clean(x.label)).filter(Boolean).join('｜')||rationale;break;
  }
  return {code,name,close,score,grade,cells,points,rationale,topic};
@@ -45,7 +57,12 @@ export function rankingModels(key,scan,{archive=false}={}){
   ['主升發動榜',scan.launchCandidates??scan.candidates],['主升強度榜',scan.strengthCandidates],['安全起漲榜',scan.safeCandidates]
  ]:[[names[key],key===6?(scan.all??scan.qualified??scan.top):key===4?(scan.records?((scan.candidates??[]).filter(r=>r.formalCandidate)):scan.candidates):scan.candidates]];
  return groups.flatMap(([label,raw],index)=>{
-  if(!Array.isArray(raw)||(!raw.length&&(!complete||index>0)))return [];
+  if(!Array.isArray(raw))return [];
+  const custom=isCustom(key);
+  if(custom&&(!archive||!Number.isSafeInteger(scan.total)||scan.total<1||!Number.isSafeInteger(scan.verified)||
+    !Number.isSafeInteger(scan.unavailable)||scan.verified<0||scan.unavailable<0||scan.verified+scan.unavailable!==scan.total||
+    raw.length>scan.verified||complete!==(scan.unavailable===0)))return [];
+  if(!raw.length&&(!complete||index>0)&&!custom)return [];
   // The native fourth strategy publishes TOP 8 in this order and computes the same comparator for remaining formal candidates.
   if(!archive&&key===4)raw=[...raw].sort((a,b)=>b.score-a.score||a.distancePct-b.distancePct||String(a.code).localeCompare(String(b.code)));
   const rows=raw.map(r=>record(key,r,date));
@@ -88,7 +105,7 @@ export function renderRankingPage(doc,model,page=0,topOnly=false){
  draw(ctx,[...evidence,'本榜候選 '+n(model.rows.length)+' 檔'].join('｜'),30,137,1224,20,gold);
  draw(ctx,model.scope||'提醒：排名只代表原策略條件與盤後資料，不是買進保證。',30,176,1224,20,white);
  for(const [i,r] of subset.entries()){
-  const x=24,y=218+i*294,w=1236,col=grades[r.grade]||'#24628a';
+  const x=24,y=218+i*294,w=1236,col=grades[r.grade]||'#1f7a4f';
   fill(white,x,y,w,286);fill(col,x,y,8,286);
   draw(ctx,(model.complete?'#':'暫列 #')+(offset+i+1)+' '+r.name+'（'+r.code+'）',x+24,y+39,735,34,ink);
   draw(ctx,'收盤 '+closeFmt.format(r.close)+' 元',x+w-24,y+39,395,30,'#b52a34','right');
@@ -102,7 +119,14 @@ export function renderRankingPage(doc,model,page=0,topOnly=false){
   draw(ctx,'盤後資料 '+model.date+'｜'+(model.complete?'完整市場核對':'僅就已核驗範圍列示'),x+25,y+244,1160,18,ink);
   draw(ctx,'風險提醒：不把分數當成勝率，隔日仍須確認價格與風險。',x+25,y+275,1160,17,'#765d1e');
  }
- if(!subset.length)draw(ctx,'本交易日無符合條件的候選。',38,336,1190,32,ink);
+ if(!subset.length){
+  if(isCustom(model.key)&&!model.complete){
+   fill(white,24,218,1236,224);fill('#24628a',24,218,8,224);
+   draw(ctx,model.checked>0?'已核對範圍暫無命中。':'本交易日尚無可核對的股票。',48,282,1180,38,ink);
+   draw(ctx,'已核對 '+n(model.checked)+' 檔｜資料待核對 '+n(model.pending)+' 檔',48,342,1180,27,'#24628a');
+   draw(ctx,'不是全市場零命中；未核對的資料不視為淘汰。',48,394,1180,23,'#765d1e');
+  }else draw(ctx,'本交易日無符合條件的候選。',38,336,1190,32,ink);
+ }
  draw(ctx,'本頁 '+subset.length+' 檔｜本榜 '+model.rows.length+' 檔｜'+scope,28,2622,1230,20,white);
  draw(ctx,'未核對的資料不視為淘汰；不同策略的分數不可互相比較。',28,2660,1230,20,'#e9f5ff');
  draw(ctx,'石頭少爺 AGENT｜盤後技術研究，非買賣建議。',28,2700,1230,19,gold);
