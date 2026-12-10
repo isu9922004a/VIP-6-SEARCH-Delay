@@ -33,7 +33,7 @@ const server=http.createServer((req,res)=>{
   assert.ok(sizes.every(x=>x.size.join('x')==='1284x2778'&&x.codes===8&&x.pages===2));
   assert.equal(await page.locator('[data-strategy-ranking-image]').count(),9);
   await page.locator('#native').getByRole('button',{name:'全部候選排名圖片'}).click();
-  const dialog=page.getByRole('dialog');await dialog.locator('img').evaluate(img=>img.decode());
+  const dialog=page.getByRole('dialog');await dialog.getByText('第 1/2 頁｜在 iPhone 分享選單選 LINE。').waitFor();await dialog.locator('img').evaluate(img=>img.decode());
   await dialog.getByRole('button',{name:'下一頁'}).click();
   await dialog.getByText('第 2/2 頁｜在 iPhone 分享選單選 LINE。').waitFor();
   await dialog.getByRole('button',{name:'分享到 LINE'}).click();

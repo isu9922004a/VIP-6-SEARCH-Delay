@@ -51,8 +51,35 @@ const server=http.createServer((req,res)=>{
    await host.getByText(new RegExp(rows.length+' 檔命中')).waitFor();
    return rows;
   };
+  async function imageReport(label,mode='前 8 檔排名圖片'){
+   await host.getByRole('button',{name:mode}).click();
+   const dialog=page.getByRole('dialog',{name:'策略排名圖片預覽'});
+   const image=dialog.getByRole('img');
+   await dialog.getByText(/第 1\/\d+ 頁｜在 iPhone 分享選單選 LINE。/).waitFor();
+   await image.evaluate(img=>img.decode());
+   assert.deepEqual(await image.evaluate(img=>[img.naturalWidth,img.naturalHeight]),[1284,2778]);
+   const pixels=await image.evaluate(img=>{
+    const c=document.createElement('canvas'),ctx=c.getContext('2d');
+    c.width=100;c.height=255;ctx.drawImage(img,0,0);
+    return [Array.from(ctx.getImageData(100-1,70,1,1).data),Array.from(ctx.getImageData(100-1,228,1,1).data)];
+   });
+   assert.deepEqual(pixels,[[18,58,90,255],[255,255,255,255]],'main-site canvas theme must not recolor the PNG');
+   const grab=page.waitForEvent('download');
+   await dialog.getByRole('link',{name:'儲存 PNG'}).click();
+   const png=await grab;
+   assert.ok(png.suggestedFilename().includes(label));
+   const pngBytes=fs.readFileSync(await png.path());
+   assert.deepEqual([pngBytes.readUInt32BE(16),pngBytes.readUInt32BE(20)],[1284,2778]);
+   if(process.env.CUSTOM_RANKING_PREVIEW_DIR)await png.saveAs(path.join(process.env.CUSTOM_RANKING_PREVIEW_DIR,label+'.png'));
+   await page.evaluate(()=>Object.defineProperty(navigator,'canShare',{value:()=>false,configurable:true}));
+   await dialog.getByRole('button',{name:'分享到 LINE'}).click();
+   await dialog.getByText(/先儲存 PNG，再到 LINE 傳送/).waitFor();
+   await dialog.getByRole('button',{name:'關閉'}).click();
+   await dialog.waitFor({state:'hidden'});
+  }
   const candidates=await waitCount('breakout_ma20_ma60');
   await host.getByRole('combobox',{name:'結果排序'}).selectOption('turnover');
+  await imageReport('突破月季線');
   if(candidates.length){
    const row=host.locator('.cs-row').first();
    assert.equal(await row.getAttribute('data-stock-jump-v940'),[...candidates].sort((a,b)=>(b.turnover??-Infinity)-(a.turnover??-Infinity)||a.code.localeCompare(b.code))[0].code);
@@ -62,6 +89,7 @@ const server=http.createServer((req,res)=>{
   }
   await choose('糾結突破');
   await waitCount('tangled_ma_breakout');
+  await imageReport('糾結突破','全部候選排名圖片');
   assert.doesNotMatch(await host.innerText(),/法人代理|缺分點/);
   assert.equal(await host.evaluate(e=>e.scrollWidth<=e.clientWidth+1),true);
   console.log('CUSTOM_SCREENER_MOBILE OK',candidate.date,candidates.length);

@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import fs from 'node:fs';
-import {rankingModels} from '../../strategy-ranking-image-v943.mjs';
+import {rankingModels,renderRankingPage} from '../../strategy-ranking-image-v943.mjs';
 const date='2026-12-04';
 const sample=[{code:'3706',name:'神達',close:59.4,score:70.59,grade:'B',distancePct:.34},{code:'2330',name:'台積電',close:200,score:78,grade:'A',distancePct:1}];
 test('all six strategies, the short list and AI use original verified candidates; archived rank order is untouched',()=>{
@@ -28,5 +28,27 @@ test('actual Dec 4 archive rows, including zero days and formatting',()=>{
   const a=JSON.parse(fs.readFileSync(new URL('../../data/web-strategy-ranks/2026-12-04/strategy-'+key+'.json',import.meta.url)));
   const out=rankingModels(key,a,{archive:true});
   if(a.rows?.length||a.complete){assert.equal(out.length,1,key);assert.equal(out[0].rows.length,a.rows.length,key);}
+ }
+});
+
+
+test('two custom ranking images preserve selection order, verified counts, and partial no-hit wording',()=>{
+ for(const key of ['custom-breakout-ma','custom-tangled-ma']){
+  const rows=sample.map(({code,name,close})=>({code,name,close,changePct:3.2,volumeLots:2000,volMa5:800,ma20:50,ma60:52}));
+  const scan={date,total:3,verified:2,unavailable:1,complete:false,rows};
+  const model=rankingModels(key,scan,{archive:true})[0];
+  assert.deepEqual(model.rows.map(x=>x.code),['3706','2330']);
+  assert.equal(model.rows[0].cells[1][1],'2.5 倍');
+  assert.equal(model.rows[0].score,undefined);
+  assert.equal(model.pending,1);assert.equal(model.complete,false);
+  assert.deepEqual(rankingModels(key,{...scan,complete:true},{archive:true}),[]);
+  assert.deepEqual(rankingModels(key,{...scan,verified:3},{archive:true}),[]);
+  const zero=rankingModels(key,{...scan,rows:[]},{archive:true})[0];
+  const text=[],ctx={fillRect(){},measureText:s=>({width:s.length}),fillText:s=>text.push(s)};
+  const canvas={dataset:{},getContext:()=>ctx};
+  renderRankingPage({createElement:()=>canvas},zero);
+  assert.ok(text.some(t=>t.includes('已核對範圍暫無命中')));
+  assert.ok(text.some(t=>t.includes('非全市場完整排名')));
+  assert.ok(!text.some(t=>t==='本交易日無符合條件的候選。'));
  }
 });

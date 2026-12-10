@@ -1,10 +1,12 @@
 import {evaluateStrategy, MODES, STRATEGIES} from './custom-screener-strategies.mjs';
 import {taipeiLatestScreenDay} from './ai-screen-v942-model.mjs';
+import {mountRankingImages} from './strategy-ranking-image-v943.mjs';
 import {createStockDetailLink} from './stock-jump-v940.mjs';
 
 // Only these two filters have supported inputs. Keep the research definitions
 // separate so a missing source never appears as a zero-hit filter in the UI.
 const publishedIds=new Map([['custom-breakout-ma','breakout_ma20_ma60'],['custom-tangled-ma','tangled_ma_breakout']]);
+const publishedKeys=new Map([...publishedIds].map(([key,id])=>[id,key]));
 const publishedStrategies=new Map([...publishedIds].map(([key,id])=>[key,STRATEGIES.find(s=>s.id===id&&s.dataMode===MODES.exact)]));
 
 const fmt=new Intl.NumberFormat('zh-TW',{maximumFractionDigits:2});
@@ -54,23 +56,30 @@ export function mountCustomScreener(document){
  const count=n=>fmt.format(n);
  const title=e('h2',null,'cs-title'),controls=e('div',null,'cs-controls'),status=e('p',null,'cs-status');
  title.id='custom-screener-title';host.setAttribute('aria-labelledby',title.id);
- const sort=e('select'),list=e('ul',null,'cs-results'),diagnostics=e('details',null,'cs-diagnostics'),more=e('button','顯示更多');
+ const sort=e('select'),imageTools=e('div'),list=e('ul',null,'cs-results'),diagnostics=e('details',null,'cs-diagnostics'),more=e('button','顯示更多');
  status.setAttribute('role','status');
  sort.setAttribute('aria-label','結果排序');more.type='button';more.hidden=true;
  for(const [value,label] of [['changePct','漲幅'],['volumeLots','成交量'],['turnover','成交值']]){
   const option=e('option',label);option.value=value;sort.append(option);
  }
  const retry=e('button','重新載入');retry.hidden=true;retry.type='button';
- controls.append(sort,retry);host.append(title,controls,status,list,more,diagnostics);
+ controls.append(sort,retry);host.append(title,controls,status,imageTools,list,more,diagnostics);
  let data=null,selected=null,limit=50,loading=false;
  const results=new Map();
- function paint(){
+ function paint(updateImages=true){
   if(!data||!selected)return;
   if(!results.has(selected.id))results.set(selected.id,summarize(data.rows,selected));
   const {matches,incomplete,missing}=results.get(selected.id);
   status.textContent=data.date+' 盤後｜'+count(matches.length)+' 檔命中'+
     (incomplete?'｜'+count(incomplete)+' 檔資料不足，非完整市場結果':'');
   const sorted=[...matches].sort((a,b)=>(b.row[sort.value]??-Infinity)-(a.row[sort.value]??-Infinity)||a.row.code.localeCompare(b.row.code));
+  if(updateImages){
+   const rankingNotice='依'+sort.selectedOptions[0].textContent+'排序｜非買進保證；待核對資料不列入排名。';
+   mountRankingImages(imageTools,publishedKeys.get(selected.id),{
+    date:data.date,total:data.universe,verified:data.universe-incomplete,unavailable:incomplete,
+    complete:incomplete===0,rankingNotice,rows:sorted.map(({row,signals})=>({...row,signals})),
+   },{archive:true});
+  }
   list.replaceChildren(...sorted.slice(0,limit).map(({row,signals})=>{
    const li=e('li'),a=createStockDetailLink(document,row.code);
    a.className='cs-row';
@@ -111,6 +120,6 @@ export function mountCustomScreener(document){
  }
  new MutationObserver(sync).observe(document.body,{attributes:true,attributeFilter:['data-workspace-v831','data-workspace-filter-v831']});
  retry.addEventListener('click',load);sort.addEventListener('change',()=>{limit=50;paint();});
- more.addEventListener('click',()=>{limit+=50;paint();});
+ more.addEventListener('click',()=>{limit+=50;paint(false);});
  sync();
 }
