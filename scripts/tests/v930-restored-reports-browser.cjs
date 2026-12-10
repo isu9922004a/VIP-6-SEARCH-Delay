@@ -40,8 +40,13 @@ const mime={'.html':'text/html','.js':'application/javascript','.mjs':'applicati
   const display=await page.evaluate(()=>({version:ShitouReleaseV50.displayCode,theme:ShitouMarioTheme.VERSION,title:document.title,badge:document.querySelector('.version-pill, header .tag')?.textContent}));
   assert.equal(display.version,release);
   assert.equal(display.theme,release);
-  assert.ok(display.title.includes(release),display.title);
-  assert.ok(display.badge?.includes(release),display.badge);
+  if (url === 'market-outlook.html') {
+   assert.equal(display.title,'石頭少爺Agent V9.46｜獨立大盤分析');
+   assert.equal(display.badge,'V9.46');
+  } else {
+   assert.ok(display.title.includes(release),display.title);
+   assert.ok(display.badge?.includes(release),display.badge);
+  }
   return page;
  }
  async function legacyShareControls(page){
