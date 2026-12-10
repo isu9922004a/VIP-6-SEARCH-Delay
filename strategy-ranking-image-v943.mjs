@@ -93,7 +93,7 @@ export function renderRankingPage(doc,model,page=0,topOnly=false){
   const codes=list.slice(offset,offset+8).map(r=>r.code),records=new Map(scan.candidates.map(row=>[String(row.code),row]));
   if(codes.length&&codes.every(code=>records.has(code)))return render(scan,codes.map(code=>records.get(code)),page+1,pages,offset);
  }
- const canvas=doc.createElement('canvas');canvas.width=1284;canvas.height=2778;canvas.dataset.iphoneFullScreen='1284x2778';
+ const canvas=doc.createElement('canvas');canvas.width=1284;canvas.height=2778;canvas.dataset.iphoneFullScreen='1284x2778';canvas.dataset.kachiNative='1';canvas.dataset.reportTheme='original';
  const ctx=canvas.getContext('2d');if(!ctx)throw Error('無法建立圖片');
  const subset=list.slice(offset,offset+8),navy='#123a5a',ink='#18334d',white='#fff',gold='#fff3c2';
  const fill=(color,x,y,w,h)=>{ctx.fillStyle=color;ctx.fillRect(x,y,w,h);};
@@ -120,11 +120,11 @@ export function renderRankingPage(doc,model,page=0,topOnly=false){
   draw(ctx,'風險提醒：不把分數當成勝率，隔日仍須確認價格與風險。',x+25,y+275,1160,17,'#765d1e');
  }
  if(!subset.length){
-  if(isCustom(model.key)&&!model.complete){
+  if(isCustom(model.key)){
    fill(white,24,218,1236,224);fill('#24628a',24,218,8,224);
-   draw(ctx,model.checked>0?'已核對範圍暫無命中。':'本交易日尚無可核對的股票。',48,282,1180,38,ink);
+   draw(ctx,model.complete?'本交易日無符合條件的候選。':model.checked>0?'已核對範圍暫無命中。':'本交易日尚無可核對的股票。',48,282,1180,38,ink);
    draw(ctx,'已核對 '+n(model.checked)+' 檔｜資料待核對 '+n(model.pending)+' 檔',48,342,1180,27,'#24628a');
-   draw(ctx,'不是全市場零命中；未核對的資料不視為淘汰。',48,394,1180,23,'#765d1e');
+   draw(ctx,model.complete?'本日已完整核對。':'不是全市場零命中；未核對的資料不視為淘汰。',48,394,1180,23,'#765d1e');
   }else draw(ctx,'本交易日無符合條件的候選。',38,336,1190,32,ink);
  }
  draw(ctx,'本頁 '+subset.length+' 檔｜本榜 '+model.rows.length+' 檔｜'+scope,28,2622,1230,20,white);

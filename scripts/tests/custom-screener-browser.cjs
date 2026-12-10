@@ -55,8 +55,15 @@ const server=http.createServer((req,res)=>{
    await host.getByRole('button',{name:mode}).click();
    const dialog=page.getByRole('dialog',{name:'策略排名圖片預覽'});
    const image=dialog.getByRole('img');
+   await dialog.getByText(/第 1\/\d+ 頁｜在 iPhone 分享選單選 LINE。/).waitFor();
    await image.evaluate(img=>img.decode());
    assert.deepEqual(await image.evaluate(img=>[img.naturalWidth,img.naturalHeight]),[1284,2778]);
+   const pixels=await image.evaluate(img=>{
+    const c=document.createElement('canvas'),ctx=c.getContext('2d');
+    c.width=100;c.height=255;ctx.drawImage(img,0,0);
+    return [Array.from(ctx.getImageData(100-1,70,1,1).data),Array.from(ctx.getImageData(100-1,228,1,1).data)];
+   });
+   assert.deepEqual(pixels,[[18,58,90,255],[255,255,255,255]],'main-site canvas theme must not recolor the PNG');
    const grab=page.waitForEvent('download');
    await dialog.getByRole('link',{name:'儲存 PNG'}).click();
    const png=await grab;
