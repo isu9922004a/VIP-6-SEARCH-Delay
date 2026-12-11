@@ -326,8 +326,14 @@ export function reviewedSuspension(notices,{market,code,date,officialQuote,archi
   if(officialQuote!=null||archivedBar!=null||!Core.validDate(date))return null;
   const rows=notices.filter(row=>
     row.market===market&&row.code===code&&/^[1-9]\d{3}$/.test(code)&&
-    row.market==='TWSE'&&row.source==='https://www.twse.com.tw/IIH2/zh/announce/'&&
-    /^臺證[\p{Script=Han}]+字第\d+號$/u.test(row.notice||'')&&
+    row.market==='TWSE'&&(
+      (row.source==='https://www.twse.com.tw/IIH2/zh/announce/'&&
+        /^臺證[\p{Script=Han}]+字第\d+號$/u.test(row.notice||''))||
+      (row.source==='https://mops.twse.com.tw/mops/#/web/t05st01'&&
+        row.notice===`公開資訊觀測站｜${code}｜${row.announced}`&&
+        row.reason==='減資換發股票停止買賣'&&
+        /^https:\/\/[a-z0-9.-]+\//i.test(row.transcript||''))
+    )&&
     [row.announced,row.start,row.resume].every(Core.validDate)&&
     row.announced<row.start&&row.start<=date&&date<row.resume);
   return rows.length===1?rows[0]:null;
