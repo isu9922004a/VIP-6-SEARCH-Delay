@@ -48,7 +48,11 @@ test('real archive read with public fetch blocked',async t=>{
  assert.ok(external.every(p=>p.endsWith('/strategy-6.json')));
  const daily=await response(parse('/daily'),f,now);
  assert.match(daily,/盤後日報/);
- assert.ok(external.every(p=>p.startsWith(`/VIP-6-SEARCH-Delay/data/web-strategy-ranks/${date}/`)),JSON.stringify(external));
+ const customPath='/VIP-6-SEARCH-Delay/data/custom-screener/latest.json';
+ assert.ok(external.every(p=>p===customPath||p.startsWith(`/VIP-6-SEARCH-Delay/data/web-strategy-ranks/${date}/`)),JSON.stringify(external));
+ assert.ok(external.filter(p=>p===customPath).length<=1,'at most one fallback for both custom filters');
+ assert.match(daily,/7｜突破月季線/);
+ assert.match(daily,/8｜糾結突破/);
 });
 
 

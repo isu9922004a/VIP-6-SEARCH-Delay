@@ -1,5 +1,5 @@
 const pages = 'https://isu9922004a.github.io/VIP-6-SEARCH-Delay/';
-const allowedPaths = /^\/data\/(?:index\/TAIEX|kronos\/TAIEX|kronos-future\/(?:manifest|TAIEX)|market\/(?:latest|research-calendar)|nextday-daytrade\/(?:latest|archive\/\d{4}-\d{2}-\d{2}-[a-f0-9]{64})|research\/(?:manifest|\d{4}-\d{2}-\d{2}\/\d{4,6})|postmarket-brief\/\d{4}-\d{2}-\d{2}|postmarket-breadth\/latest|chips\/(?:manifest|releases\/[a-f0-9]{20}\/sector-flow)|main-force-lifeline\/latest|low-base-breakout\/(?:latest|fundamentals\/\d{4}-\d{2}-\d{2})|enhanced-macd\/latest|web-strategy-ranks\/\d{4}-\d{2}-\d{2}\/(?:manifest|strategy-[1-6]|manual-strategy-[134](?:\.receipt)?))\.json$/;
+const allowedPaths = /^\/data\/(?:index\/TAIEX|kronos\/TAIEX|kronos-future\/(?:manifest|TAIEX)|market\/(?:latest|research-calendar)|nextday-daytrade\/(?:latest|archive\/\d{4}-\d{2}-\d{2}-[a-f0-9]{64})|research\/(?:manifest|\d{4}-\d{2}-\d{2}\/\d{4,6})|custom-screener\/latest|postmarket-brief\/\d{4}-\d{2}-\d{2}|postmarket-breadth\/latest|chips\/(?:manifest|releases\/[a-f0-9]{20}\/sector-flow)|main-force-lifeline\/latest|low-base-breakout\/(?:latest|fundamentals\/\d{4}-\d{2}-\d{2})|enhanced-macd\/latest|web-strategy-ranks\/\d{4}-\d{2}-\d{2}\/(?:manifest|strategy-[1-6]|manual-strategy-[134](?:\.receipt)?))\.json$/;
 
 export default {
   async fetch(request) {
