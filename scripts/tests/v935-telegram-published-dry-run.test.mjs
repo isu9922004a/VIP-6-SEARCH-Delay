@@ -11,12 +11,12 @@ const inputs={now:at('10:00:00'),fetcher:()=>assert.fail('Unexpected network'),
     assert.equal(options.requireManifest,true);
     return {ready:true,dailyRank:{date,strategy,verified:true,complete:strategy!==1,formal:0,unavailable:strategy===1?2:0,rows:[],observations:[],name:'策略 '+strategy}};
   }};
-test('after 18:00 the real collector checks all six ranks without claiming delivery',async()=>{
+test('after 18:00 the real collector checks all six required ranks and prints two supplemental sections without claiming delivery',async()=>{
  const r=await auditPublishedDaily(inputs);
  assert.equal(r.state,'READY_TO_SEND');
  assert.deepEqual(r.verifiedRanks.map(x=>x.strategy),[1,2,3,4,5,6]);
  assert.equal(r.verifiedRanks[0].complete,false);
- assert.equal(r.parts,8);
+ assert.equal(r.parts,10); // market + eight numbered sections + disclaimer
  assert.equal(r.cronDeliveryVerified,false);
 });
 test('before 18:00 or on stale market date no ranking or delivery',async()=>{
