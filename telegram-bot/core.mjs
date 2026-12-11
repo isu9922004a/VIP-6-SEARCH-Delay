@@ -284,11 +284,23 @@ export const strategyMenu='六套策略｜點選指令查詢\n/s1 主升段（�
 // Manual daily/status must use the same verified same-date rank objects as
 // automated delivery. Missing or partial archives stay explicitly labeled.
 export async function manualDailyRanks(date,fetcher=runtimeFetch){
+ // The six readers verify against the same calendar and history manifest.
+ // Fetch each once per report, including when the Worker cache is bypassed.
+ const shared=new Map();
+ const rankFetch=async(url,options)=>{
+  if(!url.endsWith('/research-calendar.json')&&!url.endsWith('/research/manifest.json'))return fetcher(url,options);
+  if(!shared.has(url)){
+   const res=await fetcher(url,options);
+   if(!res.ok)return res;
+   shared.set(url,await res.arrayBuffer());
+  }
+  return new Response(shared.get(url));
+ };
  const names=webStrategyNames;
  const ranks=[];
  for(let n=1;n<=6;n++){
   let r=null;
-  try{r=await getAvailableRank(n,date,fetcher);}catch(_){}
+  try{r=await getAvailableRank(n,date,rankFetch);}catch(_){}
   const rank=r?.dailyRank;
   const ready=r?.ready===true&&rank?.verified===true&&rank.strategy===n&&rank.date===date&&typeof rank.complete==='boolean'&&Array.isArray(rank.rows)&&rank.rows.length===rank.formal&&Array.isArray(rank.observations);
   const heading=n+'｜'+names[n]+'｜'+date;
@@ -305,12 +317,13 @@ export async function manualDailyRanks(date,fetcher=runtimeFetch){
 export async function response(cmd,fetcher=runtimeFetch,now=new Date(),retryFetch){
  if(cmd.type==='help'||cmd.type==='start')return help;
  if(cmd.type==='strategy_menu')return strategyMenu;
+ const daily=cmd.type==='daily'||cmd.type==='status';
+ const reportFetch=(daily&&retryFetch)||fetcher;
  try{
-  const market=await getMarket(fetcher,now,{includeDailyContext:cmd.type==='daily'});
+  const market=await getMarket(reportFetch,now,{includeDailyContext:cmd.type==='daily'});
   if(cmd.type==='market')return market.text;
-  if(cmd.type==='daily'||cmd.type==='status'){
-   const ranks=await manualDailyRanks(market.date,fetcher);
-   if(retryFetch && ranks.some(x=>!x.ready))return response(cmd,retryFetch,now);
+  if(daily){
+   const ranks=await manualDailyRanks(market.date,reportFetch);
    const count=ranks.filter(x=>x.ready).length;
    const complete=ranks.filter(x=>x.complete).length;
    const status='盤後日期：'+market.date+'\n同日正式榜單：'+count+'/6 套已核驗（完整 '+complete+'、部分 '+(count-complete)+'）';
@@ -330,7 +343,7 @@ export async function response(cmd,fetcher=runtimeFetch,now=new Date(),retryFetc
    return rank.text;
   }
  }catch(e){
-  if(retryFetch && e instanceof DataError) return response(cmd,retryFetch,now);
+  if(retryFetch && e instanceof DataError) return response(cmd,daily?fetcher:retryFetch,now);
   return '盤後資料尚未核驗或服務暫不可用；不以舊資料代替最新交易日。\n診斷：'+(e instanceof DataError?e.code:'VALIDATION_FAILED')+'\n'+SITE;
  }
  return help;

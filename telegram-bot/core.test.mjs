@@ -78,6 +78,24 @@ test('stock name and daily use verified archive only',async t=>{
  const status=await response(parse('/status'),f,now);
  assert.match(status,/(?:\n[1-6]｜[^\n]+){6}\nhttps:/);
 });
+test('a fresh partial daily report reads the history manifest once for all six ranks',async t=>{
+ const {readFile}=await import('node:fs/promises');
+ const file=path=>readFile(new URL('../'+path,import.meta.url));
+ const ix=JSON.parse(await file('data/index/TAIEX.json'));
+ let manifestReads=0,cachedReads=0;
+ const fresh=async url=>{
+  const path=new URL(url).pathname.replace('/VIP-6-SEARCH-Delay/','');
+  if(path==='data/research/manifest.json')manifestReads++;
+  if(path.startsWith('data/web-strategy-ranks/'))return new Response(null,{status:404});
+  try{return new Response(await file(path));}catch{return new Response(null,{status:404});}
+ };
+ t.mock.method(globalThis,'fetch',async()=>new Response(null,{status:404}));
+ const text=await response({type:'daily'},()=>{cachedReads++;throw Error('stale cache');},new Date(ix.closeDate+'T12:00:00Z'),fresh);
+ assert.ok(text.startsWith('盤後日報｜盤後日期：'+ix.closeDate));
+ assert.match(text,/正式榜單尚未核驗/);
+ assert.equal(manifestReads,1);
+ assert.equal(cachedReads,0);
+});
 test('daily breadth falls back to the index-bound listed-stock receipt',async()=>{
  const {getMarket}=await import('./core.mjs');
  const {readFile}=await import('node:fs/promises');
