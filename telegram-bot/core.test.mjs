@@ -4,7 +4,7 @@ import {parse,allowed,taipei,expectedSession,summarize,getStrategy,response,fore
 import worker from './worker.mjs';
 const now=new Date('2026-11-28T02:00:00Z'),date='2026-11-27';
 const index={tradingCalendar:{verified:true,coverageYear:'2026',dates:['2026-11-27','2026-11-30']}};
-test('commands and allowlist strict',()=>{assert.deepEqual(parse('/stock 2330'),{type:'stock',code:'2330'});assert.equal(parse('/stock ../../x').type,'help');assert.equal(parse('2330').code,'2330');assert.equal(parse('/strategy 7').type,'help');assert.equal(allowed('12,34',12),true);assert.equal(allowed('12,34',2),false);});
+test('commands and allowlist strict',()=>{assert.deepEqual(parse('/stock 2330'),{type:'stock',code:'2330'});assert.equal(parse('/stock ../../x').type,'help');assert.equal(parse('2330').code,'2330');assert.equal(parse('/strategy 9').type,'help');assert.equal(allowed('12,34',12),true);assert.equal(allowed('12,34',2),false);});
 test('completed Taipei sessions weekend and cutoff',()=>{assert.equal(taipei(now).date,'2026-11-28');assert.equal(expectedSession(index,now),date);assert.equal(expectedSession(index,new Date('2026-11-30T05:00:00Z')),date);assert.equal(expectedSession(index,new Date('2026-11-30T08:00:00Z')),'2026-11-30');assert.throws(()=>expectedSession({},now));});
 test('strict date and OHLC guards',()=>{const rows=Array.from({length:27},(_,i)=>({date:'2026-11-'+String(i+1).padStart(2,'0'),open:10,high:11,low:9,close:10}));const obj={completed:true,closeDate:date,close:10,dailySeriesMeta:{onlyCompletedBars:true},dailySeries:rows};assert.equal(summarize(obj,date,'TAIEX').ma20,10);assert.throws(()=>summarize(obj,'2026-11-30','TAIEX'));assert.throws(()=>summarize({...obj,close:11},date,'TAIEX'));assert.throws(()=>summarize({...obj,completed:false},date,'TAIEX'));});
 test('unavailable strategy never fabricates ranking',async()=>{const r=await getStrategy(1,date,()=>{throw Error('unexpected fetch')});assert.equal(r.ready,false);assert.match(r.text,/尚未取得/);});
@@ -36,7 +36,7 @@ test('real archived data integration: market, stock and original MACD Top8',asyn
 
 test('Cloudflare fetch options and redirect fail closed',async()=>{const {read}=await import('./core.mjs');const fetcher=async(url,opts)=>{assert.equal(typeof url,'string');assert.equal(opts.redirect,'manual','workerd does not support error redirect mode');assert.ok(!('cache' in opts));return new Response('{"ok":true}');};assert.deepEqual((await read('data/index/TAIEX.json',fetcher)).data,{ok:true});await assert.rejects(()=>read('data/index/TAIEX.json',async()=>new Response(null,{status:302,headers:{location:'https://example.org/'}})),/REDIRECT_REJECTED_302/);});
 
- test('strategy menu and clickable shortcuts work without market reads',async()=>{assert.deepEqual(parse('/strategy'),{type:'strategy_menu'});for(let i=1;i<=6;i++)assert.deepEqual(parse('/s'+i),{type:'strategy',number:i});assert.equal(parse('/s6 bad').type,'help');const nofetch=()=>{throw Error('unexpected fetch');};assert.match(await response(parse('/strategy'),nofetch,now),/\/s6 強化 MACD/);assert.match(await response(parse('/s1'),nofetch,now),/尚未核驗/);});
+ test('strategy menu and clickable shortcuts work without market reads',async()=>{assert.deepEqual(parse('/strategy'),{type:'strategy_menu'});for(let i=1;i<=8;i++)assert.deepEqual(parse('/s'+i),{type:'strategy',number:i});assert.equal(parse('/s6 bad').type,'help');const nofetch=()=>{throw Error('unexpected fetch');};assert.match(await response(parse('/strategy'),nofetch,now),/\/s6 強化 MACD/);assert.match(await response(parse('/s1'),nofetch,now),/尚未核驗/);});
 
 test('native keyboard exposes only known callbacks and authorized private chats',async()=>{
  const {mainKeyboard,keyboardFor,callbackCommand,commands}=await import('./core.mjs');const {authorizedUpdate}=await import('./worker.mjs');
@@ -66,17 +66,17 @@ test('stock name and daily use verified archive only',async t=>{
  assert.match(await getStockByName('台積電',d,f),/2330/);
  const now=new Date(d+'T09:00:00Z');
  const daily=await response(parse('/daily'),f,now);
- const header=daily.match(/^盤後日報｜盤後日期：(\d{4}-\d{2}-\d{2})\n同日正式榜單：([0-4])\/6 套已核驗/);
+ const header=daily.match(/^盤後日報｜盤後日期：(\d{4}-\d{2}-\d{2})\n同日正式榜單：([0-8])\/8 套已核驗/);
  assert.equal(header?.[1],d);
- const sections=[...daily.matchAll(/^[1-6]｜[^\n]+\n(正式候選 \d+ 檔｜資料不足 \d+ 檔|正式榜單尚未核驗，不使用舊資料。)$/gm)];
- assert.equal(sections.length,6);
+ const sections=[...daily.matchAll(/^[1-8]｜[^\n]+\n(正式候選 \d+ 檔｜資料不足 \d+ 檔|正式榜單尚未核驗，不使用舊資料。)$/gm)];
+ assert.equal(sections.length,8);
  assert.equal(Number(header[2]),sections.filter(x=>x[1].startsWith('正式候選 ')).length);
  const release=JSON.parse(await readFile(new URL('../data/nextday-daytrade/latest.json',import.meta.url),'utf8'));
  assert.match(sections[1][1],release.date===d?/^正式候選/:/^正式榜單尚未核驗/);
  for(const n of [1,3])assert.match(daily,new RegExp(`^${n}｜[^\n]+\n正式榜單尚未核驗`,'m'));
  assert.doesNotMatch(daily,/\\n/);
  const status=await response(parse('/status'),f,now);
- assert.match(status,/(?:\n[1-6]｜[^\n]+){6}\nhttps:/);
+ assert.match(status,/(?:\n[1-8]｜[^\n]+){8}\nhttps:/);
 });
 test('a fresh partial daily report reads the history manifest once for all six ranks',async t=>{
  const {readFile}=await import('node:fs/promises');
@@ -238,4 +238,44 @@ test('manual strategy 2 shows verified observations without promoting or pushing
  const stale=await getWebStrategyRank(2,'2026-01-01',fetcher,{requireManifest:true});
  assert.equal(stale.ready,false);
  assert.doesNotMatch(stale.text,/觀察名單/);
+});
+
+test('Telegram custom strategy commands and keyboard cover both web filters without replacing the existing six',async()=>{
+ const {commands,callbackCommand,mainKeyboard}=await import('./core.mjs');
+ for(const [number,label,alias] of [[7,'突破月季線','breakout'],[8,'糾結突破','tangled']]){
+  for(const value of [label,'/s'+number,'/strategy '+number,'/'+alias])assert.deepEqual(parse(value),{type:'strategy',number});
+  assert.equal(callbackCommand('/s'+number),'/s'+number);
+  assert.ok(commands.some(x=>x.command==='s'+number&&x.description===label));
+  assert.ok(mainKeyboard.inline_keyboard.flat().some(x=>x.callback_data==='/s'+number));
+ }
+ assert.ok(commands.some(x=>x.command==='lowbase'));
+ assert.equal(parse('/strategy 9').type,'help');
+});
+test('same-session custom ranks reuse site formulas; missing history does not block core daily reports',async()=>{
+ const {getSupplementalRanks,sha256}=await import('./core.mjs');
+ const {buildDailyParts}=await import('./daily-delivery-v932.mjs');
+ const snapshotHash='a'.repeat(64);
+ const manifest={schema:'OFFICIAL_RESEARCH_MANIFEST_V1',verified:true,date,snapshotContentSha256:snapshotHash};
+ const historyManifestHash=await sha256(new TextEncoder().encode(JSON.stringify(manifest)));
+ const candidate={code:'2330',name:'台積電',market:'TWSE',close:109,prevClose:100,changePct:9,high:111,high5dPrev:104,
+  ma60:103,prevMa60:102,volumeLots:3000,volMa5:1000,ma5:102,ma10:101,ma20:100,prevMa5:101,prevMa10:100,prevMa20:99};
+ const incomplete={...candidate,code:'2331',name:'測試股份',ma60:null};
+ const data={schema:'CUSTOM_SCREENER_V1',date,snapshotHash,historyManifestHash,universe:2,rows:[candidate,incomplete]};
+ const market={tradeDateIso:date,marketCoverageReady:true,contentSha256:snapshotHash,rows:[candidate,incomplete]};
+ const f=(a,m=market,h=manifest)=>async u=>Response.json(u.endsWith('/custom-screener/latest.json')?a:u.endsWith('/market/latest.json')?m:h);
+ const ranks=await getSupplementalRanks(date,f(data));
+ assert.deepEqual(ranks.map(r=>[r.dailyRank.strategy,r.dailyRank.formal,r.dailyRank.unavailable,r.complete]),[[7,1,1,false],[8,1,1,false]]);
+ assert.match(ranks[0].text,/2330 台積電/);
+ assert.match(ranks[1].text,/60MA 1 檔/);
+ for(const bad of [f({...data,date:'2026-11-26'}),f({...data,snapshotHash:'b'.repeat(64)}),f({...data,rows:[candidate,candidate]}),f(data,market,{...manifest,verified:false})]){
+  const unavailable=await getSupplementalRanks(date,bad);
+  assert.deepEqual(unavailable.map(r=>r.ready),[false,false]);
+  assert.match(unavailable[0].text,/不使用舊資料/);
+ }
+ const core=Array.from({length:6},(_,i)=>({strategy:i+1,date,verified:true,name:'原有策略 '+(i+1),complete:true,formal:0,unavailable:0,rows:[],observations:[]}));
+ const format=supplemental=>buildDailyParts({date,market:{date,verified:true,text:'大盤摘要'},strategies:core,supplemental,chunk:s=>[s]}).join('\n');
+ assert.match(format(ranks),/7｜突破月季線[^\n]*\n正式候選 1 檔/);
+ assert.match(format(ranks),/8｜糾結突破[^\n]*\n正式候選 1 檔/);
+ assert.match(format([]),/6｜原有策略 6/);
+ assert.match(format([]),/8｜糾結突破[^\n]*\n正式榜單尚未核驗/);
 });
