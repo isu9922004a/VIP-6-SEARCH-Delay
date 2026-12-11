@@ -10,3 +10,18 @@ test('reviewed exchange suspension only applies to the matching market, stock an
   assert.equal(reviewedSuspension(notices,{...x,...patch}),null);
  assert.equal(reviewedSuspension([...notices,...notices],x),null);
 });
+
+test('December capital-reduction suspensions preserve date and quote guards',()=>{
+  for(const [code,resume] of [['6108','2026-12-18'],['6141','2026-12-21']]){
+    const ctx={market:'TWSE',code,date:'2026-12-10'};
+    assert.equal(reviewedSuspension(notices,ctx)?.resume,resume);
+    assert.equal(reviewedSuspension(notices,{...ctx,date:'2026-12-09'}),null);
+    assert.equal(reviewedSuspension(notices,{...ctx,date:resume}),null);
+    assert.equal(reviewedSuspension(notices,{...ctx,market:'TPEX'}),null);
+    assert.equal(reviewedSuspension(notices,{...ctx,officialQuote:{}}),null);
+    assert.equal(reviewedSuspension(notices,{...ctx,archivedBar:{}}),null);
+    const row=notices.find(r=>r.code===code);
+    assert.equal(reviewedSuspension([row,row],ctx),null);
+    assert.equal(reviewedSuspension([{...row,notice:'unverified'}],ctx),null);
+  }
+});
