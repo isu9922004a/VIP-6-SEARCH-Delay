@@ -40,6 +40,28 @@ const targets=['index.html','market-outlook.html','risk-outlook.html','etf-holdi
     assert.ok(await page.locator('#stockInput').count());
     assert.ok(await page.locator('#marioThemeToggle').count());
     await page.waitForFunction(()=>globalThis.ShitouStockJumpV940&&document.querySelector("[data-ai-screen-nav]")&&document.querySelector("[data-etf-holdings-nav]"));
+    assert.ok(await page.evaluate(()=>Boolean(window.ShitouSelectionEvidenceV1 && window.ShitouSelectionDataV2 && window.ShitouSelectionDecisionV2)));
+    if(width===390){
+     await page.waitForFunction(()=>document.querySelectorAll('#mobileBottomDockV90 > *').length===7);
+     const dock=page.locator('#mobileBottomDockV90');
+     const rects=await dock.locator(':scope > *').evaluateAll(items=>items.map(el=>el.getBoundingClientRect().toJSON()));
+     assert.ok(rects.every(r=>r.top===rects[0].top && r.width>=44 && r.height>=44),'one row of touch targets');
+     await dock.locator('[data-mdock=stock]').tap();
+     await page.locator('#stockInput').fill('2379');
+     await page.locator('#clearInputButton').tap();
+     assert.equal(await page.locator('#stockInput').inputValue(),'');
+     const menu=dock.locator('[data-mdock=strategies]');
+     await menu.tap();
+     assert.equal(await menu.getAttribute('aria-expanded'),'true');
+     await page.keyboard.press('Escape');
+     assert.equal(await menu.getAttribute('aria-expanded'),'false');
+     await page.setViewportSize({width:760,height:350});
+     await menu.tap();
+     await page.locator('[data-msheet-filter=custom-tangled-ma]').tap();
+     assert.equal(await page.evaluate(()=>document.body.dataset.workspaceFilterV831),'custom-tangled-ma');
+     await page.setViewportSize({width,height:900});
+     await dock.locator('[data-mdock=market]').tap();
+    }
     assert.equal(await page.evaluate(()=>ShitouMarioTheme.canvasActive(document.createElement('canvas'))),false);
     await page.evaluate(()=>{ShitouMarioTheme.apply('mario');globalThis.canvasInClassic=ShitouMarioTheme.canvasActive(document.createElement('canvas'));ShitouMarioTheme.apply('original');});
     assert.equal(await page.evaluate(()=>globalThis.canvasInClassic),false,'dark web switch must not recolor canvas');

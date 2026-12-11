@@ -138,3 +138,222 @@ html[data-quant943]:not([data-site-theme=mario]) #stockEngulfRange .engulf-range
   color:var(--text-primary);background:var(--bg-surface);border-color:var(--border-strong);
 }
 html[data-quant943]:not([data-site-theme=mario]) #stockEngulfRange .engulf-range-fields dt {color:var(--text-secondary)}
+
+/* Phone controls and safe areas */
+html[data-quant943][data-viewport-mode=mobile] {
+  scroll-padding-block: 66px calc(76px + env(safe-area-inset-bottom, 0px));
+}
+html[data-quant943] body.viewport-mobile {
+  padding-bottom: calc(76px + env(safe-area-inset-bottom, 0px)) !important;
+}
+html[data-quant943] body.viewport-mobile #mobileBottomDockV90 {
+  grid-template-columns: repeat(7, minmax(0, 1fr)) !important;
+  padding: 5px 4px calc(5px + env(safe-area-inset-bottom, 0px));
+  gap: 0 !important;
+}
+html[data-quant943] body.viewport-mobile #mobileBottomDockV90 > :is(button,a) {
+  min-width: 0 !important;
+  min-height: 52px !important;
+  font-size: clamp(10px, 2.85vw, 12px) !important;
+  padding-inline: 0 !important;
+  gap: 5px !important;
+  white-space: nowrap;
+}
+/* Independent navigation modules may finish in a different order on each visit. */
+#mobileBottomDockV90 > [data-ai-screen-nav] { order: 1; }
+#mobileBottomDockV90 > [data-etf-holdings-nav] { order: 2; }
+#mobileBottomDockV90 > [data-risk-nav] { order: 3; }
+html[data-quant943] body.viewport-mobile #mobileBottomDockV90 i {
+  font: normal 17px/1.1 system-ui, sans-serif !important;
+}
+html[data-quant943]:not([data-site-theme=mario]) #mobileBottomDockV90 > .is-active {
+  color: var(--accent-hover) !important;
+  background: var(--accent-soft) !important;
+  border-color: transparent !important;
+}
+html[data-quant943] .viewport-mobile .header,
+html[data-quant943] body.ui-polish-v1.viewport-mobile .header .container,
+html[data-quant943] .viewport-mobile .header .header-brand-stack,
+html[data-quant943] .viewport-mobile .header h1 {
+  min-height: 54px !important;
+  height: auto !important;
+  padding-block: 0 !important;
+}
+html[data-quant943] .viewport-mobile .header h1 {
+  display: flex !important;
+  align-items: center !important;
+  gap: 4px !important;
+}
+html[data-quant943] .viewport-mobile .header .header-right-tools {
+  display: flex !important;
+  align-items: center !important;
+  gap: 6px !important;
+  margin-inline-start: auto !important;
+  padding-inline-end: 0 !important;
+}
+html[data-quant943] .viewport-mobile .header #marioThemeToggle {
+  position: static !important;
+  margin: 0 !important;
+  transform: none !important;
+  min-width: 44px !important;
+}
+html[data-quant943] .viewport-mobile #viewportModeToggleV90 {
+  min-height: 44px !important;
+  padding-inline: 9px !important;
+  border-radius: 10px !important;
+}
+html[data-quant943] .viewport-mobile:is([data-workspace-v831=stock],[data-workspace-v831=filters]) #uxCommandBar {
+  display: none !important;
+}
+html[data-quant943] .viewport-mobile #mobileStrategySheetV90 {
+  box-sizing: border-box;
+  max-height: calc(100vh - 24px);
+  max-height: calc(100dvh - 24px - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px));
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  bottom: calc(10px + env(safe-area-inset-bottom, 0px));
+  padding: 0 14px 14px;
+}
+html[data-quant943]:has(#mobileStrategySheetV90:not([hidden])) {
+  overflow: hidden;
+}
+#mobileStrategySheetV90 .mobile-sheet-head {
+  position: sticky;
+  top: 0;
+  padding-block: 8px;
+  margin: 0;
+  z-index: 1;
+  font-size: 16px;
+  background-color: inherit;
+}
+#mobileStrategySheetV90 .mobile-sheet-close { width: 44px; height: 44px; }
+#mobileStrategySheetV90 .mobile-sheet-grid button { min-height: 52px; justify-content: center; }
+#mobileStrategySheetV90 .mobile-sheet-grid small { font-size: 12px; line-height: 1.45; }
+html[data-quant943]:not([data-site-theme=mario]) #mobileStrategySheetV90 {
+  background: var(--bg-surface);
+  border-color: var(--border-strong);
+}
+html[data-quant943]:not([data-site-theme=mario]) #mobileStrategySheetV90 button {
+  background: var(--bg-elevated);
+  border-color: var(--border-strong);
+  color: var(--text-primary);
+}
+html[data-quant943]:not([data-site-theme=mario]) #mobileStrategySheetV90 button.is-active {
+  background: var(--accent-soft);
+  border-color: var(--accent-primary);
+}
+@media (max-width: 820px) {
+  html[data-quant943] :is(button,summary,select,header a,.ai-top a,.risk938-sitebar a,.quick-actions .mini-btn) {
+    box-sizing: border-box;
+    min-height: 44px !important;
+    touch-action: manipulation;
+    overflow-wrap: anywhere;
+  }
+  html[data-quant943] :is(input[type=search],input[type=text],input[type=number],#stockInput,select) {
+    font-size: 16px !important;
+    min-height: 44px;
+  }
+  html[data-quant943] :is(.risk938-chart,.controls) label:has(input[type=checkbox]) {
+    display: flex !important;
+    flex-direction: row !important;
+    align-items: center !important;
+    gap: 10px !important;
+    min-height: 44px;
+    cursor: pointer;
+  }
+  html.mo946[data-quant943] main .controls label:has(input[type=checkbox]) {
+    justify-content: flex-start !important;
+    text-align: left !important;
+    padding: 4px 0 !important;
+    margin: 0 !important;
+  }
+  html.mo946[data-quant943] main .controls label input[type=checkbox] {
+    width: 36px !important;
+    min-width: 36px !important;
+    height: 20px !important;
+    min-height: 20px !important;
+    padding: 0 !important;
+    margin: 0 !important;
+    flex: none;
+  }
+  html[data-quant943] :is(button:not(:disabled),summary,header a):active { filter: brightness(1.25); }
+  html[data-quant943] .ai-header a { display: inline-flex; align-items: center; }
+}
+@media (max-width: 375px) {
+  html[data-quant943] .viewport-mobile .header .ui-brand-accent { display: none !important; }
+}
+
+/* Shared ranking cards can sit inside any strategy's color scheme. */
+html[data-quant943]:not([data-site-theme=mario]) main :is(.postclose-brief933,.postclose-rank933) {
+  background: var(--bg-surface) !important;
+  color: var(--text-primary) !important;
+  border-color: var(--border-strong);
+}
+html[data-quant943]:not([data-site-theme=mario]) main .postclose-rank933[data-state^=partial] {
+  border-inline-start: 3px solid var(--warn-text);
+}
+html[data-quant943]:not([data-site-theme=mario]) main :is(.postclose-grid933 > div,.postclose-rank933 .selection-funnel940 li) {
+  color: var(--text-primary);
+  background: var(--bg-elevated);
+  border-color: var(--border-subtle);
+}
+html[data-quant943]:not([data-site-theme=mario]) main :is(.postclose-brief933,.postclose-rank933) :is(dt,small,.selection-funnel940 span) {
+  color: var(--neutral-text) !important;
+}
+html[data-quant943]:not([data-site-theme=mario]) main .postclose-rank933 :is(p,summary,label,strong) {
+  color: var(--text-primary) !important;
+}
+html[data-quant943]:not([data-site-theme=mario]) main .postclose-up933 { color: var(--bull-text); }
+html[data-quant943]:not([data-site-theme=mario]) main .postclose-down933 { color: var(--bear-text); }
+
+@media (max-width: 600px) {
+  html[data-quant943] .viewport-mobile #workspaceSearchPanel { padding: 10px !important; }
+  html[data-quant943] .viewport-mobile .selection-funnel940 ol { grid-template-columns: repeat(2,minmax(0,1fr)); }
+  html[data-quant943] .viewport-mobile .selection-funnel940 ol span { font-size: 12px; }
+  html[data-quant943] .viewport-mobile .selection-funnel940 ol strong { font-size: 15px; }
+  html[data-quant943] .viewport-mobile .daytrade-shortcut .nextday-short-v940-controls {
+    display: grid !important;
+    grid-template-columns: repeat(2,minmax(0,1fr)) !important;
+  }
+  html[data-quant943] .viewport-mobile :is(#momentumScanButton,#dayTradeScanButton,#strongStockScanButton,#mainForceLifelineRun,#lowBaseRun,#macdPlusScanButton):enabled {
+    background: var(--accent-primary) !important;
+    color: var(--accent-text) !important;
+    border-color: transparent !important;
+    font-weight: 700;
+    width: 100% !important;
+  }
+  html[data-quant943] .postclose-rank933 { display: flex; flex-direction: column; }
+  html[data-quant943] .postclose-rank933 > [data-strategy-ranking-image] {
+    order: 1;
+    display: grid !important;
+    grid-template-columns: repeat(2,minmax(0,1fr));
+    margin: 0 !important;
+  }
+  html[data-quant943] [data-strategy-ranking-image] label {
+    grid-column: 1/-1;
+    display: inline-flex !important;
+    align-items: center;
+    gap: 8px;
+    min-height: 44px;
+    cursor: pointer;
+  }
+  html[data-quant943] [data-strategy-ranking-image] input { width: 20px; height: 20px; }
+  html[data-quant943] .postclose-rank933 [data-strategy-ranking-image] button {
+    min-width: 0 !important;
+    padding: 8px !important;
+    white-space: normal !important;
+    line-height: 1.4;
+  }
+  html[data-quant943] dialog[data-strategy-image-preview] .copy-btn {
+    display: inline-flex;
+    width: auto !important;
+    min-height: 44px;
+    padding: 8px;
+    flex: 1 1 auto;
+    align-items: center;
+    justify-content: center;
+  }
+  html[data-quant943] #workspaceSearchPanel #stockInput::placeholder {font-size: 14px;}
+  html[data-quant943] #workspaceSearchPanel .quick-actions .mini-btn {min-height: 44px !important;}
+  html[data-quant943] :is(.ai-header a,header.top #marioThemeToggle) { min-width: 44px !important; }
+}

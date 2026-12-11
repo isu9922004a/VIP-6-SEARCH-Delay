@@ -60,6 +60,7 @@
       doc.body.classList.toggle('viewport-desktop', !isMobile);
       doc.body.dataset.viewportMode = mode;
     }
+    if (!isMobile) closeStrategySheet();
     updateToggleButton(mode);
     syncMobileDockActive();
     return mode;
@@ -94,21 +95,29 @@
   function closeStrategySheet() {
     const sheet = doc.getElementById('mobileStrategySheetV90');
     const backdrop = doc.getElementById('mobileSheetBackdropV90');
-    if (sheet) sheet.hidden = true;
+    if (!sheet || sheet.hidden) return;
+    sheet.hidden = true;
+    const trigger = doc.querySelector('[data-mdock="strategies"]');
+    trigger?.setAttribute('aria-expanded', 'false');
+    trigger?.focus({preventScroll:true});
     if (backdrop) backdrop.hidden = true;
   }
 
   function openStrategySheet() {
     const sheet = doc.getElementById('mobileStrategySheetV90');
     const backdrop = doc.getElementById('mobileSheetBackdropV90');
-    if (sheet) sheet.hidden = false;
+    if (!sheet) return;
+    sheet.hidden = false;
+    sheet.scrollTop = 0;
+    doc.querySelector('[data-mdock="strategies"]')?.setAttribute('aria-expanded', 'true');
+    sheet.querySelector('.mobile-sheet-close').focus({preventScroll:true});
     if (backdrop) backdrop.hidden = false;
   }
 
   function selectTab(tab, filter) {
     closeStrategySheet();
     root.ShitouWorkspaceV831?.select?.(tab, filter);
-    root.scrollTo?.({ top: 0, behavior: 'smooth' });
+    root.scrollTo?.({ top: 0, behavior: 'instant' });
     syncMobileDockActive();
   }
 
@@ -196,6 +205,24 @@
       else closeStrategySheet();
     });
 
+    const trigger = dock.querySelector('[data-mdock="strategies"]');
+    trigger.setAttribute('aria-haspopup', 'dialog');
+    trigger.setAttribute('aria-controls', sheet.id);
+    trigger.setAttribute('aria-expanded', 'false');
+    sheet.setAttribute('aria-modal', 'true');
+    sheet.addEventListener('keydown', (event) => {
+      if (event.key === 'Escape') {
+        event.preventDefault();
+        closeStrategySheet();
+      }
+      if (event.key !== 'Tab') return;
+      const buttons = sheet.querySelectorAll('button:not(:disabled)');
+      const first = buttons[0], last = buttons[buttons.length - 1];
+      if (event.shiftKey && event.target === first || !event.shiftKey && event.target === last) {
+        event.preventDefault();
+        (event.shiftKey ? last : first).focus();
+      }
+    });
     doc.body.append(backdrop, sheet, dock);
     syncMobileDockActive();
   }

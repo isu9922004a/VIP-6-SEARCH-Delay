@@ -40,17 +40,17 @@ function stampRelease(html){
   if(quant)stamp('strategy-low-base-ui-v929.js?v=V9.40-SELECTION1','strategy-low-base-ui-v929.js?v=V9.43-QUICK1-RANK');
   if(quant)stamp('main-force-lifeline-ui-v97.js?v=V9.40-SELECTION1','main-force-lifeline-ui-v97.js?v=V9.43-LIFEQUICK1-RANK');
   if(quant){
-    stamp('strategy-extensions-v1.js?v='+v+'-AISCREEN1','strategy-extensions-v1.js?v='+v+'-RANKSHARE1');
+    stamp('strategy-extensions-v1.js?v='+v+'-AISCREEN1','strategy-extensions-v1.js?v='+v+(v==='V9.47'?'-MOBILE1':'-RANKSHARE1'));
     stamp('<html lang=', '<html data-quant943 lang=');
     stamp('research-integration-v1.js?v='+v+'-RESEARCH1','research-integration-v1.js?v='+v+'-ENGULF1');
     stamp('mario-theme-v930.js?v=V9.34-RELEASE1','mario-theme-v930.js?v=V9.43-QUANT1');
-    stamp('<link rel="stylesheet" href="./mario-theme-v930.css?v=V9.30-1">','<link rel="stylesheet" href="./mario-theme-v930.css?v=V9.30-1">\n<link rel="stylesheet" href="./quant-dashboard-v943.css?v=V9.43-QUANT2">\n<script defer src="./quant-dashboard-v943.js?v=V9.43-QUANT1"></script>');
+    stamp('<link rel="stylesheet" href="./mario-theme-v930.css?v=V9.30-1">','<link rel="stylesheet" href="./mario-theme-v930.css?v=V9.30-1">\n<link rel="stylesheet" href="./quant-dashboard-v943.css?v=V9.47-MOBILE1">\n<script defer src="./quant-dashboard-v943.js?v=V9.43-QUANT1"></script>');
   }
   if(v==='V9.45'||v==='V9.47')for(const [asset,previous] of Object.entries({
     'viewport-mode-v90.js':'V9.31.1',
     'ui-polish-v85.js':'INTEGRATED1',
     'research-v83/workspace-v831.js':'V9.31-THREE-GATE1'
-  }))stamp(asset+'?v='+previous,asset+'?v=V9.45-STRATEGY1');
+  }))stamp(asset+'?v='+previous,asset+'?v='+(v==='V9.47'?'V9.47-MOBILE1':'V9.45-STRATEGY1'));
   return html;
 }
 const optional=['kronos-future-core-v1.js','kronos-future-share-config-v873.js','kronos-future-shares-v873.js','kronos-future-report-v1.js'];
@@ -80,6 +80,17 @@ function build(source,{deferFuture=false}={}){
   assert.equal(restored,source,'original text, inline bytes or script position changed');
   // The original byte-preserving split is verified before stamping the visible release labels.
   html=stampRelease(html);
+  // These classic scripts must run before the scanners capture their globals.
+  // Keep each original script boundary and execution position in the HTML.
+  const dependencies=['price-action-context-v1','selection-evidence-v1','worker-data-contract-v1',
+    'research-source-evidence-v1','selection-data-v2','selection-decision-v2'];
+  for(const name of dependencies){
+    const tags=html.match(/<script src="[^"]+"><\/script>/g).filter(tag=>tag.startsWith('<script src="./'+name+'.js?'));
+    assert.equal(tags.length,1,'Missing scanner dependency '+name);
+    const code=fs.readFileSync(path.join(__dirname,'..',name+'.js'),'utf8');
+    assert.doesNotMatch(code,/<\/script|currentScript|import\.meta/i);
+    html=html.replace(tags[0],()=>'<script data-source="'+name+'.js">'+code+'</script>');
+  }
   return {html,files,manifest:{version:VERSION,sourceBytes:Buffer.byteLength(source),htmlBytes:Buffer.byteLength(html),sourceSha256:sha(source),htmlSha256:sha(html),js,css,deferred:deferred.map(x=>x.name),assets:files.map(({content,...meta})=>meta),originalReconstructionIdentical:true}};
 }
 if(require.main===module){

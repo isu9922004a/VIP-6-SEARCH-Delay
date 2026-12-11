@@ -58,6 +58,7 @@ export function mountCustomScreener(document){
  title.id='custom-screener-title';host.setAttribute('aria-labelledby',title.id);
  const sort=e('select'),imageTools=e('div'),list=e('ul',null,'cs-results'),diagnostics=e('details',null,'cs-diagnostics'),more=e('button','顯示更多');
  status.setAttribute('role','status');
+ diagnostics.hidden=true;sort.disabled=true;
  sort.setAttribute('aria-label','結果排序');more.type='button';more.hidden=true;
  for(const [value,label] of [['changePct','漲幅'],['volumeLots','成交量'],['turnover','成交值']]){
   const option=e('option',label);option.value=value;sort.append(option);
@@ -105,6 +106,7 @@ export function mountCustomScreener(document){
   try{
    const [candidate,market]=await Promise.all([read('./data/custom-screener/latest.json'),read('./data/market/latest.json')]);
    data=verifyScreenerInput(candidate,market);
+   sort.disabled=false;
    paint();
   }catch{data=null;status.textContent='最新盤後封存尚未核驗，暫不顯示命中檔數。';retry.hidden=false;}
   finally{loading=false;}

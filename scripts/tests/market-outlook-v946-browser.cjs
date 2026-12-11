@@ -24,8 +24,8 @@ const server = http.createServer((req,res) => {
       await page.goto('http://127.0.0.1:'+server.address().port+'/market-outlook.html');
       await page.locator('.mo-hero-actions #marketTechnicalLabels936').waitFor();
       await page.locator('input[data-market-reports-watermark]').waitFor();
-      assert.match(await page.title(),/V9\.46/);
-      assert.equal(await page.locator('header .tag').innerText(),'V9.46');
+      assert.match(await page.title(),/V9\.47/);
+      assert.equal(await page.locator('header .tag').innerText(),'V9.47');
       for (const id of ids) assert.equal(await page.locator('#'+id).count(),1,id);
       for (const light of [false,true]) {
         if (light) await page.locator('#marioThemeToggle').click();
