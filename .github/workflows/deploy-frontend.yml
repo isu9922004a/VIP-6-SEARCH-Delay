@@ -131,10 +131,10 @@ jobs:
                   break
                 fi
               done
-              if [[ $matched == true &&  ( $release == V9.43 || $release == V9.45 ) && -f strategy-main-force-quick-v943.mjs ]] && ! curl -fsS --max-time 10 "$site/index.html?release=$GITHUB_RUN_ID-$attempt" | grep -F "main-force-lifeline-ui-v97.js?v=V9.43-LIFEQUICK1" >/dev/null; then
+              if [[ $matched == true &&  ( $release == V9.43 || $release == V9.45 || $release == V9.47 ) && -f strategy-main-force-quick-v943.mjs ]] && ! curl -fsS --max-time 10 "$site/index.html?release=$GITHUB_RUN_ID-$attempt" | grep -F "main-force-lifeline-ui-v97.js?v=V9.43-LIFEQUICK1" >/dev/null; then
                 matched=false
               fi
-              if [[ $matched == true &&  ( $release == V9.43 || $release == V9.45 ) && -f strategy-low-base-quick-v943.mjs ]] && ! curl -fsS --max-time 10 "$site/index.html?release=$GITHUB_RUN_ID-$attempt" | grep -F "strategy-low-base-ui-v929.js?v=V9.43-QUICK1" >/dev/null; then
+              if [[ $matched == true &&  ( $release == V9.43 || $release == V9.45 || $release == V9.47 ) && -f strategy-low-base-quick-v943.mjs ]] && ! curl -fsS --max-time 10 "$site/index.html?release=$GITHUB_RUN_ID-$attempt" | grep -F "strategy-low-base-ui-v929.js?v=V9.43-QUICK1" >/dev/null; then
                 matched=false
               fi
             fi

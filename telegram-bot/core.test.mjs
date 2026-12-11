@@ -71,11 +71,31 @@ test('stock name and daily use verified archive only',async t=>{
  const sections=[...daily.matchAll(/^[1-6]｜[^\n]+\n(正式候選 \d+ 檔｜資料不足 \d+ 檔|正式榜單尚未核驗，不使用舊資料。)$/gm)];
  assert.equal(sections.length,6);
  assert.equal(Number(header[2]),sections.filter(x=>x[1].startsWith('正式候選 ')).length);
- assert.match(daily,/2｜隔日做多現股當沖[\s\S]*?完整市場核驗/);
+ const release=JSON.parse(await readFile(new URL('../data/nextday-daytrade/latest.json',import.meta.url),'utf8'));
+ assert.match(sections[1][1],release.date===d?/^正式候選/:/^正式榜單尚未核驗/);
  for(const n of [1,3])assert.match(daily,new RegExp(`^${n}｜[^\n]+\n正式榜單尚未核驗`,'m'));
  assert.doesNotMatch(daily,/\\n/);
  const status=await response(parse('/status'),f,now);
  assert.match(status,/(?:\n[1-6]｜[^\n]+){6}\nhttps:/);
+});
+test('daily breadth falls back to the index-bound listed-stock receipt',async()=>{
+ const {getMarket}=await import('./core.mjs');
+ const {readFile}=await import('node:fs/promises');
+ const file=path=>readFile(new URL('../'+path,import.meta.url),'utf8');
+ const ix=JSON.parse(await file('data/index/TAIEX.json'));
+ const d=ix.closeDate, receipt={schema:'TELEGRAM_TWSE_MARKET_FACTS_V1',date:d,scope:'TWSE_STOCKS',close:ix.close,
+  indexReceiptSha256:ix.sourceReceipt.sha256,fmtqikSha256:'a'.repeat(64),miIndexSha256:'b'.repeat(64),
+  publishedAt:d+'T08:00:00Z',turnover:100,breadth:{up:23,down:12,flat:3}};
+ const fetcher=async url=>{
+  const path=new URL(url).pathname;
+  if(path.endsWith('/index/TAIEX.json'))return Response.json(ix);
+  if(path.endsWith('/postmarket-brief/'+d+'.json'))return Response.json(receipt);
+  return new Response(null,{status:404});
+ };
+ const report=()=>getMarket(fetcher,new Date(d+'T09:00:00Z'),{includeDailyContext:true});
+ assert.match((await report()).text,/上市股票（證交所）上漲 23／下跌 12／持平 3｜上櫃待核驗/);
+ receipt.indexReceiptSha256='0'.repeat(64);
+ assert.match((await report()).text,/市場廣度：當日完整資料尚未核驗/);
 });
 test('V9.30 strategy five validates archive date, hashes, partial coverage and ranking',async()=>{
  const {getLowBase,sha256,mainKeyboard}=await import('./core.mjs');
@@ -182,7 +202,10 @@ test('manual strategy 2 shows verified observations without promoting or pushing
  const read=path=>readFile(new URL('../'+path,import.meta.url),'utf8');
  const release=JSON.parse(await read('data/nextday-daytrade/latest.json'));
  const raw=JSON.parse(await read(release.path)).scan;
- const fetcher=async url=>new Response(await read(new URL(url).pathname.replace('/VIP-6-SEARCH-Delay/','')));
+ const fetcher=async url=>{
+  const path=new URL(url).pathname.replace('/VIP-6-SEARCH-Delay/','');
+  return new Response(await read(path==='data/market/latest.json'?'data/market/archive/'+release.date+'.json':path));
+ };
  const manual=await getWebStrategyRank(2,release.date,fetcher,{requireManifest:true});
  assert.equal(manual.ready,true);
  assert.equal(manual.dailyRank.formal,raw.candidates.length);

@@ -1,3 +1,4 @@
+import {parseArchivedTwseMarketFacts} from './archived-market-facts.mjs';
 import {stockLifeText} from './stock-lifeline-v934.mjs';
 import {pickChineseCompanyName} from './transport-v930.mjs';
 import {validateWebStrategyRank,webStrategyArchiveDigest,independentWebRankDigest,webStrategyNames,webStrategyRowText} from '../web-strategy-rank-archive-v932.mjs';
@@ -43,14 +44,27 @@ export function summarize(obj,date,identity){const rows=obj?.dailySeries;if(obj?
 export function forecastText(index,f,date){try{const F=forecastEngine;const r=F.evaluate({symbol:'TAIEX',market:'TWSE_INDEX',asOf:date,bars:F.inputWindow(index.dailySeries).bars},f);if(r.state!=='MODEL_SAMPLE'||!r.executionVerified)return 'Kronos：模型日期、輸入或執行收據未核驗，暫不提供推演。';return 'Kronos '+r.dates[0]+'：'+r.label+'\n模擬收盤中位 '+fmt(r.closing.median)+'；取樣 '+r.sampleCount+' 條\n上漲／下跌／持平 '+[r.bullish,r.bearish,r.flat].map(x=>(x*100).toFixed(1)+'%').join(' / ')+'（非實際勝率）';}catch{return 'Kronos：暫無已核驗推演。';}}
 export const facts=(name,r)=>name+'｜'+r.date+' 盤後\n收盤 '+fmt(r.close)+'；漲跌 '+(r.change>=0?'+':'')+fmt(r.change)+'（'+r.pct.toFixed(2)+'%）\nMA5 '+fmt(r.ma5)+'｜MA20 '+fmt(r.ma20);
 async function marketBreadthText(index,date,now,snapshotHash,fetcher){
- const {data:archive}=await read('data/postmarket-breadth/latest.json',fetcher);
- if(!snapshotHash||archive.snapshotHash!==snapshotHash)return '市場廣度：當日完整資料尚未核驗。';
- const breadth=postmarketTrend.marketBreadth({analysisDate:date,bars:index.dailySeries,instrument:{market:'TAIEX'},dataAsOf:now.toISOString()},archive);
+ const archive=await read('data/postmarket-breadth/latest.json',fetcher).then(r=>r.data).catch(()=>null);
+ const breadth=snapshotHash&&archive?.snapshotHash===snapshotHash
+  ? postmarketTrend.marketBreadth({analysisDate:date,bars:index.dailySeries,instrument:{market:'TAIEX'},dataAsOf:now.toISOString()},archive)
+  : null;
  const lines=[];
- for(const [market,name] of [['TWSE','上市'],['TPEX','上櫃']]){
-  const row=breadth.markets?.[market];
-  if(row?.proportions)lines.push(`${name} 上漲 ${row.counts.up}／下跌 ${row.counts.down}／持平 ${row.counts.flat}`);
+ const listed=breadth?.markets?.TWSE;
+ if(listed?.proportions){
+  const {up,down,flat}=listed.counts;
+  lines.push(`上市 上漲 ${up}／下跌 ${down}／持平 ${flat}`);
+ }else{
+  const receipt=await read('data/postmarket-brief/'+date+'.json',fetcher).then(r=>parseArchivedTwseMarketFacts(r.data,index,date,now)).catch(()=>null);
+  if(receipt){
+   const {up,down,flat}=receipt.breadth;
+   lines.push(`上市股票（證交所）上漲 ${up}／下跌 ${down}／持平 ${flat}`);
+  }
  }
+ const otc=breadth?.markets?.TPEX;
+ if(otc?.proportions){
+  const {up,down,flat}=otc.counts;
+  lines.push(`上櫃 上漲 ${up}／下跌 ${down}／持平 ${flat}`);
+ }else if(lines.length)lines.push('上櫃待核驗');
  return '市場廣度：'+(lines.length?lines.join('｜'):'當日完整資料尚未核驗。');
 }
 async function marketChipsText(date,snapshotHash,fetcher){
@@ -214,7 +228,7 @@ export async function getWebStrategyRank(n,date,fetcher=runtimeFetch,{requireMan
   }
   const {universe,snapshotHash,historyManifestHash}=await sameSessionRankSources(date,fetcher);
   const path='data/web-strategy-ranks/'+date+'/';
-  if(independent&&(!requireManifest||![1,3].includes(n)))return unavailableText();
+  if(independent&&(!requireManifest||![1,3,4].includes(n)))return unavailableText();
   const stem=(independent?'manual-':'')+'strategy-'+n;
   const {data:r,bytes}=await read(path+stem+'.json',fetcher);
   const identity={strategy:n,date,universe,snapshotHash,historyManifestHash,version:requireManifest?(release.webRankArchiveVersion??release.displayCode):undefined};
@@ -235,6 +249,13 @@ export async function getWebStrategyRank(n,date,fetcher=runtimeFetch,{requireMan
 export async function getAvailableRank(n,date,fetcher=runtimeFetch){
  const published=await getWebStrategyRank(n,date,fetcher,{requireManifest:true});
  if(published.ready)return published;
+ if(n===4){
+  const single=await getWebStrategyRank(n,date,fetcher,{requireManifest:true,independent:true});
+  if(single.ready&&single.complete)return single;
+  const native=await getMainForce(date,fetcher);
+  if(single.ready&&(!native.dailyRank||single.dailyRank.unavailable<native.dailyRank.unavailable))return single;
+  return native.dailyRank?native:single;
+ }
  if(n===1||n===3)return getWebStrategyRank(n,date,fetcher,{requireManifest:true,independent:true});
  if(n<4||n>6)return published;
  // Use each strategy's independently verified same-session archive while the combined archive is pending.
@@ -291,7 +312,8 @@ export async function response(cmd,fetcher=runtimeFetch,now=new Date(),retryFetc
    const ranks=await manualDailyRanks(market.date,fetcher);
    if(retryFetch && ranks.some(x=>!x.ready))return response(cmd,retryFetch,now);
    const count=ranks.filter(x=>x.ready).length;
-   const status='盤後日期：'+market.date+'\n同日正式榜單：'+count+'/6 套已核驗';
+   const complete=ranks.filter(x=>x.complete).length;
+   const status='盤後日期：'+market.date+'\n同日正式榜單：'+count+'/6 套已核驗（完整 '+complete+'、部分 '+(count-complete)+'）';
    if(cmd.type==='status'){
     const statuses=ranks.map(x=>x.strategy+'｜'+x.name+'：'+(x.ready?(x.complete?'完整市場核驗':'部分市場核驗'):'尚未核驗'));
     return [status,...statuses,SITE].join('\n');

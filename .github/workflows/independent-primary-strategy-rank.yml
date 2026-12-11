@@ -1,7 +1,7 @@
 name: Publish independent manual primary strategy ranks
 on:
   schedule:
-    - cron: '43 9,12,14 * * MON-FRI'
+    - cron: '43 9,12,14,22 * * MON-FRI'
   workflow_dispatch:
 permissions:
   contents: read

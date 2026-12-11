@@ -1,3 +1,5 @@
+import {parseArchivedTwseMarketFacts} from './archived-market-facts.mjs';
+export {parseArchivedTwseMarketFacts} from './archived-market-facts.mjs';
 import {expectedSession,read,summarize,taipei} from './core.mjs';
 
 const fixed=n=>n.toLocaleString('zh-TW',{minimumFractionDigits:2,maximumFractionDigits:2});
@@ -83,17 +85,6 @@ export async function marketBrief({date,now,fetcher,turnoverFetcher,breadthFetch
 }
 
 
-const shaHex=/^[a-f0-9]{64}$/;
-export function parseArchivedTwseMarketFacts(data,index,date,now){
- const bits=data?.breadth,archiveTime=Date.parse(data?.publishedAt);
- if(data?.schema!=='TELEGRAM_TWSE_MARKET_FACTS_V1'||data.date!==date||data.scope!=='TWSE_STOCKS'||
-    data.indexReceiptSha256!==index?.sourceReceipt?.sha256||!shaHex.test(data.indexReceiptSha256||'')||
-    !shaHex.test(data.fmtqikSha256||'')||!shaHex.test(data.miIndexSha256||'')||
-    data.close!==index.close||!Number.isFinite(archiveTime)||archiveTime<Date.parse(date+'T15:00:00+08:00')||archiveTime>+now||
-    !Number.isSafeInteger(data.turnover)||data.turnover<=0||
-    ![bits?.up,bits?.down,bits?.flat].every(n=>Number.isSafeInteger(n)&&n>=0)||bits.up+bits.down+bits.flat<=0)return null;
- return {turnover:data.turnover,breadth:{up:bits.up,down:bits.down,flat:bits.flat}};
-}
 async function archivedTwseMarketFacts(index,date,now,fetcher=(url,options)=>globalThis.fetch(url,options)){
  if(!/^\d{4}-\d{2}-\d{2}$/.test(date))return null;
  try{

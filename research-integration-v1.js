@@ -44,7 +44,7 @@ function captureStockQuery(input,{activate=false}={}){
  const selector=by('researchKind');if(selector)selector.value=activeKind;
  render();
  mountStockEngulfRange();
- if(['V9.39','V9.40','V9.41','V9.42','V9.43','V9.45'].includes(root.ShitouReleaseV50?.displayCode))document.dispatchEvent(new Event('shitou:stock-research-v939'));
+ if(['V9.39','V9.40','V9.41','V9.42','V9.43','V9.45','V9.47'].includes(root.ShitouReleaseV50?.displayCode))document.dispatchEvent(new Event('shitou:stock-research-v939'));
  return latestStockQuery;
 }
 // Keep the report reachable in the new workbench without reviving the old

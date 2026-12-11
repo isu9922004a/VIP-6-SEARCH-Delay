@@ -32,3 +32,18 @@ test('website status uses verified same-date individual receipt without claiming
  const files=stub(receipt),r=await readDatedRank({strategy,market,date,version,readText:async path=>{if(!files.has(path))throw Error('not found');return files.get(path)}});
  assert.equal(r.key,'partial');assert.equal(r.date,date);
 });
+test('fourth strategy can use its independently signed same-session rank',async()=>{
+ const {webStrategyRules,webStrategyNames}=await import('../web-strategy-rank-archive-v932.mjs');
+ const fourthRow={...row,score:55,grade:'B',distancePct:3};
+ const rank4={...rank,strategy:4,rows:[fourthRow],top8:[fourthRow],ruleVersion:webStrategyRules[4],strategyName:webStrategyNames[4],generatedAt:date+'T13:00:00Z'};
+ const bytes=JSON.stringify(rank4);
+ const data=stub(receipt);
+ const stem='data/web-strategy-ranks/'+date+'/manual-strategy-4';
+ data.set(stem+'.json',bytes);
+ data.set(stem+'.receipt.json',JSON.stringify({...receipt,strategy:4,sha256:hash(bytes)}));
+ const result=await getAvailableRank(4,date,fetcher(data));
+ assert.equal(result.dailyRank?.strategy,4);
+ assert.equal(result.complete,false);
+ data.set(stem+'.receipt.json',JSON.stringify({...receipt,strategy:4}));
+ assert.equal((await getAvailableRank(4,date,fetcher(data))).ready,false);
+});

@@ -32,7 +32,7 @@ const targets=['index.html','market-outlook.html','risk-outlook.html','etf-holdi
   for(const file of targets){
    await page.goto(new URL(file+'?verify=943',base).href,{waitUntil:'domcontentloaded'});
    await page.waitForFunction(()=>document.documentElement.hasAttribute('data-quant943')&&getComputedStyle(document.body).backgroundColor==='rgb(11, 17, 30)');
-   assert.match(await page.title(),file==='market-outlook.html'?/V9\.46/:/V9\.45/,file);
+   assert.match(await page.title(),/V9\.47/,file);
    assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),file+' horizontal overflow '+width);
    if(file==='index.html'){
     await page.locator('.quant-disclosures > summary').click();
