@@ -76,10 +76,6 @@ jobs:
           assert.equal(scan.snapshotHash, market.contentSha256);
           assert.ok(scan.date >= prior.date, 'Refuse to replace a newer scan');
           NODE
-          git fetch origin main
-          test "$(git rev-parse HEAD)" = "$(git rev-parse origin/main)" || { echo "Main moved during scan; refuse stale publication"; exit 1; }
-          cp /tmp/enhanced-macd/latest.json data/enhanced-macd/latest.json
-          git add data/enhanced-macd/latest.json
           if test -s /tmp/enhanced-macd/breadth.json; then
             TRADE_DATE=$(node - <<'NODE'
           const assert = require('node:assert/strict');
@@ -92,17 +88,31 @@ jobs:
           process.stdout.write(data.date);
           NODE
             )
-            mkdir -p data/postmarket-breadth
-            cp /tmp/enhanced-macd/breadth.json "data/postmarket-breadth/$TRADE_DATE.json"
-            cp /tmp/enhanced-macd/breadth.json data/postmarket-breadth/latest.json
-            git add "data/postmarket-breadth/$TRADE_DATE.json" data/postmarket-breadth/latest.json
           fi
-          if git diff --cached --quiet; then
-            echo "Verified scan unchanged"
-          else
+          # A concurrent archive may advance main without changing this scan.
+          # Compare every scanner input and output against the original checkout.
+          scanned=$(git rev-parse HEAD)
+          for attempt in 1 2 3; do
+            git fetch --no-tags origin main
+            base=$(git rev-parse FETCH_HEAD)
+            git diff --quiet "$scanned" "$base" -- '*.js' '*.mjs' '*.cjs' package-lock.json package.json .github/workflows/enhanced-macd-evidence.yml data/market/ data/research/ data/enhanced-macd/ data/postmarket-breadth/ || {
+              echo "MACD scanner, inputs or prior archive changed. Run a new scan."
+              exit 1
+            }
+            git switch --detach "$base"
+            cp /tmp/enhanced-macd/latest.json data/enhanced-macd/latest.json
+            git add data/enhanced-macd/latest.json
+            if test -s /tmp/enhanced-macd/breadth.json; then
+              mkdir -p data/postmarket-breadth
+              cp /tmp/enhanced-macd/breadth.json "data/postmarket-breadth/$TRADE_DATE.json"
+              cp /tmp/enhanced-macd/breadth.json data/postmarket-breadth/latest.json
+              git add "data/postmarket-breadth/$TRADE_DATE.json" data/postmarket-breadth/latest.json
+            fi
+            git diff --cached --quiet && break
             git -c user.name="github-actions[bot]" -c user.email="41898282+github-actions[bot]@users.noreply.github.com" commit -m "data(v9.23): publish complete official MACD scan"
-            git push origin HEAD:main
-          fi
+            git push origin HEAD:refs/heads/main && break
+            if [[ "$attempt" == 3 ]]; then exit 1; fi
+          done
           digest=$(sha256sum data/enhanced-macd/latest.json | cut -d ' ' -f 1)
           echo "scan_sha256=$digest" >> "$GITHUB_OUTPUT"
       - uses: actions/upload-artifact@v4
