@@ -1,5 +1,6 @@
+import {customRanks} from './custom-ranks-v947.mjs';
 // Candidate delivery helper. Caller must verify allowed subscribed chat, current completed session, full source archives, and use existing escaped HTML chunker. Storage is per recipient Durable Object. Acknowledged segments are not repeated; ambiguous network ACK may still duplicate after lease expiration.
-export function buildDailyParts({date,market,strategies,chunk}){
+export function buildDailyParts({date,market,strategies,supplemental,chunk}){
  if(!/^\d{4}-\d{2}-\d{2}$/.test(date||'')||market?.date!==date||market.verified!==true||!market.text?.trim()||!Array.isArray(strategies)||strategies.length!==6||typeof chunk!=='function')return null;
  const parts=chunk('🔔【每日盤後自動推播｜'+date+'】\n\n'+market.text);
  for(let i=0;i<6;i++){
@@ -9,6 +10,21 @@ export function buildDailyParts({date,market,strategies,chunk}){
   if(!r.formal)lines.push(r.complete?'本日無符合條件股票。':'已核對範圍無候選，不代表全市場零入選。');
   if(r.observations.length)lines.push('觀察名單（不列正式候選）',...r.observations.map((x,j)=>(j+1)+'. '+x));
   parts.push(...chunk(lines.join('\n')));
+ }
+ if(supplemental!==undefined){
+  for(const n of [7,8]){
+   const candidate=supplemental[n-7], rank=candidate?.dailyRank;
+   const valid=candidate?.ready===true&&rank?.verified===true&&rank.strategy===n&&rank.date===date&&rank.name===customRanks[n].name&&
+      Number.isSafeInteger(rank.formal)&&rank.formal>=0&&Number.isSafeInteger(rank.unavailable)&&rank.unavailable>=0&&
+      typeof rank.complete==='boolean'&&rank.complete===(rank.unavailable===0)&&Array.isArray(rank.rows)&&rank.rows.length===rank.formal&&
+      rank.rows.every(row=>typeof row==='string'&&row.trim());
+   const lines=[n+'｜'+customRanks[n].name+'｜'+date];
+   if(valid){
+    lines.push('正式候選 '+rank.formal+' 檔｜資料不足 '+rank.unavailable+' 檔',rank.complete?'完整市場核驗':'部分市場核驗，非完整市場排名',...rank.rows.map((row,i)=>(i+1)+'. '+row));
+    if(!rank.formal)lines.push(rank.complete?'本日無符合條件股票。':'已核對範圍無候選，不代表全市場零入選。');
+   }else lines.push('正式榜單尚未核驗，不使用舊資料。');
+   parts.push(...chunk(lines.join('\n')));
+  }
  }
  parts.push(...chunk('以上僅供盤後研究參考，不構成買賣建議。'));
  return parts.every(x=>typeof x==='string'&&x.length>0&&x.length<=4096)?parts:null;
