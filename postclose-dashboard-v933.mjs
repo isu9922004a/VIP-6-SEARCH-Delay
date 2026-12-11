@@ -3,7 +3,7 @@ import {archiveVersionForUi,readVerifiedWebRank,webStrategyArchiveDigest,indepen
 import {buildRiskSnapshot,riskDisplayRows} from './market-risk-snapshot-v934.mjs';
 import {postcloseVolume,paintVolumeCard,mountVolumeCard} from './volume-card-v938.mjs?v=V9.38-RISK1';
 import {mountRiskNav} from './risk-nav-v938.mjs?v=V9.38-RISK1';
-import {loadNextDayRank} from './nextday-daytrade-rank-v932.mjs';
+import {loadNextDayRank} from './nextday-daytrade-rank-v932.mjs?v=V9.47-MOBILE2';
 import * as marketArchiveModule from './strategy-low-base-lifecycle-v929.js';
 import {renderSelectionFunnel} from './stock-selection-funnel-v940.mjs';
 import {createStockDetailLink} from './stock-jump-v940.mjs';
@@ -78,7 +78,10 @@ export async function readDatedRank({strategy,market,date,version,readText,hash=
  if(!datePattern.test(date)||market?.tradeDateIso!==date||market.marketCoverageReady!==true||
     !hashPattern.test(market.contentSha256||'')||!Array.isArray(market.rows)||!market.rows.length)return rankState(null);
  if(strategy===2){
-   try{return rankState(await loadNextDayRank(date,readText,{includeFunnel:allowPartial}));}catch{/* A dated website archive can still exist. */}
+   try{
+     const readResult=typeof document==='undefined'?undefined:(await import('./nextday-daytrade-browser-cache.mjs')).readBrowserDayTrade;
+     return rankState(await loadNextDayRank(date,readText,{includeFunnel:allowPartial,readResult}));
+   }catch{/* A dated website archive can still exist. */}
  }
  const dir='data/web-strategy-ranks/'+date+'/';
  let diagnostic=null,best=null;

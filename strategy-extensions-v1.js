@@ -409,7 +409,7 @@ function install(){
    return result;
   };
  }
- import(new URL('./postclose-dashboard-v933.mjs?v='+(v==='V9.47'?'V9.47-DAILY1':v==='V9.45'?'V9.45-STRATEGY1':v==='V9.43'?'V9.43-RANKSHARE1':v==='V9.42'?'V9.42-AISCREEN1':v==='V9.41'?'V9.41-ETF1':v==='V9.40'?'V9.40-SELECTION1':v==='V9.39'?'V9.39-STOCK1':'V9.38-RISK1'),d.baseURI).href).catch(error=>console.warn('盤後摘要暫未載入',error?.message));
+ import(new URL('./postclose-dashboard-v933.mjs?v='+(v==='V9.47'?'V9.47-MOBILE2':v==='V9.45'?'V9.45-STRATEGY1':v==='V9.43'?'V9.43-RANKSHARE1':v==='V9.42'?'V9.42-AISCREEN1':v==='V9.41'?'V9.41-ETF1':v==='V9.40'?'V9.40-SELECTION1':v==='V9.39'?'V9.39-STOCK1':'V9.38-RISK1'),d.baseURI).href).catch(error=>console.warn('盤後摘要暫未載入',error?.message));
 }
 if(d.readyState==='loading')d.addEventListener('DOMContentLoaded',install,{once:true});else install();
 })(globalThis);

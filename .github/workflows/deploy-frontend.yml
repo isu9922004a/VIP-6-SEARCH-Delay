@@ -96,7 +96,7 @@ jobs:
           files+=(stock-jump-v940.mjs stock-jump-v940.css stock-selection-funnel-v940.mjs stock-selection-funnel-v940.css nextday-short-v940-ui.mjs nextday-short-v940.mjs nextday-short-v940.css data/nextday-short/latest.json)
           files+=("$(node -p "require('./data/nextday-short/latest.json').path")")
           files+=(ai-screen-v942.html ai-screen-v942.mjs ai-screen-v942.css ai-screen-v942-model.mjs ai-screen-nav-v942.mjs ai-screen-nav-v942.css market-reports-v942.mjs market-reports-v942.css chips-stock-link-v942.mjs chips-sector-ui-v1.js chips-health-panel-v935.js)
-          files+=(quant-dashboard-v943.css quant-dashboard-v943.js risk-outlook.html)
+          files+=(quant-dashboard-v943.css quant-dashboard-v943.js viewport-mode-v90.js risk-outlook.html nextday-daytrade-browser-cache.mjs nextday-daytrade-rank-v932.mjs)
           files+=(etf-holdings.html etf-holdings-v941.mjs etf-holdings-v941.css etf-holdings-nav-v941.mjs etf-holdings-nav-v941.css etf-holdings-catalog-v941.json data/etf-holdings/latest.json)
           files+=("data/etf-holdings/archive/$(node -p "require('./data/etf-holdings/latest.json').asOf").json")
           if [[ -f strategy-ranking-image-v943.mjs ]]; then
