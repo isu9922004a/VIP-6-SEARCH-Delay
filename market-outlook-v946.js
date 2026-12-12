@@ -1,19 +1,6 @@
 /* Presentation only. Existing elements are retained with their event handlers. */
 document.addEventListener('DOMContentLoaded', () => {
   'use strict';
-  const themed = document.getElementById('marioThemeToggle');
-  if (themed) {
-    themed.innerHTML = '<svg viewBox="0 0 24 24" width="17" height="17" aria-hidden="true"><circle cx="12" cy="12" r="8" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M12 4a8 8 0 0 1 0 16z" fill="currentColor"/></svg>';
-    // The existing toggle retains its click binding, storage and theme event.
-    const name = () => {
-      const label = themed.getAttribute('aria-pressed') === 'true' ? '切換深色模式' : '切換淺色模式';
-      if (themed.title !== label) themed.title = label;
-      if (themed.getAttribute('aria-label') !== label) themed.setAttribute('aria-label', label);
-    };
-    new MutationObserver(name).observe(themed, {attributes:true, attributeFilter:['aria-pressed','aria-label','title']});
-    name();
-  }
-
   const controls = document.querySelector('section.controls');
   const technical = document.getElementById('marketTechnicalLabels936');
   if (technical) document.querySelector('.mo-hero-actions').append(technical);

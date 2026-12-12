@@ -27,8 +27,8 @@ const server = http.createServer((req,res) => {
       assert.match(await page.title(),/V9\.47/);
       assert.equal(await page.locator('header .tag').innerText(),'V9.47');
       for (const id of ids) assert.equal(await page.locator('#'+id).count(),1,id);
-      for (const light of [false,true]) {
-        if (light) await page.locator('#marioThemeToggle').click();
+      for (const light of [true,false]) {
+        if (!light) await page.locator('#marioThemeToggle').click();
         const layout = await page.evaluate(ids => {
           const rect = node => { const r=node.getBoundingClientRect(); return {x:r.x,y:r.y,right:r.right,bottom:r.bottom}; };
           return {

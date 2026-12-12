@@ -370,3 +370,150 @@ html[data-quant943]:not([data-site-theme=mario]) main .postclose-down933 { color
   html[data-quant943] #workspaceSearchPanel .quick-actions .mini-btn {min-height: 44px !important;}
   html[data-quant943] :is(.ai-header a,header.top #marioThemeToggle) { min-width: 44px !important; }
 }
+
+/* Day reading mode. Financial colours follow the Taiwan market convention. */
+html[data-quant943][data-site-theme=light] {
+  color-scheme: light;
+  --bg-canvas:#f1f5fa; --bg-surface:#fff; --bg-elevated:#edf3f9; --bg-input:#fff;
+  --border-subtle:#dbe4ee; --border-strong:#b7c8da;
+  --text-primary:#192c43; --text-secondary:#50647b; --text-muted:#60748a;
+  --accent-primary:#135da3; --accent-hover:#0c4d89; --accent-soft:#e5f1fd; --accent-text:#fff;
+  --bull-text:#bd3042; --bull-bg:#fff1f2; --bear-text:#057657; --bear-bg:#e7f7ef;
+  --neutral-text:#41566d; --neutral-bg:#edf3f8;
+  --warn-text:#855108; --warn-bg:#fff5dc; --teal:#136c82;
+  --mo-badge-ink:var(--accent-primary); --mo-bull:var(--bull-text); --mo-bear:var(--bear-text);
+  --mo-neutral:var(--warn-text);
+}
+html[data-quant943][data-site-theme=light] body.ui-polish-v1 {
+  --kachi-bg:var(--bg-canvas); --kachi-deep:var(--bg-elevated);
+  --kachi-surface:var(--bg-surface); --kachi-surface-2:var(--bg-elevated); --kachi-surface-3:var(--accent-soft);
+  --gold-main:var(--accent-primary); --gold-bright:var(--accent-hover); --gold-light:var(--accent-primary);
+  --gold-deep:var(--accent-hover); --gold-border:var(--border-subtle);
+  --gold-border-strong:var(--border-strong); --gold-glow:transparent;
+  --washi-ink:var(--text-primary); --washi-muted:var(--text-secondary); --washi-dim:var(--text-muted);
+  --tw-bull:var(--bull-text); --tw-bull-bg:var(--bull-bg); --tw-bear:var(--bear-text); --tw-bear-bg:var(--bear-bg);
+  --font-display:var(--font-sans); --ux-shadow:none; --ux-accent-soft:var(--accent-soft);
+  --up-surface:var(--bg-surface); --up-soft:var(--bg-canvas); --up-border:var(--border-subtle);
+  --up-ink:var(--text-primary); --up-muted:var(--text-secondary); --up-accent:var(--accent-primary);
+  --card:var(--bg-surface); --bg:var(--bg-canvas); --text:var(--text-primary);
+  --muted:var(--text-secondary); --line:var(--border-subtle); --ink:var(--text-primary);
+  --info-bg:var(--accent-soft); --info-fg:var(--accent-hover); --info-border:var(--border-strong);
+}
+html[data-site-theme=light] body.ui-polish-v1 :is(.header,main,.footer) :is(h1,h2,h3,strong,button,summary,.ux-kpi-value) {
+  text-shadow:none!important;
+}
+html[data-site-theme=light] body.ui-polish-v1 .ux-kpi-regime.bear .ux-kpi-value {color:var(--bear-text)}
+html[data-site-theme=light] body.ui-polish-v1 .ux-kpi-regime.bull .ux-kpi-value {color:var(--bull-text)}
+html[data-site-theme=light] body.ui-polish-v1 .ux-kpi-regime.neutral .ux-kpi-value {color:var(--text-primary)}
+html[data-site-theme=light] body.ui-polish-v1 :is(.ux-kpi-card,#workspaceSearchPanel,#marketOutlookNative,.momentum-shortcut,.daytrade-shortcut,.strong-stock-shortcut,.macdplus-shortcut,#mainForceLifelinePanel,#lowBasePanel) {
+  color:var(--text-primary)!important;background:var(--bg-surface)!important;
+  border-color:var(--border-subtle)!important;box-shadow:none!important;
+}
+html[data-site-theme=light] body.ui-polish-v1 #mobileBottomDockV90 > .is-active {border-color:#c7dff6!important}
+html[data-site-theme=light] #viewportModeToggleV90,
+html[data-site-theme=light] #mobileStrategySheetV90 button:not(.is-active) {
+  background:var(--bg-elevated)!important;color:var(--text-primary)!important;
+  box-shadow:none!important;border:1px solid var(--border-subtle)!important;
+}
+html[data-site-theme=light] #mobileStrategySheetV90 :is(strong,small) {color:inherit!important}
+html[data-site-theme=light] :is(.risk938-sitebar,.risk938-sitebar a,.ai-header .tag.base) {color:var(--text-primary)}
+html[data-site-theme=light] .risk938-sitebar [aria-current] {color:var(--accent-primary);background:var(--accent-soft)}
+html[data-quant943][data-site-theme=light] .risk938 {--index:#135da3;--hv:#7843a0}
+html[data-quant943][data-site-theme=light] .risk938 input {color-scheme:light}
+html[data-site-theme=light] .card .tag.base {color:var(--accent-primary)}
+html[data-quant943] .ai-header nav {display:flex;align-items:center;gap:8px;flex-wrap:wrap;justify-content:flex-end}
+html[data-quant943] .ai-header nav a {white-space:nowrap}
+html[data-quant943] .main>header {position:relative}
+html[data-quant943] .main>header .back {margin-right:50px}
+html[data-quant943] .main>header #marioThemeToggle {position:absolute;right:0;top:0}
+@media(max-width:640px){html[data-quant943] .risk938-sitebar nav {order:2;width:100%}}
+
+/* Replace the dark fills embedded in the older workspace widgets. */
+html[data-site-theme=light] body.ui-polish-v1 #stockInput {
+  background:#fff!important;color:var(--text-primary)!important;
+  border:1px solid var(--border-strong)!important;box-shadow:none!important;border-radius:10px!important;
+}
+html[data-site-theme=light] body.ui-polish-v1 #stockInput:focus {
+  border-color:var(--accent-primary)!important;box-shadow:0 0 0 3px var(--accent-soft)!important;
+}
+html[data-site-theme=light] #marketOutlookNative {
+  --mo-panel:#fff; --mo-panel-sub:var(--bg-elevated); --mo-border:var(--border-subtle);
+}
+html[data-site-theme=light] #marketOutlookNative :is(.controls,.mo-panel,#market-chart,.controls label) {
+  background:#fff!important;color:var(--text-primary)!important;
+  box-shadow:none!important;border-color:var(--border-subtle)!important;
+}
+html[data-site-theme=light] #marketOutlookNative .controls a {color:var(--accent-primary)}
+html[data-site-theme=light] #marketOutlookNative #market-source {background:var(--accent-soft)!important}
+html[data-site-theme=light] #marketOutlookNative .controls input[type=checkbox]:not(:checked) {background:#acbdcf!important}
+html[data-site-theme=light] body.ui-polish-v1 :is(.help-fold,details.rule,.workspace-export-notes,.chips-detail-panel,.chips-toolbar,.chips-side-card,.chips-quad-card,.chips-bubble-host,.chips-flow-item,.chips-stock-row) {
+  background:#fff!important;color:var(--text-primary)!important;border-color:var(--border-subtle)!important;
+  box-shadow:none!important;
+}
+html[data-site-theme=light] body.ui-polish-v1 :is(.chips-breakdown-row,.chips-mkt-sub-grid>div,.chips-seg,.chips-stock-row:hover,.chips-flow-item:hover){
+  background:var(--bg-elevated)!important;border-color:var(--border-subtle)!important;
+}
+html[data-site-theme=light] body.ui-polish-v1 :is(.chips-quad-card.is-active,.chips-seg button.is-active) {
+  background:var(--accent-soft)!important;color:var(--accent-hover)!important;border-color:var(--accent-primary)!important;
+}
+html[data-site-theme=light] .chips-qc-name {color:var(--text-primary)!important}
+html[data-site-theme=light] .chips-reset-btn {color:var(--bull-text)!important}
+html[data-site-theme=light] body.ui-polish-v1 .help-fold > summary {color:var(--text-primary)!important}
+html[data-site-theme=light] body.ui-polish-v1 #mainForceLifelinePanel[data-cost97] :is(h2,h3,p,summary,dt,dd,.cost971-stat strong,#cost97Status) {
+  color:var(--text-primary)!important;
+}
+html[data-site-theme=light] #mainForceLifelinePanel[data-cost97] :is(.cost971-stat,.cost97-card,#cost97Results>details,#cost97Refresh,.stock-jump-v940) {
+  background:var(--bg-elevated)!important;color:var(--text-primary)!important;
+  border-color:var(--border-subtle)!important;
+}
+html[data-site-theme=light] #mainForceLifelinePanel :is(.cost971-prices span,.cost971-stat span,.cost97-line,.cost97-price) {color:var(--accent-hover)!important}
+html[data-site-theme=light] .stock939-chart {
+  background:#fff; color:var(--text-primary); border-color:var(--border-subtle);
+}
+html[data-site-theme=light] .stock939-chart :is(h3,.stock939-chart-note,.stock939-bar-detail,.stock939-bar-detail strong,dt,dd){color:var(--text-primary)}
+html[data-site-theme=light] .stock939-chart :is(.stock939-vol-stats>div,.stock939-range button) {
+  background:var(--bg-elevated);border-color:var(--border-subtle);color:var(--text-primary);
+}
+html[data-site-theme=light] .stock939-chart .stock939-range button[aria-pressed=true] {
+  background:var(--accent-primary);color:#fff;
+}
+html[data-site-theme=light] .stock939-plot {background:#fff}
+html[data-site-theme=light] .stock939-plot svg text {fill:var(--text-secondary)}
+html[data-site-theme=light] .stock939-plot .stock939-grid-line {stroke:var(--border-subtle)}
+html[data-site-theme=light] .stock939-plot .stock939-cursor {stroke:var(--text-primary)}
+html[data-site-theme=light] .stock939-plot .stock939-up {color:var(--bull-text)}
+html[data-site-theme=light] .stock939-plot .stock939-down {color:var(--bear-text)}
+html[data-site-theme=light] .stock939-chart {--ma5:#a05b08;--ma20:#1264aa;--ma60:#8347b6}
+html[data-site-theme=light] .stock939-plot :is([data-line=ma5],[data-line=vma5]) {stroke:var(--ma5)}
+html[data-site-theme=light] .stock939-plot [data-line=ma20] {stroke:var(--ma20)}
+html[data-site-theme=light] .stock939-plot [data-line=ma60] {stroke:var(--ma60)}
+html[data-site-theme=light] .stock939-legend li {color:var(--ma5)}
+html[data-site-theme=light] .stock939-legend li:nth-child(2) {color:var(--ma20)}
+html[data-site-theme=light] .stock939-legend li:nth-child(3) {color:var(--ma60)}
+
+/* Stock results, expanded actions and candidate cards share the same white surface. */
+html[data-site-theme=light] body.ui-polish-v1 :is(#result > .panel,#stockReportActionsPanel,#stockChipsCardV90,#stockChartHostV939,
+  #beginnerCommandCenterV46,#waveStockCardV49,#stockStageCardV53245,#bookOpeningDecisionR494,#bookOpeningDecisionR495,
+  .momentum-card,.filter-stock-card,.strong-stock-row,.macdplus-card,.stock-image-generator-card,.v46-hero,.v46-levels,
+  .v46-audience-card,.snr-panel-v532,.v46-checklist,.v46-risk-card,.selection-risk-v53247,.wave-v49-card) {
+  background:#fff!important;color:var(--text-primary)!important;border-color:var(--border-subtle)!important;box-shadow:none!important;
+}
+html[data-site-theme=light] body.ui-polish-v1 :is(#result .rule,.v46-level-card,.v46-snapshot-card,.snr-side-v532,.snr-plain-v532,
+  .v46-check-item,#v46ChecklistNote,.v46-checklist-note,.risk-cell,.v46-level-legend,.level-legend,#v53248PriceLegend,.v53248-keybar,
+  .v53248-price-strip,#selectionRiskCardV53247>div:last-child,#selectionRiskCardV53247 [style*="background"],
+  .momentum-summary-card,.daytrade-summary-card,.macdplus-tag,.macdplus-score-pills>span,.macdplus-empty,.wave-fib-line,
+  .stock-signal-strip939>span,.stock-image-generator-card .image-btn,#copyReportButton) {
+  background:var(--bg-elevated)!important;color:var(--text-primary)!important;border-color:var(--border-subtle)!important;box-shadow:none!important;
+}
+html[data-site-theme=light] body.ui-polish-v1 .wave-fib-line :is(b,strong) {color:var(--text-primary)!important}
+html[data-site-theme=light] body.ui-polish-v1 :is(.v46-current-price,.chips-error) {color:var(--bull-text)!important}
+html[data-site-theme=light] body.ui-polish-v1 .chips-quad-pill {background:var(--bg-elevated)!important;color:var(--text-primary)!important}
+
+html[data-site-theme=light] body.ui-polish-v1 :is(.v46-light,.snr-badge-v532,.v46-checklist-result,.v50-alert) {
+  background:var(--accent-soft)!important;color:var(--accent-hover)!important;border-color:var(--border-subtle)!important;
+}
+html[data-site-theme=light] body.ui-polish-v1 .kachi-section-bar i {background:var(--border-subtle)}
+html[data-site-theme=light] body.ui-polish-v1 .ux-breadth-track {background:var(--border-strong)}
+html[data-site-theme=light] body.ui-polish-v1 .up-nav-links a:is(:hover,.is-active,[aria-current=location]) {
+  background:var(--accent-soft)!important;color:var(--accent-hover)!important;border-color:transparent!important;
+}

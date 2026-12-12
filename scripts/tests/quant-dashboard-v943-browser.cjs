@@ -29,9 +29,20 @@ const targets=['index.html','market-outlook.html','risk-outlook.html','etf-holdi
     return request.fulfill({body,contentType:mime[path.extname(name)]||'application/octet-stream'});
    });
   }
+  await page.addInitScript(()=>localStorage.setItem('shitou-agent-legacy-view-v943','mario'));
   for(const file of targets){
    await page.goto(new URL(file+'?verify=943',base).href,{waitUntil:'domcontentloaded'});
-   await page.waitForFunction(()=>document.documentElement.hasAttribute('data-quant943')&&getComputedStyle(document.body).backgroundColor==='rgb(11, 17, 30)');
+   await page.waitForFunction(()=>document.documentElement.hasAttribute('data-quant943')&&getComputedStyle(document.body).backgroundColor==='rgb(241, 245, 250)');
+   const toggle=page.getByRole('button',{name:'切換夜間模式',exact:true});
+   await toggle.click();
+   await page.waitForFunction(()=>getComputedStyle(document.body).backgroundColor==='rgb(11, 17, 30)');
+   if(file==='index.html'){
+    await page.reload({waitUntil:'domcontentloaded'});
+    assert.equal(await page.evaluate(()=>document.documentElement.dataset.siteTheme),'original');
+   }
+   await page.getByRole('button',{name:'切換日間模式',exact:true}).click();
+   assert.equal(await page.evaluate(()=>document.documentElement.dataset.siteTheme),'light');
+   assert.equal(await page.locator('.mario-world-decoration').count(),0);
    assert.match(await page.title(),/V9\.47/,file);
    assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),file+' horizontal overflow '+width);
    if(file==='index.html'){
@@ -69,8 +80,8 @@ const targets=['index.html','market-outlook.html','risk-outlook.html','etf-holdi
      await dock.locator('[data-mdock=market]').tap();
     }
     assert.equal(await page.evaluate(()=>ShitouMarioTheme.canvasActive(document.createElement('canvas'))),false);
-    await page.evaluate(()=>{ShitouMarioTheme.apply('mario');globalThis.canvasInClassic=ShitouMarioTheme.canvasActive(document.createElement('canvas'));ShitouMarioTheme.apply('original');});
-    assert.equal(await page.evaluate(()=>globalThis.canvasInClassic),false,'dark web switch must not recolor canvas');
+    await page.evaluate(()=>{ShitouMarioTheme.apply('original');globalThis.canvasInDark=ShitouMarioTheme.canvasActive(document.createElement('canvas'));ShitouMarioTheme.apply('light');});
+    assert.equal(await page.evaluate(()=>globalThis.canvasInDark),false,'dark web switch must not recolor canvas');
    }else if(file==='market-outlook.html'){
     for(const id of ['marketSimpleAnalysisButton','marketSimpleAnalysisWatermarkButton','market-refresh'])assert.ok(await page.locator('#'+id).count(),id);
    }else if(file==='risk-outlook.html'){

@@ -11,7 +11,7 @@ html.mo946 {
   color-scheme:dark;
 }
 html.mo946[data-theme="light"],
-html.mo946:not(.is-embedded)[data-site-theme="mario"],
+html.mo946:not(.is-embedded)[data-site-theme="light"],
 html.mo946.is-embedded:has(body:not(.dark-mode)) {
   --bg-canvas:#F1F5FA; --bg-surface:#FFF; --bg-elevated:#E8EFF7; --bg-hover:#DDE7F3;
   --border-subtle:#CFDAE8; --border-strong:#A4B4C9;
@@ -20,7 +20,6 @@ html.mo946.is-embedded:has(body:not(.dark-mode)) {
   color-scheme:light;
 }
 html.mo946 body.mario-secondary { margin:0; padding:0; background:var(--bg-canvas)!important; color:var(--text-primary)!important; font-variant-numeric:tabular-nums; }
-html.mo946 .mario-world-decoration {display:none!important}
 html.mo946 body.mario-secondary header.top {
   position:sticky; top:0; z-index:40; display:flex; align-items:center; justify-content:space-between;
   gap:.65rem 1rem; padding:.65rem max(16px,calc((100% - 1232px)/2));
