@@ -199,5 +199,11 @@ export function mountRankingImages(host,key,scan,options={}){
   button.addEventListener('click',()=>void openPreview(doc,models[Number(select.value)||0],top,()=>wrap.isConnected,wm.checked));
   wrap.append(button);
  }
- marked.set(host,wrap);host.prepend(wrap);
+ let tools=wrap;
+ if(doc.documentElement.dataset.viewportMode==='mobile'){
+  tools=make(doc,'details');
+  tools.className='ranking-tools';
+  tools.append(make(doc,'summary','排名圖片與分享'),wrap);
+ }
+ marked.set(host,tools);host.prepend(tools);
 }

@@ -52,7 +52,10 @@ const server=http.createServer((req,res)=>{
    return rows;
   };
   async function imageReport(label,mode='前 8 檔排名圖片'){
-   await host.getByRole('button',{name:mode}).click();
+   const tools=host.locator('.ranking-tools');
+   assert.equal(await tools.evaluate(el=>el.open),false);
+   await tools.locator('summary').tap();
+   await tools.getByRole('button',{name:mode}).tap();
    const dialog=page.getByRole('dialog',{name:'策略排名圖片預覽'});
    const image=dialog.getByRole('img');
    await dialog.getByText(/第 1\/\d+ 頁｜在 iPhone 分享選單選 LINE。/).waitFor();

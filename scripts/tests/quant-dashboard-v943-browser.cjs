@@ -44,8 +44,14 @@ const targets=['index.html','market-outlook.html','risk-outlook.html','etf-holdi
     if(width===390){
      await page.waitForFunction(()=>document.querySelectorAll('#mobileBottomDockV90 > *').length===7);
      const dock=page.locator('#mobileBottomDockV90');
-     const rects=await dock.locator(':scope > *').evaluateAll(items=>items.map(el=>el.getBoundingClientRect().toJSON()));
-     assert.ok(rects.every(r=>r.top===rects[0].top && r.width>=44 && r.height>=44),'one row of touch targets');
+     const rects=await dock.locator(':scope > *').evaluateAll(items=>items
+      .map(el=>({label:el.querySelector('span').textContent,...el.getBoundingClientRect().toJSON()}))
+      .sort((a,b)=>a.top-b.top||a.left-b.left));
+     assert.deepEqual(rects.map(r=>r.label),['大盤','個股','籌碼','策略','ETF 持股','AI 篩選','情緒波動']);
+     assert.ok(rects.every(r=>r.width>=44 && r.height>=44),'comfortable touch targets');
+     assert.ok(rects.slice(0,4).every(r=>r.top===rects[0].top));
+     assert.ok(rects.slice(4).every((r,i)=>r.top===rects[4].top && r.top>=rects[0].bottom && r.left===rects[i].left));
+     assert.ok(await page.evaluate(()=>parseFloat(getComputedStyle(document.body).paddingBottom)>=document.querySelector('#mobileBottomDockV90').offsetHeight),'content clears both rows');
      await dock.locator('[data-mdock=stock]').tap();
      await page.locator('#stockInput').fill('2379');
      await page.locator('#clearInputButton').tap();

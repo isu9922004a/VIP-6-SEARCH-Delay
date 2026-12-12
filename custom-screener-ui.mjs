@@ -50,7 +50,7 @@ export function mountCustomScreener(document){
  if(!anchor||document.getElementById('custom-screener'))return;
  const style=document.createElement('link');style.rel='stylesheet';
  style.href=new URL('./custom-screener.css?v=V9.45-STRATEGY1',import.meta.url).href;document.head.append(style);
- const host=document.createElement('section');host.id='custom-screener';anchor.before(host);
+ const host=document.createElement('section');host.id='custom-screener';host.hidden=true;anchor.before(host);
  host.dataset.mounted='true';
  const e=(tag,t,cls)=>{const n=document.createElement(tag);if(t)n.textContent=t;if(cls)n.className=cls;return n;};
  const count=n=>fmt.format(n);
@@ -114,6 +114,7 @@ export function mountCustomScreener(document){
  function sync(){
   const {workspaceV831,workspaceFilterV831}=document.body.dataset;
   const next=workspaceV831==='filters'?(publishedStrategies.get(workspaceFilterV831)??null):null;
+  host.hidden=!next;
   if(next===selected)return;
   selected=next;
   if(!selected)return;
