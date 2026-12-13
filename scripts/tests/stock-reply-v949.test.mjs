@@ -26,6 +26,14 @@ test('verified stock, by name or code, keeps all five sections and combined defe
 • 5 天均價（MA5） 46.60 元｜20 天均價（MA20） 44.51 元
 🏆 總評：莎拉老師型態 83 分（A 級）｜生命線目前偏強｜🟡 已突破，等待站穩
 
+🎯 買進與停損參考
+▸ 突破｜買進觸發價：49.19 元｜賣出停損參考價：41.50 元
+  只是觀察價：從觸發價到停損參考價太遠，不宜當成買點。
+  收盤要高於觸發價，位置要靠近當天高點、不能漲上去又掉太多，成交量至少是前 5 個交易日平均的 1.2 倍。若收盤跌破停損參考價，原先看好的理由就不成立。
+▸ 回測｜買進觸發價：暫無｜賣出停損參考價：暫無
+  還沒有可用的前次突破，暫時無法規劃回測。
+※ 盤後研究參考。碰到價位不等於可以買賣；跳空時，停損不一定成交在參考價。
+
 ━━━━━━━━━━━━━━
 
 🧭 關鍵價位怎麼看（由高到低）
@@ -58,14 +66,6 @@ test('verified stock, by name or code, keeps all five sections and combined defe
 📋 下一個交易日觀察
 ▸ 🔎 短線觀察：看收盤能不能守住前 20 天高點 49.10 元；如果跌回去，就要留意突破沒站穩。
 ▸ 下檔：先守 50.50 元（-0.20%，三叉戟支撐）；若收盤跌破，再留意 50.40 元預備防線。
-
-🎯 買進與停損參考
-▸ 突破｜買進觸發價：49.19 元｜賣出停損參考價：41.50 元
-  只是觀察價：從觸發價到停損參考價太遠，不宜當成買點。
-  收盤要高於觸發價，位置要靠近當天高點、不能漲上去又掉太多，成交量至少是前 5 個交易日平均的 1.2 倍。若收盤跌破停損參考價，原先看好的理由就不成立。
-▸ 回測｜買進觸發價：暫無｜賣出停損參考價：暫無
-  還沒有可用的前次突破，暫時無法規劃回測。
-※ 盤後研究參考。碰到價位不等於可以買賣；跳空時，停損不一定成交在參考價。
 
 ※ 僅供盤後研究與風險參考，不是即時買賣指令。
 
@@ -125,4 +125,28 @@ test('MA20 notices use unrounded direction and never duplicate a chase warning',
  const below=averageRisk({...p,gap:-9.09},{risk:'追高容易遇到回落'},110);
  assert.match(below,/要小心續弱：\n  收盤比 20 天平均價低了 9.09%，力道比昨天弱，留意續跌與回測風險。/);
  assert.doesNotMatch(below,/追高/);
+});
+
+test('real 1229 keeps breakout and retest below the summary, once and only in the first card',async()=>{
+ const stock='1229',base=date+'/'+stock+'.json';
+ const archive=readFileSync(new URL('../../data/research/'+base,import.meta.url));
+ const item=JSON.parse(archive);
+ const fetcher=async url=>{
+  if(url.endsWith('/research/manifest.json')) return Response.json({
+   schema:'OFFICIAL_RESEARCH_MANIFEST_V1',verified:true,date,stocks:{[stock]:{
+    code:stock,path:base,ready:true,market:item.market,name:item.name,sha256:createHash('sha256').update(archive).digest('hex')
+   }}
+  });
+  assert.ok(url.endsWith('/research/'+base));
+  return new Response(archive);
+ };
+ const text=await getStock(stock,date,fetcher);
+ const cards=text.split('\n\n━━━━━━━━━━━━━━\n\n');
+ assert.equal(cards.length,6);
+ assert.match(cards[0],/🏆 總評：[^\n]*\n\n🎯 買進與停損參考/);
+ assert.match(cards[0],/突破｜買進觸發價：暫無｜賣出停損參考價：暫無/);
+ assert.match(cards[0],/回測｜買進觸發價：41\.20 元｜賣出停損參考價：40\.90 元/);
+ assert.match(cards[0],/不宜當成買點/);
+ assert.doesNotMatch(cards.slice(1).join('\n'),/買進觸發價|賣出停損參考價/);
+ assert.equal(saraChunks(text,htmlChunks).length,1);
 });
