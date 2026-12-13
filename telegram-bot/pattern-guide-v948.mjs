@@ -3,6 +3,7 @@ import {dailyVolume} from '../daily-volume-v949.mjs';
 // cannot admit a stock, change rank, or make an unavailable report look complete.
 import {appendSara,loadSara,saraText} from './sara-v949.mjs';
 export {isSaraCommand,saraChunks,loadSara,saraText,appendSara} from './sara-v949.mjs';
+export {partialStockReply} from './partial-stock-v949.mjs';
 export {stockLesson} from './stock-reply-v949.mjs';
 import {describe,validPattern} from '../pattern-guide-v948.mjs';
 
