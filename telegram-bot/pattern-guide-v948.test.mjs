@@ -36,7 +36,7 @@ test('S appears in both stock and formal ranking with no automatic buy signal',(
  const h=JSON.parse(readFileSync(new URL('../data/research/'+date+'/6556.json',import.meta.url)));
  const q=pattern(h.canonicalBars,date),line='1. 6556 勝品｜64.5 元';
  for(const text of [stockLesson(h,date),note(line,{rows:{6556:q}})]){
-  assert.match(text,/92 分.*S 級.*優先觀察/);
+  assert.match(text,/92 分.*S 級.*優先觀察/s);
   assert.match(text,/63\.8 元/);
  }
  assert.equal(note(line,{rows:{6556:{...q,score:99}}}),line);

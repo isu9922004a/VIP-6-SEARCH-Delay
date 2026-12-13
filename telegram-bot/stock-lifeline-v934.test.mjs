@@ -18,8 +18,9 @@ const fetcher=async url=>{
 test('verified December 3 stock lookup returns the distinct site life-line with its date and delta',async ()=>{
  const reply=await getStock(code,date,fetcher);
  assert.match(reply,/1477｜2026-12-03 盤後/);
- assert.match(reply,/🛡️ 生命線[^\n]*\n突破後仍守住｜230\.00 元（2026-11-19 K3）\n收盤比生命線高 35\.00 元/);
- assert.match(reply,/🔱 三叉戟防線\n壓力線：尚未建立\n支撐線：253\.00 元\n預備防線：244\.50 元/);
+ assert.match(reply,/最新收盤價：265\.00 元（比生命線高 35\.00 元）.*🛡️ 生命線：230\.00 元（2026-11-19 K3；突破後仍守住）/s);
+ assert.match(reply,/三叉戟支撐線：253\.00 元.*三叉戟預備防線：244\.50 元/s);
+ assert.doesNotMatch(reply,/三叉戟壓力線/);
  assert.equal(await getStockByName(stock.name,date,fetcher),reply);
 });
 test('mismatched dates and unverified price basis never produce a life-line price',()=>{

@@ -54,7 +54,11 @@ test('website, direct Telegram and PNG guides use the same independent risk with
   assert.equal(g.watch.level,level);
   assert.equal(p.watch.line,line);
   assert.equal(gradePattern({...p,watch:null}).grade,grade);
-  assert.ok(stockLesson(raw,raw.closeDate).includes(g.watch.detail));
+  const lesson=stockLesson(raw,raw.closeDate);
+  assert.ok(lesson.includes('假突破風險（'+(level==='high'?'高':'中')+'風險）'));
+  assert.ok(lesson.includes('防守價：'+line.toFixed(2)+' 元'));
+  if(level==='high')assert.ok(lesson.includes('這次突破失敗'));
+  else assert.ok(lesson.includes('突破後觀察進度 '+p.watch.age+'/3 天'));
   assert.equal(describe('short',p).watch,null);
  }
 });

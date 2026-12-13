@@ -1,0 +1,78 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
+import {createHash} from 'node:crypto';
+import {getStock,getStockByName,summarize} from '../../telegram-bot/core.mjs';
+import {keyLevels,stockLesson} from '../../telegram-bot/stock-reply-v949.mjs';
+import {escapeHtml,htmlChunks} from '../../telegram-bot/transport-v930.mjs';
+import {saraChunks} from '../../telegram-bot/sara-v949.mjs';
+
+const date='2026-12-11',code='6161',path=date+'/'+code+'.json';
+const bytes=readFileSync(new URL('../../data/research/'+path,import.meta.url)),raw=JSON.parse(bytes);
+const entry={code,path,ready:true,market:raw.market,name:raw.name,sha256:createHash('sha256').update(bytes).digest('hex')};
+const fetcher=async url=>{
+ if(url.endsWith('/research/manifest.json'))return Response.json({
+  schema:'OFFICIAL_RESEARCH_MANIFEST_V1',verified:true,date,stocks:{[code]:entry}
+ });
+ assert.ok(url.endsWith('/research/'+path));
+ return new Response(bytes);
+};
+
+test('verified stock, by name or code, keeps all five sections and combined defense',async()=>{
+ const msg=await getStock(code,date,fetcher);
+ assert.equal(msg,await getStockByName(raw.name,date,fetcher));
+ assert.equal(msg,`📌 捷波 6161｜2026-12-11 盤後
+收盤 50.6 元；漲跌 +1.6 元（3.27%）｜5 天均價（MA5）46.6｜20 天均價（MA20）44.51
+🏆 總評：石頭少爺型態 83 分（A 級）｜生命線目前偏強｜假突破中風險
+
+🧭 關鍵價位怎麼看（由高到低）
+▸ 🔱 三叉戟壓力線：50.90 元（往上靠近較容易遇到賣壓）
+▸ 📍 最新收盤價：50.60 元（比生命線高 1.50 元）
+▸ 🔱 三叉戟支撐線：50.50 元（往下回檔的第一道支撐）
+▸ 🔱 三叉戟預備防線：50.40 元（支撐失守時的預備防線）
+▸ 🛡️ 生命線／防守價：49.10 元（2026-11-18 K3；前 20 天高點，已收盤突破，仍待確認站穩）
+
+📖 日線觀察｜參考莎拉型態學
+▸ 今天怎麼走：12/11 收盤衝過 49.1 元（前 20 天最高價）。這次突破品質 10/15 分，目標價目前仍難估算。
+▸ 量和力道：單日總成交量 1,054.349 張（1,054,349 股），是前五天平均的 9.96 倍，代表買氣放大、上漲力道比昨天強。
+▸ 均線怎麼看：假設下個交易日收平盤，5、10、20 天平均價都會往上走。
+
+⚠️ 風險提醒與明天看什麼
+▸ 假突破風險（中風險）：突破有成交量，但還沒連續兩天收在 49.1 元上方，也還沒拉回到防守價（49.1 元）附近測試；突破後觀察進度 0/3 天，短線偏熱。
+▸ 要小心追高：收盤比 20 天平均價高出 13.68%，短線漲得快，追高容易遇到回落。
+🔎 下一個交易日：看收盤能不能守住前 20 天高點 49.1 元；如果跌回去，就要留意突破沒站穩。
+
+📝 備註：分數不代表勝率，開盤後請自行確認。歷史均價未還原，除權息可能影響數值比較。
+🔗 https://isu9922004a.github.io/VIP-6-SEARCH-Delay/`);
+});
+
+test('close above the supplied pressure, below life line, and at a tied level',()=>{
+ const levels={pressure:90,support:70,preparatory:60};
+ const life={line:95,k3:date,state:'突破後仍守住'};
+ const high=keyLevels(100,levels,life);
+ assert.match(high,/^▸ 📍 最新收盤價：100\.00 元（比生命線高 5\.00 元）.*生命線：95\.00 元.*壓力線：90\.00 元.*支撐線：70\.00 元.*預備防線：60\.00 元/s);
+ const low=keyLevels(80,levels,{...life,state:'突破後失守'});
+ assert.match(low,/生命線：95\.00 元.*壓力線：90\.00 元.*最新收盤價：80\.00 元（比生命線低 15\.00 元）.*支撐線：70\.00 元/s);
+ assert.match(keyLevels(95,{...levels,pressure:95},life),/^▸ 📍 最新收盤價：95\.00 元（與生命線同價）/);
+});
+
+test('unavailable or invalid prices do not get a row, a zero or a placeholder',()=>{
+ for(const missing of [undefined,null,NaN,-1,Infinity,0]){
+  const result=keyLevels(50,{pressure:missing,support:49,preparatory:missing},{line:missing});
+  assert.equal(result,'▸ 📍 最新收盤價：50.00 元（當日收盤）\n▸ 🔱 三叉戟支撐線：49.00 元（往下回檔的第一道支撐）');
+ }
+});
+
+test('HTML send path escapes once, keeps punctuation and fits one Telegram message',()=>{
+ const name='新手 & <b>測試</b> "A" +-.()｜　甲';
+ const msg=stockLesson(raw,date,{report:summarize(raw,date,code),name,site:'https://example.org/?q=a&b=2'});
+ const parts=saraChunks(msg,htmlChunks);
+ assert.equal(parts.length,1);
+ const [html]=parts;
+ assert.equal(html,escapeHtml(msg));
+ assert.match(html,/新手 &amp; &lt;b&gt;測試&lt;\/b&gt; &quot;A&quot; \+-\.\(\)｜ 甲/);
+ assert.match(html,/漲跌 \+1\.6 元（3\.27%）/);
+ assert.match(html,/q=a&amp;b=2$/);
+ assert.doesNotMatch(html,/　|&amp;amp;|<|>/);
+ assert.ok(html.length<4096);
+});

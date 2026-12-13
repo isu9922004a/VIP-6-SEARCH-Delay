@@ -1,50 +1,14 @@
-import {dailyVolume,volumeFromHistory} from '../daily-volume-v949.mjs';
+import {dailyVolume} from '../daily-volume-v949.mjs';
 // Only annotate already verified, same-session reports. The optional supplement
 // cannot admit a stock, change rank, or make an unavailable report look complete.
 import {appendSara,loadSara,saraText} from './sara-v949.mjs';
 export {isSaraCommand,saraChunks,loadSara,saraText,appendSara} from './sara-v949.mjs';
-import {pattern} from '../scripts/pattern-v948.mjs';
+export {stockLesson} from './stock-reply-v949.mjs';
 import {describe,validPattern} from '../pattern-guide-v948.mjs';
 
 const site='https://isu9922004a.github.io/VIP-6-SEARCH-Delay/';
 const price=x=>Number(x.toFixed(2))+' 元';
 const validDate=/^\d{4}-\d{2}-\d{2}$/;
-function explanation(p){
- if(p.newHigh)return '收盤突破 '+price(p.high20)+'（前 20 天高點）。突破品質 '+p.parts[6]+'/15 分，目標價仍難估。';
- if(p.failed)return '盤中碰到前五天高點 '+price(p.high)+'，收盤卻掉回來。買盤還沒守住這個價位。';
- if(p.through)return '收盤站上前五天高點 '+price(p.high)+'。'+(p.expands?'原本靠攏的均線開始往上分開。':'接下來要看能不能守住。');
- if(p.heldBreak)return '回到先前突破的價位附近，收盤仍在上方。先看這一帶能不能繼續撐住。';
- if(p.retest)return '今天回到 5 天平均價附近，收盤又站回上方。';
- if(p.expands)return '原本靠攏的均線開始往上分開，但收盤還沒超過前五天高點 '+price(p.high)+'。';
- if(p.tight)return '昨天三條均線靠得很近，今天收盤還沒超過前五天高點 '+price(p.high)+'。';
- return '近 10 天有 '+p.held+' 天收在 5 天平均價或以上。前五天高點是 '+price(p.high)+'。';
-}
-const force=['下跌力道減弱，剛轉強','上漲力道比昨天強','上漲力道沒有繼續變強','下跌力道連兩天減弱','下跌力道比昨天弱','下跌力道還沒減弱'];
-export function stockLesson(raw,date){
- try{
-  if(raw?.closeDate!==date||raw?.completed!==true||raw?.isComplete!==true||
-    raw?.dailySeriesMeta?.onlyCompletedBars!==true||raw?.officialArchiveEvidence?.date!==date||
-    raw.officialArchiveEvidence.stock!==raw.stock||raw.volumeUnit!=='shares'||raw.priceAdjustment?.verified!==true||raw.priceAdjustment?.basis!=='UNADJUSTED_OFFICIAL_OHLC')return '';
-  const p=pattern(raw.canonicalBars,date);
-  if(!p||p.close!==raw.close)return '';
-  const g=describe('stock',p);
-  const next=p.newHigh?g.next+'。跌回去要留意突破沒站穩。':p.through?'看收盤能否守住 '+price(p.high)+'。跌回去就要小心，這次突破可能沒站穩。':
-   p.failed?'看能否收回 '+price(p.high)+' 上方。盤中碰到一次還不夠。':g.next+'。';
-  const deduction=p.cross?'如果下個交易日收平，5 天均價會超過 10 天均價。':
-   p.favorable.length?'假設下個交易日收平，'+p.favorable.join('、')+' 天均價會上升。':'假設下個交易日收平，5、10、20 天均價都不會上升。';
-  return [
-   '📖 日線觀察｜參考莎拉型態學',
-   '今天怎麼走　'+explanation(p),
-   '單日總成交量　'+dailyVolume(volumeFromHistory(raw,date),true),
-   '量和力道　成交量是前五天平均的 '+p.ratio+' 倍，'+force[p.momentum]+'。',
-   '均線怎麼看　'+deduction,
-   '🛡️ 假突破風險　'+g.watch.detail,
-   '⚠️ 要小心　'+(p.hot?'收盤比 20 天均價'+(p.gap>=0?'高 ':'低 ')+Math.abs(p.gap)+'%。':'')+g.risk+'。',
-   '🔎 下一個交易日　'+next,
-   '石頭少爺型態 '+p.score+' 分（'+g.grade+' 級）'+(g.grade==='S'?'｜優先觀察，非即時買點':'')+'｜分數不代表勝率，開盤後請自行確認。'
-  ].join('\n');
- }catch{return '';}
-}
 function valid(p,close){
  return validPattern(p,close)&&[p.low,p.ma5].every(x=>Number.isFinite(x)&&x>0)&&p.high>=p.low&&
   Number.isFinite(p.ratio)&&p.ratio>=0&&Number.isFinite(p.gap)&&p.favorable.every(x=>[5,10,20].includes(x));
