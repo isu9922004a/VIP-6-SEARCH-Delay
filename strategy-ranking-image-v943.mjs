@@ -101,7 +101,7 @@ export function renderRankingPage(doc,model,page=0,topOnly=false){
  const label=(t,x,y,w,s,color=ink,align='left',weight=650)=>draw(ctx,t,x,y,w,s,color,align,weight);
  const scope=model.key==='ai'?'觀察名單，非正式策略榜':model.complete?'完整市場排名':'部分驗證｜非全市場完整排名';
  fill('#f1f6f8',0,0,1284,2778);fill(white,0,0,1284,236);fill(teal,0,0,1284,14);
- label('石頭少爺   /   盤後看股     V9.48',48,72,660,34,teal);
+ label('石頭少爺   /   盤後看股     V9.49',48,72,660,34,teal);
  label(model.date+'     '+(page+1)+' / '+pages,1236,72,550,35,muted,'right');
  label(model.label,48,152,720,55);
  label(scope,1236,148,492,31,muted,'right');
@@ -196,7 +196,7 @@ const make=(d,tag,value)=>{const node=d.createElement(tag);if(value)node.textCon
 const png=canvas=>new Promise((yes,no)=>canvas.toBlob(blob=>blob?yes(blob):no(Error('無法編碼 PNG')),'image/png'));
 
 // Lazy page rendering bounds mobile memory even for hundreds of results.
-async function openPreview(doc,model,topOnly,stillCurrent,watermark){
+export async function openPreview(doc,model,topOnly,stillCurrent,watermark){
  const win=doc.defaultView,old=doc.querySelector('dialog[data-strategy-image-preview]');if(old)old.close();
  const dialog=make(doc,'dialog');dialog.dataset.strategyImagePreview='';dialog.setAttribute('aria-label','策略排名圖片預覽');
  dialog.style.cssText='box-sizing:border-box;width:min(660px,96vw);max-height:94dvh;padding:12px;border:1px solid #587384;border-radius:12px;background:#f1f6f8;color:#153449;';
@@ -229,7 +229,7 @@ async function openPreview(doc,model,topOnly,stillCurrent,watermark){
   status.textContent='正在產生第 '+(index+1)+'/'+(last+1)+' 頁…';
   let canvas;
   try{
-   await enrich(model);
+   if(model.key!=='custom-sara')await enrich(model);
    if(doc.fonts?.ready)await doc.fonts.ready;
    if(!dialog.open||token!==epoch)return;
    canvas=renderRankingPage(doc,model,index,topOnly);

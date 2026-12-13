@@ -126,7 +126,7 @@
     if (!dock) return;
     const tab = doc.body?.dataset?.workspaceV831 || 'market';
     const filter = doc.body?.dataset?.workspaceFilterV831 || '';
-    const isStrategyGroup = tab === 'filters' && ['momentum', 'daytrade', 'strong', 'mainforce', 'lowbase', 'macdplus', 'custom-breakout-ma', 'custom-tangled-ma'].includes(filter);
+    const isStrategyGroup = tab === 'filters' && ['momentum', 'daytrade', 'strong', 'mainforce', 'lowbase', 'macdplus', 'custom-breakout-ma', 'custom-tangled-ma','custom-sara'].includes(filter);
 
     dock.querySelectorAll('[data-mdock]').forEach((btn) => {
       const k = btn.dataset.mdock;
@@ -177,6 +177,7 @@
         <button type="button" data-msheet-filter="macdplus"><strong>📊 MACD+</strong><small>強化 MACD+黃金交叉</small></button>
         <button type="button" data-msheet-filter="custom-breakout-ma"><strong>突破月季線</strong></button>
         <button type="button" data-msheet-filter="custom-tangled-ma"><strong>糾結突破</strong></button>
+        <button type="button" data-msheet-filter="custom-sara" style="grid-column:1/-1"><strong>沙拉型態</strong></button>
       </div>
     `;
     sheet.querySelector('.mobile-sheet-close')?.addEventListener('click', closeStrategySheet);

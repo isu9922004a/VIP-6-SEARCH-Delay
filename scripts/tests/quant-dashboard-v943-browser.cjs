@@ -43,7 +43,7 @@ const targets=['index.html','market-outlook.html','risk-outlook.html','etf-holdi
    await page.getByRole('button',{name:'切換日間模式',exact:true}).click();
    assert.equal(await page.evaluate(()=>document.documentElement.dataset.siteTheme),'light');
    assert.equal(await page.locator('.mario-world-decoration').count(),0);
-   assert.match(await page.title(),/V9\.48/,file);
+   assert.match(await page.title(),/V9\.49/,file);
    assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),file+' horizontal overflow '+width);
    if(file==='index.html'){
     await page.locator('.quant-disclosures > summary').click();

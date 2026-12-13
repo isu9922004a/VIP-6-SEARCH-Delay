@@ -1,5 +1,6 @@
 import {evaluateStrategy, MODES, STRATEGIES} from './custom-screener-strategies.mjs';
 import {taipeiLatestScreenDay} from './ai-screen-v942-model.mjs';
+import {mountSara} from './sara-ui-v949.mjs';
 import {mountRankingImages} from './strategy-ranking-image-v943.mjs';
 import {createStockDetailLink} from './stock-jump-v940.mjs';
 
@@ -49,7 +50,7 @@ export function mountCustomScreener(document){
  const anchor=document.querySelector('#workspaceSearchPanel > .momentum-shortcut');
  if(!anchor||document.getElementById('custom-screener'))return;
  const style=document.createElement('link');style.rel='stylesheet';
- style.href=new URL('./custom-screener.css?v=V9.45-STRATEGY1',import.meta.url).href;document.head.append(style);
+ style.href=new URL('./custom-screener.css?v=V9.49-SARA1',import.meta.url).href;document.head.append(style);
  const host=document.createElement('section');host.id='custom-screener';host.hidden=true;anchor.before(host);
  host.dataset.mounted='true';
  const e=(tag,t,cls)=>{const n=document.createElement(tag);if(t)n.textContent=t;if(cls)n.className=cls;return n;};
@@ -65,6 +66,7 @@ export function mountCustomScreener(document){
  }
  const retry=e('button','重新載入');retry.hidden=true;retry.type='button';
  controls.append(sort,retry);host.append(title,controls,status,imageTools,list,more,diagnostics);
+ const sara=mountSara(host,e);
  let data=null,selected=null,limit=50,loading=false;
  const results=new Map();
  function paint(updateImages=true){
@@ -114,7 +116,11 @@ export function mountCustomScreener(document){
  function sync(){
   const {workspaceV831,workspaceFilterV831}=document.body.dataset;
   const next=workspaceV831==='filters'?(publishedStrategies.get(workspaceFilterV831)??null):null;
-  host.hidden=!next;
+  const showSara=workspaceV831==='filters'&&workspaceFilterV831==='custom-sara';
+  host.hidden=!next&&!showSara;
+  host.classList.toggle('show-sara',showSara);
+  host.setAttribute('aria-labelledby',showSara?'sara-title':'custom-screener-title');
+  sara(showSara);
   if(next===selected)return;
   selected=next;
   if(!selected)return;

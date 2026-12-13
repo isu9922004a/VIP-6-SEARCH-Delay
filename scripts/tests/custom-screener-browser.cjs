@@ -39,7 +39,7 @@ const server=http.createServer((req,res)=>{
   };
   await dock.click();
   assert.deepEqual(await sheet.locator('[data-msheet-filter]').evaluateAll(buttons=>buttons.map(b=>b.dataset.msheetFilter)),
-   ['momentum','daytrade','strong','mainforce','lowbase','macdplus','custom-breakout-ma','custom-tangled-ma']);
+   ['momentum','daytrade','strong','mainforce','lowbase','macdplus','custom-breakout-ma','custom-tangled-ma','custom-sara']);
   await sheet.getByRole('button',{name:/主升段/}).click();
   assert.equal(await host.isVisible(),false);
   const legacy=page.locator('#momentumScanButton');assert.equal(await legacy.isVisible(),true);
@@ -64,9 +64,10 @@ const server=http.createServer((req,res)=>{
    const pixels=await image.evaluate(img=>{
     const c=document.createElement('canvas'),ctx=c.getContext('2d');
     c.width=100;c.height=255;ctx.drawImage(img,0,0);
-    return [Array.from(ctx.getImageData(100-1,70,1,1).data),Array.from(ctx.getImageData(100-1,228,1,1).data)];
+    // Sample the solid teal strip, not the antialiased title text.
+    return [Array.from(ctx.getImageData(99,7,1,1).data),Array.from(ctx.getImageData(100-1,228,1,1).data)];
    });
-   assert.deepEqual(pixels,[[18,58,90,255],[255,255,255,255]],'main-site canvas theme must not recolor the PNG');
+   assert.deepEqual(pixels,[[0,104,95,255],[255,255,255,255]],'main-site canvas theme must not recolor the PNG');
    const grab=page.waitForEvent('download');
    await dialog.getByRole('link',{name:'儲存 PNG'}).click();
    const png=await grab;
@@ -95,6 +96,29 @@ const server=http.createServer((req,res)=>{
   await imageReport('糾結突破','全部候選排名圖片');
   assert.doesNotMatch(await host.innerText(),/法人代理|缺分點/);
   assert.equal(await host.evaluate(e=>e.scrollWidth<=e.clientWidth+1),true);
+  const {build}=await import('../build-pattern-v948.mjs');
+  const {saraRanking}=await import('../../sara-ranking-v949.mjs');
+  const snapshot=build(root),board=saraRanking(snapshot,market,candidate.date);
+  await page.route('**/data/pattern-v948.json',r=>r.fulfill({json:snapshot}));
+  await choose('沙拉型態');
+  await host.locator('.sara-group').first().waitFor();
+  for(const [i,g] of board.groups.entries()){
+   const section=host.locator('.sara-group').nth(i);
+   assert.deepEqual(await section.locator('.sara-row').evaluateAll(items=>items.map(x=>x.dataset.stockJumpV940)),g.rows.map(x=>x.code));
+   await section.getByRole('button',{name:g.grade+' 級圖片報告'}).click();
+   const dialog=page.getByRole('dialog');
+   const pages=Math.max(1,Math.ceil(g.rows.length/8));
+   for(let pageNum=1;pageNum<=pages;pageNum++){
+    if(pageNum>1)await dialog.getByRole('button',{name:'下一頁'}).click();
+    await dialog.getByText('第 '+pageNum+'/'+pages+' 頁｜在 iPhone 分享選單選 LINE。',{exact:true}).waitFor();
+    assert.deepEqual(await dialog.getByRole('img').evaluate(async img=>{await img.decode();return [img.naturalWidth,img.naturalHeight]}),[1284,2778]);
+   }
+   await dialog.getByRole('button',{name:'關閉'}).click();
+   await dialog.waitFor({state:'hidden'});
+  }
+  await choose('糾結突破');
+  await waitCount('tangled_ma_breakout');
+  assert.equal(await host.locator('.sara-panel').isVisible(),false);
   console.log('CUSTOM_SCREENER_MOBILE OK',candidate.date,candidates.length);
  } finally {await browser.close();}
 })().catch(e=>{console.error(e);process.exitCode=1;}).finally(()=>server.close());

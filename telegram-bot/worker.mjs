@@ -1,4 +1,4 @@
-import {supplement,note} from './pattern-guide-v948.mjs';
+import {supplement,note,loadSara,saraText,saraChunks} from './pattern-guide-v948.mjs';
 import {privateMarketReceipt} from './private-market-receipt.mjs';
 import {pushMode,pushRecipients} from './owner-push-v935.mjs';
 import release from '../version-v50.js';
@@ -20,7 +20,9 @@ export async function collectDailyPush({date,now,fetcher,loadMarket=getMarket,lo
   }
   const data=await supplement(date,fetcher);
   const explained=ranks.map(r=>({...r,rows:r.rows.map(row=>note(row,data))}));
-  return buildDailyParts({date,market:{...market,verified:true},strategies:explained,chunk:htmlChunks});
+  const parts=buildDailyParts({date,market:{...market,verified:true},strategies:explained,chunk:htmlChunks});
+  if(parts)parts.splice(-1,0,...htmlChunks(saraText(await loadSara(date,fetcher,data),date)));
+  return parts;
  }catch{return null;}
 }
 const ok=()=>new Response('ok');
@@ -34,7 +36,7 @@ async function telegram(env,method,body){
  const receipt=privateMarketReceipt(method,body,j.result,env.TELEGRAM_PERSONAL_PUSH_ID);
  if(receipt)console.info(receipt);
 }
-async function send(env,id,text,keyboard){const parts=htmlChunks(text);for(const [i,part] of parts.entries())await telegram(env,'sendMessage',{chat_id:id,text:part,parse_mode:'HTML',link_preview_options:{is_disabled:true},...(keyboard&&i===parts.length-1?{reply_markup:keyboard}:{})});}
+async function send(env,id,text,keyboard){const parts=saraChunks(text,htmlChunks);for(const [i,part] of parts.entries())await telegram(env,'sendMessage',{chat_id:id,text:part,parse_mode:'HTML',link_preview_options:{is_disabled:true},...(keyboard&&i===parts.length-1?{reply_markup:keyboard}:{})});}
 export function authorizedUpdate(update,env){if(!Number.isSafeInteger(update?.update_id)||update.update_id<0)return null;const q=update.callback_query,m=q?.message||update.message,from=q?q.from:m?.from,id=m?.chat?.id;if(m?.chat?.type!=='private'||from?.id!==id||from?.is_bot||!allowed(env.TELEGRAM_CHAT_IDS,id))return null;const text=q?callbackCommand(q.data):m.text;if(typeof text!=='string'||(q&&(typeof q.id!=='string'||!q.id)))return null;return {kind:'update',id,update:update.update_id,text,...(q?{callbackId:q.id}:{})};}
 export async function preferenceReply(cmd,s,env,id){if(cmd.type==='myid')return '你的 Telegram Chat ID：'+id;if(cmd.type==='subscribe'){await s.put('subscribed',true);const mode=pushMode(env,allowed);return mode.kind==='full'?'已登記每日盤後完整日報；六套資料核驗就緒才發送。':mode.kind==='owner'&&mode.ids.includes(String(id))?'已登記單日私人盤後測試；只有指定交易日的六套資料就緒才發送。':'已登記推播意願；目前自動推播尚未啟用，啟用後才會收到。';}if(cmd.type==='unsubscribe'){await s.put('subscribed',false);return '已取消每日盤後推播。你仍可手動查詢。';}return null;}
 export class TelegramState{constructor(ctx,env){this.ctx=ctx;this.env=env;}async fetch(req){const x=await req.json(),id=String(x.id);if(!configured(this.env)||!allowed(this.env.TELEGRAM_CHAT_IDS,id))return denied();const s=this.ctx.storage;if(x.kind==='update'){if(!Number.isSafeInteger(x.update)||x.update<0)return denied();const key='update:'+x.update;const accepted=await s.transaction(async t=>{if(await t.get(key))return false;await t.put(key,Date.now());return true;});if(!accepted)return ok();const cmd=parse(x.text);if(x.callbackId)await telegram(this.env,'answerCallbackQuery',{callback_query_id:x.callbackId}).catch(()=>{});const preference=await preferenceReply(cmd,s,this.env,id);const text=preference??await response(cmd,cachedFetcher(this.env,{bypassCache:cmd.bypassCache===true}),new Date(),cachedFetcher(this.env,{bypassCache:true,preferExternal:true}));await send(this.env,id,text,keyboardFor(cmd));const menuVersion=release.displayCode;if(await s.get('menuVersion')!==menuVersion||cmd.type==='start'){try{await telegram(this.env,'setMyCommands',{scope:{type:'chat',chat_id:Number(id)},commands});await s.put('menuVersion',menuVersion);}catch{/* retry on next authorized update */}}await s.setAlarm(Date.now()+86400000);return ok();}if(x.kind==='push'){

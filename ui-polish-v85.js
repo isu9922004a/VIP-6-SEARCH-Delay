@@ -15,7 +15,8 @@ try{
   {label:'📐 主力生命線成本',selector:'#mainForceLifelinePanel',tab:'filters',filter:'mainforce'},
   {label:'🌟 低位階帶量突破',selector:'#lowBasePanel',tab:'filters',filter:'lowbase'},
   {label:'突破月季線',selector:'#custom-screener',tab:'filters',filter:'custom-breakout-ma'},
-  {label:'糾結突破',selector:'#custom-screener',tab:'filters',filter:'custom-tangled-ma'}
+  {label:'糾結突破',selector:'#custom-screener',tab:'filters',filter:'custom-tangled-ma'},
+  {label:'沙拉型態',selector:'#custom-screener',tab:'filters',filter:'custom-sara'}
  ];
  const noteStates=new WeakMap(),exportStates=new WeakMap(),versionNodes=new WeakSet(),observedRoots=new WeakSet();
  const exportSelector='.momentum-image-actions,.daytrade-image-actions,.strong-stock-image-actions';

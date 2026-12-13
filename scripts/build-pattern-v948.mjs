@@ -11,6 +11,7 @@ export function build(root){
  const result={version:948,revision:2,date,rows:{},blocked:{}};
  if(!m.verified||date!==market.tradeDateIso||m.snapshotContentSha256!==market.contentSha256||
     m.researchSessions.at(-1)!==date||!market.marketCoverageReady)return result;
+ result.snapshotHash=market.contentSha256;
  const idx=read('index/TAIEX.json'),series=idx.dailySeries.slice(-11);
  const bench=idx.completed&&series.length===11&&series.every((x,i)=>x.date===m.researchSessions.at(i-11)&&x.close>0)
   ?series.at(-1).close/series[0].close-1:null;
@@ -42,5 +43,5 @@ export function build(root){
 if(process.argv[1]===fileURLToPath(import.meta.url)){
  const out=build(process.argv[2]);
  writeFileSync(process.argv[3],JSON.stringify(out));
- console.log('V9.48',out.date,Object.keys(out.rows).length,out.blocked);
+ console.log('V9.49',out.date,Object.keys(out.rows).length,out.blocked);
 }

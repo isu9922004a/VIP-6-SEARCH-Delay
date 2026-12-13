@@ -1,0 +1,29 @@
+// One snapshot and one order for the mobile list, its PNGs and both Telegram paths.
+import {gradePattern,validPattern} from './pattern-guide-v948.mjs';
+export const levels=['S','A','B'];
+export function saraRanking(data,market,date){
+ if(!/^\d{4}-\d{2}-\d{2}$/.test(date)||data?.version!==948||data.revision!==2||data.date!==date||
+    market?.tradeDateIso!==date||market.marketCoverageReady!==true||
+    !/^[a-f0-9]{64}$/.test(data.snapshotHash)||market.contentSha256!==data.snapshotHash||
+    !Array.isArray(market.rows)||!market.rows.length||market.rows.length!==market.counts?.totalRows||
+    !data.rows||Array.isArray(data.rows)||typeof data.rows!=='object')return null;
+ const prices=new Map(market.rows.map(q=>[q.code,q]));
+ const keys=Object.keys(data.rows);
+ if(prices.size!==market.rows.length||!keys.length)return null;
+ const groups=levels.map(grade=>({grade,rows:[]}));
+ for(const code of keys){
+  const q=prices.get(code),p=data.rows[code];
+  if(!/^\d{4,6}$/.test(code)||typeof q?.name!=='string'||!q.name.trim()||
+     !validPattern(p,q.close)||!Number.isFinite(p.ma5)||!Number.isFinite(p.gap)||!Number.isFinite(p.ratio))return null;
+  const {grade}=gradePattern(p),group=groups.find(g=>g.grade===grade);
+  if(group)group.rows.push({code,name:q.name.trim(),close:q.close,points:p.score,p});
+ }
+ for(const g of groups){
+  g.total=g.rows.length;
+  g.rows.sort((a,b)=>b.points-a.points||a.code.localeCompare(b.code));
+  g.rows=g.rows.slice(0,20);
+ }
+ return {date,total:prices.size,checked:keys.length,complete:keys.length===prices.size,groups};
+}
+export const coverage=b=>'已評分 '+b.checked.toLocaleString('zh-TW')+'／'+b.total.toLocaleString('zh-TW')+' 檔'+(b.complete?'':'，未評分的不列入');
+export const gradeTitle=g=>g.grade+' 級｜'+(g.total>20?'前 20 檔（共 '+g.total+' 檔）':g.total+' 檔');
