@@ -46,7 +46,7 @@ test('1–62 sessions only provide available indicators, 63 ready sessions keep 
   assert.doesNotMatch(text,/🏆|型態 \d+ 分|三叉戟壓力線：|生命線：/);
  }
  const full=await getStock('2945',date,fixture('2945'));
- assert.match(full,/🏆 總評：石頭少爺型態 \d+ 分/);
+ assert.match(full,/🏆 總評：沙拉老師型態 \d+ 分/);
  assert.doesNotMatch(full,/基本行情/);
 });
 

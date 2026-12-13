@@ -137,7 +137,7 @@ export function stockLesson(raw,date,{report,name,site,trident}={}){
   '｜5 天均價（MA5）'+fmt(report.ma5)+'｜20 天均價（MA20）'+fmt(report.ma20));
  const grade=p?p.score+' 分（'+g.grade+' 級）':'待核驗';
  const risk=p?riskNames[g.watch.level]:'待核驗';
- lines.push('🏆 總評：石頭少爺型態 '+grade+'｜生命線'+life.trend+'｜假突破'+risk,
+ lines.push('🏆 總評：沙拉老師型態 '+grade+'｜生命線'+life.trend+'｜假突破'+risk,
   ...(g?.grade==='S'?['▸ S 級優先觀察，非即時買點。']:[]),
   '', '🧭 關鍵價位怎麼看（由高到低）',keyLevels(raw.close,trident,life,p&&g.watch.level!=='pending'?p.watch:null),
   '',p?dayNotes(p,g,raw,date):'📖 日線資料尚未核驗，暫不評分或判斷假突破風險。',
