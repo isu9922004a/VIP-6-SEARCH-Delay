@@ -1,11 +1,10 @@
 // Manual lookups only. Never turn a partial history into an eligible research report.
 import {stockBreakout} from '../stock-breakout-v951.mjs';
-import {quoteLine,indicatorLine,stockCards,researchNotice} from './stock-postclose.mjs';
+import {quoteLine,indicatorLine,stockCards,researchNotice,stockPrice,stockMean,missingStockWave} from './stock-postclose.mjs';
 import {dailyVolume,volumeFromHistory} from '../daily-volume-v949.mjs';
 
 const fields=['open','high','low','close'];
-const fmt=n=>n.toLocaleString('zh-TW',{maximumFractionDigits:2});
-const signed=n=>(n>0?'+':'')+fmt(n);
+const signed=n=>(n>0?'+':'')+stockPrice(n);
 
 function verifiedBars(raw,entry,sessions,date){
  const bars=raw.dailySeries,canonical=raw.canonicalBars,proof=raw.officialArchiveEvidence;
@@ -46,22 +45,22 @@ export async function partialStockReply({raw,entry,manifest,market,date,sha256,n
 
  const n=bars.length;
  const change=Number.isFinite(q.change)&&Number.isFinite(q.pct)?
-  signed(q.change)+' 元（'+q.pct.toFixed(2)+'%）':'待核驗';
+  signed(q.change)+'（'+q.pct.toFixed(2)+'%）':'待核驗';
  const header=['📌 '+name+' '+entry.code+'｜'+date+' 盤後',
-  '• 收盤 '+fmt(q.close)+' 元；漲跌 '+change];
+  '• 收盤 '+stockPrice(q.close)+'；漲跌 '+change];
  const levels=['🧭 當日價位（由高到低）',
   ...[['最高',q.high],['最新收盤價',q.close],['開盤',q.open],['最低',q.low]]
    .sort((a,b)=>b[1]-a[1]||Number(b[0]==='最新收盤價')-Number(a[0]==='最新收盤價'))
-   .map(([label,v])=>'▸ '+(label==='最新收盤價'?'📍 ':'')+label+'：'+fmt(v)+' 元'),
-  '','🎯 N 字結構：連續日線不足，暫不列預估價位。'];
+   .map(([label,v])=>'▸ '+(label==='最新收盤價'?'📍 ':'')+label+'：'+stockPrice(v)),
+  '',missingStockWave];
  const means=[],positions=[];
  for(const days of [5,10,20,60]){
   if(n<days)continue;
   const mean=bars.slice(-days).reduce((sum,b)=>sum+b.close,0)/days;
   const gap=(q.close/mean-1)*100;
   const position=Math.abs(gap)<0.005?'收盤接近均價':'收盤比均價'+(gap>0?'高 ':'低 ')+Math.abs(gap).toFixed(2)+'%';
-  if(days===5||days===20)means.push(days+' 天均價（MA'+days+'）'+fmt(mean));
-  positions.push(days+' 天均價（MA'+days+'）'+fmt(mean)+' 元，'+position+'。');
+  if(days===5||days===20)means.push(stockMean(days)+' '+stockPrice(mean));
+  positions.push(stockMean(days)+' '+stockPrice(mean)+'，'+position+'。');
  }
  header.push('• '+(means.join('｜')||'均價資料尚不足 5 天'),
   '📋 基本行情｜已核驗連續 '+n+' 個交易日，完整分析需要 63 天。','突破狀態｜'+stockBreakout(null).title);

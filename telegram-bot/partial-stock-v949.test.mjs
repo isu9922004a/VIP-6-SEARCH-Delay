@@ -30,8 +30,8 @@ test('3158 by name and code gets only the verified 32-session window',async()=>{
  const fetcher=fixture('3158');
  const text=await getStock('3158',date,fetcher);
  assert.equal(await getStockByName('嘉實',date,fetcher),text);
- for(const value of ['嘉實 3158｜2026-12-11 盤後','84.5 元','+0.4 元（0.48%）','10.468 張（10,468 股）',
-  '上櫃｜資訊服務業｜成交金額 87.96 萬元','20 日量比','RSI5','0.23 倍','MA5）82.8 元','MA10）83.23 元','MA20）82.45 元','2026-10-29','連續 32 個交易日','還需連續 31 個有效交易日'])
+ for(const value of ['嘉實 3158｜2026-12-11 盤後','84.50 元','+0.40 元（0.48%）','10.468 張（10,468 股）',
+  '上櫃｜資訊服務業｜成交金額 87.96 萬元','20 日量比','RSI5','0.23 倍','MA5） 82.80 元','MA10） 83.23 元','MA20） 82.45 元','2026-10-29','連續 32 個交易日','還需連續 31 個有效交易日'])
   assert.ok(text.includes(value),value);
  assert.doesNotMatch(text,/🏆|型態 \d+ 分|高風險|低風險|NaN|undefined/);
  assert.equal(htmlChunks(text).length,1);

@@ -6,6 +6,18 @@ const iso=/^\d{4}-\d{2}-\d{2}$/;
 const hash=/^[a-f0-9]{64}$/;
 const num=(x,n=2)=>x.toLocaleString('zh-TW',{maximumFractionDigits:n});
 const sign=(x,n=3)=>(x>0?'+':'')+num(x,n);
+const fixedStockNumber=(value,digits)=>Math.abs(value).toLocaleString('zh-TW',{minimumFractionDigits:digits,maximumFractionDigits:digits});
+const stockPriceNumber=value=>(value<0?'-':'')+fixedStockNumber(value,Number.isInteger(value)?0:2);
+export const stockPrice=value=>stockPriceNumber(value)+' 元';
+export const stockMean=n=>n+' 天均價（MA'+n+'）';
+const stockSign=value=>value>0?'+':value<0?'-':'';
+function stockLot(value){
+ const magnitude=Math.abs(value);
+ if(magnitude>0&&magnitude<0.05)return stockSign(value)+'不到 0.1';
+ return stockSign(value)+fixedStockNumber(value,magnitude>0&&magnitude<1?1:0);
+}
+const stockYi=value=>stockSign(value)+fixedStockNumber(value,2);
+export const missingStockWave='🎯 波段目標測算（N 字結構）：目前還沒形成完整波段（A／B／C），暫不預估目標價。';
 const sum=a=>a.reduce((s,x)=>s+x,0);
 const positive=x=>Number.isFinite(x)&&x>0;
 
@@ -45,12 +57,12 @@ export async function institutionalLines(raw,date,sessions,read,sha256,snapshotH
    const last=rows.at(-1)[i],five=sum(rows.slice(-5).map(r=>r[i]));
    const dir=Math.sign(last);let streak=0;
    for(let j=rows.length-1;dir&&j>=0&&Math.sign(rows[j][i])===dir;j--)streak++;
-   const amount=Number.isFinite(s[k+'1Yi'])?'｜估 '+sign(s[k+'1Yi'],4)+' 億元':'';
-   const amount5=Number.isFinite(s[k+'5Yi'])?'｜5 日估 '+sign(s[k+'5Yi'],4)+' 億元':'';
+   const amount=Number.isFinite(s[k+'1Yi'])?'｜估 '+stockYi(s[k+'1Yi'])+' 億元':'';
+   const amount5=Number.isFinite(s[k+'5Yi'])?'｜5 日估 '+stockYi(s[k+'5Yi'])+' 億元':'';
    const duration=dir?'連 '+streak+(streak===20?' 日以上':' 日')+(dir>0?'買':'賣'):'買賣超持平';
    lines.push('▸ '+label+'（'+duration+'）',
-    '  ├ '+sign(last)+' 張'+amount,
-    '  └ 近 5 日 '+sign(five)+' 張'+amount5);
+    '  ├ '+stockLot(last)+' 張'+amount,
+    '  └ 近 5 日 '+stockLot(five)+' 張'+amount5);
   }
   lines.push('');
   if(d===date){
@@ -76,10 +88,15 @@ export function indicatorLine(bars){
  const parts=[],vols=bars.slice(-21,-1).map(b=>b.volume);
  if(vols.length===20&&vols.every(positive)&&positive(bars.at(-1).volume)){
   const ratio=bars.at(-1).volume/(sum(vols)/20);
-  parts.push('20 日量比 '+(ratio<0.005?'不到 0.01':ratio.toFixed(2))+' 倍（對比前 20 個交易日）');
+  const volumeState=ratio<0.7?'量能明顯縮減，對比前 20 個交易日':
+   ratio>1.3?'量能明顯放大，對比前 20 個交易日':'量能接近近 20 天平均';
+  parts.push('20 日量比 '+(ratio<0.005?'不到 0.01':ratio.toFixed(2))+' 倍（'+volumeState+'）');
  }
  const rsi=calculateRSISeries(bars.map(b=>b.close),5).at(-1);
- if(Number.isFinite(rsi))parts.push('RSI5 '+rsi.toFixed(1)+'（短線動能）');
+ if(Number.isFinite(rsi)){
+  const strength=rsi<30?'偏弱／接近超賣':rsi>70?'偏熱／注意過熱':'中性';
+  parts.push('短線動能 RSI5 '+rsi.toFixed(1)+'（'+strength+'）');
+ }
  return parts.length?'▸ '+parts.join('｜'):'';
 }
 // Display the existing site decision, not a second grade or a trading signal.
@@ -98,21 +115,21 @@ export function stockPostclose(raw,date,quote,institution,trident){
   const m=(n)=>sum(bars.slice(-n).map(b=>b.close))/n;
   const stage=stageLine(verified);
   if(stage)lines.push(stage);
-  lines.push('▸ 60 天均價 MA60 '+num(m(60))+' 元');
+  lines.push('▸ '+stockMean(60)+' '+stockPrice(m(60)));
   if(raw.volumeUnit==='shares')lines.push(indicatorLine(bars));
   const n=analyzeFibonacciNPattern(bars,last.close);
   if(['forming','confirmed'].includes(n?.status)&&[n.A,n.B,n.C].every(positive)){
-   structure.push('🎯 N 字結構（沿用網站模型）',
-    '▸ 突破觀察 B '+num(n.B)+'｜回檔參考 C '+num(n.C)+'｜結構防守 A '+num(n.A)+' 元',
+   structure.push('🎯 波段目標測算（N 字結構）',
+    '▸ 突破觀察 B '+stockPrice(n.B)+'｜回檔參考 C '+stockPrice(n.C)+'｜結構防守 A '+stockPrice(n.A),
     '▸ '+(last.close<n.A?'收盤跌破 A，原結構已失守。':last.close<n.C?'原回檔點 C 已失守，不當成有效支撐。':n.message));
-  }else structure.push('🎯 N 字結構：尚無有效 A／B／C，不列預估價位。');
-  const pressure=trident?.pressure,support=trident?.support;
+   if(last.close>=n.C&&positive(n.target1618))structure.push('▸ 延伸目標 '+stockPrice(n.target1618)+'（依既有模型估算）。');
+  }else structure.push(missingStockWave);
+  const pressure=trident?.pressure;
   const gap=p=>sign((p/last.close-1)*100,2)+'%';
   next.push(
-   '▸ 轉強：看收盤能否'+(last.close<m(20)?'站回':'守住')+' MA20 '+num(m(20))+' 元。',
-   '▸ 回檔觀察：'+date.slice(5).replace('-','/')+' 低點 '+num(last.low)+' 元。留意拉回時成交量是否縮小、收盤能否守住。',
-   ...(positive(pressure)&&pressure>last.close?['▸ 上檔：'+num(pressure)+' 元（'+gap(pressure)+'）是三叉戟壓力，接近時留意放量卻漲不動。']:[]),
-   ...(positive(support)&&support<last.close?['▸ 下檔：若收盤跌破 '+num(support)+' 元（'+gap(support)+'），留意三叉戟支撐失守。']:[]),
+   '▸ 轉強：看收盤能否'+(last.close<m(20)?'站回':'守住')+' '+stockMean(20)+' '+stockPrice(m(20))+'。',
+   '▸ 回檔觀察：'+date.slice(5).replace('-','/')+' 低點 '+stockPrice(last.low)+'。留意拉回時成交量是否縮小、收盤能否守住。',
+   ...(positive(pressure)&&pressure>last.close?['▸ 上檔：'+stockPrice(pressure)+'（'+gap(pressure)+'）是三叉戟壓力，接近時留意放量卻漲不動。']:[]),
   );
  }
  return {stage:verified?.stage,structure:structure.join('\n'),market:lines.join('\n'),next,institution};

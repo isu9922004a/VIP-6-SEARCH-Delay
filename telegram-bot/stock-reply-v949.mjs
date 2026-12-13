@@ -1,24 +1,22 @@
-import {stockCards,researchNotice,stockStage} from './stock-postclose.mjs';
+import {stockCards,researchNotice,stockStage,stockPrice,stockMean,missingStockWave} from './stock-postclose.mjs';
 import {dailyVolume,volumeFromHistory} from '../daily-volume-v949.mjs';
-import {verifiedPattern,stockBreakout,downside,force,averageRisk} from '../stock-breakout-v951.mjs';
+import {verifiedPattern,stockBreakout,force,averageRisk} from '../stock-breakout-v951.mjs';
 import {describe} from '../pattern-guide-v948.mjs';
 import {stockLifeModel} from './stock-lifeline-v934.mjs';
 
 export {averageRisk};
 const positive=n=>Number.isFinite(n)&&n>0;
-const fmt=n=>n.toLocaleString('zh-TW',{maximumFractionDigits:2});
-const price=n=>fmt(n)+' 元';
-const exact=n=>n.toLocaleString('zh-TW',{minimumFractionDigits:2,maximumFractionDigits:2})+' 元';
+const price=stockPrice;
 const day=date=>date.slice(5).replace('-','/');
 function explanation(p){
  if(p.newHigh)return '收盤衝過 '+price(p.high20)+'（前 20 天最高價）。這次突破品質 '+p.parts[6]+'/15 分，目標價目前仍難估算。';
  if(p.failed)return '盤中碰到前五天高點 '+price(p.high)+'，收盤卻掉回來。買盤還沒守住這個價位。';
  if(p.through)return '收盤站上前五天高點 '+price(p.high)+'。'+(p.expands?'原本靠攏的均線開始往上分開。':'接下來要看能不能守住。');
  if(p.heldBreak)return '回到先前突破的價位附近，收盤仍在上方。先看這一帶能不能繼續撐住。';
- if(p.retest)return '回到 5 天平均價附近，收盤又站回上方。';
+ if(p.retest)return '回到 '+stockMean(5)+'附近，收盤又站回上方。';
  if(p.expands)return '原本靠攏的均線開始往上分開，但收盤還沒超過前五天高點 '+price(p.high)+'。';
  if(p.tight)return '收盤還沒超過前五天高點 '+price(p.high)+'，前一天的三條均線靠得很近。';
- return '近 10 天有 '+p.held+' 天收在 5 天平均價或以上。前五天高點是 '+price(p.high)+'。';
+ return '近 10 天有 '+p.held+' 天收在 '+stockMean(5)+'或以上。前五天高點是 '+price(p.high)+'。';
 }
 // A K3 life line and a breakout high have independent dates and meanings.
 const states={
@@ -46,12 +44,12 @@ function lifeInfo(raw,date){
 export function keyLevels(close,{pressure,support,preparatory}={},life={},w=null){
  const items=[];
  function add(label,value,note){
-  if(positive(value))items.push({value,text:'▸ '+label+'：'+exact(value)+'（'+note+'）'});
+  if(positive(value))items.push({value,text:'▸ '+label+'：'+price(value)+'（'+note+'）'});
  }
  const active=positive(life.line)&&!life.historical;
  const delta=active?Math.round(close*100)-Math.round(life.line*100):null;
  add('📍 最新收盤價',close,!active?'當日收盤':delta===0?'與生命線同價':
-  '比生命線'+(delta>0?'高 ':'低 ')+exact(Math.abs(delta)/100));
+  '比生命線'+(delta>0?'高 ':'低 ')+price(Math.abs(delta)/100));
  add('🔱 三叉戟壓力線',pressure,'往上靠近較容易遇到賣壓');
  add('🔱 三叉戟支撐線',support,'往下回檔的第一道支撐');
  add('🔱 三叉戟預備防線',preparatory,'支撐失守時的預備防線');
@@ -72,7 +70,9 @@ export function keyLevels(close,{pressure,support,preparatory}={},life={},w=null
 function watchText(p,watch){
  const w=p.watch;
  if(['none','pending'].includes(watch.level))return watch.detail;
- if(w.rejected)return watch.detail.replace(/^高風險。/,'');
+ const detail=watch.detail.replace(/^高風險。/,'')
+  .replace(/(高點 |防守價 )([\d,.]+) 元/g,(_,label,value)=>label+price(Number(value.replaceAll(',',''))));
+ if(w.rejected)return detail;
  const held=w.streak>=2,line=price(w.line);
  const start=w.age?day(w.date)+' 突破前 '+w.period+' 天高點，防守價 '+line+'。':'';
  const status=held?'已連續兩天以上收在 '+line+'上方':'還沒連續兩天收在 '+line+'上方';
@@ -81,34 +81,48 @@ function watchText(p,watch){
  const caution=(p.wick?'，放量後從高點回落':'')+(p.hot?'，短線偏熱':p.weakening?'，力道減弱':'');
  const progress='突破後觀察進度 '+w.age+'/3 天'+caution+'。';
  const volume=w.volume?'突破有成交量':'突破時成交量不足';
- if(w.failed)return watch.detail.replace(/^高風險。/,'')+volume+'。跌破前，'+status+'，'+retest+'；'+progress;
+ if(w.failed)return detail+volume+'。跌破前，'+status+'，'+retest+'；'+progress;
  return start+volume+(w.volume===held?'，':'，但')+status+'，'+retest+'；'+progress;
 }
 
-function dayNotes(p,g,raw,date,ma20,status,life,trident){
+function stockDownside(close,{support,preparatory}={}){
+ if(!positive(support)||support>=close)return null;
+ const pct=(support/close-1)*100;
+ const spot=price(support)+'（'+(pct>-0.005?'跌幅不到 0.01%':pct.toFixed(2)+'%');
+ return positive(preparatory)&&preparatory<support?
+  '▸ 下檔：先守 '+spot+'，三叉戟支撐）；若收盤跌破，再留意 '+price(preparatory)+'預備防線。':
+  '▸ 下檔：若收盤跌破 '+spot+'），留意三叉戟支撐失守。';
+}
+function dayNotes(p,g,raw,date,ma20,status,life,stage){
  const shares=volumeFromHistory(raw,date);
  const rising=p.close>raw.canonicalBars.at(-2).close;
  const demand=p.ratio>=1.25&&rising?'買氣放大、':'';
- const momentum=(!rising&&p.momentum<=2)||(rising&&p.momentum>=3)?
+ const down=p.close<raw.canonicalBars.at(-2).close||p.close<raw.canonicalBars.at(-1).open;
+ // Wording only: keep the pattern's momentum/stage and never mask a strengthening reading.
+ const weak=(down||status.weak||stage==='BEAR'||stage==='FAILED')&&[2,5].includes(p.momentum);
+ const weakText='買盤力道偏弱，目前尚未看到止跌轉強跡象';
+ const momentum=weak?weakText:(!rising&&p.momentum<=2)||(rising&&p.momentum>=3)?
   '從近期走勢看，'+force[p.momentum]:'代表'+demand+force[p.momentum];
  const volume='單日總成交量 '+dailyVolume(shares,true)+
   (shares===null?'。依日線計算，成交量':'，')+'是前五天平均的 '+p.ratio+' 倍，'+momentum+'。';
  const rest=[5,10,20].filter(n=>!p.favorable.includes(n));
- const flat=[p.favorable.length&&p.favorable.join('、')+' 天平均價'+(p.favorable.length>1?'都':'')+'會往上走',
-  rest.length&&rest.join('、')+' 天平均價'+(rest.length>1?'都':'')+'不會上升'].filter(Boolean).join('，');
+ const flat=[p.favorable.length&&p.favorable.map(stockMean).join('、')+(p.favorable.length>1?'都':'')+'會往上走',
+  rest.length&&rest.map(stockMean).join('、')+(rest.length>1?'都':'')+'不會上升'].filter(Boolean).join('，');
  const next=p.through?'看收盤能不能守住前 '+(p.newHigh?'20':'5')+' 天高點 '+price(p.newHigh?p.high20:p.high)+
   '；如果跌回去，就要留意突破沒站穩。':p.failed?'看收盤能不能重新站上前高 '+price(p.high)+'，盤中碰到一次還不夠。':
-  '看收盤能不能'+(p.close>=p.ma5?'守住':'站回')+' 5 天平均價 '+price(p.ma5)+'。';
- const defense=status.weak&&downside(p.close,trident);
+  '看收盤能不能'+(p.close>=p.ma5?'守住':'站回')+' '+stockMean(5)+' '+price(p.ma5)+'。';
+ const riskNote=averageRisk(p,g,ma20,life.broken?life.line:null)
+  .replace(/20 天平均價/g,stockMean(20)).replace('（乖離 0%）','（差距 0%）')
+  .replace(/(生命線 )([\d,.]+) 元/g,(_,label,value)=>label+price(Number(value.replaceAll(',',''))));
+ const risk=weak?riskNote.replace(force[p.momentum],weakText):riskNote;
  const label=!p.through&&!p.failed&&p.close<p.ma5?'短線站回':'短線觀察';
  return {
   daily:['📖 日線觀察｜參考莎拉型態學',
    '▸ 今天怎麼走：','  '+day(date)+' '+explanation(p),
    '▸ 量和力道：','  '+volume,
-   '▸ 均線怎麼看：','  假設下個交易日收平盤，'+flat+(p.cross?'，5 天均價也會超過 10 天均價':'')+'。'].join('\n'),
+   '▸ 均線怎麼看：','  假設下個交易日收平盤，'+flat+(p.cross?'，'+stockMean(5)+'也會超過 '+stockMean(10):'')+'。'].join('\n'),
   risk:['▸ '+status.label+'：','  '+(g.watch.level==='none'?status.detail:watchText(p,g.watch)),
-   averageRisk(p,g,ma20,life.broken?life.line:null),
-   defense&&'▸ 下檔防守：\n  '+defense].filter(Boolean).join('\n'),
+   risk].join('\n'),
   short:'▸ 🔎 '+label+'：'+next
  };
 }
@@ -121,20 +135,21 @@ export function stockLesson(raw,date,{report,name,site,trident,extra={}}={}){
  const header=[];
  if(report)header.push('📌 '+name+' '+raw.stock+'｜'+date+' 盤後',
   '• 收盤 '+price(report.close)+'；漲跌 '+(report.change>=0?'+':'')+price(report.change)+'（'+report.pct.toFixed(2)+'%）',
-  '• 5 天均價（MA5）'+fmt(report.ma5)+'｜20 天均價（MA20）'+fmt(report.ma20));
+  '• '+stockMean(5)+' '+price(report.ma5)+'｜'+stockMean(20)+' '+price(report.ma20));
  const grade=p?p.score+' 分（'+g.grade+' 級）':'待核驗';
- const status=stockBreakout(p,p?.watch===null?(extra.stage??stockStage(raw,date)?.stage):null);
- header.push('🏆 總評：莎拉老師型態 '+grade+'｜生命線'+life.trend+'｜'+status.title);
+ const stage=extra.stage??(p?.watch===null?stockStage(raw,date)?.stage:null);
+ const status=stockBreakout(p,p?.watch===null?stage:null);
+ header.push('🏆 總評：莎拉老師型態 '+grade+'｜生命線'+life.trend+'｜'+status.title.replace(/^🔴/,'⚠️'));
  if(g?.grade==='S')header.push('▸ S 級優先觀察，非即時買點。');
  const levels=['🧭 關鍵價位怎麼看（由高到低）',keyLevels(raw.close,trident,life,p&&g.watch.level!=='pending'?p.watch:null)];
  if(life.missing)levels.push('▸ '+life.missing+'。');
- if(extra.structure)levels.push('',extra.structure);
- const notes=p?dayNotes(p,g,raw,date,report?.ma20??raw.canonicalBars.slice(-20).reduce((n,b)=>n+b.close,0)/20,status,life,trident):{
+ levels.push('',extra.structure||missingStockWave);
+ const notes=p?dayNotes(p,g,raw,date,report?.ma20??raw.canonicalBars.slice(-20).reduce((n,b)=>n+b.close,0)/20,status,life,stage):{
   daily:'📖 日線資料尚未核驗，暫不評分或判斷假突破風險。',
   risk:'▸ '+status.label+'：\n  '+status.detail,short:'▸ 🔎 短線觀察：資料不足，暫不判斷。'
  };
  const daily=[notes.daily,extra.market].filter(Boolean).join('\n\n');
- const reminder=['⚠️ 風險提醒',notes.risk,'','📋 下一個交易日觀察',notes.short,...(extra.next??[]),'',researchNotice];
+ const reminder=['⚠️ 風險提醒',notes.risk,'','📋 下一個交易日觀察',notes.short,...(extra.next??[]),stockDownside(raw.close,trident),'',researchNotice].filter(x=>x!==null);
  const footer=['📝 備註：分數不代表勝率，開盤後請自行確認。歷史均價未還原，除權息可能影響數值比較。'];
  if(site)footer.push('🔗 '+site);
  return stockCards(header.join('\n'),levels.join('\n'),daily,reminder.join('\n'),extra.institution,footer.join('\n'));
