@@ -296,6 +296,11 @@ async function openStock(kind,button,status){
  if(button.disabled)return;button.disabled=true;button.setAttribute('aria-busy','true');status.textContent='核對目前完成日 K，準備圖片…';
  try{
   const s=stockSnapshot();
+  const days=s.analysis.validation?.historyBarCount;
+  if(Number.isSafeInteger(days)&&days>=0&&days<4){
+   shared?.close?.();
+   throw Error(s.code+'｜目前只有 '+days+' 天連續收盤資料，畫生命線圖至少需要 4 天，還差 '+(4-days)+' 天。這次不出圖。');
+  }
   if(!shared?.show||!root.ShitouLifeViewer94)throw Error('共用圖片預覽尚未載入');
   await d.fonts?.ready;
   let pages;

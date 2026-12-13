@@ -40,6 +40,16 @@ const server=http.createServer((req,res)=>{const name=decodeURIComponent(new URL
     const button=page.locator('#stockLifeReportButton');
     assert.equal(await button.count(),1);assert.ok(await button.isVisible());
     await button.click();
+    if(current.available&&item.bars<4){
+     assert.equal(item.ready,false);
+     assert.equal(raw.canonicalBars.length,item.bars);
+     const message=q.code+'｜目前只有 '+item.bars+' 天連續收盤資料，畫生命線圖至少需要 4 天，還差 '+(4-item.bars)+' 天。這次不出圖。';
+     assert.equal(await page.locator('#restoredStockImageStatus').textContent(),message);
+     assert.equal(await page.evaluate(()=>document.getElementById('imagePreviewModal')?.classList.contains('show')||false),false);
+     assert.equal(await page.evaluate(()=>ShitouImageShareV1.getState()),null);
+     output.push({code:q.code,status:'PASS',ready:false,history:item.bars,report:'INSUFFICIENT_DATA_REJECTED'});
+     continue;
+    }
     if(!current.available){
      // An explicitly unavailable official history must not be turned into a
      // fabricated technical report. A ready receipt must never take this path.
