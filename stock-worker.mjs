@@ -10068,3 +10068,4 @@ function jsonResponse(data, status, corsHeaders) {
 export {buildDailySeriesMeta,serializeDailySeriesForFrontend,getCompletedDailyRows,projectScanLitePayloadV29130,jsonResponse};
 
 export {assistantRecentDatesV47,fetchInstitutionFiveDaysV47};
+export {calculateRSISeries,analyzeFibonacciNPattern};
