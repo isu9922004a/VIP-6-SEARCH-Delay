@@ -28,7 +28,7 @@ test('web, images and Telegram display the same total alongside the existing rat
  const guide=describe('custom-sara',p);
  assert.equal(guide.volumeText,'1,054.349 張');
  assert.match(guide.lines.join(' '),/單日總成交量 1,054\.349 張.*9\.96 倍/);
- assert.match(stockLesson(h,date),/量和力道：單日總成交量 1,054\.349 張（1,054,349 股）/);
+ assert.match(stockLesson(h,date),/量和力道：\n  單日總成交量 1,054\.349 張（1,054,349 股）/);
  const line=note('1. 6161 捷波｜50.6 元｜1,054 張',{rows:{6161:p}});
  assert.match(line,/單日總成交量 1,054\.349 張/);
  assert.doesNotMatch(line,/1,054 張/);

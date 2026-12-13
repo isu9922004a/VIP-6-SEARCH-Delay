@@ -160,28 +160,26 @@ export async function getStock(code,date,fetcher=runtimeFetch){
  };
  const chips=async()=>await supplement(institutionalLines(data,date,Array.isArray(m.researchSessions)?m.researchSessions:[],
   path=>read(path,fetcher),sha256,m.snapshotContentSha256))||'🏦 三大法人：同日資料尚未核驗。';
- const insert=(text,extra)=>text.replace('\n\n📝 ',()=> '\n\n'+extra+'\n\n📝 ');
  if(!e.ready){
   const {data:market}=await read('data/market/latest.json',fetcher);
-  const reply=await partialStockReply({raw:data,entry:e,manifest:m,market,date,sha256,name,site:SITE});
+  const reply=await partialStockReply({raw:data,entry:e,manifest:m,market,date,sha256,name,site:SITE,loadChips:chips});
   if(!reply)fail('STOCK_PARTIAL_UNVERIFIED:'+code);
-  return insert(reply,await chips());
+  return reply;
  }
  if(!Array.isArray(data.dailySeries)||data.dailySeries.length<63)fail('STOCK_ARCHIVE_MISMATCH:'+code);
  const report=summarize(data,date,code);
  const trident=stockTrident(report.rows,report.close);
- const base=stockLesson(data,date,{report,name,site:SITE,trident});
- // Without the verified market-session fingerprint, keep the original reply verbatim.
- if(!/^[a-f0-9]{64}$/.test(m.snapshotContentSha256))return base;
- const [quote,institution]=await Promise.all([
-  supplement(read('data/market/latest.json',fetcher).then(({data:market})=>
-   officialQuote(data,date,market,m.snapshotContentSha256,sha256)).catch(()=>null)),
-  chips()
- ]);
- try{
-  const extra=stockPostclose(data,date,quote,institution,trident);
-  return insert(base,extra);
- }catch{return base;}
+ let extra={};
+ if(/^[a-f0-9]{64}$/.test(m.snapshotContentSha256)){
+  const [quote,institution]=await Promise.all([
+   supplement(read('data/market/latest.json',fetcher).then(({data:market})=>
+    officialQuote(data,date,market,m.snapshotContentSha256,sha256)).catch(()=>null)),
+   chips()
+  ]);
+  try{extra=stockPostclose(data,date,quote,institution,trident);}
+  catch{extra={institution};} // Optional technical context cannot suppress a verified quote.
+ }
+ return stockLesson(data,date,{report,name,site:SITE,trident,extra});
 }
 export async function getStockByName(name,date,fetcher=runtimeFetch){const {data:m}=await read('data/research/manifest.json',fetcher);if(m.schema!=='OFFICIAL_RESEARCH_MANIFEST_V1'||m.verified!==true||m.date!==date)fail('STOCK_NAME_MANIFEST_INVALID');const matches=Object.entries(m.stocks||{}).filter(([code,e])=>codeRx.test(code)&&e?.code===code&&e.name===name);if(matches.length!==1)return '無法唯一確認此股票名稱，請輸入股票代號。';return getStock(matches[0][0],date,fetcher);}
 

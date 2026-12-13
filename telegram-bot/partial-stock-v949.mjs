@@ -1,5 +1,5 @@
 // Manual lookups only. Never turn a partial history into an eligible research report.
-import {quoteLine,indicatorLine} from './stock-postclose.mjs';
+import {quoteLine,indicatorLine,stockCards,researchNotice} from './stock-postclose.mjs';
 import {dailyVolume,volumeFromHistory} from '../daily-volume-v949.mjs';
 
 const fields=['open','high','low','close'];
@@ -29,7 +29,7 @@ function verifiedBars(raw,entry,sessions,date){
  return bars;
 }
 
-export async function partialStockReply({raw,entry,manifest,market,date,sha256,name,site}){
+export async function partialStockReply({raw,entry,manifest,market,date,sha256,name,site,loadChips}){
  const bars=verifiedBars(raw,entry,manifest.researchSessions,date);
  if(!bars||!market||manifest.verified!==true||manifest.date!==date)return null;
  // The published digest covers the market snapshot, excluding publication metadata.
@@ -46,31 +46,37 @@ export async function partialStockReply({raw,entry,manifest,market,date,sha256,n
  const n=bars.length;
  const change=Number.isFinite(q.change)&&Number.isFinite(q.pct)?
   signed(q.change)+' 元（'+q.pct.toFixed(2)+'%）':'待核驗';
- const lines=['📌 '+name+' '+entry.code+'｜'+date+' 盤後',
-  '收盤 '+fmt(q.close)+' 元；漲跌 '+change,
-  '📋 基本行情｜已核驗連續 '+n+' 個交易日，完整分析需要 63 天。',
-  '','📊 當日量價',quoteLine(q),
-  '▸ 開盤 '+fmt(q.open)+' 元｜最高 '+fmt(q.high)+' 元｜最低 '+fmt(q.low)+' 元',
-  '▸ 單日總成交量 '+dailyVolume(shares,true)];
+ const header=['📌 '+name+' '+entry.code+'｜'+date+' 盤後',
+  '• 收盤 '+fmt(q.close)+' 元；漲跌 '+change];
+ const levels=['🧭 當日價位（由高到低）',
+  ...[['最高',q.high],['最新收盤價',q.close],['開盤',q.open],['最低',q.low]]
+   .sort((a,b)=>b[1]-a[1]||Number(b[0]==='最新收盤價')-Number(a[0]==='最新收盤價'))
+   .map(([label,v])=>'▸ '+(label==='最新收盤價'?'📍 ':'')+label+'：'+fmt(v)+' 元'),
+  '','🎯 N 字結構：連續日線不足，暫不列預估價位。'];
+ const means=[],positions=[];
+ for(const days of [5,10,20,60]){
+  if(n<days)continue;
+  const mean=bars.slice(-days).reduce((sum,b)=>sum+b.close,0)/days;
+  const gap=(q.close/mean-1)*100;
+  const position=Math.abs(gap)<0.005?'收盤接近均價':'收盤比均價'+(gap>0?'高 ':'低 ')+Math.abs(gap).toFixed(2)+'%';
+  if(days===5||days===20)means.push(days+' 天均價（MA'+days+'）'+fmt(mean));
+  positions.push(days+' 天均價（MA'+days+'）'+fmt(mean)+' 元，'+position+'。');
+ }
+ header.push('• '+(means.join('｜')||'均價資料尚不足 5 天'),
+  '📋 基本行情｜已核驗連續 '+n+' 個交易日，完整分析需要 63 天。');
+ const daily=['📖 日線觀察','▸ 量和力道：','  單日總成交量 '+dailyVolume(shares,true)];
  if(n>=6){
   const avg=bars.slice(-6,-1).reduce((sum,b)=>sum+b.volume,0)/5;
   const ratio=shares/avg;
-  lines.push('▸ 今日成交量是前五天平均的 '+(ratio<0.005?'不到 0.01':ratio.toFixed(2))+' 倍。');
+  daily.push('  今日成交量是前五天平均的 '+(ratio<0.005?'不到 0.01':ratio.toFixed(2))+' 倍。');
  }
- if(n>=6)lines.push(indicatorLine(bars));
- if(n>=5){
-  lines.push('','📖 均線怎麼看');
-  for(const days of [5,10,20,60]){
-   if(n<days)continue;
-   const mean=bars.slice(-days).reduce((sum,b)=>sum+b.close,0)/days;
-   const gap=(q.close/mean-1)*100;
-   const position=Math.abs(gap)<0.005?'收盤接近均價':'收盤比均價'+(gap>0?'高 ':'低 ')+Math.abs(gap).toFixed(2)+'%';
-   lines.push('▸ '+days+' 天均價（MA'+days+'）'+fmt(mean)+' 元，'+position+'。');
-  }
- }
- lines.push('','⚠️ 為什麼沒有完整分析？',
-  '▸ 從 '+bars[0].date+' 起有連續成交紀錄，還需連續 '+(63-n)+' 個有效交易日才滿 63 天。',
-  '▸ 資料不足，暫不評分或分級，也不判斷生命線、三叉戟防線及假突破風險。',
-  '','📝 僅供盤後參考，開盤後請自行確認。歷史均價未還原，除權息可能影響數值比較。','🔗 '+site);
- return lines.join('\n').replaceAll('\u3000',' ');
+ if(positions.length)daily.push('▸ 均線怎麼看：',...positions.map(p=>'  '+p));
+ daily.push('','📊 盤後量價補充｜'+date,quoteLine(q));
+ if(n>=6)daily.push(indicatorLine(bars));
+ const risk=['⚠️ 風險提醒','▸ 為什麼沒有完整分析？',
+  '  從 '+bars[0].date+' 起有連續成交紀錄，還需連續 '+(63-n)+' 個有效交易日才滿 63 天。',
+  '  資料不足，暫不評分或分級，也不判斷生命線、三叉戟防線及假突破風險。',
+  '','📋 下一個交易日觀察','▸ 🔎 短線觀察：待有效日線補齊後再判斷。','',researchNotice];
+ return stockCards(header.join('\n'),levels.join('\n'),daily.join('\n'),risk.join('\n'),await loadChips?.(),
+  '📝 僅供盤後參考，開盤後請自行確認。歷史均價未還原，除權息可能影響數值比較。\n🔗 '+site);
 }
