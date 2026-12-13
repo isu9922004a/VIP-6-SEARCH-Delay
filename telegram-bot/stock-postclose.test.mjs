@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
 import {createHash} from 'node:crypto';
+import {copyModel,input,output} from '../scripts/build-telegram-stock-site-model.mjs';
 import {getStock,summarize,stockTrident} from './core.mjs';
 import {stockLesson} from './stock-reply-v949.mjs';
 import {officialQuote,stockPostclose,institutionalLines} from './stock-postclose.mjs';
@@ -14,6 +15,10 @@ const liveManifest=await obj('data/research/manifest.json');
 const releaseManifest=await obj('data/chips/archive/2026-12-08/e6c41620377af59bb438.json');
 const report=summarize(raw,date,code);
 const trg=stockTrident(report.rows,report.close);
+
+test('Telegram model is an exact generated copy of the site functions',async()=>{
+ assert.equal(await readFile(output,'utf8'),copyModel(await readFile(input,'utf8')));
+});
 
 test('original stock query preserves score, grade and risk, then adds audited quote, RSI5 and original N-pattern',async()=>{
  const entry={...liveManifest.stocks[code],ready:true,code,name:raw.name,market:raw.market,path:date+'/'+code+'.json',sha256:await sha(await file(path))};

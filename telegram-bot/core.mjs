@@ -162,6 +162,8 @@ export async function getStock(code,date,fetcher=runtimeFetch){
  const report=summarize(data,date,code);
  const trident=stockTrident(report.rows,report.close);
  const base=stockLesson(data,date,{report,name,site:SITE,trident});
+ // Without the verified market-session fingerprint, keep the original reply verbatim.
+ if(!/^[a-f0-9]{64}$/.test(m.snapshotContentSha256))return base;
  const [quote,institution]=await Promise.all([
   read('data/market/latest.json',fetcher).then(({data:market})=>officialQuote(data,date,market,m.snapshotContentSha256,sha256)).catch(()=>null),
   institutionalLines(data,date,Array.isArray(m.researchSessions)?m.researchSessions:[],path=>read(path,fetcher),sha256)

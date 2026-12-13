@@ -1,5 +1,5 @@
 // Display only: reuses the site's RSI and N-pattern; never writes scores or rankings.
-import {calculateRSISeries,analyzeFibonacciNPattern} from '../stock-worker.mjs';
+import {calculateRSISeries,analyzeFibonacciNPattern} from './stock-site-model.generated.mjs';
 const iso=/^\d{4}-\d{2}-\d{2}$/;
 const hash=/^[a-f0-9]{64}$/;
 const num=(x,n=2)=>x.toLocaleString('zh-TW',{maximumFractionDigits:n});
