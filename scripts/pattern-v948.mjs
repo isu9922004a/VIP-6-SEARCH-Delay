@@ -45,17 +45,23 @@ export function pattern(b,day,indexReturn=null){
  const momentum=e>0&&d<=0?0:e>0&&e>d?1:e>0?2:e>d&&d>a?3:e>d?4:5;
  const ceiling=Math.min(...prior.map(x=>x.high).filter(v=>v>c));
  const room=Number.isFinite(ceiling)?rounded((ceiling/c-1)*100):null;
- const space=room===null?0:room>=5?15:room>=3?10:room>=1?5:0;
+ // A tie is not price discovery. Keep room null instead of inventing a price target.
+ const high20=highs(20),newHigh=c>high20;
  const band=i=>2*Math.sqrt(mean(cl.slice(-20-i,i?-i:undefined).map(x=>(x-ma(20,i))**2)));
  const wide=band(0)>0&&c>=av[2]+band(0)&&band(0)/av[2]>band(1)/ma(20,1);
  const gap=rounded(100*(c/av[2]-1)),hot=gap>=10||c/av[0]>=1.07||wide;
  const weakening=e<d,wick=upper>=.4&&ratio>=1.5;
  const nearLow=c>=low&&c/low<=1.02,pressure=t.high>=highs(10)*.98&&upper>=.4;
+ // Replace the space budget only on a strict close above all 20 prior highs.
+ // 5 for the close, 5 for a strong volume-backed finish, 5 for healthy follow-through.
+ const confirmed=volume===10&&pos>=.7&&!wick;
+ const breakoutPoints=5+(confirmed?5:0)+(confirmed&&momentum<=1&&!hot?5:0);
+ const space=newHigh?breakoutPoints:room===null?0:room>=5?15:room>=3?10:room>=1?5:0;
  const parts=[trend,squeeze,favorable.length*5,candle,volume,[10,9,4,7,4,0][momentum],space];
  const penalty=hot&&(weakening||wick)?10:wick?5:0;
  const score=Math.max(0,parts.reduce((sum,n)=>sum+n,0)-penalty);
  const relative=Number.isFinite(indexReturn)?rounded((c/cl.at(-11)-1-indexReturn)*100):null;
- return {close:c,high,low,held,up,days,tight,expands,favorable,cross,through,failed,retest,heldBreak,
+ return {close:c,high,high20,newHigh,low,held,up,days,tight,expands,favorable,cross,through,failed,retest,heldBreak,
   ratio:rounded(ratio),momentum,room,wide,gap,hot,wick,weakening,nearLow,pressure,relative,
   ma5:rounded(av[0]),parts,penalty,score};
 }

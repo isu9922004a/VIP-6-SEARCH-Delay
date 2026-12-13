@@ -1,12 +1,13 @@
 // Only annotate already verified, same-session reports. The optional supplement
 // cannot admit a stock, change rank, or make an unavailable report look complete.
 import {pattern} from '../scripts/pattern-v948.mjs';
-import {describe} from '../pattern-guide-v948.mjs';
+import {describe,validPattern} from '../pattern-guide-v948.mjs';
 
 const site='https://isu9922004a.github.io/VIP-6-SEARCH-Delay/';
 const price=x=>Number(x.toFixed(2))+' 元';
 const validDate=/^\d{4}-\d{2}-\d{2}$/;
 function explanation(p){
+ if(p.newHigh)return '收盤突破 '+price(p.high20)+'（前 20 天高點）。突破品質 '+p.parts[6]+'/15 分，目標價仍難估。';
  if(p.failed)return '盤中碰到前五天高點 '+price(p.high)+'，收盤卻掉回來。買盤還沒守住這個價位。';
  if(p.through)return '收盤站上前五天高點 '+price(p.high)+'。'+(p.expands?'原本靠攏的均線開始往上分開。':'接下來要看能不能守住。');
  if(p.heldBreak)return '回到先前突破的價位附近，收盤仍在上方。先看這一帶能不能繼續撐住。';
@@ -24,31 +25,24 @@ export function stockLesson(raw,date){
   const p=pattern(raw.canonicalBars,date);
   if(!p||p.close!==raw.close)return '';
   const g=describe('stock',p);
-  const next=p.through?'看收盤能否守住 '+price(p.high)+'。跌回去就要小心，這次突破可能沒站穩。':
+  const next=p.newHigh?g.next+'。跌回去要留意突破沒站穩。':p.through?'看收盤能否守住 '+price(p.high)+'。跌回去就要小心，這次突破可能沒站穩。':
    p.failed?'看能否收回 '+price(p.high)+' 上方。盤中碰到一次還不夠。':g.next+'。';
   const deduction=p.cross?'如果下個交易日收平，5 天均價會超過 10 天均價。':
    p.favorable.length?'假設下個交易日收平，'+p.favorable.join('、')+' 天均價會上升。':'假設下個交易日收平，5、10、20 天均價都不會上升。';
   return [
-   '📖 莎拉型態學｜日線觀察',
+   '📖 日線觀察｜參考莎拉型態學',
    '今天怎麼走　'+explanation(p),
    '量和力道　成交量是前五天平均的 '+p.ratio+' 倍，'+force[p.momentum]+'。',
    '均線怎麼看　'+deduction,
    '⚠️ 要小心　'+(p.hot?'收盤比 20 天均價'+(p.gap>=0?'高 ':'低 ')+Math.abs(p.gap)+'%。':'')+g.risk+'。',
    '🔎 下一個交易日　'+next,
-   '型態 '+p.score+' 分（'+g.grade+' 級）｜分數不代表勝率，開盤後請自行確認。'
+   '石頭少爺型態 '+p.score+' 分（'+g.grade+' 級）'+(g.grade==='S'?'｜優先觀察，非即時買點':'')+'｜分數不代表勝率，開盤後請自行確認。'
   ].join('\n');
  }catch{return '';}
 }
 function valid(p,close){
- return p&&Number.isFinite(close)&&close>0&&p.close===close&&
-  [p.high,p.low,p.ma5].every(x=>Number.isFinite(x)&&x>0)&&p.high>=p.low&&
-  Number.isFinite(p.ratio)&&p.ratio>=0&&Number.isFinite(p.gap)&&
-  Number.isInteger(p.momentum)&&p.momentum>=0&&p.momentum<6&&
-  (p.room===null||Number.isFinite(p.room)&&p.room>=0)&&
-  Array.isArray(p.parts)&&p.parts.length===7&&p.parts.every(x=>Number.isFinite(x))&&
-  Array.isArray(p.favorable)&&p.favorable.every(x=>[5,10,20].includes(x))&&
-  Number.isInteger(p.score)&&p.score>=0&&p.score<=100&&p.through===(close>p.high)&&
-  ['hot','wick','weakening','through','failed','retest','heldBreak','expands','cross'].every(k=>typeof p[k]==='boolean');
+ return validPattern(p,close)&&[p.low,p.ma5].every(x=>Number.isFinite(x)&&x>0)&&p.high>=p.low&&
+  Number.isFinite(p.ratio)&&p.ratio>=0&&Number.isFinite(p.gap)&&p.favorable.every(x=>[5,10,20].includes(x));
 }
 export async function supplement(date,fetcher){
  try{
@@ -56,7 +50,7 @@ export async function supplement(date,fetcher){
   const res=await fetcher(site+'data/pattern-v948.json',{redirect:'manual',signal:AbortSignal.timeout(5000)});
   if(!res.ok)return null;
   const data=await res.json();
-  return data?.version===948&&data.date===date&&data.rows&&typeof data.rows==='object'?data:null;
+  return data?.version===948&&data.revision===2&&data.date===date&&data.rows&&typeof data.rows==='object'?data:null;
  }catch{return null;}
 }
 export function note(line,data){
@@ -65,9 +59,9 @@ export function note(line,data){
  const p=data?.rows?.[match[1]];
  if(!valid(p,Number(match[2].replaceAll(',',''))))return line;
  const g=describe('stock',p);
- const detail=p.failed?'收盤沒守住前高 '+price(p.high):p.through?'收盤突破 '+price(p.high):g.title;
+ const detail=p.newHigh?'收盤突破 '+price(p.high20)+'（20 天新高）':p.failed?'收盤沒守住前高 '+price(p.high):p.through?'收盤突破 '+price(p.high):g.title;
  const risk=p.failed?(p.wick?'成交放大，收盤從高點回落':'盤中衝高後又回落'):g.risk;
- return line+'\n　'+detail+'｜'+risk+'\n　下個交易日，'+g.next+'。';
+ return line+'\n　型態 '+g.score+' 分 '+g.grade+' 級'+(g.grade==='S'?' 優先觀察':'')+'｜'+detail+'｜'+risk+'\n　下個交易日，'+g.next+'。';
 }
 export async function guideReport(text,date,fetcher,{daily=false,strategy=0}={}){
  if(typeof text!=='string'||!validDate.test(date)||!text.includes(date)||!/^\d+\. \d{4,6} /m.test(text))return text;
@@ -103,6 +97,6 @@ export async function guideReport(text,date,fetcher,{daily=false,strategy=0}={})
    }
   }
  }
- if(annotated)output.push('','📖 莎拉型態學｜依收盤日線整理。輸入股票代號看詳細說明，隔天開盤仍要自行確認。');
+ if(annotated)output.push('','📖 石頭少爺依收盤日線評分，參考莎拉型態學。S 級只供優先觀察，分數不代表勝率。輸入股票代號看詳情。');
  return output.join('\n');
 }

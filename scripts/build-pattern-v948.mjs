@@ -8,7 +8,7 @@ const digest=buf=>createHash('sha256').update(buf).digest('hex');
 export function build(root){
  const read=file=>JSON.parse(readFileSync(join(root,'data',file)));
  const m=read('research/manifest.json'),market=read('market/latest.json'),date=m.date;
- const result={version:948,date,rows:{},blocked:{}};
+ const result={version:948,revision:2,date,rows:{},blocked:{}};
  if(!m.verified||date!==market.tradeDateIso||m.snapshotContentSha256!==market.contentSha256||
     m.researchSessions.at(-1)!==date||!market.marketCoverageReady)return result;
  const idx=read('index/TAIEX.json'),series=idx.dailySeries.slice(-11);

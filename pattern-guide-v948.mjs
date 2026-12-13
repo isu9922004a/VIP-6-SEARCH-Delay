@@ -12,6 +12,28 @@ const reason={
 };
 const money=v=>Number(v.toFixed(2))+' 元';
 const pending='資料還沒核對完，先不評分';
+// Higher scores alone never qualify for S. Use the same gates for web, PNG and Telegram.
+export function validPattern(p,close){
+ return p?.close===close&&Number.isFinite(close)&&close>0&&
+  Number.isFinite(p.high)&&p.high>0&&Number.isFinite(p.high20)&&p.high20>=p.high&&
+  p.newHigh===(p.close>p.high20)&&p.through===(p.close>p.high)&&
+  (p.room===null?close>=p.high20:Number.isFinite(p.room)&&p.room>=0&&close<p.high20)&&
+  Array.isArray(p.parts)&&p.parts.length===weights.length&&
+  p.parts.every((n,i)=>Number.isInteger(n)&&n>=0&&n<=weights[i])&&
+  [0,5,10].includes(p.penalty)&&p.score===Math.max(0,p.parts.reduce((a,b)=>a+b,0)-p.penalty)&&
+  Array.isArray(p.favorable)&&Number.isInteger(p.momentum)&&p.momentum>=0&&p.momentum<momentum.length&&
+  ['failed','hot','wick','weakening','expands','retest','heldBreak','cross'].every(k=>typeof p[k]==='boolean');
+}
+export function gradePattern(p){
+ const {score}=p;
+ if(score<90)return {grade:score>=80?'A':score>=70?'B':score>=55?'C':'D'};
+ const block=p.failed?'收盤沒站上前高':p.wick?'放量後從高點回落':p.hot?'短線漲得太快':
+  !p.expands?'均線還沒靠攏後向上分開':p.parts[2]!==15?'三條均線還沒全數看升':
+  p.parts[4]!==10?'上漲時量能不夠':p.momentum>1?'上漲力道還沒轉強':
+  !(p.through||p.heldBreak||p.retest)||p.parts[3]<12?'突破或回測後收盤不夠強':
+  !(p.room>=3||(p.newHigh&&p.parts[6]===15))?'上方空間或突破條件不足':'';
+ return block?{grade:'A',block}:{grade:'S'};
+}
 export function describe(key,p,row={}){
  const short=key==='short';
  const metric=i=>row.cells?.[i]?.[1]&&row.cells[i][1]!=='—'?row.cells[i][1]:null;
@@ -29,28 +51,31 @@ export function describe(key,p,row={}){
  if(!p)return {title:pending,why,risk:'缺少同日完整走勢，無法判斷風險',next:'等資料補齊後再看，別只看排名',lines:[]};
  const strength=momentum[p.momentum];
  const title=short?(p.pressure?'靠近高點後賣壓增加':'短線轉弱'):
-  p.failed?'碰到前高，收盤沒站上':p.through?'收盤超過前五天高點':p.heldBreak?'回測舊高後守住':p.retest?'回到短期均價附近後拉回來':
+  p.failed?'碰到前高，收盤沒站上':p.newHigh?'收盤突破前 20 天高點':p.through?'收盤超過前五天高點':p.heldBreak?'回測舊高後守住':p.retest?'回到短期均價附近後拉回來':
   p.expands?'均線靠攏後往上分開':p.cross?'短期均價有機會往上交叉':strength;
+ const {grade,block}=gradePattern(p);
  const risk=short?(p.nearLow?'接近前五天低點，留意反彈':p.close<p.low?'已跌破近期低點，隔天仍可能反彈':'如果再站回短期均價，跌勢可能減弱'):
-  p.failed?'盤中碰到前高，收盤又退回來':p.wick?'放量後從高點回落，賣壓偏大':
+  block?'未列 S 級，'+block:p.failed?'盤中碰到前高，收盤又退回來':p.wick?'放量後從高點回落，賣壓偏大':
   p.hot?(p.weakening?'價格偏高，力道又轉弱':'短線漲得快，追高容易遇到回落'):
   p.room===null?'近二十天沒有更高的參考價，目標難估':
   p.room<2?'距上方最近的舊高只剩 '+p.room+'%':p.weakening?'力道比昨天弱，留意回落':'隔天若開高又回落，今天的走勢可能改變';
  const next=short?'看能否站回 5 天平均價 '+money(p.ma5):
+  p.newHigh?'看收盤能否守住前 20 天高點 '+money(p.high20):
   p.through?'看能否守住突破前的高點 '+money(p.high):
   p.failed?'看能否重新站上前高 '+money(p.high):
   '看能否'+(p.close>=p.ma5?'守住':'站回')+' 5 天平均價 '+money(p.ma5);
- const grade=p.score>=85?'A':p.score>=70?'B':p.score>=55?'C':'D';
+
  const lines=[
   '近 10 天有 '+p.held+' 天收在 5 天平均價或以上'+(p.relative===null?'':'，十天漲幅比大盤'+(p.relative>=0?'多':'少')+Math.abs(p.relative)+' 個百分點'),
   p.expands?'三條均線原本靠得近，今天往上分開':p.days?'昨天以前，三條均線連續 '+p.days+' 天靠攏':p.tight?'昨天三條均線靠得近':'昨天三條均線仍有距離',
   '假設明天收盤價不變，'+(p.favorable.length?p.favorable.join('、')+' 天均價會上升':'三條均價都不會上升')+(p.cross?'，5 天均價會超過 10 天均價':''),
   '前五天最高 '+money(p.high)+'，最低 '+money(p.low)+'。今天成交量是前五天平均的 '+p.ratio+' 倍',
   '從日線看，'+strength+'。收盤比 20 天平均價'+(p.gap>=0?'高':'低')+Math.abs(p.gap)+'%'+(p.wide?'，也碰到或超過正在擴大的布林上緣':''),
-  p.room===null?'前二十天沒有更高的價位可比較'+(short?'':'，空間分先給 0'):'前二十天中最近的上方高點比收盤高 '+p.room+'%'
+  p.newHigh?'收盤突破前 20 天高點 '+money(p.high20)+(short?'':'，改看突破品質，得 '+p.parts[6]+'/15 分。目標價仍難估'):
+  p.room===null?'收盤剛好碰到前 20 天高點，還沒突破':'前二十天中最近的上方高點比收盤高 '+p.room+'%'
  ];
  return {title,why,risk,next,lines,breakout:p.through,caution:p.failed||p.wick||p.hot||p.weakening,score:short?undefined:p.score,grade:short?'':grade,
-  breakdown:short?'':p.parts.map((v,i)=>factors[i]+' '+v+'/'+weights[i]).join(' · ')+(p.penalty?' · 過熱或高檔回落扣 '+p.penalty+' 分':'')};
+  breakdown:short?'':p.parts.map((v,i)=>(i===6&&p.newHigh?'突破品質':factors[i])+' '+v+'/'+weights[i]).join(' · ')+(p.penalty?' · 過熱或高檔回落扣 '+p.penalty+' 分':'')};
 }
 let current;
 async function read(date){
@@ -60,7 +85,7 @@ async function read(date){
   const promise=fetch(url,{cache:'no-cache',signal:AbortSignal.timeout(6500)}).then(async res=>{
    if(!res.ok)throw Error();
    const data=await res.json();
-   if(data.version!==948||data.date!==date||!data.rows||!data.blocked)throw Error();
+   if(data.version!==948||data.revision!==2||data.date!==date||!data.rows||!data.blocked)throw Error();
    return data;
   });
   current={date,promise};
@@ -70,16 +95,17 @@ async function read(date){
 }
 export async function enrich(model){
  try{
+  for(const r of model.rows)delete r.guide;
   const data=await read(model.date);
   for(const r of model.rows){
    const p=data.rows[r.code];
-   if(p&&p.close===r.close&&Array.isArray(p.parts)&&Number.isInteger(p.score))r.guide=describe(model.key,p,r);
+   if(validPattern(p,r.close))r.guide=describe(model.key,p,r);
   }
   for(const r of model.watch||[])r.block=data.blocked[r.code]||null;
  }catch{ /* Original rank and export remain usable when the daily supplement is pending. */ }
 }
 export const watchText=r=>r.block||'未通過最後的價格與風險檢查，原因待核對';
-export const scoreText=g=>Number.isFinite(g.score)?'型態 '+g.score+' 分 · '+g.grade+' 級':'';
+export const scoreText=g=>Number.isFinite(g.score)?'型態 '+g.score+' 分 · '+g.grade+' 級'+(g.grade==='S'?' 優先觀察':''):'';
 const notice='用收盤後的資料整理。分數只看走勢，不代表勝率。明天開盤後仍要自己確認。';
 export function mountGuide(parent,models,select,preview){
  const doc=parent.ownerDocument;
@@ -117,6 +143,15 @@ export function mountGuide(parent,models,select,preview){
   await enrich(model);
   if(token!==epoch||!box.isConnected)return;
   body.replaceChildren(el('p',model.date+' · '+model.label+'｜'+(model.key==='short'?'只看收盤後的弱勢訊號，隔天仍可能反彈。':notice)));
+  if(model.key!=='short'&&model.rows.length){
+   const legend=el('details',null,'read948');
+   legend.append(el('summary','石頭少爺的型態等級怎麼看？'),
+    el('p','S 級優先觀察，需達 90 分，均線靠攏後向上分開、假設收平三條均線都會上升，且量能和上漲力道配合。'),
+    el('p','還要突破或回測後收得強、沒有過熱或放量長上影，距上方舊高至少 3%，或創 20 天新高且突破品質滿分。'),
+    el('p','收盤高於前 20 天最高價得 5 分，放量上漲且收在當天振幅上方三成再得 5 分，力道轉強且沒有過熱再得 5 分。這 15 分取代上方空間分。'),
+    el('p','A 級 80 分以上但未達 S 級條件，B 級 70～79，C 級 55～69，D 級 54 以下。等級只供盤後觀察。'));
+   body.append(legend);
+  }
   if(!model.rows.length)body.append(el('p',model.complete?'今天沒有股票通過全部條件。':'已核對的股票裡暫時沒有符合的。'));
   if(watch.length){
    body.append(el('strong','只供觀察，沒有進正式榜單'));
@@ -124,7 +159,7 @@ export function mountGuide(parent,models,select,preview){
   }
   const sort=el('select'),list=el('div'),more=el('button','再看 8 檔','copy-btn');
   more.type='button';sort.setAttribute('aria-label','新手看盤排序');
-  for(const name of ['照原榜順序','型態分數由高到低','只看收盤突破前高','只看需要留意的回落']){
+  for(const name of ['照原榜順序','型態分數由高到低','只看收盤突破前高','只看需要留意的回落','只看 S 級優先觀察']){
    sort.append(el('option',name));
   }
   if(model.key!=='short'&&model.rows.length)body.append(sort);
@@ -133,7 +168,8 @@ export function mountGuide(parent,models,select,preview){
   function render(){
    let rows=model.rows.map((r,i)=>({r,i,g:r.guide||describe(model.key,null,r)}));
    if(sort.selectedIndex===1)rows.sort((a,b)=>(b.g.score??-1)-(a.g.score??-1));
-   if(sort.selectedIndex>=2)rows=rows.filter(x=>sort.selectedIndex===2?x.g.breakout:x.g.caution);
+   if(sort.selectedIndex===4)rows=rows.filter(x=>x.g.grade==='S');
+   else if(sort.selectedIndex>=2)rows=rows.filter(x=>sort.selectedIndex===2?x.g.breakout:x.g.caution);
    list.replaceChildren();
    if(!rows.length&&model.rows.length)list.append(el('p','已評分的股票中沒有符合這個條件的。'));
    for(const {r,i,g} of rows.slice(0,limit)){
