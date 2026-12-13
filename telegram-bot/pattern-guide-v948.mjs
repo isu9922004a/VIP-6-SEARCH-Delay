@@ -36,6 +36,7 @@ export function stockLesson(raw,date){
    '今天怎麼走　'+explanation(p),
    '量和力道　成交量是前五天平均的 '+p.ratio+' 倍，'+force[p.momentum]+'。',
    '均線怎麼看　'+deduction,
+   '🛡️ 假突破風險　'+g.watch.detail,
    '⚠️ 要小心　'+(p.hot?'收盤比 20 天均價'+(p.gap>=0?'高 ':'低 ')+Math.abs(p.gap)+'%。':'')+g.risk+'。',
    '🔎 下一個交易日　'+next,
    '石頭少爺型態 '+p.score+' 分（'+g.grade+' 級）'+(g.grade==='S'?'｜優先觀察，非即時買點':'')+'｜分數不代表勝率，開盤後請自行確認。'
@@ -63,7 +64,7 @@ export function note(line,data){
  const g=describe('stock',p);
  const detail=p.newHigh?'收盤突破 '+price(p.high20)+'（20 天新高）':p.failed?'收盤沒守住前高 '+price(p.high):p.through?'收盤突破 '+price(p.high):g.title;
  const risk=p.failed?(p.wick?'成交放大，收盤從高點回落':'盤中衝高後又回落'):g.risk;
- return line+'\n　型態 '+g.score+' 分 '+g.grade+' 級'+(g.grade==='S'?' 優先觀察':'')+'｜'+detail+'｜'+risk+'\n　下個交易日，'+g.next+'。';
+ return line+'\n　型態 '+g.score+' 分 '+g.grade+' 級'+(g.grade==='S'?' 優先觀察':'')+'｜'+detail+'｜'+risk+(p.watch?'\n　假突破風險 '+g.watch.brief:'')+'\n　下個交易日，'+g.next+'。';
 }
 export async function saraQuery(date,fetcher){
  const data=await supplement(date,fetcher);

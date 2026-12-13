@@ -1,3 +1,4 @@
+import {watchSummary} from '../breakout-watch-v949.mjs';
 import {saraRanking,gradeTitle,coverage} from '../sara-ranking-v949.mjs';
 const marketURL='https://isu9922004a.github.io/VIP-6-SEARCH-Delay/data/market/latest.json';
 export function isSaraCommand(text){
@@ -18,7 +19,7 @@ export function saraText(board,date,status=false){
  for(const g of board.groups){
   lines.push('',gradeTitle(g));
   if(!g.rows.length)lines.push('已評分範圍內無符合個股。');
-  for(const [i,r] of g.rows.entries())lines.push((i+1)+'. '+r.code+' '+r.name+'｜'+r.points+' 分｜'+r.close+' 元');
+  for(const [i,r] of g.rows.entries())lines.push((i+1)+'. '+r.code+' '+r.name+'｜'+r.points+' 分｜'+r.close+' 元\n　假突破風險 '+watchSummary(r.p).brief);
  }
  lines.push('','同分按代號排序。S 級優先觀察，分數不代表勝率。輸入代號看個股。');
  return lines.join('\n');
@@ -35,5 +36,13 @@ export function appendSara(text,board,date,status=false){
 // Keep the entire watchlist together, including when the first report nearly fills a message.
 export function saraChunks(text,chunk){
  const cut=typeof text==='string'?text.indexOf('\n\n9｜沙拉型態｜'):-1;
- return cut<0?chunk(text):[...chunk(text.slice(0,cut)),...chunk(text.slice(cut+2))];
+ const heading='9｜沙拉型態｜';
+ if(cut<0&&!text?.startsWith?.(heading))return chunk(text);
+ const base=cut<0?[]:chunk(text.slice(0,cut));
+ const list=cut<0?text:text.slice(cut+2);
+ const parts=chunk(list);
+ if(parts.length===1)return [...base,...parts];
+ // Prefer grade boundaries for a long 60-stock list, even after HTML escaping.
+ const [intro,...groups]=list.split(/\n\n(?=[SAB] 級｜)/);
+ return groups.length===3?[...base,...groups.flatMap(g=>chunk(intro+'\n\n'+g))]:[...base,...parts];
 }

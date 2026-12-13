@@ -1,3 +1,4 @@
+import {watchSummary} from './breakout-watch-v949.mjs';
 // Read-only explanations for verified ranks. Never use yesterday's score on today's list.
 const momentum=['下跌力道減弱，剛轉為上漲','上漲力道比昨天強','上漲力道沒有繼續變強','下跌力道連兩天減弱','下跌力道比昨天弱','下跌力道還沒減弱'];
 const factors=['近期走勢','均線靠攏','明天平盤時的均線','收盤表現','成交量','漲跌力道','上方空間'];
@@ -74,7 +75,7 @@ export function describe(key,p,row={}){
   p.newHigh?'收盤突破前 20 天高點 '+money(p.high20)+(short?'':'，改看突破品質，得 '+p.parts[6]+'/15 分。目標價仍難估'):
   p.room===null?'收盤剛好碰到前 20 天高點，還沒突破':'前二十天中最近的上方高點比收盤高 '+p.room+'%'
  ];
- return {title,why,risk,next,lines,breakout:p.through,caution:p.failed||p.wick||p.hot||p.weakening,score:short?undefined:p.score,grade:short?'':grade,
+ return {title,why,risk,next,lines,watch:short?null:watchSummary(p),breakout:p.through,caution:(!short&&!!p.watch?.failed)||p.failed||p.wick||p.hot||p.weakening,score:short?undefined:p.score,grade:short?'':grade,
   breakdown:short?'':p.parts.map((v,i)=>(i===6&&p.newHigh?'突破品質':factors[i])+' '+v+'/'+weights[i]).join(' · ')+(p.penalty?' · 過熱或高檔回落扣 '+p.penalty+' 分':'')};
 }
 let current;
@@ -175,7 +176,7 @@ export function mountGuide(parent,models,select,preview){
    for(const {r,i,g} of rows.slice(0,limit)){
     const card=el('div',null,'read948');
     card.append(el('strong',r.code+' '+r.name+' · '+money(r.close)),el('p',g.title,'score948'),...(scoreText(g)?[el('small',scoreText(g))]:[]),
-      el('p','入選原因　'+g.why),el('p','要小心　'+g.risk,'warn948'),el('p','明天　'+g.next));
+      el('p','入選原因　'+g.why),...(g.watch?[el('p','假突破風險　'+g.watch.detail,g.watch.level==='high'?'warn948':'')]:[]),el('p','要小心　'+g.risk,'warn948'),el('p','明天　'+g.next));
     if(g.lines.length){
      const detail=el('details');
      detail.append(el('summary','看懂每一項數字'),...g.lines.map(t=>el('p',t)));

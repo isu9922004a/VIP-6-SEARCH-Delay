@@ -1,3 +1,4 @@
+import {breakoutWatch} from '../breakout-watch-v949.mjs';
 // Completed, unadjusted daily bars only. Experimental, long-side quality score.
 // Each component has a fixed budget. The short watchlist uses separate labels only.
 const mean=a=>a.reduce((s,v)=>s+v,0)/a.length;
@@ -61,7 +62,7 @@ export function pattern(b,day,indexReturn=null){
  const penalty=hot&&(weakening||wick)?10:wick?5:0;
  const score=Math.max(0,parts.reduce((sum,n)=>sum+n,0)-penalty);
  const relative=Number.isFinite(indexReturn)?rounded((c/cl.at(-11)-1-indexReturn)*100):null;
- return {close:c,high,high20,newHigh,low,held,up,days,tight,expands,favorable,cross,through,failed,retest,heldBreak,
+ return {watch:breakoutWatch(b),close:c,high,high20,newHigh,low,held,up,days,tight,expands,favorable,cross,through,failed,retest,heldBreak,
   ratio:rounded(ratio),momentum,room,wide,gap,hot,wick,weakening,nearLow,pressure,relative,
   ma5:rounded(av[0]),parts,penalty,score};
 }

@@ -1,6 +1,7 @@
+import {watchSummary} from './breakout-watch-v949.mjs';
 import {saraRanking,coverage,gradeTitle} from './sara-ranking-v949.mjs';
 import {taipeiLatestScreenDay} from './ai-screen-v942-model.mjs';
-import {openPreview} from './strategy-ranking-image-v943.mjs?v=V9.49';
+import {openPreview} from './strategy-ranking-image-v943.mjs?v=V9.49-WATCH1';
 import {createStockDetailLink} from './stock-jump-v940.mjs';
 import {describe} from './pattern-guide-v948.mjs';
 
@@ -11,11 +12,24 @@ export function mountSara(host,e){
  status.setAttribute('role','status');retry.type='button';
  box.append(title,status,retry,content);host.append(box);
  let active=false,epoch=0;
- function render(board){
+ function render(board,data,market){
   status.textContent=board.date+' 盤後｜'+coverage(board);
   const intro=e('p','各級依型態分數選前 20 檔，同分按股票代號排序。S 級優先觀察，分數不代表勝率。','sara-intro');
   const jump=e('div',null,'sara-nav');
-  content.append(jump,intro);
+  const info=e('details',null,'sara-watch-info'),lookup=e('form'),input=e('input'),button=e('button','查詢'),result=e('p');
+  input.placeholder='輸入股票代號';input.inputMode='numeric';input.maxLength=6;
+  input.setAttribute('aria-label','查詢突破風險的股票代號');result.setAttribute('role','status');
+  lookup.append(input,button);
+  lookup.onsubmit=ev=>{
+   ev.preventDefault();
+   const code=input.value.trim(),q=market.rows.find(x=>x.code===code);
+   result.textContent=q&&data.rows[code]?code+' '+q.name+'｜'+watchSummary(data.rows[code]).detail:'這個代號沒有同日評分資料。';
+  };
+  info.append(e('summary','查個股風險・判斷方式'),lookup,result,
+   e('p','優先看前 20 天高點，沒突破時再看前 5 天。突破日算第一天，連兩天收在上方才算站穩。突破後 3 個交易日內，收盤跌破原高點就標記失敗。'),
+   e('p','突破量至少是前 5 天均量的 1.25 倍，股價拉回時最低價接近防守價上方 1% 以內或更低，收盤守住且量比突破日少，才算帶量突破後拉回量縮。'),
+   e('p','站穩、帶量突破、拉回量縮，且沒有過熱、放量長上影或力道減弱才列低風險。尚待確認列中風險，突破失敗列高風險。風險獨立顯示，不改變型態排名。'));
+  content.append(jump,intro,info);
   for(const group of board.groups){
    const section=e('section',null,'sara-group'),header=e('div',null,'sara-header');
    const go=e('button',group.grade+' 級 · '+group.rows.length+' 檔');
@@ -25,6 +39,7 @@ export function mountSara(host,e){
     scope:'各級按型態分數取前 20 檔，同分依股票代號。僅供盤後觀察。',
     rows:group.rows.map(({p,...row})=>{
      const guide=describe('custom-sara',p);
+     guide.watch=watchSummary(p);
      guide.why=guide.title+'，成交量是前五天平均的 '+p.ratio+' 倍';
      return {...row,guide};
     })};
@@ -37,7 +52,11 @@ export function mountSara(host,e){
     const item=e('li'),link=createStockDetailLink(doc,r.code);link.className='sara-row';
     link.replaceChildren(e('span',String(i+1),'sara-rank'),e('strong',r.code+' '+r.name),
      e('b',r.points+' 分'),e('span',r.close.toFixed(2)+' 元'),e('span',r.guide.title,'sara-caption'));
-    item.append(link);list.append(item);
+    const watch=r.guide.watch;
+    link.append(e('span','假突破風險 '+watch.brief,'sara-caption risk-'+watch.level));
+    const detail=e('details',null,'sara-track');
+    detail.append(e('summary','看追蹤紀錄'),e('p',watch.detail),e('p','另外留意　'+r.guide.risk));
+    item.append(link,detail);list.append(item);
    }
    section.append(group.rows.length?list:e('p','已評分的股票中，這一級沒有符合的個股。'));
    content.append(section);
@@ -56,7 +75,7 @@ export function mountSara(host,e){
    if(id!==epoch)return;
    const board=saraRanking(data,market,taipeiLatestScreenDay(market.marketCalendar));
    if(!board)throw Error('無法核驗');
-   render(board);
+   render(board,data,market);
   }catch{
    if(id!==epoch)return;
    content.replaceChildren();status.textContent='最新盤後資料尚未核驗，暫不顯示榜單。';retry.hidden=false;

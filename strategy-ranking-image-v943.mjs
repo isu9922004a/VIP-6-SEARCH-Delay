@@ -127,11 +127,11 @@ export function renderRankingPage(doc,model,page=0,topOnly=false){
   label(scoreText(g)||'盤後觀察',76,604,600,44,muted);
   label(Number.isFinite(r.score)?'原策略 '+n(r.score)+' 分':'',1206,604,490,40,muted,'right');
   for(const [i,[title,text,color,bg]] of [
-   ['01    為什麼入選',g.why,teal,white],['02    要小心什麼',g.risk,amber,'#fff5e9'],['03    明天看哪裡',g.next,teal,white]
+   ['01    為什麼入選',g.why,teal,white],['02    要小心什麼',g.watch?'假突破風險 '+g.watch.brief+'。'+g.risk:g.risk,amber,'#fff5e9'],['03    明天看哪裡',g.next,teal,white]
   ].entries()){
    const y=682+i*308;
    fill(bg,36,y,1212,284);label(title,80,y+73,1090,42,color);
-   wrap(text,80,y+161,1112,53,ink,2);
+   wrap(text,80,y+161,1112,i===1&&g.watch?43:53,ink,2);
   }
   fill(white,36,1606,1212,940);label('數字怎麼看',80,1699,1000,52);
   for(const [i,line] of (g.lines.length?g.lines:['同一天的完整日線還沒核對好，暫時不給型態分數。']).entries()){
@@ -146,7 +146,7 @@ export function renderRankingPage(doc,model,page=0,topOnly=false){
   label('收盤 '+closeFmt.format(r.close)+' 元',1215,y+55,472,39,ink,'right');
   label([scoreText(g),g.title,Number.isFinite(r.score)&&'原策略 '+n(r.score)+' 分'].filter(Boolean).join('  ｜  '),62,y+106,1160,34,teal);
   label('入選    '+g.why,62,y+155,1160,33);
-  label('小心    '+g.risk,62,y+203,1160,33,amber);
+  label(model.key==='custom-sara'&&g.watch?'假突破風險    '+g.watch.brief:'小心    '+g.risk,62,y+203,1160,33,amber);
   label('明天    '+g.next,62,y+250,1160,33);
  }
  if(!subset.length){

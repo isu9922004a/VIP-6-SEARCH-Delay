@@ -21,7 +21,7 @@ export async function collectDailyPush({date,now,fetcher,loadMarket=getMarket,lo
   const data=await supplement(date,fetcher);
   const explained=ranks.map(r=>({...r,rows:r.rows.map(row=>note(row,data))}));
   const parts=buildDailyParts({date,market:{...market,verified:true},strategies:explained,chunk:htmlChunks});
-  if(parts)parts.splice(-1,0,...htmlChunks(saraText(await loadSara(date,fetcher,data),date)));
+  if(parts)parts.splice(-1,0,...saraChunks(saraText(await loadSara(date,fetcher,data),date),htmlChunks));
   return parts;
  }catch{return null;}
 }

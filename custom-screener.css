@@ -31,3 +31,14 @@ body.viewport-mobile #mobileStrategySheetV90:not([hidden]){max-height:calc(100dv
 .sara-row b{color:var(--accent-primary,#46bead)}
 .sara-caption{grid-column:2/-1}
 @media(max-width:390px){.sara-row{grid-template-columns:1.25rem minmax(0,1fr) auto}.sara-row>span:nth-child(4){grid-column:2}.sara-caption{grid-column:2/-1}}
+.sara-panel summary{cursor:pointer;padding:10px 0;min-height:44px;font-weight:600}
+.sara-panel details p{margin:.45rem 0;line-height:1.65}
+.sara-watch-info form{display:flex;gap:.5rem}
+.sara-watch-info input{min-width:0;flex:1;font-size:1rem;border:1px solid #889caa;border-radius:10px;padding:.5rem}
+.sara-track{margin:0 0 .55rem 1.75rem;font-size:.93rem}
+.sara-row .risk-high,.sara-row .risk-medium,.sara-row .risk-low{font-weight:650;color:inherit}
+html[data-site-theme=light] .sara-row .risk-high{color:#ac281f}
+html[data-site-theme=light] .sara-row .risk-medium{color:#8d490d}
+html[data-site-theme=light] .sara-row .risk-low{color:#00685f}
+.sara-row .sara-caption[class*="risk-"]{grid-column:1/-1;line-height:1.65;text-wrap:balance;word-break:keep-all;overflow-wrap:anywhere}
+.sara-panel details p{text-wrap:pretty}
