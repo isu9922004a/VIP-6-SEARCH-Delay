@@ -11,6 +11,8 @@ function prepare(site){site=path.resolve(site);const repo=path.resolve(__dirname
 if(require.main===module){
  const site=path.resolve(process.argv[2]||'/tmp/verified-site');
  console.log('PAGES_RUNTIME_DATA '+JSON.stringify(prepare(site)));
+ require('node:child_process').execFileSync(process.execPath,[
+   path.join(__dirname,'build-pattern-v948.mjs'),site,path.join(site,'data/pattern-v948.json')],{stdio:'inherit'});
  const result=require('node:child_process').spawnSync(process.execPath,[
    path.join(__dirname,'build-custom-screener.mjs'),path.join(site,'data/custom-screener/latest.json')],
    {stdio:'inherit',env:{...process.env,CUSTOM_SCREENER_ALLOW_PENDING:'1'}});

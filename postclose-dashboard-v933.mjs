@@ -3,7 +3,7 @@ import {archiveVersionForUi,readVerifiedWebRank,webStrategyArchiveDigest,indepen
 import {buildRiskSnapshot,riskDisplayRows} from './market-risk-snapshot-v934.mjs';
 import {postcloseVolume,paintVolumeCard,mountVolumeCard} from './volume-card-v938.mjs?v=V9.38-RISK1';
 import {mountRiskNav} from './risk-nav-v938.mjs?v=V9.38-RISK1';
-import {loadNextDayRank} from './nextday-daytrade-rank-v932.mjs?v=V9.47-MOBILE2';
+import {loadNextDayRank} from './nextday-daytrade-rank-v932.mjs?v=V9.48-MOBILE2';
 import * as marketArchiveModule from './strategy-low-base-lifecycle-v929.js';
 import {renderSelectionFunnel} from './stock-selection-funnel-v940.mjs';
 import {createStockDetailLink} from './stock-jump-v940.mjs';
@@ -250,10 +250,10 @@ function mount(document,window){
     paintVolumeCard(document,null);
   }
  }
- const v940=['V9.40','V9.41','V9.42','V9.43','V9.45','V9.47'].includes(window.ShitouReleaseV50?.displayCode);
+ const v940=['V9.40','V9.41','V9.42','V9.43','V9.45','V9.47','V9.48'].includes(window.ShitouReleaseV50?.displayCode);
  if(host){
   refreshMarket();
-  if(['V9.38','V9.39','V9.40','V9.41','V9.42','V9.43','V9.45','V9.47'].includes(window.ShitouReleaseV50?.displayCode)){mountRiskNav(document);mountVolumeCard(document);}else mountRisk(section);
+  if(['V9.38','V9.39','V9.40','V9.41','V9.42','V9.43','V9.45','V9.47','V9.48'].includes(window.ShitouReleaseV50?.displayCode)){mountRiskNav(document);mountVolumeCard(document);}else mountRisk(section);
   document.getElementById('market-refresh')?.addEventListener('click',()=>{shared.delete(indexPath);refreshMarket();});
  }
 

@@ -11,10 +11,10 @@
   const heading = row => row.code + ' ' + row.name + '｜' + row.type;
   const lines = row => [
     heading(row),
-    '支撐／失效 ' + row.stop + '｜觸發 ' + row.entry,
-    '目標壓力 ' + row.target + '｜不追價上限 ' + row.noChase,
-    '淨空間 ' + percent(row.netReward) + '｜淨賺賠比 ' + row.netRR.toFixed(2),
-    'ATR14 ' + percent(row.atrPct) + '｜量比 ' + row.ratio.toFixed(2),
+    '跌到這裡就不再看好 ' + row.stop + '｜觀察價 ' + row.entry,
+    '上方參考價 ' + row.target + '｜不追價上限 ' + row.noChase,
+    '扣掉費用後的上漲空間 ' + percent(row.netReward) + '｜淨賺賠比（可能賺的金額 ÷ 風險） ' + row.netRR.toFixed(2) + ' 倍',
+    '近 14 天平均波動比例 ' + percent(row.atrPct) + '｜成交量是前五天平均的 ' + row.ratio.toFixed(2) + ' 倍',
     opening,
   ];
   const progress = (message, percent) => {
@@ -72,6 +72,18 @@
       by('dayTradeList').append(watch);
     }
     root.ShitouStockJumpV940?.decorate(2,by('dayTradeResult'),scan);
+    const observed=by('dayTradeObservations');
+    if(observed){
+      const model={date:scan.date,rows:[],watch:scan.observations.map(r=>({...r}))};
+      import('./pattern-guide-v948.mjs').then(async guide=>{
+        await guide.enrich(model);
+        if(!observed.isConnected)return;
+        observed.querySelectorAll('li').forEach((li,i)=>{
+          const r=model.watch[i];
+          li.textContent=r.code+' '+r.name+'｜'+guide.watchText(r);
+        });
+      }).catch(()=>{ /* retain the original verified explanation */ });
+    }
     by('dayTradeResult').style.display = 'block';
     exports.forEach(button => {
       button.disabled = !scan.complete || (button.dataset.nextdayExport !== 'text' && !candidates.length);
@@ -125,7 +137,8 @@
       signal.throwIfAborted();
       result = scan.complete ? scan : null;
       identity = result ? current : null;
-      show(scan);
+      const closes=new Map(market.rows.map(q=>[q.code,q.close]));
+      show({...scan,candidates:scan.candidates.map(r=>({...r,close:closes.get(r.code)}))});
       progress('已完成 ' + scan.done + '/' + scan.total + ' 檔核對', 100);
       by('dayTradeResult').scrollIntoView({block: 'start'});
     } catch (error) {

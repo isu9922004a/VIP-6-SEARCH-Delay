@@ -20,10 +20,28 @@ export function evaluateNextDay({bars, date, eligible, restricted, feeRate=.0014
   if(!Number.isFinite(t.turnover)||t.turnover<=0) return out('INSUFFICIENT_DATA','成交金額不足');
   const v5=avg(b.slice(-6,-1),'volume'), ratio=t.volume/v5;
   if(t.volume<600000||v5<1000000||t.turnover<50000000||ratio<1.25) return out('FAIL','流動性或量比不足');
-  const atr=b.slice(-14).reduce((s,x,i)=>{const prev=b[b.length-15+i].close;return s+Math.max(x.high-x.low,Math.abs(x.high-prev),Math.abs(x.low-prev));},0)/14;
+  const atr=averageRange(b);
   const atrPct=atr/t.close, range=t.high-t.low, pos=range?(t.close-t.low)/range:0, wick=range?(t.high-Math.max(t.open,t.close))/range:0;
   const ma5=avg(b.slice(-5),'close'), ma10=avg(b.slice(-10),'close'), prevMa5=avg(b.slice(-6,-1),'close');
   if(atrPct<.02||atrPct>.06||pos<.6||wick>=.35||t.close<ma5||ma5<prevMa5||ma5<ma10||t.close/b.at(-6).close-1>.15||(ratio>=3&&(t.close/p.close-1<.02||pos<.7))) return out('FAIL','波動、短線方向或過熱風險');
+  const {plans}=checkPlans(b,ma5,atr,feeRate,taxRate,slippageRate);
+  return plans.length?out('CANDIDATE','隔日人工確認，非進場指令',{...plans[0],atrPct,ratio,turnover:t.turnover}):out('FAIL','無符合成本及停損條件的近端計畫');
+}
+
+// For already audited observations only. Never grant eligibility or publish a plan.
+export function explainPlan(bars){
+  const b=bars.slice(-21);
+  if(b.length!==21)return null;
+  const ma5=b.slice(-5).reduce((sum,x)=>sum+x.close,0)/5;
+  const atr=averageRange(b);
+  const {plans,stage}=checkPlans(b,ma5,atr,.001425,.0015,.0005);
+  return plans.length?null:['沒有出現回測轉強或接近突破的走勢','前十天找不到更高的價位當目標',
+    '停損位置不合適','停損距離超過 1.5%，可能承受太多損失','參考價格比收盤高出 2% 以上',
+    '扣掉費用後，預估空間不足 1%','可能賺到的金額不到可能損失的 1.5 倍'][stage];
+}
+function checkPlans(b,ma5,atr,feeRate,taxRate,slippageRate){
+  const t=b.at(-1);
+  let stage=0;
   const prior=b.slice(-11,-1), levels=prior.map(x=>x.high).filter(x=>x>t.close).sort((a,z)=>a-z);
   const setups=[];
   // Reference prices only; exchange tick rounding and next-session eligibility
@@ -35,12 +53,25 @@ export function evaluateNextDay({bars, date, eligible, restricted, feeRate=.0014
     const entry=roundStockPrice(s.entry,'up'), stop=roundStockPrice(s.stop,'down');
     const rawTarget=levels.find(x=>x>entry);
     const target=roundStockPrice(rawTarget,'down');
-    if(!Number.isFinite(target)||!Number.isFinite(stop)||stop<=0||target<=entry||stop>=entry||1-stop/entry>.015||entry/t.close-1>.02) continue;
+    stage=Math.max(stage,1);
+    if(!Number.isFinite(target)||target<=entry)continue;
+    stage=Math.max(stage,2);
+    if(!Number.isFinite(stop)||stop<=0||stop>=entry)continue;
+    stage=Math.max(stage,3);
+    if(1-stop/entry>.015)continue;
+    stage=Math.max(stage,4);
+    if(entry/t.close-1>.02)continue;
     const buy=entry*(1+feeRate+slippageRate), sell=x=>x*(1-feeRate-taxRate-slippageRate);
     const reward=(sell(target)-buy)/buy, risk=(buy-sell(stop))/buy;
-    if(reward<.01||risk<=0||reward/risk<1.5) continue;
+    stage=Math.max(stage,5);
+    if(reward<.01||risk<=0)continue;
+    stage=Math.max(stage,6);
+    if(reward/risk<1.5)continue;
     plans.push({...s,entry,stop,target,netReward:reward,netRisk:risk,netRR:reward/risk,noChase:entry});
   }
   plans.sort((a,z)=>z.netRR-a.netRR||a.netRisk-z.netRisk);
-  return plans.length?out('CANDIDATE','隔日人工確認，非進場指令',{...plans[0],atrPct,ratio,turnover:t.turnover}):out('FAIL','無符合成本及停損條件的近端計畫');
+  return {plans,stage};
+}
+function averageRange(b){
+  return b.slice(-14).reduce((s,x,i)=>{const prev=b[b.length-15+i].close;return s+Math.max(x.high-x.low,Math.abs(x.high-prev),Math.abs(x.low-prev));},0)/14;
 }
