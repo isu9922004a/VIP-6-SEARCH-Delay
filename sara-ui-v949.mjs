@@ -1,8 +1,10 @@
+import {stockOutlook} from './stock-breakout-ui-v951.mjs';
+import {stockBreakout} from './stock-breakout-v951.mjs';
 import {dailyVolume} from './daily-volume-v949.mjs';
 import {watchSummary} from './breakout-watch-v949.mjs';
 import {saraRanking,coverage,gradeTitle} from './sara-ranking-v949.mjs';
 import {taipeiLatestScreenDay} from './ai-screen-v942-model.mjs';
-import {openPreview} from './strategy-ranking-image-v943.mjs?v=V9.50-VOLUME1';
+import {openPreview} from './strategy-ranking-image-v943.mjs?v=V9.51-VOLUME1';
 import {createStockDetailLink} from './stock-jump-v940.mjs';
 import {describe} from './pattern-guide-v948.mjs?v=VOLUME1';
 
@@ -21,10 +23,18 @@ export function mountSara(host,e){
   input.placeholder='輸入股票代號';input.inputMode='numeric';input.maxLength=6;
   input.setAttribute('aria-label','查詢突破風險的股票代號');result.setAttribute('role','status');
   lookup.append(input,button);
-  lookup.onsubmit=ev=>{
+  let query=0;
+  lookup.onsubmit=async ev=>{
    ev.preventDefault();
-   const code=input.value.trim(),q=market.rows.find(x=>x.code===code);
-   result.textContent=q&&data.rows[code]?code+' '+q.name+'｜單日總成交量 '+dailyVolume(data.rows[code].volumeShares,true)+'。'+watchSummary(data.rows[code]).detail:'這個代號沒有同日評分資料。';
+   const token=++query,code=input.value.trim(),q=market.rows.find(x=>x.code===code);
+   if(!q||!data.rows[code]){
+    result.textContent='這個代號沒有同日評分資料。'+stockBreakout(null).title;
+    return;
+   }
+   result.textContent='正在核對盤後突破狀態…';
+   const status=await stockOutlook(doc.defaultView,code,board.date,q.close,q.market).catch(()=>stockBreakout(null));
+   if(token!==query||!result.isConnected)return;
+   result.textContent=code+' '+q.name+'｜單日總成交量 '+dailyVolume(data.rows[code].volumeShares,true)+'。'+status.title+'。'+status.detail;
   };
   info.append(e('summary','查個股風險・判斷方式'),lookup,result,
    e('p','優先看前 20 天高點，沒突破時再看前 5 天。突破日算第一天，連兩天收在上方才算站穩。突破後 3 個交易日內，收盤跌破原高點就標記失敗。'),

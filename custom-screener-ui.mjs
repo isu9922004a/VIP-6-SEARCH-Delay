@@ -1,6 +1,6 @@
 import {evaluateStrategy, MODES, STRATEGIES} from './custom-screener-strategies.mjs';
 import {taipeiLatestScreenDay} from './ai-screen-v942-model.mjs';
-import {mountSara} from './sara-ui-v949.mjs?v=VOLUME1';
+import {mountSara} from './sara-ui-v949.mjs?v=V9.51';
 import {mountRankingImages} from './strategy-ranking-image-v943.mjs';
 import {createStockDetailLink} from './stock-jump-v940.mjs';
 
@@ -50,7 +50,7 @@ export function mountCustomScreener(document){
  const anchor=document.querySelector('#workspaceSearchPanel > .momentum-shortcut');
  if(!anchor||document.getElementById('custom-screener'))return;
  const style=document.createElement('link');style.rel='stylesheet';
- style.href=new URL('./custom-screener.css?v=V9.50-VOLUME1',import.meta.url).href;document.head.append(style);
+ style.href=new URL('./custom-screener.css?v=V9.51-VOLUME1',import.meta.url).href;document.head.append(style);
  const host=document.createElement('section');host.id='custom-screener';host.hidden=true;anchor.before(host);
  host.dataset.mounted='true';
  const e=(tag,t,cls)=>{const n=document.createElement(tag);if(t)n.textContent=t;if(cls)n.className=cls;return n;};

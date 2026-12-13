@@ -1,4 +1,5 @@
 // Display only: reuses the site's RSI and N-pattern; never writes scores or rankings.
+import {verifiedStage} from '../stock-breakout-v951.mjs';
 import analysis from '../unified-analysis-v1.js';
 import {calculateRSISeries,analyzeFibonacciNPattern} from './stock-site-model.generated.mjs';
 const iso=/^\d{4}-\d{2}-\d{2}$/;
@@ -82,22 +83,20 @@ export function indicatorLine(bars){
  return parts.length?'▸ '+parts.join('｜'):'';
 }
 // Display the existing site decision, not a second grade or a trading signal.
-function stageLine(raw,date){
- try{
-  const a=analysis.evaluate(raw);
-  if(a?.state!=='RESEARCH_ONLY'||a.code!==raw.stock||a.date!==date||a.close!==raw.close||!a.stageLabel)return null;
+export const stockStage=(raw,date)=>verifiedStage(raw,date,analysis);
+function stageLine(a){
+  if(!a)return null;
   const decision={WAIT:'等收盤確認',DO_NOT_ENTER:'風險條件未通過',CONDITIONAL_ENTRY:'技術條件符合，仍需確認',CANNOT_EVALUATE:'條件不足'}[a.entryDecision];
   return '▸ 走勢階段：'+a.stageLabel+(decision?'｜'+decision:'');
- }catch{return null;}
 }
 
 export function stockPostclose(raw,date,quote,institution,trident){
- const bars=raw.dailySeries??[],last=bars.at(-1);
+ const bars=raw.dailySeries??[],last=bars.at(-1),verified=stockStage(raw,date);
  const lines=['📊 盤後量價補充｜'+date],structure=[],next=[];
  lines.push(quoteLine(quote));
  if(last?.date===date&&last.close===raw.close&&bars.length>=63&&bars.every((b,i)=>iso.test(b.date)&&(!i||b.date>bars[i-1].date)&&positive(b.close))){
   const m=(n)=>sum(bars.slice(-n).map(b=>b.close))/n;
-  const stage=stageLine(raw,date);
+  const stage=stageLine(verified);
   if(stage)lines.push(stage);
   lines.push('▸ 60 天均價 MA60 '+num(m(60))+' 元');
   if(raw.volumeUnit==='shares')lines.push(indicatorLine(bars));
@@ -116,7 +115,7 @@ export function stockPostclose(raw,date,quote,institution,trident){
    ...(positive(support)&&support<last.close?['▸ 下檔：若收盤跌破 '+num(support)+' 元（'+gap(support)+'），留意三叉戟支撐失守。']:[]),
   );
  }
- return {structure:structure.join('\n'),market:lines.join('\n'),next,institution};
+ return {stage:verified?.stage,structure:structure.join('\n'),market:lines.join('\n'),next,institution};
 }
 
 export const researchNotice='※ 僅供盤後研究與風險參考，不是即時買賣指令。';

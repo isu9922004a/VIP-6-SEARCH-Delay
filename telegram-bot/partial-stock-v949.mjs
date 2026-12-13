@@ -1,4 +1,5 @@
 // Manual lookups only. Never turn a partial history into an eligible research report.
+import {stockBreakout} from '../stock-breakout-v951.mjs';
 import {quoteLine,indicatorLine,stockCards,researchNotice} from './stock-postclose.mjs';
 import {dailyVolume,volumeFromHistory} from '../daily-volume-v949.mjs';
 
@@ -63,7 +64,7 @@ export async function partialStockReply({raw,entry,manifest,market,date,sha256,n
   positions.push(days+' 天均價（MA'+days+'）'+fmt(mean)+' 元，'+position+'。');
  }
  header.push('• '+(means.join('｜')||'均價資料尚不足 5 天'),
-  '📋 基本行情｜已核驗連續 '+n+' 個交易日，完整分析需要 63 天。');
+  '📋 基本行情｜已核驗連續 '+n+' 個交易日，完整分析需要 63 天。','突破狀態｜'+stockBreakout(null).title);
  const daily=['📖 日線觀察','▸ 量和力道：','  單日總成交量 '+dailyVolume(shares,true)];
  if(n>=6){
   const avg=bars.slice(-6,-1).reduce((sum,b)=>sum+b.volume,0)/5;

@@ -101,7 +101,7 @@ export function renderRankingPage(doc,model,page=0,topOnly=false){
  const label=(t,x,y,w,s,color=ink,align='left',weight=650)=>draw(ctx,t,x,y,w,s,color,align,weight);
  const scope=model.key==='ai'?'觀察名單，非正式策略榜':model.complete?'完整市場排名':'部分驗證｜非全市場完整排名';
  fill('#f1f6f8',0,0,1284,2778);fill(white,0,0,1284,236);fill(teal,0,0,1284,14);
- label('石頭少爺   /   盤後看股     V9.50',48,72,660,34,teal);
+ label('石頭少爺   /   盤後看股     V9.51',48,72,660,34,teal);
  label(model.date+'     '+(page+1)+' / '+pages,1236,72,550,35,muted,'right');
  label(model.label,48,152,720,55);
  label(scope,1236,148,492,31,muted,'right');

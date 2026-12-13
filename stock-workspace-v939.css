@@ -5,3 +5,13 @@
 
 /* The themed main must not trap the fixed report below its backdrop. */
 html[data-site-theme="mario"] body.ui-polish-v1.workspace-report-locked main.container{z-index:auto}
+
+#stockBreakout951[hidden]{display:none!important}
+#stockBreakout951{box-sizing:border-box;min-width:0;margin:12px 0 16px;padding:14px 16px;border:1px solid #cddbe7;border-radius:14px;background:#f6faff;color:#18344d;font:500 15px/1.65 system-ui,sans-serif;overflow-wrap:anywhere}
+#stockBreakout951{scroll-margin-top:92px}
+#stockBreakout951>div{display:flex;flex-wrap:wrap;column-gap:12px;font-size:14px}
+#stockBreakout951 strong{display:block;margin-top:4px;font-size:17px}
+#stockBreakout951 summary{cursor:pointer;min-height:44px;line-height:44px;color:#155e90;font-weight:650}
+#stockBreakout951 p{margin:6px 0 0}
+html[data-site-theme="original"] #stockBreakout951{background:#142037;color:#e3edf8;border-color:#38495f}
+html[data-site-theme="original"] #stockBreakout951 summary{color:#87cefa}

@@ -77,3 +77,52 @@ test('60 long names keep the risk with its stock in the Telegram digest',async()
   assert.ok(!text.includes('A&B'));
  }
 });
+
+test('V9.51 no-event messages follow stage without changing the watch or score',async()=>{
+ const {stockBreakout,downside}=await import('../../stock-breakout-v951.mjs');
+ const p=get(),before=structuredClone(p);
+ for(const [stage,expected] of [['BEAR','🔴 尚未突破，留意續跌'],['REBOUND','⚪ 尚未突破，等待止穩'],['BULL_CONTINUE','🔵 尚未突破，等待轉強']]){
+  const result=stockBreakout(p,stage);
+  assert.equal(result.title,expected);
+  assert.match(result.detail,/近 4 個交易日都沒有收盤突破前高/);
+  assert.doesNotMatch(result.title,/低風險|暫不評級/);
+ }
+ assert.match(stockBreakout({...p,gap:-2},'RANGE').title,/等待止穩/);
+ assert.match(stockBreakout({...p,gap:2},'RANGE').title,/等待轉強/);
+ assert.match(stockBreakout(null,'BEAR').title,/資料不足，無法判定/);
+ assert.match(stockBreakout({...p,watch:{}},'BEAR').title,/資料不足，無法判定/);
+ assert.equal(downside(100,{support:102}),'');
+ assert.doesNotMatch(downside(100,{support:98,preparatory:98}),/預備防線/);
+ assert.deepEqual(p,before);
+});
+
+test('V9.51 preserves active risk labels even when the longer trend is bearish',async()=>{
+ const {stockBreakout}=await import('../../stock-breakout-v951.mjs');
+ const title=p=>stockBreakout(p,'BEAR').title;
+ assert.match(title(get(breakout)),/已突破，等待站穩/);
+ assert.match(title({...get(breakout,retest),hot:false,weakening:false,wick:false}),/突破站穩，假突破低風險/);
+ assert.match(title({...get(breakout,retest),hot:true}),/已連兩天站穩，假突破中風險/);
+ assert.match(title(get(breakout,below)),/突破失守，假突破高風險/);
+ assert.match(title(get([100,102,99,100])),/盤中突破未守住/);
+});
+
+test('3008 web and Telegram use matching verified prices and wording, no stale carry-over',async()=>{
+ const {stockOutlook}=await import('../../stock-breakout-ui-v951.mjs');
+ const {summarize,stockTrident}=await import('../../telegram-bot/core.mjs');
+ const raw=JSON.parse(readFileSync(new URL('../../data/research/2026-12-11/3008.json',import.meta.url)));
+ const report=summarize(raw,raw.closeDate,'3008'),trident=stockTrident(report.rows,report.close);
+ const app={ShitouOfficialResearchHistory:{get:()=>raw},ShitouUnifiedAnalysis:(await import('../../unified-analysis-v1.js')).default,
+  ShitouKlineLife03:(await import('../../kline-life-03-core-v1.js')).default,ShitouLifeVisual972:(await import('../../life-line-visual-v972.js')).default,
+  tridentEngineV361:()=>({support:{value:trident.support},preparatory:{value:trident.preparatory}})};
+ const web=await stockOutlook(app,'3008',raw.closeDate,raw.close,raw.market);
+ const msg=stockLesson(raw,raw.closeDate,{name:raw.name,report,trident});
+ assert.equal(web.title,'🔴 尚未突破，留意續跌');
+ assert.ok(msg.includes(web.summary+'｜'+web.title));
+ assert.match(msg,/24 分（D 級）.*生命線目前偏弱/);
+ assert.match(msg,/已跌破生命線 3,990 元，且低於 20 天平均價 8.63%/);
+ assert.match(msg,/下檔防守：\n  先觀察 3,880 元 支撐，若收盤跌破，再留意 3,795 元 預備防線/);
+ assert.doesNotMatch(msg,/暫不評級|追高/);
+ for(const note of web.notes)assert.ok(msg.replaceAll('\n  ','').includes(note),note);
+ for(const [code,date,close] of [['6161',raw.closeDate,raw.close],['3008','2026-12-10',raw.close],['3008',raw.closeDate,1]])
+  assert.match((await stockOutlook(app,code,date,close)).title,/資料不足/);
+});

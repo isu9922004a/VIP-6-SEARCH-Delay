@@ -24,7 +24,7 @@ test('verified stock, by name or code, keeps all five sections and combined defe
  assert.equal(msg,`📌 捷波 6161｜2026-12-11 盤後
 • 收盤 50.6 元；漲跌 +1.6 元（3.27%）
 • 5 天均價（MA5）46.6｜20 天均價（MA20）44.51
-🏆 總評：莎拉老師型態 83 分（A 級）｜生命線目前偏強｜假突破中風險
+🏆 總評：莎拉老師型態 83 分（A 級）｜生命線目前偏強｜🟡 已突破，等待站穩
 
 ━━━━━━━━━━━━━━
 

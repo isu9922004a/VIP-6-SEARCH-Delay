@@ -44,5 +44,5 @@ export function build(root){
 if(process.argv[1]===fileURLToPath(import.meta.url)){
  const out=build(process.argv[2]);
  writeFileSync(process.argv[3],JSON.stringify(out));
- console.log('V9.50',out.date,Object.keys(out.rows).length,out.blocked);
+ console.log('V9.51',out.date,Object.keys(out.rows).length,out.blocked);
 }
