@@ -46,6 +46,12 @@ async function published(p){
     ShitouResearchIntegration.captureStockQuery(raw);ShitouResearchIntegration.mountStock(raw);
     document.getElementById('result').style.display='block';ShitouWorkspaceV831.renderSummary();
    },raw);
+   if(expectedRelease==='V9.51'){
+    const card=page.locator('#stockBreakout951');
+    await card.locator('strong').waitFor({state:'visible'});
+    assert.match(await card.innerText(),/莎拉老師型態 \d+ 分/);
+    assert.doesNotMatch(await card.innerText(),/暫不評級/);
+   }
    await openStockTools(page);
    const button=page.locator('#stockLifeReportButton');
    assert.equal(await button.count(),1);
