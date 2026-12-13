@@ -41,3 +41,10 @@ test('S appears in both stock and formal ranking with no automatic buy signal',(
  }
  assert.equal(note(line,{rows:{6556:{...q,score:99}}}),line);
 });
+test('watch lists show same-day volume without a formal grade or trading guidance',async()=>{
+ const input='1｜主動式主升｜'+date+'\n觀察名單（不列正式候選）\n'+row;
+ const fetcher=async()=>Response.json({...data,rows:{6161:{...p,volumeShares:1054349}}});
+ assert.equal(await guideReport(input,date,fetcher),input+'｜單日總成交量 1,054.349 張');
+ const mismatch=input.replace('50.6','51.6');
+ assert.equal(await guideReport(mismatch,date,fetcher),mismatch);
+});

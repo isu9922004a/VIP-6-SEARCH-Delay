@@ -58,16 +58,17 @@ export async function supplement(date,fetcher){
   return data?.version===948&&data.revision===2&&data.date===date&&data.rows&&typeof data.rows==='object'?data:null;
  }catch{return null;}
 }
-export function note(line,data){
+export function note(line,data,observation=false){
  const match=line.match(/^(?:\d+\. )?(\d{4,6})\s+[^｜\n]+?[｜ ]([0-9,]+(?:\.\d+)?)\s*元(?:｜|$)/);
  if(!match)return line;
  const p=data?.rows?.[match[1]];
  if(!valid(p,Number(match[2].replaceAll(',',''))))return line;
+ const volume='單日總成交量 '+dailyVolume(p.volumeShares);
+ const row=/｜[\d,.]+ 張(?=｜|$)/.test(line)?line.replace(/｜[\d,.]+ 張(?=｜|$)/,'｜'+volume):line+'｜'+volume;
+ if(observation)return row;
  const g=describe('stock',p);
  const detail=p.newHigh?'收盤突破 '+price(p.high20)+'（20 天新高）':p.failed?'收盤沒守住前高 '+price(p.high):p.through?'收盤突破 '+price(p.high):g.title;
  const risk=p.failed?(p.wick?'成交放大，收盤從高點回落':'盤中衝高後又回落'):g.risk;
- const volume='單日總成交量 '+dailyVolume(p.volumeShares);
- const row=/｜[\d,.]+ 張(?=｜|$)/.test(line)?line.replace(/｜[\d,.]+ 張(?=｜|$)/,'｜'+volume):line+'｜'+volume;
  return row+'\n　型態 '+g.score+' 分 '+g.grade+' 級'+(g.grade==='S'?' 優先觀察':'')+'｜'+detail+'｜'+risk+(p.watch?'\n　假突破風險 '+g.watch.brief:'')+'\n　下個交易日，'+g.next+'。';
 }
 export async function saraQuery(date,fetcher){
@@ -83,9 +84,9 @@ export async function guideReport(text,date,fetcher,{daily=false,strategy=0}={})
   const heading=line.match(/^([1-8])｜[^｜]+｜(\d{4}-\d{2}-\d{2})/);
   if(heading){section=heading[2]===date?Number(heading[1]):0;watch=false;}
   if(line.startsWith('觀察名單'))watch=true;
-  if(section&&!watch&&/^\d+\. /.test(line)){
-   const rich=note(line,data);
-   if(rich!==line)annotated++;
+  if(section&&/^\d+\. /.test(line)){
+   const rich=note(line,data,watch);
+   if(!watch&&rich!==line)annotated++;
    output.push(rich);
   }else output.push(line);
  }
