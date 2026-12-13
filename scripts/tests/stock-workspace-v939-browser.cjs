@@ -48,6 +48,11 @@ const type={'.html':'text/html','.css':'text/css','.js':'text/javascript','.mjs'
   }
   assert.equal(await chart.locator('[data-line]').count(),4);
   assert.equal(await chart.locator('[data-volume-metric]').count(),4);
+  const today=chart.locator('[data-volume-metric="today"]');
+  const volume=require('../../data/research/'+manifest.date+'/6614.json').canonicalBars.at(-1).volume;
+  assert.match(await today.innerText(),/單日總成交量/);
+  assert.equal(await today.locator('dd').innerText(),(volume/1000).toLocaleString('zh-TW')+' 張（'+volume.toLocaleString('zh-TW')+' 股）');
+  assert.ok(await today.evaluate(e=>e.scrollWidth<=e.clientWidth+1));
   if(manifest.date==='2026-12-04')assert.match(await chart.locator('[data-volume-metric="today"]').innerText(),/4,430,322/);
   const grid=page.locator('#beginnerCommandCenterV46 .v46-level-grid');
   assert.equal(await grid.locator(':scope > .v46-level-card').count(),9);

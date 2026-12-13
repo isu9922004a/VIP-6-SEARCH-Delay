@@ -1,9 +1,10 @@
+import {dailyVolume} from './daily-volume-v949.mjs';
 import {watchSummary} from './breakout-watch-v949.mjs';
 import {saraRanking,coverage,gradeTitle} from './sara-ranking-v949.mjs';
 import {taipeiLatestScreenDay} from './ai-screen-v942-model.mjs';
-import {openPreview} from './strategy-ranking-image-v943.mjs?v=V9.49-WATCH1';
+import {openPreview} from './strategy-ranking-image-v943.mjs?v=V9.49-VOLUME1';
 import {createStockDetailLink} from './stock-jump-v940.mjs';
-import {describe} from './pattern-guide-v948.mjs';
+import {describe} from './pattern-guide-v948.mjs?v=VOLUME1';
 
 export function mountSara(host,e){
  const doc=host.ownerDocument,box=e('div',null,'sara-panel'),title=e('h2','沙拉型態','cs-title');
@@ -23,7 +24,7 @@ export function mountSara(host,e){
   lookup.onsubmit=ev=>{
    ev.preventDefault();
    const code=input.value.trim(),q=market.rows.find(x=>x.code===code);
-   result.textContent=q&&data.rows[code]?code+' '+q.name+'｜'+watchSummary(data.rows[code]).detail:'這個代號沒有同日評分資料。';
+   result.textContent=q&&data.rows[code]?code+' '+q.name+'｜單日總成交量 '+dailyVolume(data.rows[code].volumeShares,true)+'。'+watchSummary(data.rows[code]).detail:'這個代號沒有同日評分資料。';
   };
   info.append(e('summary','查個股風險・判斷方式'),lookup,result,
    e('p','優先看前 20 天高點，沒突破時再看前 5 天。突破日算第一天，連兩天收在上方才算站穩。突破後 3 個交易日內，收盤跌破原高點就標記失敗。'),
@@ -51,11 +52,12 @@ export function mountSara(host,e){
    for(const [i,r] of model.rows.entries()){
     const item=e('li'),link=createStockDetailLink(doc,r.code);link.className='sara-row';
     link.replaceChildren(e('span',String(i+1),'sara-rank'),e('strong',r.code+' '+r.name),
-     e('b',r.points+' 分'),e('span',r.close.toFixed(2)+' 元'),e('span',r.guide.title,'sara-caption'));
+     e('b',r.points+' 分'),e('span',r.close.toFixed(2)+' 元'),
+     e('span','單日總成交量 '+r.guide.volumeText,'sara-caption sara-volume'),e('span',r.guide.title,'sara-caption'));
     const watch=r.guide.watch;
     link.append(e('span','假突破風險 '+watch.brief,'sara-caption risk-'+watch.level));
     const detail=e('details',null,'sara-track');
-    detail.append(e('summary','看追蹤紀錄'),e('p',watch.detail),e('p','另外留意　'+r.guide.risk));
+    detail.append(e('summary','看追蹤紀錄'),e('p','單日總成交量 '+dailyVolume(group.rows[i].p.volumeShares,true)),e('p',watch.detail),e('p','另外留意　'+r.guide.risk));
     item.append(link,detail);list.append(item);
    }
    section.append(group.rows.length?list:e('p','已評分的股票中，這一級沒有符合的個股。'));

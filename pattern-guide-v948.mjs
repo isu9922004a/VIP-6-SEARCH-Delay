@@ -1,3 +1,4 @@
+import {dailyVolume} from './daily-volume-v949.mjs';
 import {watchSummary} from './breakout-watch-v949.mjs';
 // Read-only explanations for verified ranks. Never use yesterday's score on today's list.
 const momentum=['下跌力道減弱，剛轉為上漲','上漲力道比昨天強','上漲力道沒有繼續變強','下跌力道連兩天減弱','下跌力道比昨天弱','下跌力道還沒減弱'];
@@ -50,7 +51,7 @@ export function describe(key,p,row={}){
   short:metric(3)&&'走勢轉弱，從高點回落的上影占當天振幅 '+metric(3)
  })[key]||reason[key];
  if(!p)return {title:pending,why,risk:'缺少同日完整走勢，無法判斷風險',next:'等資料補齊後再看，別只看排名',lines:[]};
- const strength=momentum[p.momentum];
+ const strength=momentum[p.momentum],volumeText=dailyVolume(p.volumeShares);
  const title=short?(p.pressure?'靠近高點後賣壓增加':'短線轉弱'):
   p.failed?'碰到前高，收盤沒站上':p.newHigh?'收盤突破前 20 天高點':p.through?'收盤超過前五天高點':p.heldBreak?'回測舊高後守住':p.retest?'回到短期均價附近後拉回來':
   p.expands?'均線靠攏後往上分開':p.cross?'短期均價有機會往上交叉':strength;
@@ -70,12 +71,12 @@ export function describe(key,p,row={}){
   '近 10 天有 '+p.held+' 天收在 5 天平均價或以上'+(p.relative===null?'':'，十天漲幅比大盤'+(p.relative>=0?'多':'少')+Math.abs(p.relative)+' 個百分點'),
   p.expands?'三條均線原本靠得近，今天往上分開':p.days?'昨天以前，三條均線連續 '+p.days+' 天靠攏':p.tight?'昨天三條均線靠得近':'昨天三條均線仍有距離',
   '假設明天收盤價不變，'+(p.favorable.length?p.favorable.join('、')+' 天均價會上升':'三條均價都不會上升')+(p.cross?'，5 天均價會超過 10 天均價':''),
-  '前五天最高 '+money(p.high)+'，最低 '+money(p.low)+'。今天成交量是前五天平均的 '+p.ratio+' 倍',
+  '前五天最高 '+money(p.high)+'，最低 '+money(p.low)+'。單日總成交量 '+volumeText+'，是前五天平均的 '+p.ratio+' 倍',
   '從日線看，'+strength+'。收盤比 20 天平均價'+(p.gap>=0?'高':'低')+Math.abs(p.gap)+'%'+(p.wide?'，也碰到或超過正在擴大的布林上緣':''),
   p.newHigh?'收盤突破前 20 天高點 '+money(p.high20)+(short?'':'，改看突破品質，得 '+p.parts[6]+'/15 分。目標價仍難估'):
   p.room===null?'收盤剛好碰到前 20 天高點，還沒突破':'前二十天中最近的上方高點比收盤高 '+p.room+'%'
  ];
- return {title,why,risk,next,lines,watch:short?null:watchSummary(p),breakout:p.through,caution:(!short&&!!p.watch?.failed)||p.failed||p.wick||p.hot||p.weakening,score:short?undefined:p.score,grade:short?'':grade,
+ return {title,why,risk,next,lines,volumeText,watch:short?null:watchSummary(p),breakout:p.through,caution:(!short&&!!p.watch?.failed)||p.failed||p.wick||p.hot||p.weakening,score:short?undefined:p.score,grade:short?'':grade,
   breakdown:short?'':p.parts.map((v,i)=>(i===6&&p.newHigh?'突破品質':factors[i])+' '+v+'/'+weights[i]).join(' · ')+(p.penalty?' · 過熱或高檔回落扣 '+p.penalty+' 分':'')};
 }
 let current;
@@ -176,7 +177,7 @@ export function mountGuide(parent,models,select,preview){
    for(const {r,i,g} of rows.slice(0,limit)){
     const card=el('div',null,'read948');
     card.append(el('strong',r.code+' '+r.name+' · '+money(r.close)),el('p',g.title,'score948'),...(scoreText(g)?[el('small',scoreText(g))]:[]),
-      el('p','入選原因　'+g.why),...(g.watch?[el('p','假突破風險　'+g.watch.detail,g.watch.level==='high'?'warn948':'')]:[]),el('p','要小心　'+g.risk,'warn948'),el('p','明天　'+g.next));
+      ...(g.volumeText?[el('p','單日總成交量　'+g.volumeText)]:[]),el('p','入選原因　'+g.why),...(g.watch?[el('p','假突破風險　'+g.watch.detail,g.watch.level==='high'?'warn948':'')]:[]),el('p','要小心　'+g.risk,'warn948'),el('p','明天　'+g.next));
     if(g.lines.length){
      const detail=el('details');
      detail.append(el('summary','看懂每一項數字'),...g.lines.map(t=>el('p',t)));

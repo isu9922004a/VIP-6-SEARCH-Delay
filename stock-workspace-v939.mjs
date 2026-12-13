@@ -1,4 +1,4 @@
-import {mountStockChart} from './stock-chart-v939.mjs';
+import {mountStockChart} from './stock-chart-v939.mjs?v=VOLUME1';
 import {mountStockTools} from './stock-tools-v939.mjs';
 import {mountStockPosition} from './stock-position-v939.mjs';
 import {stockSignalLabels} from './stock-signals-v939.mjs';

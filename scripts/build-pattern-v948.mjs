@@ -1,3 +1,4 @@
+import {volumeFromHistory} from '../daily-volume-v949.mjs';
 import {readFileSync,writeFileSync} from 'node:fs';
 import {join} from 'node:path';
 import {createHash} from 'node:crypto';
@@ -36,7 +37,7 @@ export function build(root){
      b.some((x,i)=>x.date!==m.researchSessions.at(i-b.length)))continue;
   if(audit.has(code)&&b.length>=21)result.blocked[code]=explainPlan(b);
   const detail=ref.ready===true&&pattern(b,date,bench);
-  if(detail)result.rows[code]=detail;
+  if(detail)result.rows[code]={...detail,volumeShares:volumeFromHistory(h,date,q)};
  }
  return result;
 }

@@ -1,3 +1,4 @@
+import {dailyVolume,volumeFromHistory} from '../daily-volume-v949.mjs';
 // Only annotate already verified, same-session reports. The optional supplement
 // cannot admit a stock, change rank, or make an unavailable report look complete.
 import {appendSara,loadSara,saraText} from './sara-v949.mjs';
@@ -34,6 +35,7 @@ export function stockLesson(raw,date){
   return [
    '📖 日線觀察｜參考莎拉型態學',
    '今天怎麼走　'+explanation(p),
+   '單日總成交量　'+dailyVolume(volumeFromHistory(raw,date),true),
    '量和力道　成交量是前五天平均的 '+p.ratio+' 倍，'+force[p.momentum]+'。',
    '均線怎麼看　'+deduction,
    '🛡️ 假突破風險　'+g.watch.detail,
@@ -64,7 +66,9 @@ export function note(line,data){
  const g=describe('stock',p);
  const detail=p.newHigh?'收盤突破 '+price(p.high20)+'（20 天新高）':p.failed?'收盤沒守住前高 '+price(p.high):p.through?'收盤突破 '+price(p.high):g.title;
  const risk=p.failed?(p.wick?'成交放大，收盤從高點回落':'盤中衝高後又回落'):g.risk;
- return line+'\n　型態 '+g.score+' 分 '+g.grade+' 級'+(g.grade==='S'?' 優先觀察':'')+'｜'+detail+'｜'+risk+(p.watch?'\n　假突破風險 '+g.watch.brief:'')+'\n　下個交易日，'+g.next+'。';
+ const volume='單日總成交量 '+dailyVolume(p.volumeShares);
+ const row=/｜[\d,.]+ 張(?=｜|$)/.test(line)?line.replace(/｜[\d,.]+ 張(?=｜|$)/,'｜'+volume):line+'｜'+volume;
+ return row+'\n　型態 '+g.score+' 分 '+g.grade+' 級'+(g.grade==='S'?' 優先觀察':'')+'｜'+detail+'｜'+risk+(p.watch?'\n　假突破風險 '+g.watch.brief:'')+'\n　下個交易日，'+g.next+'。';
 }
 export async function saraQuery(date,fetcher){
  const data=await supplement(date,fetcher);

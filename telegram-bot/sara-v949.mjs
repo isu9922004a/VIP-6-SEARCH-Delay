@@ -1,3 +1,4 @@
+import {dailyVolume} from '../daily-volume-v949.mjs';
 import {watchSummary} from '../breakout-watch-v949.mjs';
 import {saraRanking,gradeTitle,coverage} from '../sara-ranking-v949.mjs';
 const marketURL='https://isu9922004a.github.io/VIP-6-SEARCH-Delay/data/market/latest.json';
@@ -19,7 +20,7 @@ export function saraText(board,date,status=false){
  for(const g of board.groups){
   lines.push('',gradeTitle(g));
   if(!g.rows.length)lines.push('已評分範圍內無符合個股。');
-  for(const [i,r] of g.rows.entries())lines.push((i+1)+'. '+r.code+' '+r.name+'｜'+r.points+' 分｜'+r.close+' 元\n　假突破風險 '+watchSummary(r.p).brief);
+  for(const [i,r] of g.rows.entries())lines.push((i+1)+'. '+r.code+' '+r.name+'｜'+r.points+' 分｜'+r.close+' 元｜單日總成交量 '+dailyVolume(r.p.volumeShares)+'\n　假突破風險 '+watchSummary(r.p).brief);
  }
  lines.push('','同分按代號排序。S 級優先觀察，分數不代表勝率。輸入代號看個股。');
  return lines.join('\n');
@@ -38,7 +39,16 @@ export function saraChunks(text,chunk){
  const cut=typeof text==='string'?text.indexOf('\n\n9｜沙拉型態｜'):-1;
  const heading='9｜沙拉型態｜';
  if(cut<0&&!text?.startsWith?.(heading))return chunk(text);
- const base=cut<0?[]:chunk(text.slice(0,cut));
+ const base=[];
+ if(cut>=0){
+  let current='';
+  for(const block of text.slice(0,cut).split(/\n(?=(?:[1-8]｜|\d+\. \d{4,6} ))/)){
+   const combined=current?current+'\n'+block:block;
+   if(current&&chunk(combined).length>1){base.push(...chunk(current));current=block;}
+   else current=combined;
+  }
+  if(current)base.push(...chunk(current));
+ }
  const list=cut<0?text:text.slice(cut+2);
  const parts=chunk(list);
  if(parts.length===1)return [...base,...parts];

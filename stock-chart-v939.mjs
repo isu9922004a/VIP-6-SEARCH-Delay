@@ -1,3 +1,4 @@
+import {dailyVolume} from './daily-volume-v949.mjs';
 // Read-only chart for completed daily bars already attached to the active stock report.
 const isoDate = value => typeof value === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(value) &&
   Number.isFinite(Date.parse(value)) && new Date(value).toISOString().slice(0, 10) === value;
@@ -235,8 +236,8 @@ export function mountStockChart(host, report) {
   const stats = el('dl', null, 'stock939-vol-stats');
   for (const [label, value, key] of [
     ['量能比（今÷昨）', ratioText(model.stats.vsPrevious), 'vsPrevious'],
-    ['今日成交量', fmt(model.stats.today, ' 股'), 'today'],
-    ['昨日成交量', fmt(model.stats.yesterday, ' 股'), 'yesterday'],
+    ['單日總成交量', dailyVolume(model.stats.today,true), 'today'],
+    ['昨日成交量', dailyVolume(model.stats.yesterday,true), 'yesterday'],
     ['近 5 日均量比', ratioText(model.stats.vsPrior5), 'vsPrior5'],
   ]) {
     const row = el('div');
@@ -283,7 +284,7 @@ export function mountStockChart(host, report) {
   svg.addEventListener('pointermove', event => { if (event.pointerType === 'mouse') plot?.pointer(event); });
   svg.addEventListener('click', event => plot?.pointer(event));
   section.append(info, tabs, legend, chartWrap, detail, stats, el('p',
-    '成交量以股計；近 5 日均量比以今日除以前 5 個交易日均量（不含今日）。來源：' +
+    '1 張等於 1,000 股。近 5 日均量比以今日除以前 5 個交易日均量（不含今日）。來源：' +
       (model.source === 'Verified official exchange daily archive' ? '交易所官方盤後封存' : model.source),
     'stock939-chart-note'));
   host.replaceChildren(section);

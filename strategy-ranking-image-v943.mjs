@@ -1,4 +1,4 @@
-import {mountGuide,describe,enrich,watchText,scoreText} from './pattern-guide-v948.mjs';
+import {mountGuide,describe,enrich,watchText,scoreText} from './pattern-guide-v948.mjs?v=VOLUME1';
 // Shared PNG layout based on the strong-stock ranking report. Read-only inputs.
 const names={1:'主動式主升',2:'隔日做多現股當沖',3:'強勢飆股濾網',4:'主力生命線成本',5:'帶量突破20日均線',6:'強化 MACD+',short:'隔日當沖空',ai:'AI 篩選','custom-breakout-ma':'突破月季線','custom-tangled-ma':'糾結突破'};
 const isCustom=key=>key==='custom-breakout-ma'||key==='custom-tangled-ma';
@@ -144,7 +144,7 @@ export function renderRankingPage(doc,model,page=0,topOnly=false){
   fill(white,30,y,1224,274);fill(teal,30,y,7,274);
   label((model.complete?'#':'暫列 #')+(offset+i+1)+'  '+r.name+'  '+r.code,62,y+55,648,43);
   label('收盤 '+closeFmt.format(r.close)+' 元',1215,y+55,472,39,ink,'right');
-  label([scoreText(g),g.title,Number.isFinite(r.score)&&'原策略 '+n(r.score)+' 分'].filter(Boolean).join('  ｜  '),62,y+106,1160,34,teal);
+  label([scoreText(g),g.volumeText&&'單日總成交量 '+g.volumeText,model.key!=='custom-sara'&&g.title,Number.isFinite(r.score)&&'原策略 '+n(r.score)+' 分'].filter(Boolean).join('  ｜  '),62,y+106,1160,34,teal);
   label('入選    '+g.why,62,y+155,1160,33);
   label(model.key==='custom-sara'&&g.watch?'假突破風險    '+g.watch.brief:'小心    '+g.risk,62,y+203,1160,33,amber);
   label('明天    '+g.next,62,y+250,1160,33);
