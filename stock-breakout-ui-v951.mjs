@@ -1,6 +1,36 @@
 import {stockBreakout,verifiedPattern,verifiedStage,averageRisk,downside} from './stock-breakout-v951.mjs';
 import {describe} from './pattern-guide-v948.mjs';
 
+import {stockEntryLevels,stockEntryNotice} from './stock-entry-levels.mjs';
+
+function price(value){
+ if(!Number.isFinite(value)||value<=0)return '暫無';
+ return value.toLocaleString('zh-TW',{minimumFractionDigits:Number.isInteger(value)?0:2,maximumFractionDigits:2})+' 元';
+}
+
+function entryPanel(el,levels){
+ const panel=el('section','');
+ panel.className='entry-levels';
+ panel.setAttribute('aria-label','突破與回測的盤後參考價');
+ for(const track of levels){
+  const card=el('article','');
+  // Preserve the shared wording: the global beginner glossary skips inline research.
+  card.className='research-inline';
+  card.dataset.entry=track.id;
+  const prices=el('dl','');
+  for(const [label,value] of [['買進觸發價',track.triggerPrice],['賣出停損參考價',track.stopPrice]]){
+   const pair=el('div','');
+   pair.append(el('dt',label),el('dd',price(value)));
+   prices.append(pair);
+  }
+  card.append(el('strong',track.label),el('p',track.statusText),prices);
+  if(track.confirmationText)card.append(el('p',track.confirmationText));
+  panel.append(card);
+ }
+ panel.append(el('small',stockEntryNotice+' 這裡只提供參考，不會自動下單。'));
+ return panel;
+}
+
 function lifeModel(raw,app){
  try{
   const core=app.ShitouKlineLife03;
@@ -33,7 +63,7 @@ export async function stockOutlook(app,code,date,close,market){
   const defense=downside(close,{support:t?.support?.value,preparatory:t?.preparatory?.value});
   if(defense)notes.push('下檔防守：'+defense);
  }
- return {...status,summary,notes};
+ return {...status,summary,notes,entryLevels:stockEntryLevels(stage)};
 }
 
 export function mountBreakout(host,app){
@@ -58,6 +88,7 @@ export function mountBreakout(host,app){
    });
    host.append(more);
   }else host.append(el('p',status.detail));
+  host.append(entryPanel(el,status.entryLevels??stockEntryLevels(null)));
  }
  return raw=>{
   if(!raw){active=null;host.hidden=true;host.replaceChildren();return;}

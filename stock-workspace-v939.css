@@ -15,3 +15,13 @@ html[data-site-theme="mario"] body.ui-polish-v1.workspace-report-locked main.con
 #stockBreakout951 p{margin:6px 0 0}
 html[data-site-theme="original"] #stockBreakout951{background:#142037;color:#e3edf8;border-color:#38495f}
 html[data-site-theme="original"] #stockBreakout951 summary{color:#87cefa}
+
+#stockBreakout951 .entry-levels{display:flex;flex-wrap:wrap;gap:10px;margin-top:10px}
+#stockBreakout951 .entry-levels article{flex:1 1 19rem;min-width:0;margin:0;font:inherit;padding:10px 12px;border:1px solid #7892aa80;border-radius:10px;background:#7892aa0c;color:inherit}
+#stockBreakout951 .entry-levels strong{margin:0}
+#stockBreakout951 .entry-levels dl{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,7rem),1fr));gap:8px;margin:8px 0}
+#stockBreakout951 .entry-levels dt{font-size:14px}
+#stockBreakout951 .entry-levels dd{margin:0;font-size:18px;font-weight:700;font-variant-numeric:tabular-nums}
+#stockBreakout951 .entry-levels small{flex:0 0 100%;font-size:14px}
+#stockBreakout951 .entry-levels article p{color:inherit!important;font-size:15px;line-height:1.65;margin:6px 0 0}
+#stockBreakout951 .entry-levels article strong+p{font-weight:700;font-size:16px}
