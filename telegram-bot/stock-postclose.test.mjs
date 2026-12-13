@@ -73,3 +73,22 @@ test('only a same-session matching release permits a directional chips summary',
  const wrong=await institutionalLines(raw,d,sessions,read,sha,'0'.repeat(64));
  assert.doesNotMatch(wrong,/買超|265/);
 });
+
+test('independently verified institutional data is visible even before 63 bars, with no score',async()=>{
+ const id='2249',archive=date+'/'+id+'.json',p='data/research/'+archive;
+ const record=await obj(p);
+ const entry={code:id,ready:false,name:record.name,market:record.market,bars:record.dailySeries.length,
+  zero:0,missing:0,path:archive,sha256:await sha(await file(p))};
+ const m={schema:'OFFICIAL_RESEARCH_MANIFEST_V1',verified:true,date,stocks:{[id]:entry},
+  snapshotContentSha256:market.contentSha256,researchSessions:record.tradingCalendar.dates};
+ const reply=await getStock(id,date,async u=>{
+  const url=new URL(u).pathname.replace('/VIP-6-SEARCH-Delay/','');
+  if(url==='data/research/manifest.json')return Response.json(m);
+  if(url==='data/market/latest.json')return Response.json(market);
+  if(url==='data/chips/manifest.json')return Response.json(releaseManifest);
+  if(url===p||url==='data/chips/'+releaseManifest.files.stocks.path)return new Response(await file(url));
+  throw Error(url);
+ });
+ assert.match(reply,/基本行情.*連續 35 個交易日.*2026-12-08（歷史參考.*外資：\+20 張.*合計：\+17 張/s);
+ assert.doesNotMatch(reply,/🏆|型態 \d+ 分|合計都買超/);
+});
