@@ -2,7 +2,7 @@ import {dailyVolume} from './daily-volume-v949.mjs';
 import {watchSummary} from './breakout-watch-v949.mjs';
 import {saraRanking,coverage,gradeTitle} from './sara-ranking-v949.mjs';
 import {taipeiLatestScreenDay} from './ai-screen-v942-model.mjs';
-import {openPreview} from './strategy-ranking-image-v943.mjs?v=V9.49-VOLUME1';
+import {openPreview} from './strategy-ranking-image-v943.mjs?v=V9.50-VOLUME1';
 import {createStockDetailLink} from './stock-jump-v940.mjs';
 import {describe} from './pattern-guide-v948.mjs?v=VOLUME1';
 

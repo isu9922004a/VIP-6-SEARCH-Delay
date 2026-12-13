@@ -6,8 +6,8 @@ const sha=s=>crypto.createHash('sha256').update(s).digest('hex');
 const VERSION='V9.24-PERF1';
 const release=require('../version-v50.js');
 function stampRelease(html){
-  if(!['V9.35','V9.36','V9.37','V9.38','V9.39','V9.40','V9.41','V9.42','V9.43','V9.45','V9.47','V9.49'].includes(release.displayCode))return html;
-  const v=release.displayCode,quant=['V9.43','V9.45','V9.47','V9.49'].includes(v);
+  if(!['V9.35','V9.36','V9.37','V9.38','V9.39','V9.40','V9.41','V9.42','V9.43','V9.45','V9.47','V9.49','V9.50'].includes(release.displayCode))return html;
+  const v=release.displayCode,quant=['V9.43','V9.45','V9.47','V9.49','V9.50'].includes(v);
   const stamp=(a,b)=>{
     const oldCount=html.split(a).length-1,newCount=html.split(b).length-1;
     if(a!==b&&oldCount===0&&newCount===1)return;
@@ -15,7 +15,7 @@ function stampRelease(html){
     assert.equal(newCount,a===b?1:0,'display release marker must not be duplicated: '+b);
     html=html.replace(a,b);
   };
-  const template=['V9.38','V9.39','V9.40','V9.41','V9.42','V9.43','V9.45','V9.47','V9.49'].includes(v)?'V9.37':'V9.34';
+  const template=['V9.38','V9.39','V9.40','V9.41','V9.42','V9.43','V9.45','V9.47','V9.49','V9.50'].includes(v)?'V9.37':'V9.34';
   stamp('<title>石頭少爺Agent '+template+'</title>','<title>石頭少爺Agent '+v+'</title>');
   stamp('<span class="ui-release-short">'+template+'</span>','<span class="ui-release-short">'+v+'</span>');
   stamp('version-v50.js?v='+template+'-RELEASE1','version-v50.js?v='+v+'-RELEASE1');
@@ -28,30 +28,30 @@ function stampRelease(html){
   html=html.replace(/\?v=V9\.(?:34|37)-RESEARCH1(?="|')/g,'?v='+v+'-RESEARCH1');
   if(v==='V9.36')stamp('market-life-ui-v96.js?v=V9.30-IMAGE-HOTFIX1','market-life-ui-v96.js?v=V9.36-LABELS1');
   if(v==='V9.37')stamp('market-life-ui-v96.js?v=V9.37-LABELS1','market-life-ui-v96.js?v=V9.37-READ1');
-  if(['V9.37','V9.38','V9.39','V9.40','V9.41','V9.42','V9.43','V9.45','V9.47','V9.49'].includes(v))stamp('strategy-extensions-v1.js?v='+v+'-RESEARCH1','strategy-extensions-v1.js?v='+v+((v==='V9.42'||quant)?'-AISCREEN1':v==='V9.41'?'-ETF1':v==='V9.40'?'-SELECTION1':v==='V9.39'?'-STOCK1':v==='V9.38'?'-RISK1':'-READ1'));
-  if(['V9.38','V9.39','V9.40','V9.41','V9.42','V9.43','V9.45','V9.47','V9.49'].includes(v)){
+  if(['V9.37','V9.38','V9.39','V9.40','V9.41','V9.42','V9.43','V9.45','V9.47','V9.49','V9.50'].includes(v))stamp('strategy-extensions-v1.js?v='+v+'-RESEARCH1','strategy-extensions-v1.js?v='+v+((v==='V9.42'||quant)?'-AISCREEN1':v==='V9.41'?'-ETF1':v==='V9.40'?'-SELECTION1':v==='V9.39'?'-STOCK1':v==='V9.38'?'-RISK1':'-READ1'));
+  if(['V9.38','V9.39','V9.40','V9.41','V9.42','V9.43','V9.45','V9.47','V9.49','V9.50'].includes(v)){
     stamp('market-life-ui-v96.js?v=V9.37-LABELS1','market-life-ui-v96.js?v='+v+'-READ1');
   }
-  if(['V9.40','V9.41','V9.42','V9.43','V9.45','V9.47','V9.49'].includes(v))for(const [asset,old] of Object.entries({
+  if(['V9.40','V9.41','V9.42','V9.43','V9.45','V9.47','V9.49','V9.50'].includes(v))for(const [asset,old] of Object.entries({
     'strong-stock-ui-v47.js':'V9.31.1-STREAMSCAN4','macd-plus-ui-v1.js':'V9.33-SIX-RANK1',
     'nextday-daytrade-ui-v1.js':'V9.33-NEXTDAY1','main-force-lifeline-ui-v97.js':'V9.33-SCAN-CACHE1',
     'strategy-low-base-ui-v929.js':'V9.33-SCAN-CACHE1'
   }))stamp(asset+'?v='+old,asset+'?v=V9.40-SELECTION1');
-  if(v==='V9.49')stamp('nextday-daytrade-ui-v1.js?v=V9.40-SELECTION1','nextday-daytrade-ui-v1.js?v=V9.49-MOBILE2');
+  if(['V9.49','V9.50'].includes(v))stamp('nextday-daytrade-ui-v1.js?v=V9.40-SELECTION1','nextday-daytrade-ui-v1.js?v=V9.50-MOBILE2');
   if(quant)stamp('strategy-low-base-ui-v929.js?v=V9.40-SELECTION1','strategy-low-base-ui-v929.js?v=V9.43-QUICK1-RANK');
   if(quant)stamp('main-force-lifeline-ui-v97.js?v=V9.40-SELECTION1','main-force-lifeline-ui-v97.js?v=V9.43-LIFEQUICK1-RANK');
   if(quant){
-    stamp('strategy-extensions-v1.js?v='+v+'-AISCREEN1','strategy-extensions-v1.js?v='+v+(v==='V9.49'?'-VOLUME1':'-RANKSHARE1'));
+    stamp('strategy-extensions-v1.js?v='+v+'-AISCREEN1','strategy-extensions-v1.js?v='+v+(['V9.49','V9.50'].includes(v)?'-VOLUME1':'-RANKSHARE1'));
     stamp('<html lang=', '<html data-quant943 lang=');
     stamp('research-integration-v1.js?v='+v+'-RESEARCH1','research-integration-v1.js?v='+v+'-ENGULF1');
-    stamp('mario-theme-v930.js?v=V9.34-RELEASE1','mario-theme-v930.js?v=V9.49-DAY1');
-    stamp('<link rel="stylesheet" href="./mario-theme-v930.css?v=V9.30-1">','<link rel="stylesheet" href="./mario-theme-v930.css?v=V9.49-DAY1">\n<link rel="stylesheet" href="./quant-dashboard-v943.css?v=V9.49-DAY1">\n<script defer src="./quant-dashboard-v943.js?v=V9.43-QUANT1"></script>');
+    stamp('mario-theme-v930.js?v=V9.34-RELEASE1','mario-theme-v930.js?v=V9.50-DAY1');
+    stamp('<link rel="stylesheet" href="./mario-theme-v930.css?v=V9.30-1">','<link rel="stylesheet" href="./mario-theme-v930.css?v=V9.50-DAY1">\n<link rel="stylesheet" href="./quant-dashboard-v943.css?v=V9.50-DAY1">\n<script defer src="./quant-dashboard-v943.js?v=V9.43-QUANT1"></script>');
   }
-  if(v==='V9.45'||v==='V9.49')for(const [asset,previous] of Object.entries({
+  if(v==='V9.45'||['V9.49','V9.50'].includes(v))for(const [asset,previous] of Object.entries({
     'viewport-mode-v90.js':'V9.31.1',
     'ui-polish-v85.js':'INTEGRATED1',
     'research-v83/workspace-v831.js':'V9.31-THREE-GATE1'
-  }))stamp(asset+'?v='+previous,asset+'?v='+(v==='V9.49'?'V9.49-MOBILE1':'V9.45-STRATEGY1'));
+  }))stamp(asset+'?v='+previous,asset+'?v='+(['V9.49','V9.50'].includes(v)?'V9.50-MOBILE1':'V9.45-STRATEGY1'));
   return html;
 }
 const optional=['kronos-future-core-v1.js','kronos-future-share-config-v873.js','kronos-future-shares-v873.js','kronos-future-report-v1.js'];
