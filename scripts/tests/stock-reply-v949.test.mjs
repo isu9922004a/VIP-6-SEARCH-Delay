@@ -22,8 +22,8 @@ test('verified stock, by name or code, keeps all five sections and combined defe
  const msg=await getStock(code,date,fetcher);
  assert.equal(msg,await getStockByName(raw.name,date,fetcher));
  assert.equal(msg,`📌 捷波 6161｜2026-12-11 盤後
-• 收盤 50.6 元；漲跌 +1.6 元（3.27%）
-• 5 天均價（MA5）46.6｜20 天均價（MA20）44.51
+• 收盤 50.60 元；漲跌 +1.60 元（3.27%）
+• 5 天均價（MA5） 46.60 元｜20 天均價（MA20） 44.51 元
 🏆 總評：莎拉老師型態 83 分（A 級）｜生命線目前偏強｜🟡 已突破，等待站穩
 
 ━━━━━━━━━━━━━━
@@ -35,26 +35,29 @@ test('verified stock, by name or code, keeps all five sections and combined defe
 ▸ 🔱 三叉戟預備防線：50.40 元（支撐失守時的預備防線）
 ▸ 🛡️ 生命線／防守價：49.10 元（2026-11-18 K3；前 20 天高點，已收盤突破，仍待確認站穩）
 
+🎯 波段目標測算（N 字結構）：目前還沒形成完整波段（A／B／C），暫不預估目標價。
+
 ━━━━━━━━━━━━━━
 
 📖 日線觀察｜參考莎拉型態學
 ▸ 今天怎麼走：
-  12/11 收盤衝過 49.1 元（前 20 天最高價）。這次突破品質 10/15 分，目標價目前仍難估算。
+  12/11 收盤衝過 49.10 元（前 20 天最高價）。這次突破品質 10/15 分，目標價目前仍難估算。
 ▸ 量和力道：
   單日總成交量 1,054.349 張（1,054,349 股），是前五天平均的 9.96 倍，代表買氣放大、上漲力道比昨天強。
 ▸ 均線怎麼看：
-  假設下個交易日收平盤，5、10、20 天平均價都會往上走。
+  假設下個交易日收平盤，5 天均價（MA5）、10 天均價（MA10）、20 天均價（MA20）都會往上走。
 
 ━━━━━━━━━━━━━━
 
 ⚠️ 風險提醒
 ▸ 假突破風險（中風險）：
-  突破有成交量，但還沒連續兩天收在 49.1 元上方，也還沒拉回到防守價（49.1 元）附近測試；突破後觀察進度 0/3 天，短線偏熱。
+  突破有成交量，但還沒連續兩天收在 49.10 元上方，也還沒拉回到防守價（49.10 元）附近測試；突破後觀察進度 0/3 天，短線偏熱。
 ▸ 要小心追高：
-  收盤比 20 天平均價高出 13.68%，短線漲得快，追高容易遇到回落。
+  收盤比 20 天均價（MA20）高出 13.68%，短線漲得快，追高容易遇到回落。
 
 📋 下一個交易日觀察
-▸ 🔎 短線觀察：看收盤能不能守住前 20 天高點 49.1 元；如果跌回去，就要留意突破沒站穩。
+▸ 🔎 短線觀察：看收盤能不能守住前 20 天高點 49.10 元；如果跌回去，就要留意突破沒站穩。
+▸ 下檔：先守 50.50 元（-0.20%，三叉戟支撐）；若收盤跌破，再留意 50.40 元預備防線。
 
 ※ 僅供盤後研究與風險參考，不是即時買賣指令。
 
@@ -72,16 +75,16 @@ test('close above the supplied pressure, below life line, and at a tied level',(
  const levels={pressure:90,support:70,preparatory:60};
  const life={line:95,k3:date,state:'突破後仍守住'};
  const high=keyLevels(100,levels,life);
- assert.match(high,/^▸ 📍 最新收盤價：100\.00 元（比生命線高 5\.00 元）.*生命線：95\.00 元.*壓力線：90\.00 元.*支撐線：70\.00 元.*預備防線：60\.00 元/s);
+ assert.match(high,/^▸ 📍 最新收盤價：100 元（比生命線高 5 元）.*生命線：95 元.*壓力線：90 元.*支撐線：70 元.*預備防線：60 元/s);
  const low=keyLevels(80,levels,{...life,state:'突破後失守'});
- assert.match(low,/生命線：95\.00 元.*壓力線：90\.00 元.*最新收盤價：80\.00 元（比生命線低 15\.00 元）.*支撐線：70\.00 元/s);
- assert.match(keyLevels(95,{...levels,pressure:95},life),/^▸ 📍 最新收盤價：95\.00 元（與生命線同價）/);
+ assert.match(low,/生命線：95 元.*壓力線：90 元.*最新收盤價：80 元（比生命線低 15 元）.*支撐線：70 元/s);
+ assert.match(keyLevels(95,{...levels,pressure:95},life),/^▸ 📍 最新收盤價：95 元（與生命線同價）/);
 });
 
 test('unavailable or invalid prices do not get a row, a zero or a placeholder',()=>{
  for(const missing of [undefined,null,NaN,-1,Infinity,0]){
   const result=keyLevels(50,{pressure:missing,support:49,preparatory:missing},{line:missing});
-  assert.equal(result,'▸ 📍 最新收盤價：50.00 元（當日收盤）\n▸ 🔱 三叉戟支撐線：49.00 元（往下回檔的第一道支撐）');
+  assert.equal(result,'▸ 📍 最新收盤價：50 元（當日收盤）\n▸ 🔱 三叉戟支撐線：49 元（往下回檔的第一道支撐）');
  }
 });
 
@@ -93,7 +96,7 @@ test('HTML send path escapes once, keeps punctuation and fits one Telegram messa
  const [html]=parts;
  assert.equal(html,escapeHtml(msg));
  assert.match(html,/新手 &amp; &lt;b&gt;測試&lt;\/b&gt; &quot;A&quot; \+-\.\(\)｜ 甲/);
- assert.match(html,/漲跌 \+1\.6 元（3\.27%）/);
+ assert.match(html,/漲跌 \+1\.60 元（3\.27%）/);
  assert.match(html,/q=a&amp;b=2$/);
  assert.doesNotMatch(html,/　|&amp;amp;|<|>/);
  assert.ok(html.length<4096);

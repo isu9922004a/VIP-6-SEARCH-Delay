@@ -8,7 +8,7 @@ const p=pattern(raw.canonicalBars,date),data={version:948,revision:2,date,rows:{
 const row='1. 6161 捷波｜50.6 元｜+3.27%';
 test('same completed bars reproduce beginner card and conditional next-day observations',()=>{
  const text=stockLesson(raw,date);
- for(const s of ['型態 83 分（A 級）','9.96 倍','49.1 元','突破品質 10/15 分','假設','勝率','13.68%'])assert.ok(text.includes(s),s);
+ for(const s of ['型態 83 分（A 級）','9.96 倍','49.10 元','突破品質 10/15 分','假設','勝率','13.68%'])assert.ok(text.includes(s),s);
  for(const r of [{...raw,close:52},{...raw,completed:false},{...raw,priceAdjustment:null},{...raw,canonicalBars:raw.canonicalBars.slice(-22)}])assert.equal(stockLesson(r,date),'');
  assert.equal(stockLesson(raw,'2026-12-10'),'');
 });
@@ -35,10 +35,12 @@ test('only long observation groups are folded in daily edition, next strategy su
 test('S appears in both stock and formal ranking with no automatic buy signal',()=>{
  const h=JSON.parse(readFileSync(new URL('../data/research/'+date+'/6556.json',import.meta.url)));
  const q=pattern(h.canonicalBars,date),line='1. 6556 勝品｜64.5 元';
- for(const text of [stockLesson(h,date),note(line,{rows:{6556:q}})]){
+ const stock=stockLesson(h,date),ranking=note(line,{rows:{6556:q}});
+ for(const text of [stock,ranking]){
   assert.match(text,/92 分.*S 級.*優先觀察/s);
-  assert.match(text,/63\.8 元/);
  }
+ assert.match(stock,/63\.80 元/);
+ assert.match(ranking,/63\.8 元/);
  assert.equal(note(line,{rows:{6556:{...q,score:99}}}),line);
 });
 test('watch lists show same-day volume without a formal grade or trading guidance',async()=>{

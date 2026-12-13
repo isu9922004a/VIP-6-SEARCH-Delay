@@ -56,7 +56,7 @@ test('website, direct Telegram and PNG guides use the same independent risk with
   assert.equal(gradePattern({...p,watch:null}).grade,grade);
   const lesson=stockLesson(raw,raw.closeDate);
   assert.ok(lesson.includes('假突破風險（'+(level==='high'?'高':'中')+'風險）'));
-  assert.ok(lesson.includes('防守價：'+line.toFixed(2)+' 元'));
+  assert.ok(lesson.includes('防守價：'+(Number.isInteger(line)?String(line):line.toFixed(2))+' 元'));
   if(level==='high')assert.ok(lesson.includes('這次突破失敗'));
   else assert.ok(lesson.includes('突破後觀察進度 '+p.watch.age+'/3 天'));
   assert.equal(describe('short',p).watch,null);
@@ -117,12 +117,13 @@ test('3008 web and Telegram use matching verified prices and wording, no stale c
  const web=await stockOutlook(app,'3008',raw.closeDate,raw.close,raw.market);
  const msg=stockLesson(raw,raw.closeDate,{name:raw.name,report,trident});
  assert.equal(web.title,'🔴 尚未突破，留意續跌');
- assert.ok(msg.includes(web.summary+'｜'+web.title));
+ assert.ok(msg.includes(web.summary+'｜'+web.title.replace(/^🔴/,'⚠️')));
  assert.match(msg,/24 分（D 級）.*生命線目前偏弱/);
- assert.match(msg,/已跌破生命線 3,990 元，且低於 20 天平均價 8.63%/);
- assert.match(msg,/下檔防守：\n  先觀察 3,880 元 支撐，若收盤跌破，再留意 3,795 元 預備防線/);
+ assert.match(msg,/已跌破生命線 3,990 元，且低於 20 天均價（MA20） 8\.63%/);
+ assert.match(msg,/▸ 下檔：先守 3,880 元（-0\.39%，三叉戟支撐）；若收盤跌破，再留意 3,795 元預備防線/);
  assert.doesNotMatch(msg,/暫不評級|追高/);
- for(const note of web.notes)assert.ok(msg.replaceAll('\n  ','').includes(note),note);
+ assert.ok(msg.replaceAll('\n  ','').includes(web.notes[0]));
+ assert.doesNotMatch(msg,/🔴|▸ 下檔防守/);
  for(const [code,date,close] of [['6161',raw.closeDate,raw.close],['3008','2026-12-10',raw.close],['3008',raw.closeDate,1]])
   assert.match((await stockOutlook(app,code,date,close)).title,/資料不足/);
 });
