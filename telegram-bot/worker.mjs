@@ -1,3 +1,4 @@
+import {supplement,note} from './pattern-guide-v948.mjs';
 import {privateMarketReceipt} from './private-market-receipt.mjs';
 import {pushMode,pushRecipients} from './owner-push-v935.mjs';
 import release from '../version-v50.js';
@@ -17,7 +18,9 @@ export async function collectDailyPush({date,now,fetcher,loadMarket=getMarket,lo
    if(r?.ready!==true||!r.dailyRank)return null;
    ranks.push(r.dailyRank);
   }
-  return buildDailyParts({date,market:{...market,verified:true},strategies:ranks,chunk:htmlChunks});
+  const data=await supplement(date,fetcher);
+  const explained=ranks.map(r=>({...r,rows:r.rows.map(row=>note(row,data))}));
+  return buildDailyParts({date,market:{...market,verified:true},strategies:explained,chunk:htmlChunks});
  }catch{return null;}
 }
 const ok=()=>new Response('ok');

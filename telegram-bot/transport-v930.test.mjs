@@ -38,7 +38,10 @@ test('real archive read with public fetch blocked',async t=>{
  const ix=JSON.parse(await readFile(new URL('../data/index/TAIEX.json',import.meta.url),'utf8'));
  const date=ix.closeDate,now=new Date(date+'T09:00:00Z');
  const external=[];
- const env={SITE_ASSETS:{fetch:async u=>{try{return new Response(await readFile(new URL('..'+new URL(u).pathname,import.meta.url)));}catch{return new Response('',{status:404});}}}};
+ const env={SITE_ASSETS:{fetch:async u=>{try{
+  // The daily supplement is generated during Pages packaging, outside the source tree.
+  if(new URL(u).pathname==='/data/pattern-v948.json')return Response.json({version:948,date,rows:{}});
+  return new Response(await readFile(new URL('..'+new URL(u).pathname,import.meta.url)));}catch{return new Response('',{status:404});}}}};
  const f=createDataFetcher(env,{externalFetch:async u=>{external.push(new URL(u).pathname);throw Error('external blocked');}});
  assert.equal((await getMarket(f,now)).date,date);
  assert.match(await getStock('2330',date,f),/2330/);

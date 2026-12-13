@@ -1,3 +1,4 @@
+import {stockLesson,guideReport} from './pattern-guide-v948.mjs';
 import {parseArchivedTwseMarketFacts} from './archived-market-facts.mjs';
 import {stockLifeText} from './stock-lifeline-v934.mjs';
 import {pickChineseCompanyName} from './transport-v930.mjs';
@@ -138,7 +139,7 @@ export function stockTridentText(report){
  return ['🔱 三叉戟防線','壓力線：'+line(levels.pressure),'支撐線：'+line(levels.support),'預備防線：'+line(levels.preparatory)].join('\n');
 }
 
-export async function getStock(code,date,fetcher=runtimeFetch){if(!codeRx.test(code))throw Error('股票代號錯誤');const {data:m}=await read('data/research/manifest.json',fetcher);const e=m.stocks?.[code];if(m.schema!=='OFFICIAL_RESEARCH_MANIFEST_V1'||m.verified!==true||m.date!==date||e?.ready!==true||e.code!==code||e.path!==date+'/'+code+'.json'||!/^[a-f0-9]{64}$/.test(e.sha256))fail('STOCK_MANIFEST_OR_DATE_INVALID:'+code);const {data,bytes}=await read('data/research/'+e.path,fetcher);if(await sha256(bytes)!==e.sha256||data.market!==e.market||data.name!==e.name||data.officialArchiveEvidence?.date!==date||data.officialArchiveEvidence?.stock!==code||data.isComplete!==true)fail('STOCK_ARCHIVE_MISMATCH:'+code);const report=summarize(data,date,code);return facts(pickChineseCompanyName(e.name,data.name,data.companyName)+' '+code,report)+'\n'+stockLifeText(data,date)+'\n'+stockTridentText(report)+'\n未還原歷史均價，除權息可能影響比較。\n'+SITE;}
+export async function getStock(code,date,fetcher=runtimeFetch){if(!codeRx.test(code))throw Error('股票代號錯誤');const {data:m}=await read('data/research/manifest.json',fetcher);const e=m.stocks?.[code];if(m.schema!=='OFFICIAL_RESEARCH_MANIFEST_V1'||m.verified!==true||m.date!==date||e?.ready!==true||e.code!==code||e.path!==date+'/'+code+'.json'||!/^[a-f0-9]{64}$/.test(e.sha256))fail('STOCK_MANIFEST_OR_DATE_INVALID:'+code);const {data,bytes}=await read('data/research/'+e.path,fetcher);if(await sha256(bytes)!==e.sha256||data.market!==e.market||data.name!==e.name||data.officialArchiveEvidence?.date!==date||data.officialArchiveEvidence?.stock!==code||data.isComplete!==true)fail('STOCK_ARCHIVE_MISMATCH:'+code);const report=summarize(data,date,code);return facts(pickChineseCompanyName(e.name,data.name,data.companyName)+' '+code,report)+'\n\n'+[stockLesson(data,date),stockLifeText(data,date)].filter(Boolean).join('\n\n')+'\n'+stockTridentText(report)+'\n未還原歷史均價，除權息可能影響比較。\n'+SITE;}
 export async function getStockByName(name,date,fetcher=runtimeFetch){const {data:m}=await read('data/research/manifest.json',fetcher);if(m.schema!=='OFFICIAL_RESEARCH_MANIFEST_V1'||m.verified!==true||m.date!==date)fail('STOCK_NAME_MANIFEST_INVALID');const matches=Object.entries(m.stocks||{}).filter(([code,e])=>codeRx.test(code)&&e?.code===code&&e.name===name);if(matches.length!==1)return '無法唯一確認此股票名稱，請輸入股票代號。';return getStock(matches[0][0],date,fetcher);}
 
 async function sameSessionRankSources(date,fetcher){
@@ -331,7 +332,7 @@ export async function response(cmd,fetcher=runtimeFetch,now=new Date(),retryFetc
     const statuses=ranks.map(x=>x.strategy+'｜'+x.name+'：'+(x.ready?(x.complete?'完整市場核驗':'部分市場核驗'):'尚未核驗'));
     return [status,...statuses,SITE].join('\n');
    }
-   return ['盤後日報｜'+status,market.text,...ranks.map(x=>x.text)].join('\n\n');
+   return guideReport(['盤後日報｜'+status,market.text,...ranks.map(x=>x.text)].join('\n\n'),market.date,reportFetch,{daily:true});
   }
   if(cmd.type==='stock')return await getStock(cmd.code,market.date,fetcher);
   if(cmd.type==='stock_name')return await getStockByName(cmd.name,market.date,fetcher);
@@ -340,7 +341,7 @@ export async function response(cmd,fetcher=runtimeFetch,now=new Date(),retryFetc
    // A missing or mismatched archive returns a value, not an exception.
    // Retry the entire dated query against the fresh external source.
    if(!rank.ready && retryFetch)return response(cmd,retryFetch,now);
-   return rank.text;
+   return guideReport(rank.text,market.date,fetcher,{strategy:cmd.number});
   }
  }catch(e){
   if(retryFetch && e instanceof DataError) return response(cmd,daily?fetcher:retryFetch,now);
