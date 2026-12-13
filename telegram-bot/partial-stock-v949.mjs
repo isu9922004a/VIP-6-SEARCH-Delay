@@ -64,6 +64,7 @@ export async function partialStockReply({raw,entry,manifest,market,date,sha256,n
  }
  header.push('• '+(means.join('｜')||'均價資料尚不足 5 天'),
   '📋 基本行情｜已核驗連續 '+n+' 個交易日，完整分析需要 63 天。','突破狀態｜'+stockBreakout(null).title);
+ header.push('',...stockEntryLines());
  const daily=['📖 日線觀察','▸ 量和力道：','  單日總成交量 '+dailyVolume(shares,true)];
  if(n>=6){
   const avg=bars.slice(-6,-1).reduce((sum,b)=>sum+b.volume,0)/5;
@@ -76,7 +77,7 @@ export async function partialStockReply({raw,entry,manifest,market,date,sha256,n
  const risk=['⚠️ 風險提醒','▸ 為什麼沒有完整分析？',
   '  從 '+bars[0].date+' 起有連續成交紀錄，還需連續 '+(63-n)+' 個有效交易日才滿 63 天。',
   '  資料不足，暫不評分或分級，也不判斷生命線、三叉戟防線及假突破風險。',
-  '','📋 下一個交易日觀察','▸ 🔎 短線觀察：待有效日線補齊後再判斷。','',...stockEntryLines(),'',researchNotice];
+  '','📋 下一個交易日觀察','▸ 🔎 短線觀察：待有效日線補齊後再判斷。','',researchNotice];
  return stockCards(header.join('\n'),levels.join('\n'),daily.join('\n'),risk.join('\n'),await loadChips?.(),
   '📝 僅供盤後參考，開盤後請自行確認。歷史均價未還原，除權息可能影響數值比較。\n🔗 '+site);
 }
