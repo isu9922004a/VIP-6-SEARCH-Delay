@@ -1,6 +1,6 @@
 // Manual lookups only. Never turn a partial history into an eligible research report.
 import {stockBreakout} from '../stock-breakout-v951.mjs';
-import {quoteLine,indicatorLine,stockCards,researchNotice,stockPrice,stockMean,missingStockWave} from './stock-postclose.mjs';
+import {quoteLine,indicatorLine,stockCards,researchNotice,stockPrice,stockMean,missingStockWave,stockEntryLines} from './stock-postclose.mjs';
 import {dailyVolume,volumeFromHistory} from '../daily-volume-v949.mjs';
 
 const fields=['open','high','low','close'];
@@ -76,7 +76,7 @@ export async function partialStockReply({raw,entry,manifest,market,date,sha256,n
  const risk=['⚠️ 風險提醒','▸ 為什麼沒有完整分析？',
   '  從 '+bars[0].date+' 起有連續成交紀錄，還需連續 '+(63-n)+' 個有效交易日才滿 63 天。',
   '  資料不足，暫不評分或分級，也不判斷生命線、三叉戟防線及假突破風險。',
-  '','📋 下一個交易日觀察','▸ 🔎 短線觀察：待有效日線補齊後再判斷。','',researchNotice];
+  '','📋 下一個交易日觀察','▸ 🔎 短線觀察：待有效日線補齊後再判斷。','',...stockEntryLines(),'',researchNotice];
  return stockCards(header.join('\n'),levels.join('\n'),daily.join('\n'),risk.join('\n'),await loadChips?.(),
   '📝 僅供盤後參考，開盤後請自行確認。歷史均價未還原，除權息可能影響數值比較。\n🔗 '+site);
 }

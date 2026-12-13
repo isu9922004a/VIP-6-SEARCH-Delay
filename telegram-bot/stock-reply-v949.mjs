@@ -1,4 +1,5 @@
-import {stockCards,researchNotice,stockStage,stockPrice,stockMean,missingStockWave} from './stock-postclose.mjs';
+import {stockEntryLevels} from '../stock-entry-levels.mjs';
+import {stockCards,researchNotice,stockStage,stockPrice,stockMean,missingStockWave,stockEntryLines} from './stock-postclose.mjs';
 import {dailyVolume,volumeFromHistory} from '../daily-volume-v949.mjs';
 import {verifiedPattern,stockBreakout,force,averageRisk} from '../stock-breakout-v951.mjs';
 import {describe} from '../pattern-guide-v948.mjs';
@@ -137,7 +138,8 @@ export function stockLesson(raw,date,{report,name,site,trident,extra={}}={}){
   '• 收盤 '+price(report.close)+'；漲跌 '+(report.change>=0?'+':'')+price(report.change)+'（'+report.pct.toFixed(2)+'%）',
   '• '+stockMean(5)+' '+price(report.ma5)+'｜'+stockMean(20)+' '+price(report.ma20));
  const grade=p?p.score+' 分（'+g.grade+' 級）':'待核驗';
- const stage=extra.stage??(p?.watch===null?stockStage(raw,date)?.stage:null);
+ const verified=p&&(!extra.entryLevels||(!extra.stage&&p.watch===null))?stockStage(raw,date):null;
+ const stage=extra.stage??verified?.stage;
  const status=stockBreakout(p,p?.watch===null?stage:null);
  header.push('🏆 總評：莎拉老師型態 '+grade+'｜生命線'+life.trend+'｜'+status.title.replace(/^🔴/,'⚠️'));
  if(g?.grade==='S')header.push('▸ S 級優先觀察，非即時買點。');
@@ -149,7 +151,7 @@ export function stockLesson(raw,date,{report,name,site,trident,extra={}}={}){
   risk:'▸ '+status.label+'：\n  '+status.detail,short:'▸ 🔎 短線觀察：資料不足，暫不判斷。'
  };
  const daily=[notes.daily,extra.market].filter(Boolean).join('\n\n');
- const reminder=['⚠️ 風險提醒',notes.risk,'','📋 下一個交易日觀察',notes.short,...(extra.next??[]),stockDownside(raw.close,trident),'',researchNotice].filter(x=>x!==null);
+ const reminder=['⚠️ 風險提醒',notes.risk,'','📋 下一個交易日觀察',notes.short,...(extra.next??[]),stockDownside(raw.close,trident),'',...stockEntryLines(extra.entryLevels??stockEntryLevels(verified)),'',researchNotice].filter(x=>x!==null);
  const footer=['📝 備註：分數不代表勝率，開盤後請自行確認。歷史均價未還原，除權息可能影響數值比較。'];
  if(site)footer.push('🔗 '+site);
  return stockCards(header.join('\n'),levels.join('\n'),daily,reminder.join('\n'),extra.institution,footer.join('\n'));

@@ -1,4 +1,4 @@
-import {mountBreakout} from './stock-breakout-ui-v951.mjs';
+import {mountBreakout} from './stock-breakout-ui-v951.mjs?v=V9.51-ENTRY1';
 import {mountStockChart} from './stock-chart-v939.mjs?v=VOLUME1';
 import {mountStockTools} from './stock-tools-v939.mjs';
 import {mountStockPosition} from './stock-position-v939.mjs';
@@ -10,7 +10,7 @@ export function installStockWorkspace(document,window){
  if(!result||!search||!top||!center||document.getElementById('stockChartHostV939'))return;
  for(const name of ['stock-workspace','stock-chart','stock-position']){
   const style=document.createElement('link');style.rel='stylesheet';
-  style.href=new URL('./'+name+'-v939.css'+(name==='stock-workspace'?'?v=V9.51':''),document.baseURI).href;document.head.append(style);
+  style.href=new URL('./'+name+'-v939.css'+(name==='stock-workspace'?'?v=V9.51-ENTRY1':''),document.baseURI).href;document.head.append(style);
  }
  const chart=document.createElement('section');
  chart.id='stockChartHostV939';chart.className='panel stock-workspace-chart939';chart.hidden=true;
@@ -20,7 +20,7 @@ export function installStockWorkspace(document,window){
  signals.setAttribute('role','list');signals.setAttribute('aria-label','已核驗的同日盤後訊號');top.after(signals);
  const card=document.createElement('section');
  card.id='stockBreakout951';card.hidden=true;
- card.setAttribute('aria-label','莎拉老師型態與突破狀態');
+ card.setAttribute('aria-label','莎拉老師型態、突破狀態與盤後買賣參考價');
  card.setAttribute('aria-live','polite');
  signals.after(card);
  const breakout=mountBreakout(card,window);

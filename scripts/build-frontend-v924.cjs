@@ -42,6 +42,7 @@ function stampRelease(html){
   if(quant)stamp('main-force-lifeline-ui-v97.js?v=V9.40-SELECTION1','main-force-lifeline-ui-v97.js?v=V9.43-LIFEQUICK1-RANK');
   if(quant){
     stamp('strategy-extensions-v1.js?v='+v+'-AISCREEN1','strategy-extensions-v1.js?v='+v+(['V9.49','V9.50','V9.51'].includes(v)?'-VOLUME1':'-RANKSHARE1'));
+    if(v==='V9.51')stamp('strategy-extensions-v1.js?v=V9.51-VOLUME1','strategy-extensions-v1.js?v=V9.51-ENTRY1');
     stamp('<html lang=', '<html data-quant943 lang=');
     stamp('research-integration-v1.js?v='+v+'-RESEARCH1','research-integration-v1.js?v='+v+'-ENGULF1');
     stamp('mario-theme-v930.js?v=V9.34-RELEASE1','mario-theme-v930.js?v=V9.51-DAY1');

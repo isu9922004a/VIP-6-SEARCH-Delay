@@ -1,4 +1,5 @@
 // Display only: reuses the site's RSI and N-pattern; never writes scores or rankings.
+import {stockEntryLevels,stockEntryNotice} from '../stock-entry-levels.mjs';
 import {verifiedStage} from '../stock-breakout-v951.mjs';
 import analysis from '../unified-analysis-v1.js';
 import {calculateRSISeries,analyzeFibonacciNPattern} from './stock-site-model.generated.mjs';
@@ -132,10 +133,22 @@ export function stockPostclose(raw,date,quote,institution,trident){
    ...(positive(pressure)&&pressure>last.close?['▸ 上檔：'+stockPrice(pressure)+'（'+gap(pressure)+'）是三叉戟壓力，接近時留意放量卻漲不動。']:[]),
   );
  }
- return {stage:verified?.stage,structure:structure.join('\n'),market:lines.join('\n'),next,institution};
+ return {stage:verified?.stage,entryLevels:stockEntryLevels(verified),structure:structure.join('\n'),market:lines.join('\n'),next,institution};
 }
 
 export const researchNotice='※ 僅供盤後研究與風險參考，不是即時買賣指令。';
+
+export function stockEntryLines(rows){
+ const lines=['🎯 買進與停損參考'];
+ for(const {label,triggerPrice,stopPrice,statusText,confirmationText} of rows??stockEntryLevels(null)){
+  const price=value=>positive(value)?stockPrice(value):'暫無';
+  lines.push('▸ '+label+'｜買進觸發價：'+price(triggerPrice)+'｜賣出停損參考價：'+price(stopPrice),
+   '  '+statusText);
+  if(confirmationText)lines.push('  '+confirmationText);
+ }
+ lines.push('※ '+stockEntryNotice);
+ return lines;
+}
 
 // One Telegram message. The footer follows the fifth divider.
 export function stockCards(header,levels,daily,risk,institution,footer){
