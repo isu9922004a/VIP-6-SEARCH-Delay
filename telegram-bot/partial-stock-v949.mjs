@@ -1,4 +1,5 @@
 // Manual lookups only. Never turn a partial history into an eligible research report.
+import {quoteLine,indicatorLine} from './stock-postclose.mjs';
 import {dailyVolume,volumeFromHistory} from '../daily-volume-v949.mjs';
 
 const fields=['open','high','low','close'];
@@ -48,7 +49,7 @@ export async function partialStockReply({raw,entry,manifest,market,date,sha256,n
  const lines=['📌 '+name+' '+entry.code+'｜'+date+' 盤後',
   '收盤 '+fmt(q.close)+' 元；漲跌 '+change,
   '📋 基本行情｜已核驗連續 '+n+' 個交易日，完整分析需要 63 天。',
-  '','📊 當日量價',
+  '','📊 當日量價',quoteLine(q),
   '▸ 開盤 '+fmt(q.open)+' 元｜最高 '+fmt(q.high)+' 元｜最低 '+fmt(q.low)+' 元',
   '▸ 單日總成交量 '+dailyVolume(shares,true)];
  if(n>=6){
@@ -56,9 +57,10 @@ export async function partialStockReply({raw,entry,manifest,market,date,sha256,n
   const ratio=shares/avg;
   lines.push('▸ 今日成交量是前五天平均的 '+(ratio<0.005?'不到 0.01':ratio.toFixed(2))+' 倍。');
  }
+ if(n>=6)lines.push(indicatorLine(bars));
  if(n>=5){
   lines.push('','📖 均線怎麼看');
-  for(const days of [5,10,20]){
+  for(const days of [5,10,20,60]){
    if(n<days)continue;
    const mean=bars.slice(-days).reduce((sum,b)=>sum+b.close,0)/days;
    const gap=(q.close/mean-1)*100;

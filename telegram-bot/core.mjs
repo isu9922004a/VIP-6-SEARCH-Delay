@@ -166,9 +166,12 @@ export async function getStock(code,date,fetcher=runtimeFetch){
  if(!/^[a-f0-9]{64}$/.test(m.snapshotContentSha256))return base;
  const [quote,institution]=await Promise.all([
   read('data/market/latest.json',fetcher).then(({data:market})=>officialQuote(data,date,market,m.snapshotContentSha256,sha256)).catch(()=>null),
-  institutionalLines(data,date,Array.isArray(m.researchSessions)?m.researchSessions:[],path=>read(path,fetcher),sha256)
+  institutionalLines(data,date,Array.isArray(m.researchSessions)?m.researchSessions:[],path=>read(path,fetcher),sha256,m.snapshotContentSha256)
  ]);
- return base+stockPostclose(data,date,quote,institution,trident);
+ try{
+  const extra=stockPostclose(data,date,quote,institution,trident);
+  return base.replace('📝 備註',()=>extra+'\n\n📝 備註');
+ }catch{return base;}
 }
 export async function getStockByName(name,date,fetcher=runtimeFetch){const {data:m}=await read('data/research/manifest.json',fetcher);if(m.schema!=='OFFICIAL_RESEARCH_MANIFEST_V1'||m.verified!==true||m.date!==date)fail('STOCK_NAME_MANIFEST_INVALID');const matches=Object.entries(m.stocks||{}).filter(([code,e])=>codeRx.test(code)&&e?.code===code&&e.name===name);if(matches.length!==1)return '無法唯一確認此股票名稱，請輸入股票代號。';return getStock(matches[0][0],date,fetcher);}
 

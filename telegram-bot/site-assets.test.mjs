@@ -45,3 +45,20 @@ test('Telegram static service distinguishes a missing archive from a redirect or
   mock.mock.mockImplementation(async () => new Response('<html>error</html>', {headers: {'content-type': 'text/html'}}));
   assert.equal((await gateway.fetch(request)).status, 502);
 });
+
+test('approved per-stock chips file works through the binding without public fallback',async t=>{
+ const release='e6c41620377af59bb438';
+ const file='data/chips/releases/'+release+'/stocks-latest.json';
+ const calls=[];
+ t.mock.method(globalThis,'fetch',async url=>{
+  calls.push(url);
+  return Response.json({releaseId:release});
+ });
+ const fetcher=createDataFetcher({SITE_ASSETS:{fetch:(url,init)=>gateway.fetch(new Request(url,init))}},
+  {externalFetch:()=>assert.fail('unexpected fallback')});
+ assert.equal((await (await fetcher(site+file)).json()).releaseId,release);
+ for(const path of [file.replace(release,'latest'),file.replace('stocks-latest','other'),'data/chips/stocks-latest.json']){
+  assert.equal((await gateway.fetch(new Request(internal+'/'+path))).status,404);
+ }
+ assert.deepEqual(calls,[site+file]);
+});

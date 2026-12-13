@@ -29,8 +29,11 @@ test('original stock query preserves score, grade and risk, then adds audited qu
   return p==='data/research/manifest.json'?Response.json(m):p==='data/market/latest.json'?Response.json(market):
    p===path?new Response(await file(path)):new Response(null,{status:404});
  });
- assert.ok(reply.startsWith(stockLesson(raw,date,{report,name:raw.name,site:'https://isu9922004a.github.io/VIP-6-SEARCH-Delay/',trident:trg})));
+ const base=stockLesson(raw,date,{report,name:raw.name,site:'https://isu9922004a.github.io/VIP-6-SEARCH-Delay/',trident:trg});
+ assert.equal(reply.replace(/📊 盤後量價補充[\s\S]+?(?=📝 備註)/,''),base);
+ assert.match(reply,/原相 3227.*型態 34 分（D 級）.*182\.5 元（\+0\.27%）.*179\.5 元（-1\.37%）/s);
  assert.match(reply,/上櫃｜半導體業｜成交金額 1\.88 億元/);
+ assert.match(reply,/走勢階段：箱型整理｜等收盤確認/);
  assert.match(reply,/MA60 183\.43/);
  assert.match(reply,/20 日量比 0\.92 倍.*RSI5 34\.8/);
  assert.match(reply,/B 195｜回檔參考 C 182\.5｜結構防守 A 157/);
@@ -54,4 +57,19 @@ test('checks institutional release digest and distinctly marks December 8 as his
  assert.match(lines,/連 7 日買/);
  const check=await institutionalLines(raw,date,sessions,read,async()=> '0'.repeat(64));
  assert.doesNotMatch(check,/2026-12-08|265/);
+});
+
+test('only a same-session matching release permits a directional chips summary',async()=>{
+ const sessions=releaseManifest.historyDates;
+ const read=async p=>{
+  if(p==='data/chips/manifest.json')return {data:releaseManifest};
+  const bytes=await file(p);return {data:JSON.parse(bytes),bytes};
+ };
+ const d=releaseManifest.tradeDate;
+ const lines=await institutionalLines(raw,d,sessions,read,sha,releaseManifest.sourceSnapshotHash);
+ assert.match(lines,/合計：\+159\.872 張.*近 5 日 \+648\.342 張/);
+ assert.match(lines,/合計都買超.*不影響評分/);
+ assert.doesNotMatch(lines,/歷史參考/);
+ const wrong=await institutionalLines(raw,d,sessions,read,sha,'0'.repeat(64));
+ assert.doesNotMatch(wrong,/買超|265/);
 });
