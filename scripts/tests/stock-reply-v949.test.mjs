@@ -26,9 +26,9 @@ test('verified stock, by name or code, keeps all five sections and combined defe
 • 5 天均價（MA5）46.60 元｜20 天均價（MA20）44.51 元
 🏆 總評：莎拉老師型態 83 分（A 級）｜生命線目前偏強｜🟡 已突破，等待站穩
 
-🎯 觀察價與停損參考
-▸ 突破（僅觀察，不宜買進）｜觀察價：49.19 元｜失效參考：41.50 元
-  ・狀態：觸發價離停損參考太遠，目前只當觀察價，不建議當買點。
+🎯 買進與停損參考
+▸ 突破｜買進觸發價：49.19 元｜賣出停損參考價：41.50 元
+  ・狀態：只是觀察價：從觸發價到停損參考價太遠，不宜當成買點。
   ・成立門檻：收盤高於 49.19 元、收盤靠近當日高點（上影線不能太長），且成交量達近 5 天均量的 1.2 倍以上。
   ・失效定義：若收盤跌破 41.50 元，原本看好的理由就不成立（此為停損參考，非成交保證）。
 ▸ 回測｜目前暫無（還沒有可用的前次突破，暫時無法規劃回測）
@@ -144,11 +144,11 @@ test('real 1229 keeps breakout and retest below the summary, once and only in th
  const text=await getStock(stock,date,fetcher);
  const cards=text.split('\n\n━━━━━━━━━━━━━━\n\n');
  assert.equal(cards.length,6);
- assert.match(cards[0],/🏆 總評：[^\n]*\n\n🎯 觀察價與停損參考/);
+ assert.match(cards[0],/🏆 總評：[^\n]*\n\n🎯 買進與停損參考/);
  assert.match(cards[0],/突破買點｜目前暫無（盤中雖衝過關卡，但收盤沒站穩，先不列入）/);
- assert.match(cards[0],/回測（僅觀察，不宜買進）｜觀察價：41\.20 元｜失效參考：40\.90 元/);
- assert.match(cards[0],/  ・狀態：.*不建議當買點。\n  ・成立門檻：.*\n  ・失效定義：/);
- assert.doesNotMatch(text,/觸發價（買進）|止損價（賣出）|） /);
- assert.doesNotMatch(cards.slice(1).join('\n'),/觀察價與停損參考|僅觀察，不宜買進|失效參考：/);
+ assert.match(cards[0],/回測｜買進觸發價：41\.20 元｜賣出停損參考價：40\.90 元/);
+ assert.match(cards[0],/  ・狀態：.*不宜當成買點。\n  ・成立門檻：.*\n  ・失效定義：/);
+ assert.doesNotMatch(text,/） /);
+ assert.doesNotMatch(cards.slice(1).join('\n'),/買進與停損參考|只是觀察價|賣出停損參考價：/);
  assert.equal(saraChunks(text,htmlChunks).length,1);
 });

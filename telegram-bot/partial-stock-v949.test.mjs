@@ -35,10 +35,10 @@ test('3158 by name and code gets only the verified 32-session window',async()=>{
   assert.ok(text.includes(value),value);
  assert.doesNotMatch(text,/🏆|型態 \d+ 分|高風險|低風險|NaN|undefined/);
  const [first,...other]=text.split('\n\n━━━━━━━━━━━━━━\n\n');
- assert.match(first,/突破狀態｜[^\n]*\n\n🎯 觀察價與停損參考/);
- assert.doesNotMatch(text,/） |觸發價（買進）|止損價（賣出）/);
+ assert.match(first,/突破狀態｜[^\n]*\n\n🎯 買進與停損參考/);
+ assert.doesNotMatch(text,/） |買進觸發價|賣出停損參考價/);
  assert.match(other[0],/📐 波段目標測算（N 字結構）/);
- assert.doesNotMatch(other.join('\n'),/觸發價（買進）|止損價（賣出）/);
+ assert.doesNotMatch(other.join('\n'),/買進觸發價|賣出停損參考價/);
  assert.equal(htmlChunks(text).length,1);
 });
 

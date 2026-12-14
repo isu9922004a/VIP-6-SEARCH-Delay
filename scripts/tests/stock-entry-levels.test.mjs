@@ -18,8 +18,8 @@ test('breakout and retest keep their own thresholds, buffered stop and beginner 
  assert.match(b.confirmationText,/收盤要高於觸發價.*前 5 個交易日平均的 1.2 倍/);
  assert.match(r.confirmationText,/拉回前次突破.*收盤跌破停損參考價/);
  const text=stockEntryLines([b,r]).join('\n');
- assert.match(text,/突破｜觸發價（買進）：102\.75 元｜止損價（賣出）：98\.70 元/);
- assert.match(text,/回測｜觸發價（買進）：100 元｜止損價（賣出）：96\.40 元/);
+ assert.match(text,/突破｜買進觸發價：102\.75 元｜賣出停損參考價：98\.70 元/);
+ assert.match(text,/回測｜買進觸發價：100 元｜賣出停損參考價：96\.40 元/);
  assert.ok(text.includes(stockEntryNotice));
  assert.equal(htmlChunks(text).length,1);
 });
@@ -48,6 +48,9 @@ test('technical levels can be shown for observation without suggesting an entry'
  assert.equal(unknown.stopPrice,98);
  assert.match(unknown.statusText,/只是觀察價/);
  assert.match(unknown.confirmationText,/用原計畫的失效線/);
+ const wideText=stockEntryLines([wide,unknown]).join('\n');
+ assert.match(wideText,/買進觸發價：112\.25 元｜賣出停損參考價：96 元\n  ・狀態：只是觀察價：從觸發價到停損參考價太遠，不宜當成買點。/);
+ assert.match(wideText,/只是觀察價：上方空間或風險尚未確認，不宜當成買點。/);
  assert.equal(stockEntryLevels({...model(b),stage:'BEAR'})[0].triggerPrice,null);
  assert.equal(stockEntryLevels({...model(b),chart:{basisVerified:false,calendarVerified:true}})[0].triggerPrice,null);
 });
