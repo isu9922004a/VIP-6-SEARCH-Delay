@@ -62,11 +62,14 @@ test('five cards plus footer: consistent MA names, one support plan, no duplicat
   const {msg}=render({preparatory});
   const cards=msg.split('\n\n━━━━━━━━━━━━━━\n\n');
   assert.deepEqual(cards.map(c=>c.split(' ')[0]),['📌','🧭','📖','⚠️','🏦','📝']);
-  assert.match(cards[1],/🎯 波段目標測算（N 字結構）：目前還沒形成完整波段（A／B／C），暫不預估目標價。/);
+  assert.match(cards[1],/📐 波段目標測算（N 字結構）：目前還沒形成完整波段（A／B／C），暫不預估目標價。/);
   for(const n of [5,10,20,60])assert.ok(msg.includes(n+' 天均價（MA'+n+'）'));
   assert.doesNotMatch(msg.replace(/(\d+) 天均價（MA\1）/g,''),/MA\d+|\d+ 天均價|\d+ 天平均價/);
   const [risk,next]=cards[3].split('📋 下一個交易日觀察');
   assert.match(risk,/突破狀態.*要小心續弱/s);
+  assert.doesNotMatch(risk,/追高/);
+  assert.ok(next.includes('▸ 轉強：看收盤能不能站回 20 天均價（MA20）102.25 元。'));
+  assert.doesNotMatch(next,/中期防守/);
   assert.doesNotMatch(risk,/下檔|預備防線/);
   assert.doesNotMatch(msg,/元 +[\p{Script=Han}]|▸ 下檔防守/u);
   assert.equal(msg.match(/▸ 下檔：/g)?.length,1);
@@ -81,11 +84,11 @@ test('ladder keeps price precision while sorting actual numbers',()=>{
  assert.doesNotMatch(text,/\.00 元/);
 });
 
-test('verified institutional lines round signed lots, sub-lots and estimated amounts only for display',async()=>{
+async function institutionalFixture(amounts,lots=[0,0,0,0]){
  const dates=Array.from({length:20},(_,i)=>day(i)),tradeDate=dates.at(-1);
  const raw={stock:'9999',name:'測試',market:'TWSE'},releaseId='a'.repeat(20);
- const s=dates.map(d=>[d,0,0,0,0]);s[19]=[tradeDate,1234.6,-0.47,0.26,1234.39];
- const stock={n:raw.name,market:raw.market,s,f1Yi:1.2789,f5Yi:1.2,t1Yi:-0.126,d1Yi:0.01};
+ const s=dates.map(d=>[d,0,0,0,0]);s[19]=[tradeDate,...lots];
+ const stock={n:raw.name,market:raw.market,s,...amounts};
  const common={tradeDate,releaseId,productionReady:true,sourceSnapshotHash:'b'.repeat(64)};
  const data={...common,schema:'V930_CHIPS_STOCKS_V1',scope:'FIXED_COMPLETE_20_SESSION_COMMON_STOCK_COHORT',
   dates,stocks:{[raw.stock]:stock}};
@@ -95,9 +98,38 @@ test('verified institutional lines round signed lots, sub-lots and estimated amo
   files:{stocks:{path:'releases/'+releaseId+'/stocks-latest.json',sha256:sha(bytes)}}};
  const read=async path=>path==='data/chips/manifest.json'?{data:manifest}:{data,bytes};
  const text=await institutionalLines(raw,tradeDate,dates,read,sha,common.sourceSnapshotHash);
+ assert.equal(JSON.stringify(data),new TextDecoder().decode(bytes));
+ return text;
+}
+
+test('verified institutional lines round signed lots, sub-lots and estimated amounts only for display',async()=>{
+ const text=await institutionalFixture({f1Yi:1.2789,f5Yi:1.2,t1Yi:-0.126,d1Yi:0.01},[1234.6,-0.47,0.26,1234.39]);
  assert.match(text,/\+1,235 張｜估 \+1\.28 億元\n  └ 近 5 日 \+1,235 張｜5 日估 \+1\.20 億元/);
  assert.match(text,/-0\.5 張｜估 -0\.13 億元/);
  assert.match(text,/\+0\.3 張｜估 \+0\.01 億元/);
  assert.ok(text.endsWith('※ 金額為各日收盤價估算，非實際成交金額。'));
- assert.equal(JSON.stringify(data),new TextDecoder().decode(bytes));
+});
+
+test('MA20 equality is defense; below the average remains a reclaim even when displayed prices coincide',()=>{
+ for(const [close,label] of [[100.25,'中期防守：看收盤能不能守住'],[100.251,'中期防守：看收盤能不能守住'],[100.249,'轉強：看收盤能不能站回']]){
+  const dailySeries=Array.from({length:65},(_,i)=>({date:day(i),close:i===64?close:100.25,low:90,high:110,open:100,volume:1000}));
+  const {next}=stockPostclose({dailySeries,close},day(64),null,null,null);
+  assert.equal(next[0],'▸ '+label+' 20 天均價（MA20）100.25 元。');
+ }
+});
+
+test('estimates choose units on the raw amount, including signed sub-wan, zero and the exact cutoff',async()=>{
+ const text=await institutionalFixture({f1Yi:0.01,f5Yi:-0.01,t1Yi:0.00999,t5Yi:-0.00015,
+  d1Yi:0.000099,d5Yi:-0.000099,tot1Yi:0,tot5Yi:0.0001});
+ assert.deepEqual(text.split('\n').filter(line=>line.includes('｜')).slice(1).map(line=>line.split('｜').at(-1)),[
+  '估 +0.01 億元','5 日估 -0.01 億元','估 +100 萬元','5 日估 -2 萬元',
+  '估 +< 1 萬元','5 日估 -< 1 萬元','估 0 元','5 日估 +1 萬元'
+ ]);
+ assert.doesNotMatch(text,/[+-]0\.00 億元/);
+ const {htmlChunks,escapeHtml}=await import('./transport-v930.mjs');
+ const {saraChunks}=await import('./sara-v949.mjs');
+ const parts=saraChunks(text,htmlChunks);
+ assert.deepEqual(parts,[escapeHtml(text)]);
+ assert.match(parts[0],/\+&lt; 1 萬元.*-&lt; 1 萬元/s);
+ assert.doesNotMatch(parts[0],/&amp;lt;|</);
 });

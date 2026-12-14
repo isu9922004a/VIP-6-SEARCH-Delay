@@ -119,7 +119,7 @@ test('3008 web and Telegram use matching verified prices and wording, no stale c
  assert.equal(web.title,'🔴 尚未突破，留意續跌');
  assert.ok(msg.includes(web.summary+'｜'+web.title.replace(/^🔴/,'⚠️')));
  assert.match(msg,/24 分（D 級）.*生命線目前偏弱/);
- assert.match(msg,/已跌破生命線 3,990 元，且低於 20 天均價（MA20） 8\.63%/);
+ assert.match(msg,/已跌破生命線 3,990 元，且低於 20 天均價（MA20）8\.63%/);
  assert.match(msg,/▸ 下檔：先守 3,880 元（-0\.39%，三叉戟支撐）；若收盤跌破，再留意 3,795 元預備防線/);
  assert.doesNotMatch(msg,/暫不評級|追高/);
  assert.ok(msg.replaceAll('\n  ','').includes(web.notes[0]));

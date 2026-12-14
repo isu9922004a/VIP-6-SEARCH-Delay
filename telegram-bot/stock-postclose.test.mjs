@@ -31,17 +31,17 @@ test('original stock query preserves score, grade and risk, then adds audited qu
  });
  const base=stockLesson(raw,date,{report,name:raw.name,site:'https://isu9922004a.github.io/VIP-6-SEARCH-Delay/',trident:trg});
  // The verified A/B/C section supersedes only the unsupplemented fallback.
- const fallback='🎯 波段目標測算（N 字結構）：目前還沒形成完整波段（A／B／C），暫不預估目標價。';
+ const fallback='📐 波段目標測算（N 字結構）：目前還沒形成完整波段（A／B／C），暫不預估目標價。';
  assert.ok(base.includes(fallback));
  assert.ok(!reply.includes(fallback));
  for(const line of base.split('\n').filter(line=>line&&line!==fallback))assert.ok(reply.split('\n').includes(line),line);
- assert.match(reply,/🧭.*🎯 波段目標測算（N 字結構）.*📖 日線觀察.*📊 盤後量價補充.*⚠️ 風險提醒.*📋 下一個交易日觀察.*🏦 三大法人/s);
+ assert.match(reply,/🧭.*📐 波段目標測算（N 字結構）.*📖 日線觀察.*📊 盤後量價補充.*⚠️ 風險提醒.*📋 下一個交易日觀察.*🏦 三大法人/s);
  assert.match(reply,/原相 3227.*型態 34 分（D 級）.*182\.50 元（\+0\.27%）.*179\.50 元（-1\.37%，三叉戟支撐）；若收盤跌破，再留意 179 元預備防線。/s);
  assert.match(reply,/上櫃｜半導體業｜成交金額 1\.88 億元/);
  assert.match(reply,/走勢階段：箱型整理｜等收盤確認/);
- assert.match(reply,/60 天均價（MA60）\s*183\.43/);
+ assert.match(reply,/60 天均價（MA60）183\.43/);
  assert.match(reply,/20 日量比 0\.92 倍.*RSI5 34\.8/);
- assert.match(reply,/B 195 元｜回檔參考 C 182\.50 元｜結構防守 A 157 元/);
+ assert.match(reply,/▸ 關鍵三點：突破起點 B 195 元｜回檔低點 C 182\.50 元｜底線防守 A 157 元/);
  assert.match(reply,/原回檔點 C 已失守/);
  assert.match(reply,/三大法人：同日資料尚未核驗/);
 });
@@ -123,10 +123,10 @@ test('2308 negative gap: mobile cards, one next-session list, tree rows, HTML an
  assert.equal(msg.match(/下一個交易日/g).length,1);
  const cards=msg.split('\n\n━━━━━━━━━━━━━━\n\n');
  assert.deepEqual(cards.map(s=>s.split(' ')[0]),['📌','🧭','📖','⚠️','🏦','📝']);
- assert.match(cards[0],/台達電 2308｜2026-12-11 盤後\n• 收盤 955 元；漲跌 -90 元（-8.61%）\n• 5 天均價（MA5） 1,039 元｜20 天均價（MA20） 1,079\.75 元\n🏆 總評：莎拉老師型態 30 分（D 級）/);
- assert.match(cards[1],/生命線：1,085 元.*三叉戟支撐線：864 元.*🎯 波段目標測算（N 字結構）：目前還沒形成完整波段（A／B／C），暫不預估目標價。/s);
+ assert.match(cards[0],/台達電 2308｜2026-12-11 盤後\n• 收盤 955 元；漲跌 -90 元（-8.61%）\n• 5 天均價（MA5）1,039 元｜20 天均價（MA20）1,079\.75 元\n🏆 總評：莎拉老師型態 30 分（D 級）/);
+ assert.match(cards[1],/生命線：1,085 元.*三叉戟支撐線：864 元.*📐 波段目標測算（N 字結構）：目前還沒形成完整波段（A／B／C），暫不預估目標價。/s);
  assert.match(cards[2],/今天怎麼走：\n  12\/11.*量和力道：\n  單日總成交量 17,516\.079 張.*均線怎麼看：\n  假設.*📊 盤後量價補充.*167\.38 億元.*RSI5 21\.9/s);
- assert.match(cards[3],/突破狀態（尚未突破）：\n  近 4.*要小心續弱：\n  收盤已跌破生命線 1,085 元，且低於 20 天均價（MA20） 11\.55%，力道比昨天弱，留意續跌與回測風險。.*📋 下一個交易日觀察\n▸ 🔎 短線站回：.*轉強：.*回檔觀察：.*上檔：.*下檔：.*※ 僅供盤後研究/s);
+ assert.match(cards[3],/突破狀態（尚未突破）：\n  近 4.*要小心續弱：\n  收盤已跌破生命線 1,085 元，且低於 20 天均價（MA20）11\.55%，力道比昨天弱，留意續跌與回測風險。.*📋 下一個交易日觀察\n▸ 🔎 短線站回：.*轉強：.*回檔觀察：.*上檔：.*下檔：.*※ 僅供盤後研究/s);
  assert.equal(cards[4].match(/^▸ (外資|投信|自營商|合計)（連 \d+ 日賣）\n  ├ .* 張｜估 .* 億元\n  └ 近 5 日 .* 張｜5 日估 .* 億元/gm).length,4);
  assert.match(cards[4],/合計（連 4 日賣）\n  ├ -3,438 張｜估 -32\.83 億元\n  └ 近 5 日 -5,746 張｜5 日估 -57\.05 億元\n\n※ 當日與近 5 日合計都賣超.*\n※ 金額為各日收盤價估算/);
  assert.match(cards[5],/分數不代表勝率.*歷史均價未還原.*\n🔗 https:/);
@@ -143,11 +143,48 @@ test('3008 sell-off retains original grade, risk, historical levels, references 
  assert.match(msg,/大立光 3008｜2026-12-11 盤後.*收盤 3,895 元；漲跌 -380 元（-8\.89%）.*型態 24 分（D 級）.*(?:⚠️|🟠) 尚未突破，留意續跌/s);
  assert.match(msg,/生命線：3,990 元.*三叉戟支撐線：3,880 元.*三叉戟預備防線：3,795 元/s);
  assert.match(msg,/買盤力道偏弱，目前尚未看到止跌轉強跡象/);
- assert.match(msg,/60 天均價（MA60）\s*5,425\.58 元/);
+ assert.match(msg,/60 天均價（MA60）5,425\.58 元/);
  assert.match(msg,/20 日量比 0\.51 倍（量能明顯縮減，對比前 20 個交易日）.*短線動能 RSI5 29\.4（偏弱／接近超賣）/);
  assert.match(msg,/▸ 下檔：先守 3,880 元（-0\.39%，三叉戟支撐）；若收盤跌破，再留意 3,795 元預備防線。/);
  assert.doesNotMatch(msg,/🔴|下檔防守|上漲力道沒有繼續變強|\.00 元|元 +\p{Script=Han}/u);
  assert.match(msg,/🏦 三大法人｜2026-12-11.*※ 金額為各日收盤價估算，非實際成交金額。/s);
+ assert.deepEqual(saraChunks(msg,htmlChunks),[escapeHtml(msg)]);
+ assert.ok(escapeHtml(msg).length<4096);
+});
+
+test('1229: risk-blocked retest, failed breakout, MA20 defense, verified chips and beginner labels',async()=>{
+ const {htmlChunks,escapeHtml}=await import('./transport-v930.mjs');
+ const {saraChunks}=await import('./sara-v949.mjs');
+ const msg=await archivedReply('1229');
+ const cards=msg.split('\n\n━━━━━━━━━━━━━━\n\n');
+ assert.deepEqual(cards.map(c=>c.split(' ')[0]),['📌','🧭','📖','⚠️','🏦','📝']);
+ assert.match(cards[0],/聯華 1229｜2026-12-11 盤後.*收盤 41\.05 元；漲跌 -1\.20 元（-2\.84%）.*5 天均價（MA5）41\.34 元｜20 天均價（MA20）40\.21 元.*型態 45 分（D 級）.*突破失守，假突破高風險/s);
+ assert.doesNotMatch(msg,/買進觸發價|） |[+-]0\.00 億元|🎯 波段目標|NaN|undefined/);
+ assert.ok(cards[0].includes([
+  '🎯 觀察價與停損參考',
+  '▸ 突破買點｜目前暫無（盤中雖衝過關卡，但收盤沒站穩，先不列入）',
+  '▸ 回測（僅觀察，不宜買進）｜觀察價：41.20 元｜失效參考：40.90 元',
+  '  ・狀態：風險條件還沒過關，目前只當觀察價，不建議當買點。',
+  '  ・成立門檻：拉回守住前高關卡、收盤比前一日高且高於 41.20 元、收盤靠近當日高點（上影線不能太長），且成交量達近 5 天均量的 1.2 倍以上。',
+  '  ・失效定義：若收盤跌破 40.90 元，原本看好的理由就不成立（此為原計畫失效線，非成交保證）。'
+ ].join('\n')),cards[0]);
+ assert.ok(cards[0].includes('※ 盤後研究參考。碰到價位不等於可以買賣；跳空時，停損不一定成交在參考價。'));
+ assert.match(cards[1],/▸ ❌ 原突破防守價：41\.55 元.*生命線：41 元（2026-10-19 基準 K 棒 K3；/s);
+ assert.ok(cards[1].includes([
+  '📐 波段目標測算（N 字結構）',
+  '▸ 關鍵三點：突破起點 B 40.40 元｜回檔低點 C 38.30 元｜底線防守 A 37.10 元',
+  '▸ 進度狀態：已完成 N 字突破，第一段主要目標（1.618 倍延伸）還沒達標。',
+  '▸ 延伸參考價：43.64 元（依既有模型估算）。'
+ ].join('\n')),cards[1]);
+ assert.match(cards[2],/60 天均價（MA60）39\.91 元/);
+ assert.match(cards[3],/▸ 假突破風險（高風險）：\n  ・結果：[^\n]+12\/11[^\n]+\n  ・細節：[^\n]+1\/3 天/);
+ assert.match(cards[3],/▸ 留意上方壓力：\n  [^\n]*2\.1%[^\n]*0\.24%[^\n]*接近前高壓力，反彈容易遇壓回落。/);
+ assert.doesNotMatch(cards[3],/要小心追高|▸ 轉強：/);
+ assert.ok(cards[3].includes('▸ 中期防守：看收盤能不能守住 20 天均價（MA20）40.21 元。'));
+ assert.match(cards[4],/外資（連 8 日買）\n  ├ \+1,462 張｜估 \+0\.60 億元/);
+ assert.match(cards[4],/投信（連 1 日買）\n  ├ \+6 張｜估 \+25 萬元\n  └ 近 5 日 \+8 張｜5 日估 \+33 萬元/);
+ assert.match(cards[4],/※ 金額為各日收盤價估算，非實際成交金額。/);
+ assert.match(cards[5],/分數不代表勝率.*歷史均價未還原/);
  assert.deepEqual(saraChunks(msg,htmlChunks),[escapeHtml(msg)]);
  assert.ok(escapeHtml(msg).length<4096);
 });

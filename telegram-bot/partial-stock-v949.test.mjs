@@ -31,11 +31,13 @@ test('3158 by name and code gets only the verified 32-session window',async()=>{
  const text=await getStock('3158',date,fetcher);
  assert.equal(await getStockByName('嘉實',date,fetcher),text);
  for(const value of ['嘉實 3158｜2026-12-11 盤後','84.50 元','+0.40 元（0.48%）','10.468 張（10,468 股）',
-  '上櫃｜資訊服務業｜成交金額 87.96 萬元','20 日量比','RSI5','0.23 倍','MA5） 82.80 元','MA10） 83.23 元','MA20） 82.45 元','2026-10-29','連續 32 個交易日','還需連續 31 個有效交易日'])
+  '上櫃｜資訊服務業｜成交金額 87.96 萬元','20 日量比','RSI5','0.23 倍','MA5）82.80 元','MA10）83.23 元','MA20）82.45 元','2026-10-29','連續 32 個交易日','還需連續 31 個有效交易日'])
   assert.ok(text.includes(value),value);
  assert.doesNotMatch(text,/🏆|型態 \d+ 分|高風險|低風險|NaN|undefined/);
  const [first,...other]=text.split('\n\n━━━━━━━━━━━━━━\n\n');
- assert.match(first,/突破狀態｜[^\n]*\n\n🎯 買進與停損參考/);
+ assert.match(first,/突破狀態｜[^\n]*\n\n🎯 觀察價與停損參考/);
+ assert.doesNotMatch(text,/） |買進觸發價|賣出停損參考價/);
+ assert.match(other[0],/📐 波段目標測算（N 字結構）/);
  assert.doesNotMatch(other.join('\n'),/買進觸發價|賣出停損參考價/);
  assert.equal(htmlChunks(text).length,1);
 });
