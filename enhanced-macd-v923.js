@@ -189,7 +189,7 @@
     const gaps = new Map((stock.historyGaps ?? []).filter(gap => validDate(gap.date) &&
       ['OFFICIAL_NO_OHLC', 'OFFICIAL_ABSENT', 'OFFICIAL_ZERO_VOLUME'].includes(gap.type)).map(gap => [gap.date, gap]));
     const valid = [];
-    let fromListing = false;
+    let fromListing = false, officialGapCount = 0, unverifiedGapCount = 0;
     for (let index = sessions.length - 1; index >= 0 && valid.length < WINDOW; index--) {
       const day = sessions[index];
       if (validDate(stock.listingDate) && day < stock.listingDate) {
@@ -199,11 +199,19 @@
       const bar = stock.bars[index];
       if (validBar(bar, day) && bar.volume > 0) {
         valid.push(bar);
-      } else if (!gaps.has(day)) {
-        return { ...data('官方歷史日 K 尚待核對｜' + day), missingHistoryDate: day };
+      } else {
+        const gap = gaps.get(day);
+        if (!gap) return { ...data('官方歷史日 K 尚待核對｜' + day), missingHistoryDate: day };
+        if (gap.officialReceiptVerified === true) officialGapCount++;
+        else unverifiedGapCount++;
       }
     }
     if (valid.length < WINDOW && (!fromListing || valid.length < MIN_LISTING_BARS)) {
+      // Only the official collection path marks a gap after its dated full-market
+      // receipt passed coverage checks. Known no-trade gaps are not a source outage.
+      if (officialGapCount > 0 && unverifiedGapCount === 0 && !fromListing && sessions.length === HISTORY_SESSIONS) {
+        return result('EXCLUDED', '已核驗官方無有效成交的日期；有效日 K 僅 ' + valid.length + ' 根，未達原門檻');
+      }
       return data('有效日 K 不足｜已核對 ' + valid.length + ' 根');
     }
     const precedingVolumes = sessions.slice(-6, -1).map((day, offset) => {

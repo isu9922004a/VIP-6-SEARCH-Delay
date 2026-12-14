@@ -54,7 +54,7 @@ function indexBy(rows, key) {
   return map;
 }
 
-export async function readOfficial(source, fetcher) {
+export async function readOfficial(source, fetcher, {timeoutMs = 30_000} = {}) {
   // Earlier TPEx Worker requests could loop on redirects. Preserve the
   // official origin and fail immediately on any redirect.
   const attempts = [];
@@ -62,7 +62,7 @@ export async function readOfficial(source, fetcher) {
     const evidence = { source, retrievedAt: new Date().toISOString() };
     try {
       const response = await fetcher(source, {
-        redirect: 'manual', headers: { accept: 'application/json' }, signal: AbortSignal.timeout(30_000)
+        redirect: 'manual', headers: { accept: 'application/json' }, signal: AbortSignal.timeout(timeoutMs)
       });
       evidence.status = response.status;
       evidence.contentType = response.headers.get('content-type');
@@ -203,7 +203,9 @@ async function reconcileMissingHistory(stocks, sessions, histories, fetcher) {
         const errors = [];
         for (const source of sources) {
           try {
-            const { rows, receipt } = await readOfficial(source, fetcher);
+            // The official TPEx history response may stream slowly after sending
+            // headers. Give only this bounded recovery fetch longer to finish.
+            const { rows, receipt } = await readOfficial(source, fetcher, {timeoutMs: market === 'TPEX' ? 55_000 : 30_000});
             const quotes = parseQuotes(rows, market, date);
             if ([...histories[market].get(date).rows.keys()].some(code => !quotes.has(code))) {
               throw Error('指定日官方行情未涵蓋已核對的歷史代號');
@@ -284,7 +286,7 @@ async function reconcileMissingHistory(stocks, sessions, histories, fetcher) {
       const noPrices = raw && fields.every(field => /^-+$/.test(String(raw[field] ?? '').trim()));
       if (raw && (volume === null || (!noPrices && volume !== 0))) throw Error('指定日股數或開高低收欄位不完整');
       const type = !raw ? 'OFFICIAL_ABSENT' : noPrices ? 'OFFICIAL_NO_OHLC' : 'OFFICIAL_ZERO_VOLUME';
-      (stock.historyGaps ??= []).push({ date, volume, type });
+      (stock.historyGaps ??= []).push({ date, volume, type, officialReceiptVerified: true });
     }
   }
 
