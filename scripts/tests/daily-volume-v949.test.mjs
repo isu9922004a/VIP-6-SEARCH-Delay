@@ -34,5 +34,5 @@ test('web, images and Telegram display the same total alongside the existing rat
  assert.doesNotMatch(line,/1,054 張/);
  const entry={...q,name:'捷波',p,points:p.score};
  const board={checked:1,total:1,complete:true,groups:[{grade:'A',total:1,rows:[entry]}]};
- assert.match(saraText(board,date),/6161 捷波.*單日總成交量 1,054\.349 張/);
+ assert.match(saraText(board,date),/6161 捷波[^\n]*\n  ├ 💰 [^\n]*單日總成交量 1,054\.349 張/);
 });

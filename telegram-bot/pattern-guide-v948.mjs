@@ -40,8 +40,8 @@ export function note(line,data,observation=false){
  return row+'\n　型態 '+g.score+' 分 '+g.grade+' 級'+(g.grade==='S'?' 優先觀察':'')+'｜'+detail+'｜'+risk+(p.watch?'\n　假突破風險 '+g.watch.brief:'')+'\n　下個交易日，'+g.next+'。';
 }
 export async function saraQuery(date,fetcher){
- const data=await supplement(date,fetcher);
- return saraText(await loadSara(date,fetcher,data),date);
+ const [data,industries,fundamental]=await Promise.all([supplement(date,fetcher),loadDailyIndustries(date,fetcher),loadFundamentalCheck(date,fetcher)]);
+ return saraText(await loadSara(date,fetcher,data),date,false,industries,fundamental);
 }
 export async function guideReport(text,date,fetcher,{daily=false,strategy=0}={}){
  if(typeof text!=='string'||!validDate.test(date)||!text.includes(date)||(!daily&&!/^\d+\. \d{4,6} /m.test(text)))return text;
