@@ -3,7 +3,7 @@ on:
   workflow_dispatch:
   push:
     branches: [main]
-    paths: ['.github/workflows/enhanced-macd-evidence.yml']
+    paths: ['.github/workflows/enhanced-macd-evidence.yml', 'enhanced-macd-v923.js', 'scripts/collect-enhanced-macd-v923.mjs', 'scripts/tests/macd-verified-history-shortfall.test.cjs']
   workflow_run:
     workflows: ['Update TWSE TPEx market snapshot']
     branches: [main]
@@ -32,6 +32,7 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '24'
+      - run: node --test scripts/tests/macd-verified-history-shortfall.test.cjs
       - name: Check the official collection window for automatic recovery
         id: plan
         env:
