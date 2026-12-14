@@ -1,3 +1,4 @@
+import {chunkRankTrees,formatRankTrees} from './rank-tree-v953.mjs';
 // Candidate delivery helper. Caller must verify allowed subscribed chat, current completed session, full source archives, and use existing escaped HTML chunker. Storage is per recipient Durable Object. Acknowledged segments are not repeated; ambiguous network ACK may still duplicate after lease expiration.
 export function buildDailyParts({date,market,strategies,chunk}){
  if(!/^\d{4}-\d{2}-\d{2}$/.test(date||'')||market?.date!==date||market.verified!==true||!market.text?.trim()||!Array.isArray(strategies)||strategies.length!==6||typeof chunk!=='function')return null;
@@ -8,7 +9,7 @@ export function buildDailyParts({date,market,strategies,chunk}){
   const lines=[String(i+1)+'｜'+r.name+'｜'+date,'正式候選 '+r.formal+' 檔｜資料不足 '+r.unavailable+' 檔',r.complete?'完整市場核驗':'非完整市場排名',...r.rows.map((x,j)=>(j+1)+'. '+x)];
   if(!r.formal)lines.push(r.complete?'本日無符合條件股票。':'已核對範圍無候選，不代表全市場零入選。');
   if(r.observations.length)lines.push('觀察名單（不列正式候選）',...r.observations.map((x,j)=>(j+1)+'. '+x));
-  parts.push(...chunk(lines.join('\n')));
+  parts.push(...chunkRankTrees(formatRankTrees(lines.join('\n'),date),chunk));
  }
  parts.push(...chunk('以上僅供盤後研究參考，不構成買賣建議。'));
  return parts.every(x=>typeof x==='string'&&x.length>0&&x.length<=4096)?parts:null;

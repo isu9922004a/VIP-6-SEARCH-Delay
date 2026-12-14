@@ -43,8 +43,8 @@ test('manual report labels numbered stocks only in dated strategy sections',asyn
  const input=['盤後日報',row,'7｜突破月季線｜'+date,row,'8｜糾結突破｜2026-12-10',row].join('\n');
  const output=(await guideReport(input,date,fetcher(fixture()),{daily:true})).split('\n');
  assert.equal(output[1],row);
- assert.equal(output[3],'1. 2330 '+exact('台積電')+'｜2,010 元｜入選：收盤上穿 60 天均價・5 日新高・放量');
- assert.equal(output[5],row);
+ assert.equal(output[output.indexOf('8｜糾結突破｜2026-12-10')+1],row);
+ assert.match(output.join('\n'),/1\. 2330 台積電（電子-半導體）\n  ├ 💰 2,010 元\n  └ ✅ 入選：收盤上穿 60 天均價・5 日新高・放量/);
 });
 
 test('scheduled dry-run labels both rows and observations without changing report gates',async()=>{

@@ -1,3 +1,4 @@
+import {formatRankTrees} from './rank-tree-v953.mjs';
 import {loadFundamentalCheck,appendDailyFundamentals} from './fundamental-check.mjs';
 import {addRankReason} from './rank-reasons-v952.mjs';
 import {dailyVolume} from '../daily-volume-v949.mjs';
@@ -81,5 +82,5 @@ export async function guideReport(text,date,fetcher,{daily=false,strategy=0}={})
  }
  if(annotated)output.push('','📖 石頭少爺依收盤日線評分，參考莎拉型態學。S 級只供優先觀察，分數不代表勝率。輸入股票代號看詳情。');
  const result=output.join('\n');
- return daily?appendSara(result,await loadSara(date,fetcher,data),date,false,industries,fundamental):result;
+ return daily?appendSara(formatRankTrees(result,date),await loadSara(date,fetcher,data),date,false,industries,fundamental):result;
 }
