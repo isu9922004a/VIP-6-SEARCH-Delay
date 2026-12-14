@@ -1,3 +1,4 @@
+import {addRankReason} from './rank-reasons-v952.mjs';
 import {dailyVolume} from '../daily-volume-v949.mjs';
 import {loadDailyIndustries,labelStrategyRow} from './daily-industry.mjs';
 // Only annotate already verified, same-session reports. The optional supplement
@@ -53,7 +54,8 @@ export async function guideReport(text,date,fetcher,{daily=false,strategy=0}={})
   if(section&&(/^\d+\. /.test(line)||daily&&/^\d{4,6} /.test(line))){
    const rich=note(line,data,watch);
    if(!watch&&rich!==line)annotated++;
-   output.push(daily?labelStrategyRow(rich,industries):rich);
+   const labeled=daily?labelStrategyRow(rich,industries):rich;
+   output.push(watch?labeled:addRankReason(labeled,section));
   }else output.push(line);
  }
  if(daily){

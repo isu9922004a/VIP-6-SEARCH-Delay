@@ -15,13 +15,14 @@ test('same completed bars reproduce beginner card and conditional next-day obser
 test('same day, price, and formal rank required for a new explanation',async()=>{
  assert.equal(note(row.replace('50.6','50.9'),data),row.replace('50.6','50.9'));
  const input='8｜糾結突破｜'+date+'\n'+row+'\n觀察名單（不列正式候選）\n'+row;
+ const formatted=input.replace(row,row+'｜入選：均線靠攏後放量突破・5 日新高');
  for(const fixture of [{...data,date:'2026-12-10'},null,{...data,version:947},{...data,revision:1}]){
-  assert.equal(await guideReport(input,date,async()=>Response.json(fixture)),input);
+  assert.equal(await guideReport(input,date,async()=>Response.json(fixture)),formatted);
  }
  const msg=await guideReport(input,date,async()=>Response.json(data));
  assert.equal(msg.split('收盤突破 49.1 元').length,2);
  assert.equal(msg.split(row).length,3);
- assert.equal(await guideReport(input,date,async()=>{throw Error('pending')}),input);
+ assert.equal(await guideReport(input,date,async()=>{throw Error('pending')}),formatted);
 });
 test('only long observation groups are folded in daily edition, next strategy survives',async()=>{
  const head='4｜主力生命線成本｜'+date+'\n正式候選 1 檔｜資料不足 5 檔\n'+row+'\n觀察名單（不列正式候選）\n';
