@@ -47,7 +47,7 @@ test('manual and scheduled daily show the new note only on validated formal rows
  const input='4｜主力生命線成本｜'+date+'\n1. '+row+'\n觀察名單（不列正式候選）\n1. '+row;
  const text=await guideReport(input,date,fetcher,{daily:true});
  assert.equal(text.match(/🏢 本業：/g)?.length,1);
- assert.match(text,/入選：[^\n]+\n　🏢 本業：[^\n]+\n觀察名單/);
+ assert.match(text,/  ├ ✅ 入選：[^\n]+\n  └ 🏢 本業：[^\n]+\n  │   [^\n]+\n\n👀 觀察名單/);
  const r={date,verified:true,name:'策略',complete:true,formal:1,unavailable:0,rows:[row],observations:[row]};
  const opts={date,now:new Date(date+'T10:00:00Z'),fetcher,loadMarket:async()=>({date,text:'市場'}),loadStrategy:async n=>({ready:true,dailyRank:{...r,strategy:n}})};
  const parts=await collectDailyPush(opts);
