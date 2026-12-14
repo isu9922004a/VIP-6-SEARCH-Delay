@@ -1,6 +1,11 @@
 name: Update independent index and its model
 on:
   workflow_dispatch:
+  # GITHUB_TOKEN data commits do not trigger the downstream push workflow.
+  workflow_run:
+    workflows: ['Update TWSE TPEx market snapshot']
+    branches: [main]
+    types: [completed]
   push:
     branches: ['main']
     paths: ['scripts/update-index-snapshot.cjs', 'scripts/index-update-plan.cjs', '.github/workflows/update-index-snapshot.yml', 'data/market/latest.json']
@@ -15,6 +20,14 @@ concurrency:
   cancel-in-progress: false
 jobs:
   update:
+    if: >-
+      github.event_name != 'workflow_run' ||
+      (github.event.workflow_run.conclusion == 'success' &&
+       github.event.workflow_run.head_branch == 'main' &&
+       github.event.workflow_run.head_repository.full_name == github.repository &&
+       (github.event.workflow_run.event == 'schedule' ||
+        github.event.workflow_run.event == 'push' ||
+        github.event.workflow_run.event == 'workflow_dispatch'))
     runs-on: ubuntu-latest
     timeout-minutes: 45
     outputs:
