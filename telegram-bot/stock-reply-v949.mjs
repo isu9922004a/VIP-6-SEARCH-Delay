@@ -1,3 +1,4 @@
+import {industryLabel} from './industry-label.mjs';
 import {stockEntryLevels} from '../stock-entry-levels.mjs';
 import {stockCards,researchNotice,stockStage,stockPrice,stockMean,missingStockWave,stockEntryLines} from './stock-postclose.mjs';
 import {dailyVolume,volumeFromHistory} from '../daily-volume-v949.mjs';
@@ -142,7 +143,7 @@ export function stockLesson(raw,date,{report,name,site,trident,extra={}}={}){
  if(report&&(report.date!==date||raw.closeDate!==date||report.close!==raw.close))return '';
  const g=p&&describe('stock',p),life=lifeInfo(raw,date);
  const header=[];
- if(report)header.push('📌 '+name+' '+raw.stock+'｜'+date+' 盤後',
+ if(report)header.push('📌 '+raw.stock+' '+name+industryLabel(extra.industry)+'｜'+date+' 盤後',
   '• 收盤 '+price(report.close)+'；漲跌 '+(report.change>=0?'+':'')+price(report.change)+'（'+report.pct.toFixed(2)+'%）',
   '• '+stockMean(5)+' '+price(report.ma5)+'｜'+stockMean(20)+' '+price(report.ma20));
  const grade=p?p.score+' 分（'+g.grade+' 級）':'待核驗';

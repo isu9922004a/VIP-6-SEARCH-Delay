@@ -5,6 +5,7 @@ import release from '../version-v50.js';
 import {allowed,parse,response,getMarket,getWebStrategyRank,taipei,mainKeyboard,keyboardFor,callbackCommand,commands} from './core.mjs';
 import {cachedFetcher,constantTimeEqual,htmlChunks} from './transport-v930.mjs';
 import {buildDailyParts,deliverDailyParts} from './daily-delivery-v932.mjs';
+import {loadDailyIndustries,labelStrategyRow} from './daily-industry.mjs';
 const loadPublishedStrategy=(n,date,fetcher)=>getWebStrategyRank(n,date,fetcher,{requireManifest:true});
 export async function collectDailyPush({date,now,fetcher,loadMarket=getMarket,loadStrategy=loadPublishedStrategy}){
  const session=taipei(now);
@@ -18,10 +19,11 @@ export async function collectDailyPush({date,now,fetcher,loadMarket=getMarket,lo
    if(r?.ready!==true||!r.dailyRank)return null;
    ranks.push(r.dailyRank);
   }
-  const data=await supplement(date,fetcher);
-  const explained=ranks.map(r=>({...r,rows:r.rows.map(row=>note(row,data))}));
+  const [data,industries]=await Promise.all([supplement(date,fetcher),loadDailyIndustries(date,fetcher)]);
+  const explained=ranks.map(r=>({...r,rows:r.rows.map(row=>labelStrategyRow(note(row,data),industries)),
+   observations:r.observations.map(row=>labelStrategyRow(row,industries))}));
   const parts=buildDailyParts({date,market:{...market,verified:true},strategies:explained,chunk:htmlChunks});
-  if(parts)parts.splice(-1,0,...saraChunks(saraText(await loadSara(date,fetcher,data),date),htmlChunks));
+  if(parts)parts.splice(-1,0,...saraChunks(saraText(await loadSara(date,fetcher,data),date,false,industries),htmlChunks));
   return parts;
  }catch{return null;}
 }

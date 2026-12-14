@@ -177,7 +177,7 @@ export async function getStock(code,date,fetcher=runtimeFetch){
    chips()
   ]);
   try{extra=stockPostclose(data,date,quote,institution,trident);}
-  catch{extra={institution};} // Optional technical context cannot suppress a verified quote.
+  catch{extra={institution,industry:quote?.industryName??quote?.industryCode};} // Optional technical context cannot suppress a verified quote.
  }
  return stockLesson(data,date,{report,name,site:SITE,trident,extra});
 }

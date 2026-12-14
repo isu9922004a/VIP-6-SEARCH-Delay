@@ -34,9 +34,10 @@ test('original stock query preserves score, grade and risk, then adds audited qu
  const fallback='📐 波段目標測算（N 字結構）：目前還沒形成完整波段（A／B／C），暫不預估目標價。';
  assert.ok(base.includes(fallback));
  assert.ok(!reply.includes(fallback));
- for(const line of base.split('\n').filter(line=>line&&line!==fallback))assert.ok(reply.split('\n').includes(line),line);
+ assert.match(reply,/^📌 3227 原相（電子-半導體）｜2026-12-11 盤後/);
+ for(const line of base.split('\n').filter(line=>line&&line!==fallback&&!line.startsWith('📌')))assert.ok(reply.split('\n').includes(line),line);
  assert.match(reply,/🧭.*📐 波段目標測算（N 字結構）.*📖 日線觀察.*📊 盤後量價補充.*⚠️ 風險提醒.*📋 下一個交易日觀察.*🏦 三大法人/s);
- assert.match(reply,/原相 3227.*型態 34 分（D 級）.*182\.50 元（\+0\.27%）.*179\.50 元（-1\.37%，三叉戟支撐）；若收盤跌破，再留意 179 元預備防線。/s);
+ assert.match(reply,/3227 原相（電子-半導體）.*型態 34 分（D 級）.*182\.50 元（\+0\.27%）.*179\.50 元（-1\.37%，三叉戟支撐）；若收盤跌破，再留意 179 元預備防線。/s);
  assert.match(reply,/上櫃｜半導體業｜成交金額 1\.88 億元/);
  assert.match(reply,/走勢階段：箱型整理｜等收盤確認/);
  assert.match(reply,/60 天均價（MA60）183\.43/);
@@ -123,7 +124,7 @@ test('2308 negative gap: mobile cards, one next-session list, tree rows, HTML an
  assert.equal(msg.match(/下一個交易日/g).length,1);
  const cards=msg.split('\n\n━━━━━━━━━━━━━━\n\n');
  assert.deepEqual(cards.map(s=>s.split(' ')[0]),['📌','🧭','📖','⚠️','🏦','📝']);
- assert.match(cards[0],/台達電 2308｜2026-12-11 盤後\n• 收盤 955 元；漲跌 -90 元（-8.61%）\n• 5 天均價（MA5）1,039 元｜20 天均價（MA20）1,079\.75 元\n🏆 總評：莎拉老師型態 30 分（D 級）/);
+ assert.match(cards[0],/2308 台達電（電子-零組件）｜2026-12-11 盤後\n• 收盤 955 元；漲跌 -90 元（-8.61%）\n• 5 天均價（MA5）1,039 元｜20 天均價（MA20）1,079\.75 元\n🏆 總評：莎拉老師型態 30 分（D 級）/);
  assert.match(cards[1],/生命線：1,085 元.*三叉戟支撐線：864 元.*📐 波段目標測算（N 字結構）：目前還沒形成完整波段（A／B／C），暫不預估目標價。/s);
  assert.match(cards[2],/今天怎麼走：\n  12\/11.*量和力道：\n  單日總成交量 17,516\.079 張.*均線怎麼看：\n  假設.*📊 盤後量價補充.*167\.38 億元.*RSI5 21\.9/s);
  assert.match(cards[3],/突破狀態（尚未突破）：\n  近 4.*要小心續弱：\n  收盤已跌破生命線 1,085 元，且低於 20 天均價（MA20）11\.55%，力道比昨天弱，留意續跌與回測風險。.*📋 下一個交易日觀察\n▸ 🔎 短線站回：.*轉強：.*回檔觀察：.*上檔：.*下檔：.*※ 僅供盤後研究/s);
@@ -140,7 +141,7 @@ test('3008 sell-off retains original grade, risk, historical levels, references 
  const {htmlChunks,escapeHtml}=await import('./transport-v930.mjs');
  const {saraChunks}=await import('./sara-v949.mjs');
  const msg=await archivedReply('3008');
- assert.match(msg,/大立光 3008｜2026-12-11 盤後.*收盤 3,895 元；漲跌 -380 元（-8\.89%）.*型態 24 分（D 級）.*(?:⚠️|🟠) 尚未突破，留意續跌/s);
+ assert.match(msg,/3008 大立光（電子-光電）｜2026-12-11 盤後.*收盤 3,895 元；漲跌 -380 元（-8\.89%）.*型態 24 分（D 級）.*(?:⚠️|🟠) 尚未突破，留意續跌/s);
  assert.match(msg,/生命線：3,990 元.*三叉戟支撐線：3,880 元.*三叉戟預備防線：3,795 元/s);
  assert.match(msg,/買盤力道偏弱，目前尚未看到止跌轉強跡象/);
  assert.match(msg,/60 天均價（MA60）5,425\.58 元/);
@@ -158,7 +159,7 @@ test('1229: risk-blocked retest, failed breakout, MA20 defense, verified chips a
  const msg=await archivedReply('1229');
  const cards=msg.split('\n\n━━━━━━━━━━━━━━\n\n');
  assert.deepEqual(cards.map(c=>c.split(' ')[0]),['📌','🧭','📖','⚠️','🏦','📝']);
- assert.match(cards[0],/聯華 1229｜2026-12-11 盤後.*收盤 41\.05 元；漲跌 -1\.20 元（-2\.84%）.*5 天均價（MA5）41\.34 元｜20 天均價（MA20）40\.21 元.*型態 45 分（D 級）.*突破失守，假突破高風險/s);
+ assert.match(cards[0],/1229 聯華（食品工業）｜2026-12-11 盤後.*收盤 41\.05 元；漲跌 -1\.20 元（-2\.84%）.*5 天均價（MA5）41\.34 元｜20 天均價（MA20）40\.21 元.*型態 45 分（D 級）.*突破失守，假突破高風險/s);
  assert.doesNotMatch(msg,/） |[+-]0\.00 億元|🎯 波段目標|NaN|undefined/);
  assert.ok(cards[0].includes([
   '🎯 買進與停損參考',

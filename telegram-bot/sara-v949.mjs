@@ -1,4 +1,5 @@
 import {dailyVolume} from '../daily-volume-v949.mjs';
+import {labelStrategyRow} from './daily-industry.mjs';
 import {watchSummary} from '../breakout-watch-v949.mjs';
 import {saraRanking,gradeTitle,coverage} from '../sara-ranking-v949.mjs';
 const marketURL='https://isu9922004a.github.io/VIP-6-SEARCH-Delay/data/market/latest.json';
@@ -12,7 +13,7 @@ export async function loadSara(date,fetcher,data){
   return res.ok?saraRanking(data,await res.json(),date):null;
  }catch{return null;}
 }
-export function saraText(board,date,status=false){
+export function saraText(board,date,status=false,industries=null){
  const title='9｜沙拉型態｜'+date;
  if(!board)return title+'\n同日資料尚未核驗，暫不列榜。';
  if(status)return title+'｜'+coverage(board);
@@ -20,19 +21,22 @@ export function saraText(board,date,status=false){
  for(const g of board.groups){
   lines.push('',gradeTitle(g));
   if(!g.rows.length)lines.push('已評分範圍內無符合個股。');
-  for(const [i,r] of g.rows.entries())lines.push((i+1)+'. '+r.code+' '+r.name+'｜'+r.points+' 分｜'+r.close+' 元｜單日總成交量 '+dailyVolume(r.p.volumeShares)+'\n　假突破風險 '+watchSummary(r.p).brief);
+  for(const [i,r] of g.rows.entries()){
+   const line=(i+1)+'. '+r.code+' '+r.name+'｜'+r.points+' 分｜'+r.close+' 元｜單日總成交量 '+dailyVolume(r.p.volumeShares)+'\n　假突破風險 '+watchSummary(r.p).brief;
+   lines.push(industries?labelStrategyRow(line,industries):line);
+  }
  }
  lines.push('','同分按代號排序。S 級優先觀察，分數不代表勝率。輸入代號看個股。');
  return lines.join('\n');
 }
-export function appendSara(text,board,date,status=false){
+export function appendSara(text,board,date,status=false,industries=null){
  if(!text||text.includes('9｜沙拉型態｜'+date))return text;
  // Update totals only for the eight-strategy production dashboard, not legacy six-rank receipts.
  const header=text.replace(/(同日正式榜單[：:]\s*)([0-8])\/8(\s*套已核驗)/,(_,a,n,b)=>a+(Number(n)+Number(!!board))+'/9'+b)
   .replace(/全市場完整：([0-8])\/8 套/,(_,n)=>'全市場完整：'+(Number(n)+Number(!!board?.complete))+'/9 套')
   .replace(/（完整 (\d+)、部分 (\d+)）/, (all,c,p)=>!board||!text.includes('/8 套已核驗')?all:
     '（完整 '+(+c+Number(board.complete))+'、部分 '+(+p+Number(!board.complete))+'）');
- return header+(status?'\n':'\n\n')+saraText(board,date,status);
+ return header+(status?'\n':'\n\n')+saraText(board,date,status,industries);
 }
 // Keep the entire watchlist together, including when the first report nearly fills a message.
 export function saraChunks(text,chunk){

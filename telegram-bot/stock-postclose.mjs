@@ -144,7 +144,7 @@ export function stockPostclose(raw,date,quote,institution,trident){
    ...(positive(pressure)&&pressure>last.close?['▸ 上檔：'+stockPrice(pressure)+'（'+gap(pressure)+'）是三叉戟壓力，接近時留意放量卻漲不動。']:[]),
   );
  }
- return {stage:verified?.stage,entryLevels:stockEntryLevels(verified),structure:structure.join('\n'),market:lines.join('\n'),next,institution};
+ return {industry:quote?.industryName??quote?.industryCode,stage:verified?.stage,entryLevels:stockEntryLevels(verified),structure:structure.join('\n'),market:lines.join('\n'),next,institution};
 }
 
 export const researchNotice='※ 僅供盤後研究與風險參考，不是即時買賣指令。';

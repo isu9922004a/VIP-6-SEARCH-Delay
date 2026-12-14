@@ -1,4 +1,5 @@
 import {dailyVolume} from '../daily-volume-v949.mjs';
+import {loadDailyIndustries,labelStrategyRow} from './daily-industry.mjs';
 // Only annotate already verified, same-session reports. The optional supplement
 // cannot admit a stock, change rank, or make an unavailable report look complete.
 import {appendSara,loadSara,saraText} from './sara-v949.mjs';
@@ -42,17 +43,17 @@ export async function saraQuery(date,fetcher){
 }
 export async function guideReport(text,date,fetcher,{daily=false,strategy=0}={}){
  if(typeof text!=='string'||!validDate.test(date)||!text.includes(date)||(!daily&&!/^\d+\. \d{4,6} /m.test(text)))return text;
- const data=await supplement(date,fetcher);
+ const [data,industries]=await Promise.all([supplement(date,fetcher),daily?loadDailyIndustries(date,fetcher):null]);
  const output=[];
  let section=strategy,watch=false,annotated=0;
  for(const line of text.split('\n')){
   const heading=line.match(/^([1-8])｜[^｜]+｜(\d{4}-\d{2}-\d{2})/);
   if(heading){section=heading[2]===date?Number(heading[1]):0;watch=false;}
   if(line.startsWith('觀察名單'))watch=true;
-  if(section&&/^\d+\. /.test(line)){
+  if(section&&(/^\d+\. /.test(line)||daily&&/^\d{4,6} /.test(line))){
    const rich=note(line,data,watch);
    if(!watch&&rich!==line)annotated++;
-   output.push(rich);
+   output.push(daily?labelStrategyRow(rich,industries):rich);
   }else output.push(line);
  }
  if(daily){
@@ -76,5 +77,5 @@ export async function guideReport(text,date,fetcher,{daily=false,strategy=0}={})
  }
  if(annotated)output.push('','📖 石頭少爺依收盤日線評分，參考莎拉型態學。S 級只供優先觀察，分數不代表勝率。輸入股票代號看詳情。');
  const result=output.join('\n');
- return daily?appendSara(result,await loadSara(date,fetcher,data),date):result;
+ return daily?appendSara(result,await loadSara(date,fetcher,data),date,false,industries):result;
 }
