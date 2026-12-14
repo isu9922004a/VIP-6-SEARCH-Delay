@@ -29,6 +29,8 @@ jobs:
     timeout-minutes: 25
     steps:
       - uses: actions/checkout@v4
+        # Start retries from the current main checkout; the publish step still checks all scanner inputs.
+        with: {ref: main}
       - uses: actions/setup-node@v4
         with:
           node-version: '24'
