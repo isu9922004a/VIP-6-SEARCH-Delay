@@ -1,15 +1,17 @@
-import {mountRankingImages} from './strategy-ranking-image-v943.mjs';
+import {mountRankingImages, openPreview, rankingModels} from './strategy-ranking-image-v943.mjs';
 import { ScreenScan, QUOTAS, TRACKS, STRATEGY_NAMES, SOURCE_REASONS, DIAG_REASONS, FACTORS,
   taipeiLatestScreenDay } from './ai-screen-v942-model.mjs';
 
 const $ = id => document.getElementById(id);
 const status = $('ai-status'), query = $('ai-query'), stop = $('ai-stop'), rescan = $('ai-rescan');
+const topImage = $('ai-top8-image');
 const fmt = new Intl.NumberFormat('zh-TW',{maximumFractionDigits:2});
 const number = n=>fmt.format(n);
 const signed = n=>(n>0?'+':'')+number(n);
 const screenData = new URL('./data/ai-screen/latest.json',import.meta.url);
 let request = null;
 let cached = null;
+let topModel = null;
 const stepNames=['封存上市櫃普通股','通過 1 億均額','完成日 K／籌碼核對','入選觀察'];
 function el(tag,text='',className=''){
   const node=document.createElement(tag);
@@ -37,7 +39,18 @@ function layout(result,data) {
   $('ai-diagnostics').hidden=false;$('ai-results').hidden=false;
   const expected=taipeiLatestScreenDay(data.calendar);
   const stale=expected&&expected>result.date;
-  if(!stale&&result.signal!=='unknown')mountRankingImages(cards,'ai',result);
+  if(result.signal!=='unknown') {
+    const [model]=rankingModels('ai',result);
+    if(model?.rows.length) {
+      if(stale) {
+        model.label='AI 篩選｜前次封存';
+        model.scope='此圖為 '+result.date+' 盤後封存；'+expected+' 最新資料尚待核驗。';
+      }
+      topModel=model;
+      topImage.disabled=false;
+    }
+    if(!stale)mountRankingImages(cards,'ai',result);
+  }
   const partial=result.reasons.trade+result.reasons.ohlcv+result.reasons.chips;
   setStatus(result.date+' 盤後｜'+QUOTAS[result.signal].name+
     (stale?'｜'+expected+' 最新資料待核驗，目前顯示前次封存':'')+
@@ -68,6 +81,7 @@ async function scan(force=false) {
   if(request)return;
   const own=new AbortController(); request=own;
   const timer=setTimeout(()=>own.abort('timeout'),12000);
+  topModel=null;topImage.disabled=true;
   $('ai-diagnostics').hidden=true;$('ai-results').hidden=true;
   active(true);setStatus('正在讀取盤後封存…');
   try{
@@ -92,6 +106,10 @@ async function scan(force=false) {
     if(request===own){request=null;active(false);}
   }
 }
+topImage.addEventListener('click',()=>{
+  const model=topModel;
+  if(model)void openPreview(document,model,true,()=>topModel===model,false);
+});
 query.addEventListener('click',()=>scan());
 rescan.addEventListener('click',()=>scan(true));
 stop.addEventListener('click',()=>{
