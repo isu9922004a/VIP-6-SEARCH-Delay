@@ -24,6 +24,20 @@ function tableInfo(doc){
  const tables=Array.isArray(doc.tables)?doc.tables:[doc];
  return tables.map(t=>({title:t.title??null,fields:t.fields??t.columns??null,rowCount:Array.isArray(t.data)?t.data.length:0,firstRowWidth:Array.isArray(t.data?.[0])?t.data[0].length:null})).filter(t=>t.rowCount>0);
 }
+// Reuse only historical, byte-exact official reports already bound to a prior
+// verified production manifest. Today's reports are always requested anew.
+const cache=process.env.V935_INSTITUTION_CACHE;
+const prior=cache?await fs.readFile('data/chips/manifest.json','utf8').then(JSON.parse).catch(()=>null):null;
+if(cache)await fs.mkdir(cache,{recursive:true});
+async function readCached(key,market,date,source){
+ if(!cache||date===days.at(-1)||prior?.schema!=='V930_CHIPS_MANIFEST_V1'||prior.verified!==true||
+    prior.productionReady!==true||!(prior.tradeDate<days.at(-1))||!Array.isArray(prior.officialEvidence))return null;
+ const evidence=prior.officialEvidence.filter(x=>x.market===market&&x.date===date&&x.url===source);
+ if(evidence.length!==1||!/^[a-f0-9]{64}$/.test(evidence[0].sha256))return null;
+ const bytes=await fs.readFile(path.join(cache,key+'.raw')).catch(()=>null);
+ if(!bytes||crypto.createHash('sha256').update(bytes).digest('hex')!==evidence[0].sha256)return null;
+ return {bytes,previous:evidence[0]};
+}
 const results=[];
 for(const date of days){
  const sources={
@@ -33,12 +47,23 @@ for(const date of days){
  for(const [market,source] of Object.entries(sources)){
   const key=date+'-'+market, receipt={market,date,source,retrievedAt:new Date().toISOString(),verified:false};
   try{
-   const response=await fetchInstitutionReceipt(source,{onRetry:x=>console.warn('V935_INSTITUTION_SOURCE_RETRY '+JSON.stringify({market,date,...x}))});
-   receipt.status=response.status;
-   const bytes=Buffer.from(await response.arrayBuffer());
+   const cached=await readCached(key,market,date,source);
+   let bytes;
+   if(cached){
+    bytes=cached.bytes;receipt.status=200;receipt.retrievedAt=cached.previous.retrievedAt;
+    receipt.reusedVerifiedArchive=true;
+   }else{
+    const response=await fetchInstitutionReceipt(source,{
+     timeoutMs:market==='TPEX'?55_000:30_000,
+     consume:async response=>({status:response.status,ok:response.ok,bytes:Buffer.from(await response.arrayBuffer())}),
+     onRetry:x=>console.warn('V935_INSTITUTION_SOURCE_RETRY '+JSON.stringify({market,date,...x}))
+    });
+    receipt.status=response.status;
+    if(!response.ok)throw Error('HTTP '+response.status);
+    bytes=response.bytes;
+   }
    receipt.sha256=crypto.createHash('sha256').update(bytes).digest('hex');
    await fs.writeFile(path.join(out,key+'.raw'),bytes);
-   if(!response.ok)throw Error('HTTP '+response.status);
    const doc=JSON.parse(bytes.toString('utf8'));
    if(!doc||typeof doc!=='object'||Array.isArray(doc))throw Error('unexpected response object');
    receipt.responseKeys=Object.keys(doc);
@@ -48,11 +73,12 @@ for(const date of days){
    if(doc.stat&&doc.stat!=='OK'&&doc.stat!=='ok')throw Error('source status '+String(doc.stat));
    if(!receipt.tables.some(t=>Array.isArray(t.fields)&&t.rowCount>0&&t.firstRowWidth===t.fields.length))throw Error('no usable institutional table shape');
    receipt.verified=true;
+   if(cache&&!cached)await fs.writeFile(path.join(cache,key+'.raw'),bytes);
   }catch(e){receipt.error=String(e.message||e);}
   await fs.writeFile(path.join(out,key+'.receipt.json'),JSON.stringify(receipt,null,2));
   results.push(receipt);
   console.log(JSON.stringify({market,date,status:receipt.status,verified:receipt.verified,error:receipt.error,tables:receipt.tables?.map(t=>({rowCount:t.rowCount,fields:t.fields}))}));
-  await new Promise(resolve=>setTimeout(resolve,2000));
+  if(!receipt.reusedVerifiedArchive)await new Promise(resolve=>setTimeout(resolve,2000));
  }
 }
 const dropOldest=optionalOldest&&results.some(r=>r.date===days[0]&&!r.verified);
