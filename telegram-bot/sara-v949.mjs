@@ -1,3 +1,4 @@
+import {chunkRankTrees} from './rank-tree-v953.mjs';
 import {appendDailyFundamentals} from './fundamental-check.mjs';
 import {addRankReason} from './rank-reasons-v952.mjs';
 import {dailyVolume} from '../daily-volume-v949.mjs';
@@ -67,9 +68,10 @@ export function appendSara(text,board,date,status=false,industries=null,fundamen
 // Keep the entire watchlist together, including when the first report nearly fills a message.
 export function saraChunks(text,chunk){
  const cut=typeof text==='string'?text.search(noSaraCut):-1;
- if(cut<0&&!text?.startsWith?.(saraHeading)&&!text?.startsWith?.(saraPrefix+saraHeading))return chunk(text);
+ if(cut<0&&!text?.startsWith?.(saraHeading)&&!text?.startsWith?.(saraPrefix+saraHeading))return chunkRankTrees(text,chunk);
  const base=[];
- if(cut>=0){
+ if(cut>=0&&/^📌 [1-8]｜/m.test(text.slice(0,cut)))base.push(...chunkRankTrees(text.slice(0,cut),chunk));
+ else if(cut>=0){
   let current='';
   for(const block of text.slice(0,cut).split(/\n(?=(?:[1-8]｜|\d+\. \d{4,6} ))/)){
    const combined=current?current+'\n'+block:block;
