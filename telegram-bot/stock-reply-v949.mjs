@@ -56,11 +56,11 @@ export function keyLevels(close,{pressure,support,preparatory}={},life={},w=null
  add('🔱 三叉戟預備防線',preparatory,'支撐失守時的預備防線');
  const combined=active&&w&&!w.rejected&&!w.failed&&w.line===life.line;
  const high=w?'前 '+w.period+' 天高點':'';
- if(life.historical)add('歷史生命線',life.line,life.k3+' K3，僅供參考');
+ if(life.historical)add('歷史生命線',life.line,life.k3+' 基準 K 棒 K3，僅供參考');
  else if(active)add(combined?'🛡️ 生命線／防守價':'🛡️ 生命線',life.line,
-  (life.k3?life.k3+' K3；':'')+(combined?high+'，':'')+(life.state||'仍待觀察'));
+  (life.k3?life.k3+' 基準 K 棒 K3；':'')+(combined?high+'，':'')+(life.state||'仍待觀察'));
  if(w&&!combined){
-  const label=w.rejected?'未站穩的前高':w.failed?'原突破防守價':'突破防守價';
+  const label=w.rejected?'未站穩的前高':w.failed?'❌ 原突破防守價':'突破防守價';
   const meaning=w.rejected?'盤中越過，收盤沒守住':w.failed?'曾跌破，這次突破失敗':
    w.streak>=2?'已連續兩天以上收在上方':'仍待確認站穩';
   add(label,w.line,day(w.date)+' 的'+high+'，'+meaning);
@@ -68,22 +68,24 @@ export function keyLevels(close,{pressure,support,preparatory}={},life={},w=null
  return items.sort((a,b)=>b.value-a.value).map(row=>row.text).join('\n');
 }
 
-function watchText(p,watch){
+function watchLines(p,watch){
  const w=p.watch;
- if(['none','pending'].includes(watch.level))return watch.detail;
+ if(['none','pending'].includes(watch.level))return ['  '+watch.detail];
  const detail=watch.detail.replace(/^高風險。/,'')
   .replace(/(高點 |防守價 )([\d,.]+) 元/g,(_,label,value)=>label+price(Number(value.replaceAll(',',''))));
- if(w.rejected)return detail;
+ if(w.rejected)return ['  '+detail];
  const held=w.streak>=2,line=price(w.line);
- const start=w.age?day(w.date)+' 突破前 '+w.period+' 天高點，防守價 '+line+'。':'';
+ const result=w.failed?detail:w.age?day(w.date)+' 突破前 '+w.period+' 天高點，防守價 '+line+'。':
+  '這個交易日收盤站上前 '+w.period+' 天高點，防守價 '+line+'。';
  const status=held?'已連續兩天以上收在 '+line+'上方':'還沒連續兩天收在 '+line+'上方';
  const retest=w.retest===null?(held?'還沒':'也還沒')+'拉回到防守價（'+line+'）附近測試':
   w.retest?'拉回測試時成交量縮小':'拉回測試時成交量沒有縮小';
  const caution=(p.wick?'，放量後從高點回落':'')+(p.hot?'，短線偏熱':p.weakening?'，力道減弱':'');
  const progress='突破後觀察進度 '+w.age+'/3 天'+caution+'。';
  const volume=w.volume?'突破有成交量':'突破時成交量不足';
- if(w.failed)return detail+volume+'。跌破前，'+status+'，'+retest+'；'+progress;
- return start+volume+(w.volume===held?'，':'，但')+status+'，'+retest+'；'+progress;
+ const tracking=w.failed?volume+'。跌破前，'+status+'，'+retest+'；'+progress:
+  volume+(w.volume===held?'，':'，但')+status+'，'+retest+'；'+progress;
+ return ['  ・結果：'+result,'  ・細節：'+tracking];
 }
 
 function stockDownside(close,{support,preparatory}={}){
@@ -112,9 +114,15 @@ function dayNotes(p,g,raw,date,ma20,status,life,stage){
  const next=p.through?'看收盤能不能守住前 '+(p.newHigh?'20':'5')+' 天高點 '+price(p.newHigh?p.high20:p.high)+
   '；如果跌回去，就要留意突破沒站穩。':p.failed?'看收盤能不能重新站上前高 '+price(p.high)+'，盤中碰到一次還不夠。':
   '看收盤能不能'+(p.close>=p.ma5?'守住':'站回')+' '+stockMean(5)+' '+price(p.ma5)+'。';
- const riskNote=averageRisk(p,g,ma20,life.broken?life.line:null)
+ const gap=(p.close/ma20-1)*100;
+ const nearOldHigh=p.close>=ma20&&p.close<raw.canonicalBars.at(-2).close&&gap<5&&g.risk.startsWith('距上方最近的舊高');
+ let riskNote=averageRisk(p,g,ma20,life.broken?life.line:null)
   .replace(/20 天平均價/g,stockMean(20)).replace('（乖離 0%）','（差距 0%）')
   .replace(/(生命線 )([\d,.]+) 元/g,(_,label,value)=>label+price(Number(value.replaceAll(',',''))));
+ if(nearOldHigh){
+  const where=p.close===ma20?'收盤與 '+stockMean(20)+'相同':'收盤比 '+stockMean(20)+'高出 '+(Math.abs(p.gap)||'不到 0.01')+'%';
+  riskNote='▸ 留意上方壓力：\n  '+where+'，'+g.risk.replace(/，(?:留意回落|追高.*)$/,'')+'。接近前高壓力，反彈容易遇壓回落。';
+ }else if(p.close<ma20)riskNote=riskNote.replace('▸ 均價位置提醒：','▸ 要小心續弱：').replace(/追高/g,'急著買');
  const risk=weak?riskNote.replace(force[p.momentum],weakText):riskNote;
  const label=!p.through&&!p.failed&&p.close<p.ma5?'短線站回':'短線觀察';
  return {
@@ -122,7 +130,7 @@ function dayNotes(p,g,raw,date,ma20,status,life,stage){
    '▸ 今天怎麼走：','  '+day(date)+' '+explanation(p),
    '▸ 量和力道：','  '+volume,
    '▸ 均線怎麼看：','  假設下個交易日收平盤，'+flat+(p.cross?'，'+stockMean(5)+'也會超過 '+stockMean(10):'')+'。'].join('\n'),
-  risk:['▸ '+status.label+'：','  '+(g.watch.level==='none'?status.detail:watchText(p,g.watch)),
+  risk:['▸ '+status.label+'：',...(g.watch.level==='none'?['  '+status.detail]:watchLines(p,g.watch)),
    risk].join('\n'),
   short:'▸ 🔎 '+label+'：'+next
  };

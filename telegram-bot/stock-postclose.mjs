@@ -17,8 +17,15 @@ function stockLot(value){
  if(magnitude>0&&magnitude<0.05)return stockSign(value)+'不到 0.1';
  return stockSign(value)+fixedStockNumber(value,magnitude>0&&magnitude<1?1:0);
 }
-const stockYi=value=>stockSign(value)+fixedStockNumber(value,2);
-export const missingStockWave='🎯 波段目標測算（N 字結構）：目前還沒形成完整波段（A／B／C），暫不預估目標價。';
+function stockYi(value){
+ const magnitude=Math.abs(value),prefix=stockSign(value);
+ if(magnitude===0)return '0 元';
+ if(magnitude>=0.01)return prefix+fixedStockNumber(magnitude,2)+' 億元';
+ if(magnitude<0.0001)return prefix+'< 1 萬元';
+ // Shift decimal digits before rounding: 0.00015 × 10000 in binary falls just below 1.5.
+ return prefix+Math.round(Number(magnitude+'e4'))+' 萬元';
+}
+export const missingStockWave='📐 波段目標測算（N 字結構）：目前還沒形成完整波段（A／B／C），暫不預估目標價。';
 const sum=a=>a.reduce((s,x)=>s+x,0);
 const positive=x=>Number.isFinite(x)&&x>0;
 
@@ -58,8 +65,8 @@ export async function institutionalLines(raw,date,sessions,read,sha256,snapshotH
    const last=rows.at(-1)[i],five=sum(rows.slice(-5).map(r=>r[i]));
    const dir=Math.sign(last);let streak=0;
    for(let j=rows.length-1;dir&&j>=0&&Math.sign(rows[j][i])===dir;j--)streak++;
-   const amount=Number.isFinite(s[k+'1Yi'])?'｜估 '+stockYi(s[k+'1Yi'])+' 億元':'';
-   const amount5=Number.isFinite(s[k+'5Yi'])?'｜5 日估 '+stockYi(s[k+'5Yi'])+' 億元':'';
+   const amount=Number.isFinite(s[k+'1Yi'])?'｜估 '+stockYi(s[k+'1Yi']):'';
+   const amount5=Number.isFinite(s[k+'5Yi'])?'｜5 日估 '+stockYi(s[k+'5Yi']):'';
    const duration=dir?'連 '+streak+(streak===20?' 日以上':' 日')+(dir>0?'買':'賣'):'買賣超持平';
    lines.push('▸ '+label+'（'+duration+'）',
     '  ├ '+stockLot(last)+' 張'+amount,
@@ -120,15 +127,19 @@ export function stockPostclose(raw,date,quote,institution,trident){
   if(raw.volumeUnit==='shares')lines.push(indicatorLine(bars));
   const n=analyzeFibonacciNPattern(bars,last.close);
   if(['forming','confirmed'].includes(n?.status)&&[n.A,n.B,n.C].every(positive)){
-   structure.push('🎯 波段目標測算（N 字結構）',
-    '▸ 突破觀察 B '+stockPrice(n.B)+'｜回檔參考 C '+stockPrice(n.C)+'｜結構防守 A '+stockPrice(n.A),
-    '▸ '+(last.close<n.A?'收盤跌破 A，原結構已失守。':last.close<n.C?'原回檔點 C 已失守，不當成有效支撐。':n.message));
-   if(last.close>=n.C&&positive(n.target1618))structure.push('▸ 延伸目標 '+stockPrice(n.target1618)+'（依既有模型估算）。');
+   const progress=last.close<n.A?'收盤已跌破底線 A，原本的波段走勢已經失效。':
+    last.close<n.C?'原回檔點 C 已失守，不能再當成支撐。':
+    n.status==='confirmed'?'已完成 N 字突破，第一段主要目標（1.618 倍延伸）還沒達標。':
+    'N 字波段還在形成，尚未確認突破，目標價只是預估。';
+   structure.push('📐 波段目標測算（N 字結構）',
+    '▸ 關鍵三點：突破起點 B '+stockPrice(n.B)+'｜回檔低點 C '+stockPrice(n.C)+'｜底線防守 A '+stockPrice(n.A),
+    '▸ 進度狀態：'+progress);
+   if(last.close>=n.C&&positive(n.target1618))structure.push('▸ 延伸參考價：'+stockPrice(n.target1618)+'（依既有模型估算）。');
   }else structure.push(missingStockWave);
-  const pressure=trident?.pressure;
+  const pressure=trident?.pressure,ma20=m(20);
   const gap=p=>sign((p/last.close-1)*100,2)+'%';
   next.push(
-   '▸ 轉強：看收盤能否'+(last.close<m(20)?'站回':'守住')+' '+stockMean(20)+' '+stockPrice(m(20))+'。',
+   (last.close>=ma20?'▸ 中期防守：看收盤能不能守住 ':'▸ 轉強：看收盤能不能站回 ')+stockMean(20)+stockPrice(ma20)+'。',
    '▸ 回檔觀察：'+date.slice(5).replace('-','/')+' 低點 '+stockPrice(last.low)+'。留意拉回時成交量是否縮小、收盤能否守住。',
    ...(positive(pressure)&&pressure>last.close?['▸ 上檔：'+stockPrice(pressure)+'（'+gap(pressure)+'）是三叉戟壓力，接近時留意放量卻漲不動。']:[]),
   );
@@ -139,12 +150,35 @@ export function stockPostclose(raw,date,quote,institution,trident){
 export const researchNotice='※ 僅供盤後研究與風險參考，不是即時買賣指令。';
 
 export function stockEntryLines(rows){
- const lines=['🎯 買進與停損參考'];
- for(const {label,triggerPrice,stopPrice,statusText,confirmationText} of rows??stockEntryLevels(null)){
-  const price=value=>positive(value)?stockPrice(value):'暫無';
-  lines.push('▸ '+label+'｜買進觸發價：'+price(triggerPrice)+'｜賣出停損參考價：'+price(stopPrice),
-   '  '+statusText);
-  if(confirmationText)lines.push('  '+confirmationText);
+ const lines=['🎯 觀察價與停損參考'];
+ for(const {id,label,triggerPrice,stopPrice,statusText,confirmationText} of rows??stockEntryLevels(null)){
+  const isRetest=id==='RETEST'||label==='回測';
+  if(!positive(triggerPrice)||!positive(stopPrice)){
+   const reason=statusText==='盤中一度超過關卡，但收盤沒站穩，先不列買點。'?
+    '盤中雖衝過關卡，但收盤沒站穩，先不列入':
+    statusText?.replace(/[。！？]$/,'')||'條件還沒確認';
+   lines.push('▸ '+(isRetest?'回測':'突破買點')+'｜目前暫無（'+reason+'）');
+   continue;
+  }
+  // Display only. Fail closed for any status not explicitly marked acceptable by the shared model.
+  const buySetup=['這次收盤已符合技術條件，不代表下一次也適合追價。',
+   '先等拉回原突破關卡後守穩，再看收盤轉強。','還在等收盤確認，不看盤中碰到就買。'].includes(statusText);
+  const trigger=stockPrice(triggerPrice),stop=stockPrice(stopPrice);
+  const condition=confirmationText?.match(/平均的 (\d+(?:\.\d+)?) 倍/)?.[1];
+  const qualifier=condition?'，且成交量達近 5 天均量的 '+condition+' 倍以上':'，且成交量符合原本條件';
+  const waiting=isRetest?'拉回守住前高關卡、收盤比前一日高且高於 '+trigger:'收盤高於 '+trigger;
+  const invalidation=confirmationText?.includes('用原計畫的失效線')?
+   '（此為原計畫失效線，非成交保證）。':'（此為停損參考，非成交保證）。';
+  const status=buySetup?statusText:
+   statusText?.includes('停損參考價太遠')?'觸發價離停損參考太遠，目前只當觀察價，不建議當買點。':
+   statusText?.includes('尚未確認')?'上方空間或風險還不能確認，目前只當觀察價，不建議當買點。':
+   '風險條件還沒過關，目前只當觀察價，不建議當買點。';
+  lines.push(buySetup?
+   '▸ '+label+'｜買進觸發價：'+trigger+'｜賣出停損參考價：'+stop:
+   '▸ '+label+'（僅觀察，不宜買進）｜觀察價：'+trigger+'｜失效參考：'+stop,
+   '  ・狀態：'+status,
+   '  ・成立門檻：'+waiting+'、收盤靠近當日高點（上影線不能太長）'+qualifier+'。',
+   '  ・失效定義：若收盤跌破 '+stop+'，原本看好的理由就不成立'+invalidation);
  }
  lines.push('※ '+stockEntryNotice);
  return lines;
@@ -153,5 +187,5 @@ export function stockEntryLines(rows){
 // One Telegram message. The footer follows the fifth divider.
 export function stockCards(header,levels,daily,risk,institution,footer){
  const cards=[header,levels,daily,risk,institution||'🏦 三大法人：同日資料尚未核驗。',footer];
- return cards.join('\n\n━━━━━━━━━━━━━━\n\n').replaceAll('\u3000',' ');
+ return cards.join('\n\n━━━━━━━━━━━━━━\n\n').replaceAll('\u3000',' ').replace(/）[ \t]+/g,'）');
 }
