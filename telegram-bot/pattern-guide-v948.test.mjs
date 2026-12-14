@@ -29,7 +29,7 @@ test('only long observation groups are folded in daily edition, next strategy su
  const f=async()=>Response.json(data);
  const daily=await guideReport(input,date,f,{daily:true});
  assert.match(daily,/共 6 檔，先列 3 檔/);assert.match(daily,/\/s4/);
- assert.equal(daily.split(row).length,3);assert.doesNotMatch(daily,/1115/);
+ assert.equal(daily.split(row.replace('捷波','捷波（產業未核驗）')).length,3);assert.doesNotMatch(daily,/1115/);
  assert.match(await guideReport(input,date,f,{strategy:4}),/1115/);
 });
 test('S appears in both stock and formal ranking with no automatic buy signal',()=>{

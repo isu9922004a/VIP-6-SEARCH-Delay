@@ -21,7 +21,7 @@ const fetcher=async url=>{
 test('verified stock, by name or code, keeps all five sections and combined defense',async()=>{
  const msg=await getStock(code,date,fetcher);
  assert.equal(msg,await getStockByName(raw.name,date,fetcher));
- assert.equal(msg,`📌 捷波 6161｜2026-12-11 盤後
+ assert.equal(msg,`📌 6161 捷波（產業未核驗）｜2026-12-11 盤後
 • 收盤 50.60 元；漲跌 +1.60 元（3.27%）
 • 5 天均價（MA5）46.60 元｜20 天均價（MA20）44.51 元
 🏆 總評：莎拉老師型態 83 分（A 級）｜生命線目前偏強｜🟡 已突破，等待站穩

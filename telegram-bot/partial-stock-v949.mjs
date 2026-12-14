@@ -1,3 +1,4 @@
+import {industryLabel} from './industry-label.mjs';
 // Manual lookups only. Never turn a partial history into an eligible research report.
 import {stockBreakout} from '../stock-breakout-v951.mjs';
 import {quoteLine,indicatorLine,stockCards,researchNotice,stockPrice,stockMean,missingStockWave,stockEntryLines} from './stock-postclose.mjs';
@@ -46,7 +47,7 @@ export async function partialStockReply({raw,entry,manifest,market,date,sha256,n
  const n=bars.length;
  const change=Number.isFinite(q.change)&&Number.isFinite(q.pct)?
   signed(q.change)+'（'+q.pct.toFixed(2)+'%）':'待核驗';
- const header=['📌 '+name+' '+entry.code+'｜'+date+' 盤後',
+ const header=['📌 '+entry.code+' '+name+industryLabel(q.industryName??q.industryCode)+'｜'+date+' 盤後',
   '• 收盤 '+stockPrice(q.close)+'；漲跌 '+change];
  const levels=['🧭 當日價位（由高到低）',
   ...[['最高',q.high],['最新收盤價',q.close],['開盤',q.open],['最低',q.low]]
