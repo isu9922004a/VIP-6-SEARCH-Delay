@@ -1,4 +1,4 @@
-import {mountRankingImages, openPreview, rankingModels} from './strategy-ranking-image-v943.mjs';
+import {mountRankingImages, openPreview, rankingModels} from './strategy-ranking-image-v943.mjs?v=PREVIEW-CONTRAST1';
 import { ScreenScan, QUOTAS, TRACKS, STRATEGY_NAMES, SOURCE_REASONS, DIAG_REASONS, FACTORS,
   taipeiLatestScreenDay } from './ai-screen-v942-model.mjs';
 

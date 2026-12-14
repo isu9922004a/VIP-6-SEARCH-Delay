@@ -199,14 +199,32 @@ const png=canvas=>new Promise((yes,no)=>canvas.toBlob(blob=>blob?yes(blob):no(Er
 export async function openPreview(doc,model,topOnly,stillCurrent,watermark){
  const win=doc.defaultView,old=doc.querySelector('dialog[data-strategy-image-preview]');if(old)old.close();
  const dialog=make(doc,'dialog');dialog.dataset.strategyImagePreview='';dialog.setAttribute('aria-label','策略排名圖片預覽');
- dialog.style.cssText='box-sizing:border-box;width:min(660px,96vw);max-height:94dvh;padding:12px;border:1px solid #587384;border-radius:12px;background:#f1f6f8;color:#153449;';
+ dialog.style.cssText='box-sizing:border-box;width:min(660px,96vw);max-height:94dvh;padding:12px;border:1px solid #587384;border-radius:12px;background:#f1f6f8;color:#153449;color-scheme:light;';
  const img=make(doc,'img');img.alt='策略排名 PNG 預覽';img.style.cssText='display:block;width:100%;height:auto;border-radius:8px;';
  const tools=make(doc,'div');tools.style.cssText='display:flex;gap:8px;flex-wrap:wrap;position:sticky;top:0;background:#f1f6f8;padding:6px 0 10px;z-index:1;';
- const button=(name,fn)=>{const b=make(doc,'button',name);b.type='button';b.className='copy-btn';b.addEventListener('click',fn);return b;};
+ // The preview stays light even when the host uses a dark theme.
+ const styles=make(doc,'style',`
+  dialog[data-strategy-image-preview] .ranking-preview-action {
+   box-sizing:border-box;display:inline-flex;align-items:center;justify-content:center;
+   flex:1 1 auto;min-height:44px;padding:8px 12px;border:1px solid #8599ae;border-radius:9px;
+   background:#fff;color:#18334d;-webkit-text-fill-color:currentColor;
+   font:inherit;font-weight:700;line-height:1.3;text-align:center;text-decoration:none;cursor:pointer;
+  }
+  dialog[data-strategy-image-preview] a.ranking-preview-action[href] {
+   background:#174f8a;color:#fff;border-color:#174f8a;
+  }
+  dialog[data-strategy-image-preview] .ranking-preview-action:is(:disabled,a:not([href])) {
+   background:#e2e8f0;color:#475569;border-color:#9caabd;opacity:1;cursor:default;
+  }
+  dialog[data-strategy-image-preview] .ranking-preview-action:focus-visible {
+   outline:2px solid #174f8a;outline-offset:2px;
+  }
+ `);
+ const button=(name,fn)=>{const b=make(doc,'button',name);b.type='button';b.className='ranking-preview-action';b.addEventListener('click',fn);return b;};
  const status=make(doc,'p');status.setAttribute('role','status');
  let url='',file=null,index=0,epoch=0;
  const last=Math.max(0,Math.ceil((topOnly?Math.min(8,model.rows.length):model.rows.length)/8)-1);
- const download=make(doc,'a','儲存 PNG');download.className='copy-btn';
+ const download=make(doc,'a','儲存 PNG');download.className='ranking-preview-action';
  const share=button('分享到 LINE',async()=>{
   const payload=file&&{files:[file],title:model.label+'｜'+model.date};
   try{
@@ -217,7 +235,7 @@ export async function openPreview(doc,model,topOnly,stillCurrent,watermark){
  });
  const prev=button('上一頁',()=>void go(index-1)),next=button('下一頁',()=>void go(index+1));
  const close=button('關閉',()=>dialog.close());
- tools.append(prev,next,download,share,close);dialog.append(tools,status,img);doc.body.append(dialog);
+ tools.append(prev,next,download,share,close);dialog.append(styles,tools,status,img);doc.body.append(dialog);
  function clear(){epoch++;if(url)win.URL.revokeObjectURL(url);url='';file=null;dialog.remove();}
  dialog.addEventListener('close',clear,{once:true});
  if(!stillCurrent()){clear();return;}
