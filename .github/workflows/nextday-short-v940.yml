@@ -13,6 +13,8 @@ on:
       - 'data/index/TAIEX.json'
       - 'data/research/manifest.json'
       - 'scripts/daytrade-publication-readiness.cjs'
+      - 'nextday-short-v940.mjs'
+      - 'scripts/publish-nextday-short-v940.mjs'
       - '.github/workflows/nextday-short-v940.yml'
   schedule:
     # Taipei 21:00 and 23:00, after completed-session sources.
@@ -41,7 +43,7 @@ jobs:
         with: {ref: main}
       - uses: actions/setup-node@v4
         with: {node-version: '24'}
-      - run: node --test scripts/tests/daytrade-publication-readiness.test.cjs
+      - run: node --test scripts/tests/daytrade-publication-readiness.test.cjs scripts/tests/nextday-volume-revision.test.mjs scripts/tests/nextday-short-coverage.test.mjs
       - id: archive
         name: Verify and archive the latest completed session
         shell: bash
@@ -58,7 +60,7 @@ jobs:
             node scripts/daytrade-publication-readiness.cjs || readiness=$?
             if [[ "$readiness" == 2 ]]; then exit 0; fi
             if [[ "$readiness" != 0 ]]; then exit "$readiness"; fi
-            if node scripts/publish-nextday-short-v940.mjs --verify; then exit 0; fi
+            if node scripts/publish-nextday-short-v940.mjs --verify-complete; then exit 0; fi
             node scripts/publish-nextday-short-v940.mjs
             node scripts/publish-nextday-short-v940.mjs --verify
             git add data/nextday-short
