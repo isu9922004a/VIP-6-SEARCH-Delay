@@ -67,11 +67,12 @@ jobs:
         with: {node-version: '24'}
       - id: session
         name: Use an independently verified completed trading session
-        env: {AFTER_INDEX: '${{ github.event_name == ''workflow_run'' }}', MANUAL: '${{ github.event_name == ''workflow_dispatch'' }}', INITIAL_PUBLISH: '${{ github.event_name == ''push'' }}'}
+        env: {TRIGGER_SHA: '${{ github.sha }}', AFTER_INDEX: '${{ github.event_name == ''workflow_run'' }}', MANUAL: '${{ github.event_name == ''workflow_dispatch'' }}', INITIAL_PUBLISH: '${{ github.event_name == ''push'' }}'}
         run: |
           export FRESHNESS_REPAIR=false
           if [[ "${{ github.event_name }}" == 'push' ]] &&
-             ! git diff --quiet HEAD^ HEAD -- scripts/probe-v930-chips-sources.mjs scripts/v935-chips-source-retry.mjs .github/workflows/v930-chips-publish.yml; then
+             [[ "$TRIGGER_SHA" =~ ^[a-f0-9]{40}$ ]] && git merge-base --is-ancestor "$TRIGGER_SHA" HEAD &&
+             ! git diff --quiet "$TRIGGER_SHA^" "$TRIGGER_SHA" -- scripts/probe-v930-chips-sources.mjs scripts/v935-chips-source-retry.mjs .github/workflows/v930-chips-publish.yml; then
             export FRESHNESS_REPAIR=true
           fi
           node --input-type=module - <<'NODE'
@@ -98,7 +99,7 @@ jobs:
           });
           // Keep scheduled and manual recovery behaviour. Skip only a redundant event
           // when the production file has already been verified for this exact market input.
-          if(result.eligible&&process.env.AFTER_INDEX==='true'){
+          if(result.eligible&&(process.env.AFTER_INDEX==='true'||process.env.FRESHNESS_REPAIR==='true')){
             let stocks;
             try{stocks=read('data/chips/stocks-latest.json');}catch(e){if(e.code!=='ENOENT')throw e;}
             if(stocks?.schema==='V930_CHIPS_STOCKS_V1'&&stocks.productionReady===true&&
