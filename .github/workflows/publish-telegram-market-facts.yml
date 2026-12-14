@@ -7,6 +7,12 @@ on:
     workflows: ['Update TWSE TPEx market snapshot', 'Update independent index and its model']
     branches: [main]
     types: [completed]
+  push:
+    branches: [main]
+    paths:
+      - 'telegram-bot/publish-market-facts.mjs'
+      - 'telegram-bot/turnover-revision.mjs'
+      - '.github/workflows/publish-telegram-market-facts.yml'
   workflow_dispatch:
     inputs:
       trade_date:
@@ -39,6 +45,7 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '24'
+      - run: node --test telegram-bot/turnover-revision.test.mjs
       - name: Verify and publish against the latest default branch
         env:
           BRANCH: ${{ github.event.repository.default_branch }}
@@ -68,6 +75,11 @@ jobs:
             [[ -n "$file" ]] || exit 0
             [[ "$file" =~ ^data/postmarket-brief/[0-9]{4}-[0-9]{2}-[0-9]{2}\.json$ ]]
             git add -- "$file"
+            revision=$(sed -n 's/^archive_revision_path=//p' "$output")
+            if [[ -n "$revision" ]]; then
+              [[ "$revision" =~ ^data/postmarket-brief/revisions/[0-9]{4}-[0-9]{2}-[0-9]{2}-[a-f0-9]{64}\.json$ && "$revision" == "data/postmarket-brief/revisions/$(basename "$file" .json)-"* ]]
+              git add -- "$revision"
+            fi
             git diff --cached --quiet && exit 0
             git commit -m "data: archive verified TWSE market facts for $(basename "$file" .json)"
             git push origin "HEAD:refs/heads/$BRANCH" && exit 0
