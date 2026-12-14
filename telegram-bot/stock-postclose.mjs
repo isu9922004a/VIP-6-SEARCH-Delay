@@ -150,7 +150,7 @@ export function stockPostclose(raw,date,quote,institution,trident){
 export const researchNotice='※ 僅供盤後研究與風險參考，不是即時買賣指令。';
 
 export function stockEntryLines(rows){
- const lines=['🎯 觀察價與停損參考'];
+ const lines=['🎯 買進與停損參考'];
  for(const {id,label,triggerPrice,stopPrice,statusText,confirmationText} of rows??stockEntryLevels(null)){
   const isRetest=id==='RETEST'||label==='回測';
   if(!positive(triggerPrice)||!positive(stopPrice)){
@@ -170,12 +170,10 @@ export function stockEntryLines(rows){
   const invalidation=confirmationText?.includes('用原計畫的失效線')?
    '（此為原計畫失效線，非成交保證）。':'（此為停損參考，非成交保證）。';
   const status=buySetup?statusText:
-   statusText?.includes('停損參考價太遠')?'觸發價離停損參考太遠，目前只當觀察價，不建議當買點。':
-   statusText?.includes('尚未確認')?'上方空間或風險還不能確認，目前只當觀察價，不建議當買點。':
-   '風險條件還沒過關，目前只當觀察價，不建議當買點。';
-  lines.push(buySetup?
-   '▸ '+label+'｜觸發價（買進）：'+trigger+'｜止損價（賣出）：'+stop:
-   '▸ '+label+'（僅觀察，不宜買進）｜觀察價：'+trigger+'｜失效參考：'+stop,
+   statusText?.startsWith('只是觀察價：')?
+    (statusText.includes('不宜當成買點')?statusText:statusText.replace(/。$/,'，不宜當成買點。')):
+    '只是觀察價：風險條件沒過關，不宜當成買點。';
+  lines.push('▸ '+label+'｜買進觸發價：'+trigger+'｜賣出停損參考價：'+stop,
    '  ・狀態：'+status,
    '  ・成立門檻：'+waiting+'、收盤靠近當日高點（上影線不能太長）'+qualifier+'。',
    '  ・失效定義：若收盤跌破 '+stop+'，原本看好的理由就不成立'+invalidation);
