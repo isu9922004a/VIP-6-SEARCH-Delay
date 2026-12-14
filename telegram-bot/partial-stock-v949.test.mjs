@@ -68,3 +68,16 @@ test('no fallback on stale, altered, interrupted or contradictory records',async
   await assert.rejects(getStock('3158',date,fixture('3158',change)),/STOCK_(MANIFEST_OR_DATE_INVALID|ARCHIVE_MISMATCH|PARTIAL_UNVERIFIED)/);
  }
 });
+
+
+test('verified short-history report can show independent fundamentals without issuing a signal',async()=>{
+ const base=fixture('3158');
+ const fetcher=async url=>url.endsWith('/fundamental-check/latest.json')?Response.json({
+  schema:'FUNDAMENTAL_CHECK_V953',asOf:date,rows:{3158:{market:'TPEX',
+   revenueMonth:'2026-11',revenue3mYoYPct:-1.2,quarter:null,quarterBasis:null,operatingMarginPct:null,operatingMarginYoyPp:null}}
+ }):base(url);
+ const text=await getStock('3158',date,fetcher);
+ assert.match(text,/🏢 本業確認卡\n・近 3 月營收年增 -1\.20%/);
+ assert.doesNotMatch(text,/🏆 總評|買進觸發價/);
+ assert.equal(htmlChunks(text).length,1);
+});

@@ -10,7 +10,7 @@ export function installStockWorkspace(document,window){
  if(!result||!search||!top||!center||document.getElementById('stockChartHostV939'))return;
  for(const name of ['stock-workspace','stock-chart','stock-position']){
   const style=document.createElement('link');style.rel='stylesheet';
-  style.href=new URL('./'+name+'-v939.css'+(name==='stock-workspace'?'?v=V9.51-ENTRY1':''),document.baseURI).href;document.head.append(style);
+  style.href=new URL('./'+name+'-v939.css'+(name==='stock-workspace'?'?v=V9.53-FUND1':''),document.baseURI).href;document.head.append(style);
  }
  const chart=document.createElement('section');
  chart.id='stockChartHostV939';chart.className='panel stock-workspace-chart939';chart.hidden=true;
@@ -24,11 +24,27 @@ export function installStockWorkspace(document,window){
  card.setAttribute('aria-live','polite');
  signals.after(card);
  const breakout=mountBreakout(card,window);
+ const business=document.createElement('section');
+ business.id='stockFundamental953';business.hidden=true;
+ business.setAttribute('aria-label','本業確認卡');
+ business.setAttribute('aria-live','polite');
+ card.after(business);
+ let fundamental,pendingStock;
+ function checkBusiness(input){
+  pendingStock=input;
+  if(fundamental)return fundamental(input);
+  business.hidden=!input;
+  if(input)business.textContent='本業確認卡｜暫未核對';
+ }
+ import('./fundamental-card-v953.mjs').then(({mountFundamental})=>{
+  fundamental=mountFundamental(business);
+  if(pendingStock)fundamental(pendingStock);
+ }).catch(()=>{});
  mountStockTools(document);
  let scheduled=false,lastChart,shownLabels='',lastPosition,watchedChip;
  const smallObserver=new MutationObserver(queue);
  function queue(){if(!scheduled){scheduled=true;queueMicrotask(render);}}
- function hide(){breakout(null);chart.hidden=true;signals.hidden=true;}
+ function hide(){breakout(null);checkBusiness(null);chart.hidden=true;signals.hidden=true;}
  function render(){
   scheduled=false;
   const chipsCard=document.getElementById('stockChipsCardV90');
@@ -47,6 +63,7 @@ export function installStockWorkspace(document,window){
   const source=stock?.analysis?.date===date&&String(stock.analysis.code)===code?stock.source:null;
   const selected=source||raw;
   breakout(raw);
+  checkBusiness({code,date,market:source?.market||raw.market});
   chart.hidden=false;
   if(selected!==lastChart){lastChart=selected;mountStockChart(chart,selected);}
   else chart.dispatchEvent(new Event('shitou:stock-chart-layout'));

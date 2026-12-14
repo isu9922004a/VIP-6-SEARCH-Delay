@@ -1,3 +1,4 @@
+import {loadFundamentalCheck,fundamentalCheckLines} from './fundamental-check.mjs';
 import {officialQuote,institutionalLines,stockPostclose} from './stock-postclose.mjs';
 import {stockLesson,partialStockReply,guideReport,isSaraCommand,saraQuery} from './pattern-guide-v948.mjs';
 import {parseArchivedTwseMarketFacts} from './archived-market-facts.mjs';
@@ -158,11 +159,12 @@ export async function getStock(code,date,fetcher=runtimeFetch){
   try{return await Promise.race([task,new Promise(resolve=>{timer=setTimeout(()=>resolve(null),6000);})]);}
   finally{clearTimeout(timer);}
  };
+ const fundamental=loadFundamentalCheck(date,fetcher).then(s=>fundamentalCheckLines(s,code,data.market));
  const chips=async()=>await supplement(institutionalLines(data,date,Array.isArray(m.researchSessions)?m.researchSessions:[],
   path=>read(path,fetcher),sha256,m.snapshotContentSha256))||'🏦 三大法人：同日資料尚未核驗。';
  if(!e.ready){
   const {data:market}=await read('data/market/latest.json',fetcher);
-  const reply=await partialStockReply({raw:data,entry:e,manifest:m,market,date,sha256,name,site:SITE,loadChips:chips});
+  const reply=await partialStockReply({raw:data,entry:e,manifest:m,market,date,sha256,name,site:SITE,loadChips:chips,loadFundamental:()=>fundamental});
   if(!reply)fail('STOCK_PARTIAL_UNVERIFIED:'+code);
   return reply;
  }
@@ -179,7 +181,7 @@ export async function getStock(code,date,fetcher=runtimeFetch){
   try{extra=stockPostclose(data,date,quote,institution,trident);}
   catch{extra={institution,industry:quote?.industryName??quote?.industryCode};} // Optional technical context cannot suppress a verified quote.
  }
- return stockLesson(data,date,{report,name,site:SITE,trident,extra});
+ return stockLesson(data,date,{report,name,site:SITE,trident,extra:{...extra,fundamental:await fundamental}});
 }
 export async function getStockByName(name,date,fetcher=runtimeFetch){const {data:m}=await read('data/research/manifest.json',fetcher);if(m.schema!=='OFFICIAL_RESEARCH_MANIFEST_V1'||m.verified!==true||m.date!==date)fail('STOCK_NAME_MANIFEST_INVALID');const matches=Object.entries(m.stocks||{}).filter(([code,e])=>codeRx.test(code)&&e?.code===code&&e.name===name);if(matches.length!==1)return '無法唯一確認此股票名稱，請輸入股票代號。';return getStock(matches[0][0],date,fetcher);}
 

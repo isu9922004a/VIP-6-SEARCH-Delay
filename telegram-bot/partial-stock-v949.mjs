@@ -30,7 +30,7 @@ function verifiedBars(raw,entry,sessions,date){
  return bars;
 }
 
-export async function partialStockReply({raw,entry,manifest,market,date,sha256,name,site,loadChips}){
+export async function partialStockReply({raw,entry,manifest,market,date,sha256,name,site,loadChips,loadFundamental}){
  const bars=verifiedBars(raw,entry,manifest.researchSessions,date);
  if(!bars||!market||manifest.verified!==true||manifest.date!==date)return null;
  // The published digest covers the market snapshot, excluding publication metadata.
@@ -66,6 +66,8 @@ export async function partialStockReply({raw,entry,manifest,market,date,sha256,n
  header.push('• '+(means.join('｜')||'均價資料尚不足 5 天'),
   '📋 基本行情｜已核驗連續 '+n+' 個交易日，完整分析需要 63 天。','突破狀態｜'+stockBreakout(null).title);
  header.push('',...stockEntryLines());
+ const fundamental=await loadFundamental?.();
+ if(fundamental?.length)header.push('',...fundamental);
  const daily=['📖 日線觀察','▸ 量和力道：','  單日總成交量 '+dailyVolume(shares,true)];
  if(n>=6){
   const avg=bars.slice(-6,-1).reduce((sum,b)=>sum+b.volume,0)/5;

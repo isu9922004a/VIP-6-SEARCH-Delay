@@ -29,10 +29,16 @@ export async function loadDailyIndustries(date,fetcher){
    if(seen.has(q.code)){rows.delete(q.code);continue;}
    seen.add(q.code);
    if(q.quoteDate!==core.tradeDate||!['TWSE','TPEX'].includes(q.market)||typeof q.name!=='string'||!q.name.trim())continue;
-   rows.set(q.code,{name:canonicalName(q.name),industry:q.industryName||q.industry||q.industryCode});
+   rows.set(q.code,{market:q.market,name:canonicalName(q.name),industry:q.industryName||q.industry||q.industryCode});
   }
   return rows;
  }catch{return new Map();}
+}
+
+export function strategyRowIdentity(line,industries){
+ const m=typeof line==='string'&&line.match(head);
+ const q=m&&industries?.get(m[2]);
+ return q?.name===canonicalName(m?.[3]??'')?{code:m[2],market:q.market}:null;
 }
 
 export function labelStrategyRow(line,industries){
