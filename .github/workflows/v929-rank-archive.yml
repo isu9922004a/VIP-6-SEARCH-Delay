@@ -1,6 +1,10 @@
 name: Publish V9.29 fifth-strategy archive
 on:
   workflow_dispatch:
+  workflow_run:
+    workflows: ['Update independent index and its model']
+    types: [completed]
+    branches: [main]
   schedule:
     - cron: '40 13,14,22 * * 1-5'
 permissions:
@@ -10,16 +14,37 @@ concurrency:
   cancel-in-progress: false
 jobs:
   collect:
-    if: github.ref == 'refs/heads/main'
+    if: >-
+      github.ref == 'refs/heads/main' &&
+      (github.event_name != 'workflow_run' ||
+       (github.event.workflow_run.conclusion == 'success' &&
+        github.event.workflow_run.head_branch == 'main' &&
+        github.event.workflow_run.head_repository.full_name == github.repository))
     runs-on: ubuntu-latest
     timeout-minutes: 20
     outputs:
       sha256: ${{ steps.publish.outputs.sha256 }}
     steps:
       - uses: actions/checkout@v4
+        with: {ref: main}
       - uses: actions/setup-node@v4
         with:
           node-version: '24'
+      - if: github.event_name == 'workflow_run'
+        name: Check today’s same-source data before the automatic scan
+        run: |
+          node --input-type=module - <<'NODE'
+          import assert from 'node:assert/strict';
+          import {readFileSync} from 'node:fs';
+          import {selectChipsSession} from './scripts/v935-chips-session.mjs';
+          const read=path=>JSON.parse(readFileSync(path,'utf8'));
+          const market=read('data/market/latest.json');
+          const session=selectChipsSession({market,index:read('data/index/TAIEX.json'),calendar:read('data/market/research-calendar.json')});
+          const history=read('data/research/manifest.json');
+          assert.ok(session.eligible&&history.verified===true&&history.date===session.date&&
+            history.snapshotContentSha256===market.contentSha256&&history.universe===market.rows.length,
+            'Current completed-session market and official history must match before scanning');
+          NODE
       - run: node scripts/audit-v929-universe.cjs /tmp/v929-rank
       - name: Validate and publish current completed-session archive
         id: publish
