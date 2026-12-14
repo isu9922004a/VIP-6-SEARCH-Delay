@@ -4,6 +4,14 @@ export const SHORT_RULE='nextday-short-v940-1';
 export const SHORT_SCHEMA='SHITOU_NEXTDAY_SHORT_ARCHIVE_V1';
 export const SHORT_LIMITS=Object.freeze({todayShares:600000,prior5AverageShares:1000000,turnoverNTD:50000000,volumeRatio:1.2});
 const statuses=['FAIL','EXCLUDED','PENDING','CANDIDATE'];
+const pendingStatus=statuses.indexOf('PENDING');
+export function improvesSameSessionShortScan(previous,next){
+ if(previous?.date!==next?.date||!Array.isArray(previous?.rows)||!Array.isArray(next?.rows)||
+    !Number.isInteger(previous.skippedPendingCount)||!Number.isInteger(next.skippedPendingCount)||
+    next.skippedPendingCount>=previous.skippedPendingCount)return false;
+ const oldPending=new Set(previous.rows.filter(row=>row[1]===pendingStatus).map(row=>row[0]));
+ return next.rows.every(row=>row[1]!==pendingStatus||oldPending.has(row[0]));
+}
 const auditReasons=[
  '資格或交易日不符','未列官方當沖或先賣後買暫停','先賣後買資格未確認','同日官方量額未核驗','當日成交量或金額不足',
  '非普通股','未滿 21 根連續有效日 K','完成日 K 或最後一日量價不符','完成日 K 尚未核驗','官方成交金額尚未核驗',
