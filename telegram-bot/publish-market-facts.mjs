@@ -1,4 +1,5 @@
-import {readFile,mkdir,writeFile,appendFile} from 'node:fs/promises';
+import {acceptsTurnoverRevision} from './turnover-revision.mjs';
+import {readFile,mkdir,writeFile,appendFile,rename} from 'node:fs/promises';
 import {createHash} from 'node:crypto';
 import {expectedSession,summarize} from './core.mjs';
 import {officialMarketAmount,officialStockBreadth,parseArchivedTwseMarketFacts} from './market-brief-v1.mjs';
@@ -33,7 +34,7 @@ async function captureValidated(label,sources){
    if(bytes.length>2e6)throw Error('unexpected report size');
    const value=parse(JSON.parse(bytes.toString('utf8')));
    if(value===null)throw Error('date or value mismatch');
-   return {value,sha256:createHash('sha256').update(bytes).digest('hex')};
+   return {value,url,sha256:createHash('sha256').update(bytes).digest('hex')};
   }catch(err){errors.push(new URL(url).pathname+': '+err.name+(err instanceof SyntaxError?' (not JSON)':' '+err.message));}
  }
  throw Error(label+' '+date+' unavailable: '+errors.join('; '));
@@ -62,18 +63,38 @@ const payload={
 };
 if(!parseArchivedTwseMarketFacts(payload,index,date,now))throw Error('Official market archive did not pass the same-date/receipt gate');
 const dir='data/postmarket-brief',file=dir+'/'+date+'.json';
-const previous=await readFile(file,'utf8').then(JSON.parse).catch(err=>{
+const previousRaw=await readFile(file,'utf8').catch(err=>{
  if(err.code==='ENOENT')return undefined;
  throw err;
 });
+const previous=previousRaw===undefined?undefined:JSON.parse(previousRaw);
+let revisionFile;
 if(previous&&parseArchivedTwseMarketFacts(previous,index,date,now)&&
  JSON.stringify([previous.turnover,previous.breadth])===JSON.stringify([payload.turnover,payload.breadth])){
  console.log('Unchanged '+date);
+}else if(previous!==undefined){
+ // Both official FMTQIK endpoints must independently parse to the same new value.
+ // Preserve the previous byte-for-byte archive and leave any other conflicts blocked.
+ if(!acceptsTurnoverRevision({previous,payload,index,date,now,confirm:amount}))
+  throw Error('Conflicting archive already exists: '+file);
+ const otherUrl=amount.url.includes('/exchangeReport/')?twse+'/rwd/zh/afterTrading/'+fmtqik:twse+'/exchangeReport/'+fmtqik;
+ const confirm=await captureValidated('TWSE turnover revision',[[otherUrl,getAmount]]);
+ if(!acceptsTurnoverRevision({previous,payload,index,date,now,confirm}))
+  throw Error('TWSE final turnover did not agree between the two reports: '+file);
+ const previousHash=createHash('sha256').update(previousRaw).digest('hex');
+ await mkdir(dir+'/revisions',{recursive:true});
+ revisionFile=dir+'/revisions/'+date+'-'+previousHash+'.json';
+ try{await writeFile(revisionFile,previousRaw,{flag:'wx'});}catch(e){
+  if(e.code!=='EEXIST'||await readFile(revisionFile,'utf8')!==previousRaw)throw e;
+ }
+ payload.turnoverRevision={previousHash,previousTurnover:previous.turnover,confirmedFmtqikSha256:confirm.sha256};
+ const temporary=file+'.'+process.pid+'.tmp';
+ await writeFile(temporary,JSON.stringify(payload)+'\n',{flag:'wx'});
+ await rename(temporary,file);
+ console.log('Verified revised TWSE turnover for '+date+': '+previous.turnover+' → '+payload.turnover);
 }else{
- if(previous!==undefined)throw Error('Conflicting archive already exists: '+file);
  await mkdir(dir,{recursive:true});
  await writeFile(file,JSON.stringify(payload)+'\n',{flag:'wx'});
  console.log('Verified model-independent TWSE facts for '+date);
 }
-
-if(process.env.GITHUB_OUTPUT)await appendFile(process.env.GITHUB_OUTPUT,'archive_path='+file+'\n');
+if(process.env.GITHUB_OUTPUT)await appendFile(process.env.GITHUB_OUTPUT,'archive_path='+file+'\n'+(revisionFile?'archive_revision_path='+revisionFile+'\n':''));
