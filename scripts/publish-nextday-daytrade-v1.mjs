@@ -3,7 +3,7 @@ import {createHash} from 'node:crypto';
 import {resolve} from 'node:path';
 import lifecycle from '../strategy-low-base-lifecycle-v929.js';
 import officialTurnover from './update-lifeline-liquidity-v97.cjs';
-import {normalizeNextDayArchive, makeNextDayHistoryLoader} from '../nextday-daytrade-archive-v1.mjs';
+import {normalizeNextDayArchive, makeNextDayHistoryLoader, pendingNextDayVolumeRevision, confirmNextDayVolumeRevision} from '../nextday-daytrade-archive-v1.mjs';
 import {buildNextDayEligibility, officialEligibilityUrls} from '../nextday-daytrade-eligibility-v1.mjs';
 import {scanNextDay} from '../nextday-daytrade-scan-v1.mjs';
 import {RULE_VERSION} from '../nextday-daytrade-v1.mjs';
@@ -20,7 +20,6 @@ const [manifest, exclusions, liquidity] = await Promise.all([
 ]);
 const verifyArchive = async (...args) => Boolean(await lifecycle.verifyArchive(...args));
 let quotes = await normalizeNextDayArchive({archive, date, liquidity, verifyArchive});
-const priceFields = ['open', 'high', 'low', 'close'];
 const turnoverUrl = market => market === 'TWSE'
   ? 'https://www.twse.com.tw/exchangeReport/MI_INDEX?response=json&date=' + date.replaceAll('-', '') + '&type=ALLBUT0999'
   : 'https://www.tpex.org.tw/www/zh-tw/afterTrading/dailyQuotes?date=' + date.replaceAll('-', '/') + '&type=EW&response=json';
@@ -81,24 +80,17 @@ const volumeRevisions = [];
 const freshByMarket = new Map();
 async function loadVerifiedBars(q, signal) {
   const h = await loadArchivedBars(q, signal);
-  const last = h.bars.at(-1);
-  // Change only a same-session volume revision. The immutable report is
-  // checksum-verified first. Price mismatches are never repaired here.
-  if (q.turnoverSource?.url !== turnoverUrl(q.market) || last.volume === q.volume ||
-      !priceFields.every(k => last[k] === q[k])) return h;
+  // No HTTP request unless this exact verified row has a volume-only mismatch.
+  if (!pendingNextDayVolumeRevision(h, q, date)) return h;
   if (!freshByMarket.has(q.market)) {
     freshByMarket.set(q.market, fetchOfficial(q.market, turnoverUrl(q.market), '官方量額複核')
       .then(text => officialTurnover.parse(text, q.market, date)).catch(() => null));
   }
-  const fresh = await freshByMarket.get(q.market);
-  const fact = fresh?.records?.[q.code];
-  if (!fact || fact.date !== date || fact.volume !== q.volume || fact.tradeValue !== q.tradeValue ||
-      !priceFields.every(k => fact[k] === q[k])) return h;
-  volumeRevisions.push({code: q.code, market: q.market, date, archivedVolume: last.volume,
-    confirmedVolume: q.volume, confirmedTradeValue: q.tradeValue,
-    archivedReportSha256: manifest.stocks[q.code].sha256,
-    publishedTurnoverSha256: q.turnoverSource.sha256, recheckedTurnoverSha256: fresh.source.sha256});
-  return {...h, bars: [...h.bars.slice(0, -1), {...last, volume: q.volume}]};
+  const resolution = confirmNextDayVolumeRevision({history: h, q, date, marketSha256: archive.contentSha256,
+    archivedReportSha256: manifest.stocks[q.code].sha256, fresh: await freshByMarket.get(q.market)});
+  if (!resolution) return h;
+  volumeRevisions.push(resolution.evidence);
+  return resolution.history;
 }
 const scan = await scanNextDay({date, quotes, loadVerifiedBars, eligibility: eligibility.membership});
 const summary = {

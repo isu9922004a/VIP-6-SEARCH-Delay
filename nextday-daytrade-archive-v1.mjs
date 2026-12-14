@@ -39,6 +39,30 @@ export async function normalizeNextDayArchive({archive,date,verifyArchive,liquid
  });
 }
 
+// A fresh exchange receipt may reconcile only volume in the in-memory final bar.
+export function pendingNextDayVolumeRevision(h,q,date){
+ const last=h?.bars?.at(-1);
+ return h?.verified===true&&h.code===q.code&&h.date===date&&q.quoteDate===date&&last?.date===date&&
+  positiveInteger(last.volume)&&positiveInteger(q.volume)&&last.volume!==q.volume&&positiveInteger(q.tradeValue)&&
+  priceFields.every(k=>Number.isFinite(q[k])&&q[k]>0&&last[k]===q[k])&&
+  (q.turnoverSource?verifiedTurnoverSource(q.turnoverSource,q.market,date):
+   q.volumeUnit==='shares'&&q.tradeValueSource==='OFFICIAL_REPORTED'&&q.officialTradeValue===q.tradeValue);
+}
+export function confirmNextDayVolumeRevision({history,q,date,marketSha256,archivedReportSha256,fresh}){
+ const validHash=x=>typeof x==='string'&&/^[a-f0-9]{64}$/.test(x);
+ const fact=fresh?.records?.[q.code];
+ if(!pendingNextDayVolumeRevision(history,q,date)||!validHash(marketSha256)||!validHash(archivedReportSha256)||
+    !verifiedTurnoverSource(fresh?.source,q.market,date)||fact?.verified!==true||fact.code!==q.code||
+    fact.date!==date||fact.market!==q.market||fact.volume!==q.volume||fact.tradeValue!==q.tradeValue||
+    !priceFields.every(k=>fact[k]===q[k]))return null;
+ const last=history.bars.at(-1);
+ const evidence={code:q.code,market:q.market,date,archivedVolume:last.volume,
+  confirmedVolume:q.volume,confirmedTradeValue:q.tradeValue,archivedReportSha256,
+  ...(q.turnoverSource?{publishedTurnoverSha256:q.turnoverSource.sha256}:{publishedMarketSha256:marketSha256}),
+  recheckedTurnoverSha256:fresh.source.sha256};
+ return {history:{...history,bars:[...history.bars.slice(0,-1),{...last,volume:q.volume}]},evidence};
+}
+
 // The manifest must be tied to the independently verified market archive.
 export function makeNextDayHistoryLoader({manifest,archive,date,readText,digest}){
  if(manifest?.verified!==true||manifest.date!==date||manifest.snapshotContentSha256!==archive.contentSha256||manifest.universe!==archive.rows.length||!Array.isArray(manifest.researchSessions)||manifest.researchSessions.at(-1)!==date)throw Error('歷史清單未對齊');

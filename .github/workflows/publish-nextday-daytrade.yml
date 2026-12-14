@@ -13,6 +13,8 @@ on:
       - 'data/index/TAIEX.json'
       - 'data/research/manifest.json'
       - 'scripts/daytrade-publication-readiness.cjs'
+      - 'nextday-daytrade-archive-v1.mjs'
+      - 'scripts/publish-nextday-daytrade-v1.mjs'
       - '.github/workflows/publish-nextday-daytrade.yml'
   schedule:
     # Taipei 20:45 and 22:45, after the exchanges' evening eligibility feeds.
@@ -41,7 +43,7 @@ jobs:
         with: {ref: main}
       - uses: actions/setup-node@v4
         with: {node-version: '24'}
-      - run: node --test scripts/tests/daytrade-publication-readiness.test.cjs
+      - run: node --test scripts/tests/daytrade-publication-readiness.test.cjs scripts/tests/nextday-volume-revision.test.mjs
       - id: publish
         name: Verify and archive the current completed session
         shell: bash
