@@ -148,7 +148,7 @@ test('real 1229 keeps breakout and retest below the summary, once and only in th
  assert.match(cards[0],/突破買點｜目前暫無（盤中雖衝過關卡，但收盤沒站穩，先不列入）/);
  assert.match(cards[0],/回測（僅觀察，不宜買進）｜觀察價：41\.20 元｜失效參考：40\.90 元/);
  assert.match(cards[0],/  ・狀態：.*不建議當買點。\n  ・成立門檻：.*\n  ・失效定義：/);
- assert.doesNotMatch(text,/買進觸發價|賣出停損參考價|） /);
+ assert.doesNotMatch(text,/觸發價（買進）|止損價（賣出）|） /);
  assert.doesNotMatch(cards.slice(1).join('\n'),/觀察價與停損參考|僅觀察，不宜買進|失效參考：/);
  assert.equal(saraChunks(text,htmlChunks).length,1);
 });

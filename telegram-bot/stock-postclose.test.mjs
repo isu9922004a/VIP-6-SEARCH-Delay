@@ -159,7 +159,7 @@ test('1229: risk-blocked retest, failed breakout, MA20 defense, verified chips a
  const cards=msg.split('\n\n━━━━━━━━━━━━━━\n\n');
  assert.deepEqual(cards.map(c=>c.split(' ')[0]),['📌','🧭','📖','⚠️','🏦','📝']);
  assert.match(cards[0],/聯華 1229｜2026-12-11 盤後.*收盤 41\.05 元；漲跌 -1\.20 元（-2\.84%）.*5 天均價（MA5）41\.34 元｜20 天均價（MA20）40\.21 元.*型態 45 分（D 級）.*突破失守，假突破高風險/s);
- assert.doesNotMatch(msg,/買進觸發價|） |[+-]0\.00 億元|🎯 波段目標|NaN|undefined/);
+ assert.doesNotMatch(msg,/觸發價（買進）|） |[+-]0\.00 億元|🎯 波段目標|NaN|undefined/);
  assert.ok(cards[0].includes([
   '🎯 觀察價與停損參考',
   '▸ 突破買點｜目前暫無（盤中雖衝過關卡，但收盤沒站穩，先不列入）',
