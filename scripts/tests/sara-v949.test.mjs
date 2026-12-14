@@ -29,7 +29,8 @@ test('three independent caps, tie order, no leakage or duplicate report, Telegra
  assert.equal(text.match(/^\d+\. /gm).length,60);
  assert.doesNotMatch(text,/1080|1081|1082|1003/);
  const chunks=saraChunks(appendSara('x'.repeat(4050),b,date),htmlChunks);
- assert.equal(chunks.length,2);assert.ok(chunks.every(x=>x.length<=4096));assert.equal(chunks[1],saraText(b,date));
+ assert.ok(chunks.length>=2&&chunks.length<=4);assert.ok(chunks.every(x=>x.length<=4096));
+ assert.deepEqual(chunks.slice(1).flatMap(part=>part.match(/^\d+\. .*$/gm)||[]),saraText(b,date).match(/^\d+\. .*$/gm));
 });
 test('empty groups are explicit, stale and mixed snapshots never produce ranks',()=>{
  const few={...data,rows:{1003:data.rows[1003]}};

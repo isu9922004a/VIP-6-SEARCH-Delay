@@ -1,3 +1,4 @@
+import {addRankReason} from './rank-reasons-v952.mjs';
 import {dailyVolume} from '../daily-volume-v949.mjs';
 import {labelStrategyRow} from './daily-industry.mjs';
 import {watchSummary} from '../breakout-watch-v949.mjs';
@@ -23,7 +24,7 @@ export function saraText(board,date,status=false,industries=null){
   if(!g.rows.length)lines.push('已評分範圍內無符合個股。');
   for(const [i,r] of g.rows.entries()){
    const line=(i+1)+'. '+r.code+' '+r.name+'｜'+r.points+' 分｜'+r.close+' 元｜單日總成交量 '+dailyVolume(r.p.volumeShares)+'\n　假突破風險 '+watchSummary(r.p).brief;
-   lines.push(industries?labelStrategyRow(line,industries):line);
+   lines.push(addRankReason(industries?labelStrategyRow(line,industries):line,9,r.p));
   }
  }
  lines.push('','同分按代號排序。S 級優先觀察，分數不代表勝率。輸入代號看個股。');
