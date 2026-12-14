@@ -174,7 +174,7 @@ export function stockEntryLines(rows){
    statusText?.includes('尚未確認')?'上方空間或風險還不能確認，目前只當觀察價，不建議當買點。':
    '風險條件還沒過關，目前只當觀察價，不建議當買點。';
   lines.push(buySetup?
-   '▸ '+label+'｜買進觸發價：'+trigger+'｜賣出停損參考價：'+stop:
+   '▸ '+label+'｜觸發價（買進）：'+trigger+'｜止損價（賣出）：'+stop:
    '▸ '+label+'（僅觀察，不宜買進）｜觀察價：'+trigger+'｜失效參考：'+stop,
    '  ・狀態：'+status,
    '  ・成立門檻：'+waiting+'、收盤靠近當日高點（上影線不能太長）'+qualifier+'。',
