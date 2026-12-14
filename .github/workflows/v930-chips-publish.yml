@@ -5,7 +5,7 @@ on:
     paths: ['chips-*.js', 'chips-*.mjs', 'data/chips/**', 'scripts/*v930-chips*', 'scripts/*v935-chips*', 'scripts/refresh-v935-chips.mjs', 'scripts/tests/*v935-chips*', 'scripts/tests/*chips*v930*', 'scripts/tests/v930-chips-production-browser.cjs', '.github/workflows/v930-chips-publish.yml']
   push:
     branches: [main]
-    paths: ['version-v50.js', 'chips-*.js', 'chips-*.mjs', 'data/chips/**', 'scripts/tests/chips-flow-publication-v930.test.mjs', 'scripts/tests/v935-chips-archive.test.mjs', '.github/workflows/v930-chips-publish.yml']
+    paths: ['version-v50.js', 'chips-*.js', 'chips-*.mjs', 'data/chips/**', 'scripts/probe-v930-chips-sources.mjs', 'scripts/v935-chips-source-retry.mjs', 'scripts/tests/chips-flow-publication-v930.test.mjs', 'scripts/tests/v935-chips-archive.test.mjs', '.github/workflows/v930-chips-publish.yml']
   workflow_dispatch:
   workflow_run:
     workflows: ['Update independent index and its model']
@@ -69,6 +69,11 @@ jobs:
         name: Use an independently verified completed trading session
         env: {AFTER_INDEX: '${{ github.event_name == ''workflow_run'' }}', MANUAL: '${{ github.event_name == ''workflow_dispatch'' }}', INITIAL_PUBLISH: '${{ github.event_name == ''push'' }}'}
         run: |
+          export FRESHNESS_REPAIR=false
+          if [[ "${{ github.event_name }}" == 'push' ]] &&
+             ! git diff --quiet HEAD^ HEAD -- scripts/probe-v930-chips-sources.mjs scripts/v935-chips-source-retry.mjs .github/workflows/v930-chips-publish.yml; then
+            export FRESHNESS_REPAIR=true
+          fi
           node --input-type=module - <<'NODE'
           import {readFileSync,appendFileSync} from 'node:fs';
           import {selectChipsSession} from './scripts/v935-chips-session.mjs';
@@ -79,7 +84,7 @@ jobs:
             // Bootstrap only once, but do not tie the first publish to a single UI release.
             const display=/^V(\d+)\.(\d+)(?:\.\d+)?$/.exec(release.default.displayCode);
             const supported=display&&(Number(display[1])>9||(Number(display[1])===9&&Number(display[2])>=35));
-            if(!supported||read('data/chips/manifest.json').files?.institution){
+            if(!supported||(process.env.FRESHNESS_REPAIR!=='true'&&read('data/chips/manifest.json').files?.institution)){
               appendFileSync(process.env.GITHUB_OUTPUT,'eligible=false\n');
               process.exit(0);
             }
@@ -89,7 +94,7 @@ jobs:
             index:read('data/index/TAIEX.json'),
             calendar:read('data/market/research-calendar.json'),
             market,
-            manual:initial||process.env.MANUAL==='true'
+            manual:(initial&&process.env.FRESHNESS_REPAIR!=='true')||process.env.MANUAL==='true'
           });
           // Keep scheduled and manual recovery behaviour. Skip only a redundant event
           // when the production file has already been verified for this exact market input.
@@ -109,9 +114,18 @@ jobs:
       - if: steps.session.outputs.eligible == 'true'
         run: npm ci
       - if: steps.session.outputs.eligible == 'true'
+        run: node --test scripts/tests/chips-body-retry.test.mjs
+      - if: steps.session.outputs.eligible == 'true'
+        uses: actions/cache/restore@v4
+        with:
+          path: /tmp/v935-official-receipt-cache
+          key: v935-institution-v2-${{ runner.os }}-${{ github.run_id }}-${{ github.run_attempt }}
+          restore-keys: v935-institution-v2-${{ runner.os }}-
+      - if: steps.session.outputs.eligible == 'true'
         name: Rebuild from official receipts and validate the full twenty-session cohort
         env:
           CHROME_BIN: /usr/bin/google-chrome
+          V935_INSTITUTION_CACHE: /tmp/v935-official-receipt-cache
           V935_REQUIRE_RELATIVE: '1'
           V935_REQUIRE_INSTITUTION: '1'
           V935_REQUIRE_INSTITUTION_STOCKS: '1'
@@ -133,6 +147,11 @@ jobs:
           node scripts/refresh-v935-chips.mjs validate-head
           node --test scripts/tests/chips-flow-publication-v930.test.mjs scripts/tests/v935-chips-archive.test.mjs
           node scripts/tests/v930-chips-production-browser.cjs . /tmp/v930-chips-history/production
+      - if: always() && steps.session.outputs.eligible == 'true'
+        uses: actions/cache/save@v4
+        with:
+          path: /tmp/v935-official-receipt-cache
+          key: v935-institution-v2-${{ runner.os }}-${{ github.run_id }}-${{ github.run_attempt }}
       - id: commit
         if: steps.session.outputs.eligible == 'true'
         name: Publish JSON and manifest together after validation
