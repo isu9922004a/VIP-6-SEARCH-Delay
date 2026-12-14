@@ -1,6 +1,19 @@
 name: Publish verified next-day cash daytrade results
 on:
   workflow_dispatch:
+  # GitHub Actions' own data commits do not emit downstream push runs.
+  workflow_run:
+    workflows: ['Update TWSE TPEx market snapshot', 'Update independent index and its model', 'Build official research history for every stock']
+    types: [completed]
+    branches: [main]
+  push:
+    branches: [main]
+    paths:
+      - 'data/market/latest.json'
+      - 'data/index/TAIEX.json'
+      - 'data/research/manifest.json'
+      - 'scripts/daytrade-publication-readiness.cjs'
+      - '.github/workflows/publish-nextday-daytrade.yml'
   schedule:
     # Taipei 20:45 and 22:45, after the exchanges' evening eligibility feeds.
     - cron: '45 12,14 * * 1-5'
@@ -11,7 +24,12 @@ concurrency:
   cancel-in-progress: false
 jobs:
   publish:
-    if: github.ref == 'refs/heads/main'
+    if: >-
+      github.ref == 'refs/heads/main' &&
+      (github.event_name != 'workflow_run' ||
+       (github.event.workflow_run.conclusion == 'success' &&
+        github.event.workflow_run.head_branch == 'main' &&
+        github.event.workflow_run.head_repository.full_name == github.repository))
     runs-on: ubuntu-latest
     timeout-minutes: 8
     permissions:
@@ -23,6 +41,7 @@ jobs:
         with: {ref: main}
       - uses: actions/setup-node@v4
         with: {node-version: '24'}
+      - run: node --test scripts/tests/daytrade-publication-readiness.test.cjs
       - id: publish
         name: Verify and archive the current completed session
         shell: bash
@@ -32,9 +51,13 @@ jobs:
           git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
           for attempt in 1 2 3; do
             if [[ "$attempt" != 1 ]]; then
+              git fetch origin main
               git reset --hard origin/main
-              git pull --ff-only origin main
             fi
+            readiness=0
+            node scripts/daytrade-publication-readiness.cjs || readiness=$?
+            if [[ "$readiness" == 2 ]]; then exit 0; fi
+            if [[ "$readiness" != 0 ]]; then exit "$readiness"; fi
             if node scripts/verify-nextday-daytrade-v1.mjs; then exit 0; fi
             node scripts/publish-nextday-daytrade-v1.mjs
             node scripts/verify-nextday-daytrade-v1.mjs
