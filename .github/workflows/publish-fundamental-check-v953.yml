@@ -1,0 +1,46 @@
+name: Publish official fundamentals check snapshot
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: '57 15 * * 1-5'
+permissions: {contents: write, pages: write, id-token: write}
+concurrency:
+  group: publish-fundamental-check-v953
+  cancel-in-progress: false
+jobs:
+  update:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    outputs:
+      updated: ${{ steps.publish.outputs.updated }}
+    steps:
+      - uses: actions/checkout@v4
+        with: {ref: main}
+      - uses: actions/setup-python@v5
+        with: {python-version: '3.12'}
+      - name: Test snapshot calculation
+        run: python scripts/tests/fundamental-check-v953.test.py
+      - name: Refresh official documents and publish verified snapshot
+        id: publish
+        run: |
+          set -euo pipefail
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          for attempt in 1 2 3; do
+            git fetch origin main
+            git reset --hard FETCH_HEAD
+            python scripts/build-fundamental-check-v953.py
+            git add -- data/fundamental-check/latest.json
+            git diff --cached --quiet && exit 0
+            git commit -m 'data: refresh official company fundamentals'
+            if git push origin HEAD:refs/heads/main; then
+              echo 'updated=true' >> "$GITHUB_OUTPUT"
+              exit 0
+            fi
+          done
+          exit 1
+  deploy:
+    needs: update
+    if: needs.update.outputs.updated == 'true'
+    uses: ./.github/workflows/deploy-data-pages.yml
+    with: {artifact-name: v953-fundamental-check}

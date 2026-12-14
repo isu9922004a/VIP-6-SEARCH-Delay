@@ -34,6 +34,9 @@ test('verified stock, by name or code, keeps all five sections and combined defe
 ▸ 回測｜目前暫無（還沒有可用的前次突破，暫時無法規劃回測）
 ※ 盤後研究參考。碰到價位不等於可以買賣；跳空時，停損不一定成交在參考價。
 
+🏢 本業確認卡
+・本業資料待核對
+
 ━━━━━━━━━━━━━━
 
 🧭 關鍵價位怎麼看（由高到低）
@@ -151,4 +154,18 @@ test('real 1229 keeps breakout and retest below the summary, once and only in th
  assert.doesNotMatch(text,/） /);
  assert.doesNotMatch(cards.slice(1).join('\n'),/買進與停損參考|只是觀察價|賣出停損參考價：/);
  assert.equal(saraChunks(text,htmlChunks).length,1);
+});
+
+
+test('verified individual quote displays point-in-time fundamentals in the first card',async()=>{
+ const custom=async url=>url.endsWith('/fundamental-check/latest.json')?Response.json({
+  schema:'FUNDAMENTAL_CHECK_V953',asOf:date,rows:{[code]:{market:raw.market,
+   revenueMonth:'2026-11',revenue3mYoYPct:11.3,quarter:'2026-Q3',quarterBasis:'YTD',operatingMarginPct:17,operatingMarginYoyPp:2}}
+ }):fetcher(url);
+ const stock=await getStock(code,date,custom), [first,...other]=stock.split('━━━━━━━━━━━━━━');
+ assert.match(first,/注意|買進與停損參考/);
+ assert.match(first,/🏢 本業確認卡\n・近 3 月營收年增 \+11\.30%/);
+ assert.match(first,/2026 Q3 累計營益率 17\.00%，年變動 \+2\.00 個百分點/);
+ assert.doesNotMatch(other.join(''),/本業確認卡/);
+ assert.equal(saraChunks(stock,htmlChunks).length,1);
 });

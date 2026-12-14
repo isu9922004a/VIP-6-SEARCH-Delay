@@ -1,3 +1,4 @@
+import {loadFundamentalCheck,appendDailyFundamentals} from './fundamental-check.mjs';
 import {addRankReason,telegramRelease} from './rank-reasons-v952.mjs';
 import {supplement,note,loadSara,saraText,saraChunks} from './pattern-guide-v948.mjs';
 import {privateMarketReceipt} from './private-market-receipt.mjs';
@@ -20,11 +21,11 @@ export async function collectDailyPush({date,now,fetcher,loadMarket=getMarket,lo
    if(r?.ready!==true||!r.dailyRank)return null;
    ranks.push(r.dailyRank);
   }
-  const [data,industries]=await Promise.all([supplement(date,fetcher),loadDailyIndustries(date,fetcher)]);
-  const explained=ranks.map(r=>({...r,rows:r.rows.map(row=>addRankReason(labelStrategyRow(note(row,data),industries),r.strategy)),
+  const [data,industries,fundamental]=await Promise.all([supplement(date,fetcher),loadDailyIndustries(date,fetcher),loadFundamentalCheck(date,fetcher)]);
+  const explained=ranks.map(r=>({...r,rows:r.rows.map(row=>appendDailyFundamentals(row,addRankReason(labelStrategyRow(note(row,data),industries),r.strategy),industries,fundamental)),
    observations:r.observations.map(row=>labelStrategyRow(row,industries))}));
   const parts=buildDailyParts({date,market:{...market,verified:true},strategies:explained,chunk:htmlChunks});
-  if(parts)parts.splice(-1,0,...saraChunks(saraText(await loadSara(date,fetcher,data),date,false,industries),htmlChunks));
+  if(parts)parts.splice(-1,0,...saraChunks(saraText(await loadSara(date,fetcher,data),date,false,industries,fundamental),htmlChunks));
   return parts;
  }catch{return null;}
 }

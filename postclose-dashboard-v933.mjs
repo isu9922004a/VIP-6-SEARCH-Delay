@@ -250,10 +250,10 @@ function mount(document,window){
     paintVolumeCard(document,null);
   }
  }
- const v940=['V9.40','V9.41','V9.42','V9.43','V9.45','V9.47','V9.49','V9.50','V9.51'].includes(window.ShitouReleaseV50?.displayCode);
+ const v940=['V9.40','V9.41','V9.42','V9.43','V9.45','V9.47','V9.49','V9.50','V9.51','V9.53'].includes(window.ShitouReleaseV50?.displayCode);
  if(host){
   refreshMarket();
-  if(['V9.38','V9.39','V9.40','V9.41','V9.42','V9.43','V9.45','V9.47','V9.49','V9.50','V9.51'].includes(window.ShitouReleaseV50?.displayCode)){mountRiskNav(document);mountVolumeCard(document);}else mountRisk(section);
+  if(['V9.38','V9.39','V9.40','V9.41','V9.42','V9.43','V9.45','V9.47','V9.49','V9.50','V9.51','V9.53'].includes(window.ShitouReleaseV50?.displayCode)){mountRiskNav(document);mountVolumeCard(document);}else mountRisk(section);
   document.getElementById('market-refresh')?.addEventListener('click',()=>{shared.delete(indexPath);refreshMarket();});
  }
 
@@ -262,10 +262,11 @@ function mount(document,window){
   if(opened.has(panel))return;opened.add(panel);
   const strategy=Number(panel.dataset.strategy);
   const status=panel.querySelector('[role=status]');
-  let result;
+  let result,quotes;
   try{
     const [index,market]=await Promise.all([readJSON(indexPath),readJSON('data/market/latest.json')]);
     const date=window.ShitouMainForceLife97?.latestSession(index.tradingCalendar,new Date());
+    quotes=market.rows;
     result=await readDatedRank({strategy,market,date,version:window.ShitouReleaseV50?.webRankArchiveVersion??window.ShitouReleaseV50?.displayCode,readText:read,allowPartial:v940});
   }catch{result=rankState(null);}
   panel.dataset.state=result.key;
@@ -297,7 +298,21 @@ function mount(document,window){
   for(const row of result.rows){
     const li=element('li'),card=element('details');
     card.append(element('summary',webStrategyRowText(row,strategy)));
-    for(const [label,value] of evidenceLines(row,strategy))card.append(element('p',label+'：'+value));
+    const note=element('p','本業：暫未核對');
+    for(const [label,value] of evidenceLines(row,strategy)){
+      card.append(element('p',label+'：'+value));
+      if(label==='為何入選')card.append(note);
+    }
+    // Only supplement a verified candidate when its details are opened.
+    card.addEventListener('toggle',async()=>{
+      if(!card.open)return;
+      const code=String(row.code),market=quotes?.find(q=>String(q.code)===code)?.market;
+      if(!market||row.market&&row.market!==market)return;
+      try{
+        const {rankingNote}=await import('./fundamental-card-v953.mjs');
+        note.textContent=await rankingNote({code,market,date:result.date});
+      }catch{} // A missing optional asset must not affect the original ranking.
+    });
     if(v940)card.append(createStockDetailLink(document,row.code));
     li.append(card);list.append(li);
   }

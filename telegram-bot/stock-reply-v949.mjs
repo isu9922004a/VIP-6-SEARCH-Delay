@@ -153,6 +153,7 @@ export function stockLesson(raw,date,{report,name,site,trident,extra={}}={}){
  header.push('🏆 總評：莎拉老師型態 '+grade+'｜生命線'+life.trend+'｜'+status.title.replace(/^🔴/,'⚠️'));
  if(g?.grade==='S')header.push('▸ S 級優先觀察，非即時買點。');
  header.push('',...stockEntryLines(extra.entryLevels??stockEntryLevels(verified)));
+ if(extra.fundamental?.length)header.push('',...extra.fundamental);
  const levels=['🧭 關鍵價位怎麼看（由高到低）',keyLevels(raw.close,trident,life,p&&g.watch.level!=='pending'?p.watch:null)];
  if(life.missing)levels.push('▸ '+life.missing+'。');
  levels.push('',extra.structure||missingStockWave);

@@ -1,3 +1,4 @@
+import {loadFundamentalCheck,appendDailyFundamentals} from './fundamental-check.mjs';
 import {addRankReason} from './rank-reasons-v952.mjs';
 import {dailyVolume} from '../daily-volume-v949.mjs';
 import {loadDailyIndustries,labelStrategyRow} from './daily-industry.mjs';
@@ -44,7 +45,7 @@ export async function saraQuery(date,fetcher){
 }
 export async function guideReport(text,date,fetcher,{daily=false,strategy=0}={}){
  if(typeof text!=='string'||!validDate.test(date)||!text.includes(date)||(!daily&&!/^\d+\. \d{4,6} /m.test(text)))return text;
- const [data,industries]=await Promise.all([supplement(date,fetcher),daily?loadDailyIndustries(date,fetcher):null]);
+ const [data,industries,fundamental]=await Promise.all([supplement(date,fetcher),daily?loadDailyIndustries(date,fetcher):null,daily?loadFundamentalCheck(date,fetcher):null]);
  const output=[];
  let section=strategy,watch=false,annotated=0;
  for(const line of text.split('\n')){
@@ -55,7 +56,8 @@ export async function guideReport(text,date,fetcher,{daily=false,strategy=0}={})
    const rich=note(line,data,watch);
    if(!watch&&rich!==line)annotated++;
    const labeled=daily?labelStrategyRow(rich,industries):rich;
-   output.push(watch?labeled:addRankReason(labeled,section));
+   const reasoned=watch?labeled:addRankReason(labeled,section);
+   output.push(daily&&!watch?appendDailyFundamentals(line,reasoned,industries,fundamental):reasoned);
   }else output.push(line);
  }
  if(daily){
@@ -79,5 +81,5 @@ export async function guideReport(text,date,fetcher,{daily=false,strategy=0}={})
  }
  if(annotated)output.push('','📖 石頭少爺依收盤日線評分，參考莎拉型態學。S 級只供優先觀察，分數不代表勝率。輸入股票代號看詳情。');
  const result=output.join('\n');
- return daily?appendSara(result,await loadSara(date,fetcher,data),date,false,industries):result;
+ return daily?appendSara(result,await loadSara(date,fetcher,data),date,false,industries,fundamental):result;
 }
