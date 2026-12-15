@@ -8,7 +8,8 @@ import assert from 'node:assert/strict';
 import {sourceUrl} from './build-official-research-history.mjs';
 import {normalize} from './normalize-v930-chips.mjs';
 import {assembleRelativeCandidate,sameResponsePair} from './v935-chips-relative-candidate.mjs';
-const {parse,fetchOfficial}=createRequire(import.meta.url)('./update-lifeline-liquidity-v97.cjs');
+import {fetchInstitutionReceipt} from './v935-chips-source-retry.mjs';
+const {parse}=createRequire(import.meta.url)('./update-lifeline-liquidity-v97.cjs');
 const sha=bytes=>createHash('sha256').update(bytes).digest('hex');
 const iso=/^\d{4}-\d\d-\d\d$/;
 const fields=['open','high','low','close'];
@@ -47,6 +48,17 @@ export function extractDatedTurnover(bytes,market,date){
   assert.equal(source.url,sourceUrl(market,date));
   return {...source,sha256:sha(bytes),records};
 }
+// Keep existing official URL, byte fingerprint and all identity checks.
+export function fetchDatedTurnoverBytes(market,date,{fetcher,sleep,log=console.error}={}){
+  assert.ok(markets.includes(market)&&iso.test(date));
+  const url=sourceUrl(market,date);
+  return fetchInstitutionReceipt(url,{fetcher,sleep,timeoutMs:20000,
+    onRetry:detail=>log('V935_TURNOVER_SOURCE_RETRY '+JSON.stringify({market,date,...detail})),
+    consume:async response=>{
+      if(!response.ok)throw Error(market+' 成交額 HTTP '+response.status);
+      return Buffer.from(await response.arrayBuffer());
+    }});
+}
 async function main(dir){
   const base=path.join(dir,'candidate','data','chips');
   const stock=await read(path.join(base,'stocks-latest.json')), sec=await read(path.join(base,'sector-flow.json'));
@@ -74,7 +86,6 @@ async function main(dir){
   const capture=await read(path.join(dir,'manifest.json'));
   assert.equal(capture.complete,true);assert.equal(capture.calendarDate,stock.tradeDate);
   const summaries=[], entries=[], receipts=[],bySector=new Map(sec.sectors.map(s=>[s.name,{sector:s.name,...empty()}]));
-  const fetcher=(url,opts)=>fetch(url,{...opts,redirect:'error',headers:{Accept:'application/json','User-Agent':'Mozilla/5.0'}});
   for(const date of dates){
     const priced=await read(path.join(dir,date+'-priced-candidate.json'));
     assert.equal(priced.schema,'V930_CHIPS_PRICED_CANDIDATE_V1');assert.equal(priced.date,date);
@@ -96,7 +107,7 @@ async function main(dir){
       assert.equal(institutions.size,institution.length);
       insti.set(market,{rows:institutions,receipt:declared});
       try{
-        const bytes=await fetchOfficial(sourceUrl(market,date),{fetcher,timeout:15000,kind:market+' 成交額'});
+        const bytes=await fetchDatedTurnoverBytes(market,date);
         const source=extractDatedTurnover(bytes,market,date);
         await fs.writeFile(path.join(auditDir,date+'-'+market+'.raw'),bytes);
         sources.set(market,source);

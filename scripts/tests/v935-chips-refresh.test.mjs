@@ -31,7 +31,10 @@ test('read-only candidate and scheduled publisher use the same full builder, wit
  const read=name=>readFileSync(new URL('../../.github/workflows/'+name,import.meta.url),'utf8');
  const staging=read('v930-chips-history-price.yml'),daily=read('v930-chips-publish.yml');
  assert.match(staging,/refresh-v935-chips\.mjs build \/tmp\/v930-chips-history \/tmp\/v930-chips-history\/staged\/data\/chips/);
- assert.match(daily,/github\.ref == 'refs\/heads\/main'.*github\.event_name == 'schedule'/);
+ const updateGuard=daily.match(/^  update:\n    if: >-\n((?:      [^\n]+\n)+)    runs-on:/m)?.[1];
+ assert.ok(updateGuard,'the update job must declare an explicit event and source guard');
+ assert.match(updateGuard,/github\.ref == 'refs\/heads\/main' &&\s*\(github\.event_name == 'schedule'/);
+ assert.match(updateGuard,/github\.event_name != 'workflow_run' \|\|\s*\(github\.event\.workflow_run\.conclusion == 'success' &&\s*github\.event\.workflow_run\.head_branch == 'main' &&\s*github\.event\.workflow_run\.head_repository\.full_name == github\.repository/);
  assert.match(daily,/turnover-audit\.mjs \/tmp\/v930-chips-history\s+node scripts\/refresh-v935-chips\.mjs build/);
  assert.match(daily,/git pull --rebase origin main\s+node scripts\/refresh-v935-chips\.mjs validate-head[^]*?git push origin HEAD:main/);
 });
