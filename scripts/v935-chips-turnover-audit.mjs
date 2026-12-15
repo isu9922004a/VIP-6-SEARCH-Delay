@@ -9,6 +9,7 @@ import {sourceUrl} from './build-official-research-history.mjs';
 import {normalize} from './normalize-v930-chips.mjs';
 import {assembleRelativeCandidate,sameResponsePair} from './v935-chips-relative-candidate.mjs';
 import {fetchInstitutionReceipt} from './v935-chips-source-retry.mjs';
+import {loadTurnoverReceipt} from './official-turnover-receipts.mjs';
 const {parse}=createRequire(import.meta.url)('./update-lifeline-liquidity-v97.cjs');
 const sha=bytes=>createHash('sha256').update(bytes).digest('hex');
 const iso=/^\d{4}-\d\d-\d\d$/;
@@ -70,7 +71,7 @@ async function main(dir){
   assert.equal(history.verified,true);assert.equal(calendar.verified,true);assert.equal(calendar.sourceSnapshotHash,history.snapshotContentSha256);
   assert.deepEqual(dates,calendar.dates.slice(-20));assert.deepEqual(dates,sec.dates);
   const codes=Object.keys(stock.stocks);assert.equal(codes.length,stock.completeCohortCount);
-  const cache=new Map();
+  const cache=new Map(), expectedReceipts=new Map();
   for(const code of codes){
     const m=history.stocks[code],meta=stock.stocks[code];
     assert.equal(m?.path,history.date+'/'+code+'.json');assert.equal(m.market,meta.market);
@@ -78,6 +79,12 @@ async function main(dir){
     const doc=JSON.parse(bytes);
     assert.equal(String(doc.stock),code);assert.equal(doc.market,meta.market);assert.equal(doc.closeDate,history.date);
     assert.equal(doc.priceAdjustment?.basis,'UNADJUSTED_OFFICIAL_OHLC');assert.equal(doc.priceAdjustment?.verified,true);
+    for(const e of doc.officialArchiveEvidence.sourceDays){
+      if(!dates.includes(e.date)||e.source!==sourceUrl(meta.market,e.date)||!/^[a-f0-9]{64}$/.test(e.sourceSha256))continue;
+      const key=meta.market+':'+e.date, prior=expectedReceipts.get(key);
+      // A cache hit must be anchored by one agreed original SHA across verified stocks.
+      expectedReceipts.set(key,prior===undefined||prior===e.sourceSha256?e.sourceSha256:null);
+    }
     cache.set(code,{bars:new Map(doc.originalDailySeries.map(b=>[b.date,b])),
       days:new Map(doc.officialArchiveEvidence.sourceDays.map(e=>[e.date,e]))});
   }
@@ -107,8 +114,17 @@ async function main(dir){
       assert.equal(institutions.size,institution.length);
       insti.set(market,{rows:institutions,receipt:declared});
       try{
-        const bytes=await fetchDatedTurnoverBytes(market,date);
-        const source=extractDatedTurnover(bytes,market,date);
+        const cached=await loadTurnoverReceipt(process.env.V935_TURNOVER_RECEIPT_CACHE,{
+          market,date,sha:expectedReceipts.get(market+':'+date)
+        });
+        let bytes=cached, source;
+        if(bytes){
+          try{source=extractDatedTurnover(bytes,market,date);}catch{/* Malformed cache entry; fall back to the official URL. */}
+        }
+        if(!source){
+          bytes=await fetchDatedTurnoverBytes(market,date);
+          source=extractDatedTurnover(bytes,market,date);
+        }else console.log('V935_TURNOVER_RECEIPT_CACHE_HIT '+market+' '+date);
         await fs.writeFile(path.join(auditDir,date+'-'+market+'.raw'),bytes);
         sources.set(market,source);
         const {records,...meta}=source;result.sources.push({...meta,verified:true});

@@ -53,7 +53,7 @@ jobs:
       - uses: actions/setup-node@v4
         with: {node-version: '24'}
       - name: Test exchange calendar and snapshot guards
-        run: node --test scripts/tests/update-market-snapshot.test.mjs scripts/tests/postclose-recovery.test.cjs
+        run: node --test scripts/tests/update-market-snapshot.test.mjs scripts/tests/postclose-recovery.test.cjs scripts/tests/v935-chips-turnover-cache.test.mjs
       - name: Record the current session source synchronization
         run: node scripts/postclose-recovery.cjs record RUNNING SOURCES
       - name: Fetch verified latest completed snapshot
@@ -71,8 +71,24 @@ jobs:
         run: node scripts/verify-market-snapshot.mjs >> "$GITHUB_STEP_SUMMARY" 2>&1 || true
       - name: Publish official completed-session calendar for research
         run: node scripts/update-research-calendar.mjs
+      - name: Restore bounded official turnover receipt cache
+        continue-on-error: true
+        uses: actions/cache/restore@v4
+        with:
+          path: /tmp/v935-turnover-receipts
+          key: v935-turnover-receipts-v1-${{ runner.os }}-${{ github.run_id }}-${{ github.run_attempt }}
+          restore-keys: v935-turnover-receipts-v1-${{ runner.os }}-
       - name: Update official research history for all stocks
+        env:
+          V935_TURNOVER_RECEIPT_CACHE: /tmp/v935-turnover-receipts
         run: node scripts/build-official-research-history.mjs
+      - name: Save bounded official turnover receipt cache
+        if: success() && github.ref == 'refs/heads/main'
+        continue-on-error: true
+        uses: actions/cache/save@v4
+        with:
+          path: /tmp/v935-turnover-receipts
+          key: v935-turnover-receipts-v1-${{ runner.os }}-${{ github.run_id }}-${{ github.run_attempt }}
       - name: Require history and quotes from the same completed session
         run: |
           node - <<'NODE'
