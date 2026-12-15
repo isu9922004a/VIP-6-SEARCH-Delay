@@ -38,7 +38,7 @@ export function verifySentiment(parent,manifest,health){
    JSON.stringify(calculated.components)!==JSON.stringify(d.components))return null;
  return d;
 }
-export function mountSentiment(host,{load,manifest,health}){
+export function mountSentiment(host,{load,manifest,health,fetchArchive=fetch}){
  const add=(to,t,txt)=>{const x=host.ownerDocument.createElement(t);if(txt!==undefined)x.textContent=txt;to.append(x);return x;};
  add(host,'summary','03｜市場情緒指數');
  const status=add(host,'p','正在核對同一交易日的市場資料。');status.setAttribute('role','status');
@@ -76,7 +76,7 @@ export function mountSentiment(host,{load,manifest,health}){
      try{
        const h=await import('./chips-sentiment-history-v935.mjs?v=V9.35-P1H');
        const dates=manifest.historyDates;
-       const rows=await h.readSentimentWindow(dates,d.tradeDate,p=>fetch(p,{cache:'no-store',signal:controller.signal}));
+       const rows=await h.readSentimentWindow(dates,d.tradeDate,p=>fetchArchive(p,{cache:'no-store',signal:controller.signal}));
        if(!history.isConnected)return;
        const comparison=h.compareSentimentWindow(d,rows);
        if(!comparison||controller.signal.aborted)throw Error('歷史核驗未完成');

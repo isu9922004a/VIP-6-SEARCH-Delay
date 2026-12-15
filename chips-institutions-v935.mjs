@@ -86,7 +86,7 @@ export function verifyStockInstitution(doc,parent,group){
  require(bucket.rows.every((r,i)=>r.every((v,k)=>near(v,totals[i][k]))),'個股合計對不上產業');
  return doc;
 }
-async function readCheckedAsset(entry,path,fetcher){
+async function readCheckedAsset(entry,path,fetcher,onBytes){
  require(entry?.path===path&&/^[a-f0-9]{64}$/.test(entry.sha256)&&Number.isSafeInteger(entry.bytes)&&
   entry.bytes>0&&entry.bytes<1e6,'法人檔案驗證欄位錯誤');
  const res=await fetcher('./data/chips/'+path);
@@ -95,7 +95,9 @@ async function readCheckedAsset(entry,path,fetcher){
  require(bytes.byteLength===entry.bytes,'法人封存大小不符');
  const hash=Array.from(new Uint8Array(await globalThis.crypto.subtle.digest('SHA-256',bytes)),b=>b.toString(16).padStart(2,'0')).join('');
  require(hash===entry.sha256,'法人封存雜湊不符');
- return JSON.parse(new TextDecoder().decode(bytes));
+ const data=JSON.parse(new TextDecoder().decode(bytes));
+ onBytes?.(bytes);
+ return data;
 }
 export async function loadStockInstitution(manifest,parent,sector,{fetcher=fetch}={}){
  const entries=manifest.files?.institutionStocks;
@@ -107,11 +109,14 @@ export async function loadStockInstitution(manifest,parent,sector,{fetcher=fetch
     'releases/'+manifest.releaseId+'/institution-stocks/'+id+'.json',fetcher);
  return verifyStockInstitution(receipt,parent,sector);
 }
-export async function loadInstitution(manifest,sector,{fetcher=fetch}={}){
+export async function loadInstitution(manifest,sector,{fetcher=fetch,onVerifiedBytes}={}){
  const f=manifest.files?.institution;
  if(!f)return null;
  require(/^[a-f0-9]{20}$/.test(manifest.releaseId),'法人檔案驗證欄位錯誤');
- return verifyInstitution(await readCheckedAsset(f,'releases/'+manifest.releaseId+'/institution-flow.json',fetcher),manifest,sector);
+ let bytes;
+ const parent=verifyInstitution(await readCheckedAsset(f,'releases/'+manifest.releaseId+'/institution-flow.json',fetcher,b=>{bytes=b;}),manifest,sector);
+ if(parent)onVerifiedBytes?.(bytes);
+ return parent;
 }
 
 // Common linear, zero-anchored axis for all four series. The leading zero

@@ -74,7 +74,7 @@ jobs:
           export FRESHNESS_REPAIR=false
           if [[ "${{ github.event_name }}" == 'push' ]] &&
              [[ "$TRIGGER_SHA" =~ ^[a-f0-9]{40}$ ]] && git merge-base --is-ancestor "$TRIGGER_SHA" HEAD &&
-             ! git diff --quiet "$TRIGGER_SHA^" "$TRIGGER_SHA" -- scripts/probe-v930-chips-sources.mjs scripts/v935-chips-source-retry.mjs .github/workflows/v930-chips-publish.yml; then
+             ! git diff --quiet "$TRIGGER_SHA^" "$TRIGGER_SHA" -- scripts/probe-v930-chips-sources.mjs scripts/v935-chips-source-retry.mjs chips-health-panel-v935.js chips-institutions-v935.mjs chips-sentiment-v935.mjs .github/workflows/v930-chips-publish.yml; then
             export FRESHNESS_REPAIR=true
           fi
           node --input-type=module - <<'NODE'

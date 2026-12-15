@@ -140,15 +140,21 @@
           const summary=doc.createElement('summary'),note=doc.createElement('p');
           summary.textContent=section;note.textContent='無法載入此區塊，請重新整理頁面。';target.replaceChildren(summary,note);
         }
-        const institutions=import('./chips-institutions-v935.mjs?v=V9.42');
+        const institutions=import('./chips-institutions-v935.mjs?v=V9.42-R1');
         const stockRequests=new Map();
-        let institutionRequest=null;
+        let institutionRequest=null,verifiedInstitutionBytes=null;
+        function fetchSentimentArchive(path,options){
+          // History verifies its own sealed manifest and the SHA of these exact bytes.
+          if(verifiedInstitutionBytes&&path==='./data/chips/'+manifest.files?.institution?.path)
+            return Promise.resolve(new Response(verifiedInstitutionBytes));
+          return fetch(path,options);
+        }
         function institutionFetch(loader){
           const c=new AbortController(),timer=setTimeout(()=>c.abort(),10000);
           return institutions.then(module=>loader(module,path=>fetch(path,{cache:'no-store',signal:c.signal}))).finally(()=>clearTimeout(timer));
         }
         function loadInstitution(){
-          if(!institutionRequest)institutionRequest=institutionFetch((m,fetcher)=>m.loadInstitution(manifest,sector,{fetcher}))
+          if(!institutionRequest)institutionRequest=institutionFetch((m,fetcher)=>m.loadInstitution(manifest,sector,{fetcher,onVerifiedBytes:bytes=>{verifiedInstitutionBytes=bytes;}}))
             .catch(error=>{institutionRequest=null;throw error;});
           return institutionRequest;
         }
@@ -158,8 +164,8 @@
             .catch(error=>{stockRequests.delete(name);throw error;});
           stockRequests.set(name,pending);return pending;
         }
-        import('./chips-sentiment-v935.mjs?v=V9.35-P1H').then(module=>{
-          if(sent.isConnected)module.mountSentiment(sent,{load:loadInstitution,manifest,health});
+        import('./chips-sentiment-v935.mjs?v=V9.35-P1H-R1').then(module=>{
+          if(sent.isConnected)module.mountSentiment(sent,{load:loadInstitution,manifest,health,fetchArchive:fetchSentimentArchive});
         }).catch(()=>moduleError(sent,'03｜市場情緒指數'));
         institutions.then(module=>{
           if(inst.isConnected)module.mountInstitutions(inst,{health,load:loadInstitution,loadStocks:manifest.files?.institutionStocks?loadStocks:null});

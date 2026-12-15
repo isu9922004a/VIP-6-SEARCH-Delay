@@ -13,10 +13,10 @@ const mime={'.html':'text/html','.js':'application/javascript','.mjs':'applicati
  try{
   browser=engine==='webkit'?await webkit.launch({headless:true}):await chromium.launch({headless:true,executablePath:process.env.CHROME_BIN||'/usr/bin/google-chrome',args:['--no-sandbox']});
   for(const width of engine==='webkit'?[428]:[375,390,428,768,1440]){
-   const p=await browser.newPage({...engine==='webkit'?iphone:{viewport:{width,height:width>=1000?1000:926}},acceptDownloads:true}),errors=[];
+   const p=await browser.newPage({...engine==='webkit'?iphone:{viewport:{width,height:width>=1000?1000:926}},acceptDownloads:true}),errors=[],institutionPaths=new Map();
    let cohortRequests=0,relativeVerified=false,institutionVerified=false,institutionRequests=0,institutionStockRequests=0,institutionStockVerified=false,ma20BreadthVerified=false,industryCrossVerified=false,sectorCapVerified=false,sectorCapUnavailableVerified=false,stockIndustryTested=null,stockRelativeVerified=false,sentimentVerified=false,resonanceVerified=false,relativeBubbleVerified=false,sentimentHistoryVerified=false,sectorRanksVerified=false,sectorPriceVerified=false,riskVerified=false,watchVerified=false,qualityVerified=false,reportsVerified=false,creditVerified=false,holdersVerified=false,borrowVerified=false,falseBreakVerified=false;
    const activate=loc=>engine==='webkit'?loc.tap():loc.click();
-   p.on('request',r=>{if(new URL(r.url()).pathname.endsWith('/institution-flow.json'))institutionRequests++;if(/\/institution-stocks\/\d\d\.json$/.test(new URL(r.url()).pathname))institutionStockRequests++;if(/\/data\/chips\/releases\/[a-f0-9]+\/stocks-latest\.json$/.test(new URL(r.url()).pathname))cohortRequests++;});p.on('pageerror',e=>errors.push(e.stack));await p.route('**/*',r=>new URL(r.request().url()).origin===origin?r.continue():r.abort());await p.addInitScript(()=>{globalThis.chipsShareCalls=[];Object.defineProperty(navigator,'canShare',{configurable:true,value:()=>true});Object.defineProperty(navigator,'share',{configurable:true,value:async x=>{globalThis.chipsShareCalls.push({keys:Object.keys(x),files:x.files?.map(f=>({name:f.name,size:f.size,type:f.type}))});}});});await p.goto(base,{waitUntil:'load'});
+   p.on('request',r=>{const pathname=new URL(r.url()).pathname;if(pathname.endsWith('/institution-flow.json')){institutionRequests++;institutionPaths.set(pathname,(institutionPaths.get(pathname)||0)+1);}if(/\/institution-stocks\/\d\d\.json$/.test(new URL(r.url()).pathname))institutionStockRequests++;if(/\/data\/chips\/releases\/[a-f0-9]+\/stocks-latest\.json$/.test(new URL(r.url()).pathname))cohortRequests++;});p.on('pageerror',e=>errors.push(e.stack));await p.route('**/*',r=>new URL(r.request().url()).origin===origin?r.continue():r.abort());await p.addInitScript(()=>{globalThis.chipsShareCalls=[];Object.defineProperty(navigator,'canShare',{configurable:true,value:()=>true});Object.defineProperty(navigator,'share',{configurable:true,value:async x=>{globalThis.chipsShareCalls.push({keys:Object.keys(x),files:x.files?.map(f=>({name:f.name,size:f.size,type:f.type}))});}});});await p.goto(base,{waitUntil:'load'});
    await p.evaluate(()=>ShitouWorkspaceV831.select('filters','chips'));await p.waitForSelector('.chips-bubble-node',{timeout:25000});
    const info=await p.evaluate(()=>{const s=ShitouChipsUiV1.getState();return {date:s.sectorDoc.tradeDate,cohort:s.sectorDoc.completeCohortCount,sectors:s.sectorDoc.sectors.length,ready:s.sectorDoc.productionReady,overflow:document.documentElement.scrollWidth>innerWidth+1};});assert.equal(info.ready,true);assert.equal(info.overflow,false);
    await p.waitForFunction(()=>document.querySelector('#chipsHealthStatusV935')?.dataset.state);
@@ -129,7 +129,12 @@ const mime={'.html':'text/html','.js':'application/javascript','.mjs':'applicati
          assert.equal(institutionStockRequests,1);
          institutionStockVerified=true;stockIndustryTested=group;
        }else assert.equal(await stockSection.count(),0);
-       assert.equal(institutionRequests,1);
+       const latestInstitution=await p.evaluate(async()=>{
+         const manifest=await (await fetch('./data/chips/manifest.json')).json();
+         return new URL('./data/chips/'+manifest.files.institution.path,location.href).pathname;
+       });
+       assert.equal(institutionPaths.get(latestInstitution),1,'current sentiment, archive, and institution panels must share the same verified response');
+       for(const [pathname,count] of institutionPaths)assert.equal(count,1,'repeated institution release request: '+pathname);
        if(process.env.V935_REQUIRE_BORROW==='1'&&info.date==='2026-12-04'){
          const m=JSON.parse(fs.readFileSync(path.join(site,'data/chips/manifest.json')));
          const s=JSON.parse(fs.readFileSync(path.join(site,'data/chips',m.files.stocks.path)));
