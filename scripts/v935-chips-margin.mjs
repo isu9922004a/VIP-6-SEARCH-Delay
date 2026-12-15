@@ -31,12 +31,35 @@ export function parseOfficialMargin(doc,market,date){
  assert.ok(out.size>0,'沒有核驗後的股票信用資料');
  return out;
 }
+export class PendingOfficialMargin extends Error {
+ constructor(market,date){super(`官方融資融券尚無可用明細：${market} ${date}`);this.name='PendingOfficialMargin';}
+}
+export async function marginForPublication(options,allowPending=false){
+ try{return await assembleMargin(options);}
+ catch(error){
+   if(!allowPending||!(error instanceof PendingOfficialMargin))throw error;
+   console.warn('V935_CREDIT_PENDING '+error.message);
+   return null;
+ }
+}
 export async function fetchMarginProof(f,date,market,dir){
- const url=creditSource(market,date);const r=await fetchInstitutionReceipt(url,{fetcher:f});
- assert.equal(r.status,200,'官方信用資料尚未公布');
- const raw=Buffer.from(await r.arrayBuffer());
+ const url=creditSource(market,date);
+ const raw=await fetchInstitutionReceipt(url,{fetcher:f,consume:async r=>{
+  assert.equal(r.status,200,'官方信用資料 HTTP 異常');
+  return Buffer.from(await r.arrayBuffer());
+ }});
  assert.ok(raw.length>0&&raw.length<2_000_000,'信用資料檔案大小異常');
- const rows=parseOfficialMargin(JSON.parse(raw),market,date);
+ const doc=JSON.parse(raw);
+ if(/^很抱歉[，,]沒有符合條件的資料[。！!\s]*$/.test(doc?.stat??'')&&doc.date==null&&doc.tables==null)
+   throw new PendingOfficialMargin(market,date);
+ if(doc?.date===date.replaceAll('-','')&&String(doc.stat).toLowerCase()==='ok'&&
+    Array.isArray(doc.tables)&&doc.tables.length===1&&doc.tables[0].fields?.join('|')===officialField[market].join('|')&&
+    Array.isArray(doc.tables[0].data)&&doc.tables[0].data.length===0){
+    // Let the same parser reject an invalid header even for an empty official table.
+    try{parseOfficialMargin(doc,market,date);}
+    catch(error){if(error.message==='信用交易報告缺個股明細')throw new PendingOfficialMargin(market,date);throw error;}
+ }
+ const rows=parseOfficialMargin(doc,market,date);
  const sha256=createHash('sha256').update(raw).digest('hex'),source={market,date,url,sha256,count:rows.size};
  if(dir){
   await fs.mkdir(dir,{recursive:true});
@@ -50,10 +73,12 @@ export async function assembleMargin({calendarDates,stocks,inputs,fetcher=fetch,
  const tradeDate=calendarDates?.at(-1),baseDate=calendarDates?.at(-6);
  assert.ok(baseDate<tradeDate&&calendarDates.slice(-6).every((d,i,a)=>/^\d{4}-\d{2}-\d{2}$/.test(d)&&(!i||a[i-1]<d)));
  const proofs=new Map();
- await Promise.all(['TWSE','TPEX'].map(async m=>{
+ const checks=await Promise.allSettled(['TWSE','TPEX'].map(async m=>{
    // Do not burst multiple requests to one exchange.
    for(const date of [tradeDate,baseDate])proofs.set(m+date,await fetchMarginProof(fetcher,date,m,evidenceDir));
  }));
+ const failures=checks.filter(x=>x.status==='rejected');
+ if(failures.length)throw (failures.find(x=>!(x.reason instanceof PendingOfficialMargin))??failures[0]).reason;
  const rows=[],alerts=[];
  for(const {code,name,sector,raw} of inputs){
    const market=stocks[code]?.market;

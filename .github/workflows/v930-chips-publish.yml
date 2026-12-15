@@ -79,6 +79,8 @@ jobs:
           fi
           node --input-type=module - <<'NODE'
           import {readFileSync,appendFileSync} from 'node:fs';
+          import {createHash} from 'node:crypto';
+          import {validateCreditAsset} from './chips-margin-v935.mjs';
           import {selectChipsSession, selectChipsRefreshWork} from './scripts/v935-chips-session.mjs';
           const read=path=>JSON.parse(readFileSync(path,'utf8'));
           const initial=process.env.INITIAL_PUBLISH==='true';
@@ -100,7 +102,17 @@ jobs:
             manual:(initial&&process.env.FRESHNESS_REPAIR!=='true')||process.env.MANUAL==='true'
           });
           const maybe=path=>{try{return read(path);}catch(e){if(e.code!=='ENOENT')throw e;return null;}};
-          const work=selectChipsRefreshWork({session:result,market,
+          const manifest=result.eligible&&read('data/chips/manifest.json');
+          const receipt=manifest?.files?.institution;
+          let creditReady=false;
+          if(manifest?.tradeDate===result.date&&manifest.sourceSnapshotHash===market.contentSha256&&
+             /^[a-f0-9]{20}$/.test(manifest.releaseId??'')&&receipt?.path==='releases/'+manifest.releaseId+'/institution-flow.json'){
+            const bytes=readFileSync('data/chips/'+receipt.path);
+            if(createHash('sha256').update(bytes).digest('hex')!==receipt.sha256)throw Error('法人封存核對碼不符');
+            const doc=JSON.parse(bytes);
+            creditReady=Boolean(validateCreditAsset(doc,{latest:result.date,chipsDate:result.date}));
+          }
+          const work=selectChipsRefreshWork({session:result,market,creditReady,
             stocks:result.eligible&&maybe('data/chips/stocks-latest.json'),screen:result.eligible&&maybe('data/ai-screen/latest.json')});
           appendFileSync(process.env.GITHUB_OUTPUT,'ready='+result.eligible+'\n');
           console.log(JSON.stringify({...result,...work}));
@@ -133,7 +145,7 @@ jobs:
           V935_REQUIRE_RELATIVE: '1'
           V935_REQUIRE_INSTITUTION: '1'
           V935_REQUIRE_INSTITUTION_STOCKS: '1'
-          V935_REQUIRE_CREDIT: '1'
+          V935_ALLOW_PENDING_CREDIT: '1'
           V935_REQUIRE_HOLDERS: '1'
           V935_REQUIRE_RISK: '1'
           V935_REQUIRE_FALSE_BREAK: '1'
@@ -150,6 +162,7 @@ jobs:
           node scripts/refresh-v935-chips.mjs build /tmp/v930-chips-history
           node scripts/refresh-v935-chips.mjs validate-head
           node --test scripts/tests/chips-flow-publication-v930.test.mjs scripts/tests/v935-chips-archive.test.mjs
+          export V935_REQUIRE_CREDIT="$(node -e 'const fs=require("node:fs");const m=JSON.parse(fs.readFileSync("data/chips/manifest.json"));const d=JSON.parse(fs.readFileSync("data/chips/"+m.files.institution.path));process.stdout.write(d.credit ? "1" : "0");')"
           node scripts/tests/v930-chips-production-browser.cjs . /tmp/v930-chips-history/production
       - if: always() && steps.session.outputs.rebuild_chips == 'true'
         uses: actions/cache/save@v4
