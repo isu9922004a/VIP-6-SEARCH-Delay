@@ -5,21 +5,28 @@ import crypto from 'node:crypto';
 import zlib from 'node:zlib';
 import {createRequire} from 'node:module';
 import {fileURLToPath} from 'node:url';
+import {stashTurnoverReceipt,retainTurnoverReceipts,RECENT_TURNOVER_SESSIONS} from './official-turnover-receipts.mjs';
 import {extractTwseMiIndexRows,extractTpexDailyQuoteRows,normalizeQuote} from './update-market-snapshot.mjs';
 const require=createRequire(import.meta.url),C=require('../worker-data-contract-v1.js');
 const sha=x=>crypto.createHash('sha256').update(x).digest('hex');
 const compact=d=>d.replaceAll('-','');
 export const sourceUrl=(market,date)=>market==='TWSE'?`https://www.twse.com.tw/exchangeReport/MI_INDEX?response=json&date=${compact(date)}&type=ALLBUT0999`:`https://www.tpex.org.tw/www/zh-tw/afterTrading/dailyQuotes?date=${date.replaceAll('-','/')}&type=EW&response=json`;
-export async function fetchDay(market,date,fetcher=fetch){
+export async function fetchDay(market,date,fetcher=fetch,{turnoverCache}={}){
  const url=sourceUrl(market,date);let last;
  for(let attempt=0;attempt<3;attempt++)try{
   const response=await fetcher(url,{headers:{Accept:'application/json','User-Agent':'Mozilla/5.0'},signal:AbortSignal.timeout(25000)});
-  const raw=await response.text();if(!response.ok)throw Error('HTTP '+response.status);
+  const capture=turnoverCache&&response.url===url&&!response.redirected&&response.ok;
+  const bytes=capture?Buffer.from(await response.arrayBuffer()):null;
+  const raw=bytes?new TextDecoder().decode(bytes):await response.text();
+  if(!response.ok)throw Error('HTTP '+response.status);
   const data=JSON.parse(raw),parsed=(market==='TWSE'?extractTwseMiIndexRows:extractTpexDailyQuoteRows)(data,compact(date));
   if(parsed.length<(market==='TWSE'?800:600))throw Error('官方指定日日期或筆數未通過 '+parsed.length);
   const rows=parsed.map(r=>normalizeQuote(r,market,compact(date),new Map())).filter(q=>q&&/^[1-9]\d{3}$/.test(q.code)&&Number.isFinite(q.volume)&&q.volume>=0).map(q=>({code:q.code,date,open:q.open,high:q.high,low:q.low,close:q.close,volume:q.volume}));
   if(new Set(rows.map(q=>q.code)).size!==rows.length)throw Error('官方代號重複');
-  return {schema:'OFFICIAL_MARKET_DAY_V1',market,date,source:url,sourceSha256:sha(raw),volumeUnit:'shares',rows};
+  const sourceSha256=sha(raw);
+  // If decoded text and original bytes ever differ (for example a BOM), retain the existing archive SHA contract.
+  if(bytes)await stashTurnoverReceipt(turnoverCache,{market,date,sha:sourceSha256,bytes});
+  return {schema:'OFFICIAL_MARKET_DAY_V1',market,date,source:url,sourceSha256,volumeUnit:'shares',rows};
  }catch(e){last=e;if(attempt<2)await new Promise(r=>setTimeout(r,1500*(attempt+1)));}
  throw Error(market+' '+date+'：'+last.message);
 }
@@ -41,10 +48,13 @@ export async function main(){
  const root=process.cwd(),folder=path.join(root,'data/research'),dayFolder=path.join(folder,'days');await fs.mkdir(dayFolder,{recursive:true});
  const snapshot=JSON.parse(await fs.readFile('data/market/latest.json','utf8')),calendar=JSON.parse(await fs.readFile('data/market/research-calendar.json','utf8')),date=snapshot.tradeDateIso;
  if(snapshot.marketCoverageReady!==true||calendar.verified!==true||calendar.sourceSnapshotDate!==date||calendar.dates.at(-1)!==date)throw Error('官方市場快照與實際交易日曆未對齊');
+ const turnoverCache=process.env.V935_TURNOVER_RECEIPT_CACHE;
+ const recentTurnoverDates=new Set(calendar.dates.slice(-RECENT_TURNOVER_SESSIONS));
+ if(turnoverCache)await retainTurnoverReceipts(turnoverCache,calendar.dates);
  let prior=null;try{prior=JSON.parse(await fs.readFile(path.join(folder,'manifest.json'),'utf8'));}catch{}
  if(prior?.builderVersion==='CONTIGUOUS_OFFICIAL_8_2_9'&&prior.date===date&&prior.snapshotContentSha256===snapshot.contentSha256){console.log('OFFICIAL_HISTORY_UNCHANGED '+date);return;}
  const dates=calendar.dates.slice(-160),tasks=['TWSE','TPEX'].flatMap(market=>dates.map(date=>({market,date}))),days=new Map(),errors=[];let cursor=0,done=0;
- async function worker(){while(cursor<tasks.length){const task=tasks[cursor++],key=task.market+'-'+task.date,file=path.join(dayFolder,key+'.json.gz');try{let day;try{if(task.date===date&&prior?.snapshotContentSha256!==snapshot.contentSha256)throw Error('refresh current session');day=JSON.parse(zlib.gunzipSync(await fs.readFile(file)));if(day.schema!=='OFFICIAL_MARKET_DAY_V1'||day.market!==task.market||day.date!==task.date||day.source!==sourceUrl(task.market,task.date)||!/^[a-f0-9]{64}$/.test(day.sourceSha256))throw Error('cache');}catch{day=await fetchDay(task.market,task.date);await fs.writeFile(file,zlib.gzipSync(JSON.stringify(day)));}days.set(key,day);}catch(e){errors.push(e.message);}done++;if(done%10===0)console.log('OFFICIAL_DAYS '+done+'/'+tasks.length+' errors='+errors.length);}}
+ async function worker(){while(cursor<tasks.length){const task=tasks[cursor++],key=task.market+'-'+task.date,file=path.join(dayFolder,key+'.json.gz');try{let day;try{if(task.date===date&&prior?.snapshotContentSha256!==snapshot.contentSha256)throw Error('refresh current session');day=JSON.parse(zlib.gunzipSync(await fs.readFile(file)));if(day.schema!=='OFFICIAL_MARKET_DAY_V1'||day.market!==task.market||day.date!==task.date||day.source!==sourceUrl(task.market,task.date)||!/^[a-f0-9]{64}$/.test(day.sourceSha256))throw Error('cache');}catch{day=await fetchDay(task.market,task.date,fetch,{turnoverCache:recentTurnoverDates.has(task.date)?turnoverCache:undefined});await fs.writeFile(file,zlib.gzipSync(JSON.stringify(day)));}days.set(key,day);}catch(e){errors.push(e.message);}done++;if(done%10===0)console.log('OFFICIAL_DAYS '+done+'/'+tasks.length+' errors='+errors.length);}}
  await Promise.all([worker(),worker(),worker()]);
  if(errors.length){console.log('OFFICIAL_DAY_FAILURES='+JSON.stringify(errors));throw Error('官方歷史尚未完整取得，拒絕發布缺日套件');}
  const out=path.join(folder,date);await fs.mkdir(out,{recursive:true});const stocks={},counts={READY:0,PENDING:0};

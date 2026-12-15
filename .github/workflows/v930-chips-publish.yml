@@ -29,7 +29,7 @@ jobs:
       - uses: actions/setup-node@v4
         with: {node-version: '24'}
       - run: npm ci
-      - run: node --test scripts/tests/v935-chips-p0.test.cjs scripts/tests/v935-chips-rank-health.test.mjs scripts/tests/v935-chips-archive.test.mjs scripts/tests/v935-chips-relative-flow.test.mjs scripts/tests/v935-chips-war-room.test.mjs scripts/tests/v935-chips-periodic.test.mjs scripts/tests/v935-chips-movement.test.mjs scripts/tests/v935-chips-heatmap.test.mjs scripts/tests/v935-chips-relative-release.test.mjs scripts/tests/v935-chips-concentration.test.mjs scripts/tests/v935-chips-sector-cap.test.mjs scripts/tests/v935-chips-institutions.test.mjs scripts/tests/v935-chips-sentiment.test.mjs scripts/tests/v935-chips-sentiment-history.test.mjs scripts/tests/v935-chips-sector-ranks.test.mjs scripts/tests/v935-chips-sector-relative-price.test.mjs scripts/tests/v935-chips-risk.test.mjs scripts/tests/v935-chips-watchlist.test.mjs scripts/tests/v935-chips-quality.test.mjs scripts/tests/v935-chips-reports.test.mjs scripts/tests/v935-chips-margin.test.mjs scripts/tests/v935-chips-borrow.test.mjs scripts/tests/v935-chips-breakout-evidence.test.mjs scripts/tests/v935-chips-refresh.test.mjs scripts/tests/v935-chips-holders.test.mjs scripts/tests/v935-chips-holders-history.test.mjs scripts/tests/v935-chips-false-breakout.test.mjs scripts/tests/v935-chips-ex-rights.test.mjs scripts/tests/v935-chips-price-reference.test.mjs scripts/tests/v935-chips-false-breakout-board.test.mjs
+      - run: node --test scripts/tests/v935-chips-p0.test.cjs scripts/tests/v935-chips-rank-health.test.mjs scripts/tests/v935-chips-archive.test.mjs scripts/tests/v935-chips-relative-flow.test.mjs scripts/tests/v935-chips-war-room.test.mjs scripts/tests/v935-chips-periodic.test.mjs scripts/tests/v935-chips-movement.test.mjs scripts/tests/v935-chips-heatmap.test.mjs scripts/tests/v935-chips-relative-release.test.mjs scripts/tests/v935-chips-concentration.test.mjs scripts/tests/v935-chips-sector-cap.test.mjs scripts/tests/v935-chips-institutions.test.mjs scripts/tests/v935-chips-sentiment.test.mjs scripts/tests/v935-chips-sentiment-history.test.mjs scripts/tests/v935-chips-sector-ranks.test.mjs scripts/tests/v935-chips-sector-relative-price.test.mjs scripts/tests/v935-chips-risk.test.mjs scripts/tests/v935-chips-watchlist.test.mjs scripts/tests/v935-chips-quality.test.mjs scripts/tests/v935-chips-reports.test.mjs scripts/tests/v935-chips-margin.test.mjs scripts/tests/v935-chips-borrow.test.mjs scripts/tests/v935-chips-breakout-evidence.test.mjs scripts/tests/v935-chips-refresh.test.mjs scripts/tests/v935-chips-turnover-cache.test.mjs scripts/tests/v935-chips-holders.test.mjs scripts/tests/v935-chips-holders-history.test.mjs scripts/tests/v935-chips-false-breakout.test.mjs scripts/tests/v935-chips-ex-rights.test.mjs scripts/tests/v935-chips-price-reference.test.mjs scripts/tests/v935-chips-false-breakout-board.test.mjs
       - run: node scripts/validate-v930.cjs
       - name: Build the same artifact as the production Pages deployment
         run: |
@@ -123,10 +123,19 @@ jobs:
           key: v935-institution-v2-${{ runner.os }}-${{ github.run_id }}-${{ github.run_attempt }}
           restore-keys: v935-institution-v2-${{ runner.os }}-
       - if: steps.session.outputs.eligible == 'true'
+        name: Restore exact official turnover receipts collected on main
+        continue-on-error: true
+        uses: actions/cache/restore@v4
+        with:
+          path: /tmp/v935-turnover-receipts
+          key: v935-turnover-receipts-audit-v1-${{ runner.os }}-${{ github.run_id }}
+          restore-keys: v935-turnover-receipts-v1-${{ runner.os }}-
+      - if: steps.session.outputs.eligible == 'true'
         name: Rebuild from official receipts and validate the full twenty-session cohort
         env:
           CHROME_BIN: /usr/bin/google-chrome
           V935_INSTITUTION_CACHE: /tmp/v935-official-receipt-cache
+          V935_TURNOVER_RECEIPT_CACHE: /tmp/v935-turnover-receipts
           V935_REQUIRE_RELATIVE: '1'
           V935_REQUIRE_INSTITUTION: '1'
           V935_REQUIRE_INSTITUTION_STOCKS: '1'
