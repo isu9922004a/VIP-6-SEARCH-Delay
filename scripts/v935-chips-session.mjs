@@ -31,3 +31,18 @@ export function selectChipsSession({index, calendar, market, now = new Date(), m
   }
   return {eligible:true, date, reason:manual?'MANUAL':date===today?'SAME_DAY':'AFTER_MIDNIGHT_RECOVERY'};
 }
+
+// Separate institutional verification from AI publication so a late AI input
+// can be retried without rebuilding an already verified institutional release.
+export function selectChipsRefreshWork({session, market, stocks, screen}) {
+  if (!session?.eligible) return {rebuild_chips:false, refresh_ai:false};
+  const date = session.date;
+  const snapshotHash = market?.contentSha256;
+  const bound = sha.test(snapshotHash ?? '');
+  const chipsCurrent = bound && stocks?.schema === 'V930_CHIPS_STOCKS_V1' &&
+    stocks.productionReady === true && stocks.tradeDate === date &&
+    stocks.sourceSnapshotHash === snapshotHash;
+  const screenCurrent = bound && screen?.schema === 'SHITOU_AI_SCREEN_V942' &&
+    screen.date === date && screen.snapshotHash === snapshotHash;
+  return {rebuild_chips:!chipsCurrent, refresh_ai:!chipsCurrent || !screenCurrent};
+}

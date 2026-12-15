@@ -8,12 +8,13 @@ on:
     paths: ['version-v50.js', 'chips-*.js', 'chips-*.mjs', 'data/chips/**', 'scripts/probe-v930-chips-sources.mjs', 'scripts/v935-chips-source-retry.mjs', 'scripts/tests/chips-flow-publication-v930.test.mjs', 'scripts/tests/v935-chips-archive.test.mjs', '.github/workflows/v930-chips-publish.yml']
   workflow_dispatch:
   workflow_run:
-    workflows: ['Update independent index and its model']
+    workflows: ['Update independent index and its model', 'Recover current post-close stock and index reports']
     types: [completed]
     branches: [main]
   schedule:
     - cron: '30 10 * * 1-5'
     - cron: '0 12,14 * * 1-5'
+    - cron: '30 15 * * 1-5'
 permissions:
   contents: read
 concurrency:
@@ -29,6 +30,7 @@ jobs:
       - uses: actions/setup-node@v4
         with: {node-version: '24'}
       - run: npm ci
+      - run: node --test scripts/tests/v935-chips-daily-refresh.test.mjs
       - run: node --test scripts/tests/v935-chips-p0.test.cjs scripts/tests/v935-chips-rank-health.test.mjs scripts/tests/v935-chips-archive.test.mjs scripts/tests/v935-chips-relative-flow.test.mjs scripts/tests/v935-chips-war-room.test.mjs scripts/tests/v935-chips-periodic.test.mjs scripts/tests/v935-chips-movement.test.mjs scripts/tests/v935-chips-heatmap.test.mjs scripts/tests/v935-chips-relative-release.test.mjs scripts/tests/v935-chips-concentration.test.mjs scripts/tests/v935-chips-sector-cap.test.mjs scripts/tests/v935-chips-institutions.test.mjs scripts/tests/v935-chips-sentiment.test.mjs scripts/tests/v935-chips-sentiment-history.test.mjs scripts/tests/v935-chips-sector-ranks.test.mjs scripts/tests/v935-chips-sector-relative-price.test.mjs scripts/tests/v935-chips-risk.test.mjs scripts/tests/v935-chips-watchlist.test.mjs scripts/tests/v935-chips-quality.test.mjs scripts/tests/v935-chips-reports.test.mjs scripts/tests/v935-chips-margin.test.mjs scripts/tests/v935-chips-borrow.test.mjs scripts/tests/v935-chips-breakout-evidence.test.mjs scripts/tests/v935-chips-refresh.test.mjs scripts/tests/v935-chips-turnover-cache.test.mjs scripts/tests/v935-chips-holders.test.mjs scripts/tests/v935-chips-holders-history.test.mjs scripts/tests/v935-chips-false-breakout.test.mjs scripts/tests/v935-chips-ex-rights.test.mjs scripts/tests/v935-chips-price-reference.test.mjs scripts/tests/v935-chips-false-breakout-board.test.mjs
       - run: node scripts/validate-v930.cjs
       - name: Build the same artifact as the production Pages deployment
@@ -59,7 +61,7 @@ jobs:
     timeout-minutes: 45
     permissions: {contents: write}
     outputs:
-      updated: ${{ steps.commit.outputs.updated }}
+      deploy: ${{ steps.live.outputs.deploy }}
     steps:
       - uses: actions/checkout@v4
         with: {ref: main, fetch-depth: 0}
@@ -67,7 +69,7 @@ jobs:
         with: {node-version: '24'}
       - id: session
         name: Use an independently verified completed trading session
-        env: {TRIGGER_SHA: '${{ github.sha }}', AFTER_INDEX: '${{ github.event_name == ''workflow_run'' }}', MANUAL: '${{ github.event_name == ''workflow_dispatch'' }}', INITIAL_PUBLISH: '${{ github.event_name == ''push'' }}'}
+        env: {TRIGGER_SHA: '${{ github.sha }}', MANUAL: '${{ github.event_name == ''workflow_dispatch'' }}', INITIAL_PUBLISH: '${{ github.event_name == ''push'' }}'}
         run: |
           export FRESHNESS_REPAIR=false
           if [[ "${{ github.event_name }}" == 'push' ]] &&
@@ -77,7 +79,7 @@ jobs:
           fi
           node --input-type=module - <<'NODE'
           import {readFileSync,appendFileSync} from 'node:fs';
-          import {selectChipsSession} from './scripts/v935-chips-session.mjs';
+          import {selectChipsSession, selectChipsRefreshWork} from './scripts/v935-chips-session.mjs';
           const read=path=>JSON.parse(readFileSync(path,'utf8'));
           const initial=process.env.INITIAL_PUBLISH==='true';
           if(initial){
@@ -97,32 +99,24 @@ jobs:
             market,
             manual:(initial&&process.env.FRESHNESS_REPAIR!=='true')||process.env.MANUAL==='true'
           });
-          // Keep scheduled and manual recovery behaviour. Skip only a redundant event
-          // when the production file has already been verified for this exact market input.
-          if(result.eligible&&(process.env.AFTER_INDEX==='true'||process.env.FRESHNESS_REPAIR==='true')){
-            let stocks;
-            try{stocks=read('data/chips/stocks-latest.json');}catch(e){if(e.code!=='ENOENT')throw e;}
-            if(stocks?.schema==='V930_CHIPS_STOCKS_V1'&&stocks.productionReady===true&&
-               stocks.tradeDate===result.date&&stocks.sourceSnapshotHash===market.contentSha256){
-              appendFileSync(process.env.GITHUB_OUTPUT,'eligible=false\n');
-              console.log('ALREADY_VERIFIED',result.date);
-              process.exit(0);
-            }
-          }
-          console.log(JSON.stringify(result));
-          appendFileSync(process.env.GITHUB_OUTPUT,'eligible='+result.eligible+'\n');
+          const maybe=path=>{try{return read(path);}catch(e){if(e.code!=='ENOENT')throw e;return null;}};
+          const work=selectChipsRefreshWork({session:result,market,
+            stocks:result.eligible&&maybe('data/chips/stocks-latest.json'),screen:result.eligible&&maybe('data/ai-screen/latest.json')});
+          appendFileSync(process.env.GITHUB_OUTPUT,'ready='+result.eligible+'\n');
+          console.log(JSON.stringify({...result,...work}));
+          for(const [key,value] of Object.entries(work))appendFileSync(process.env.GITHUB_OUTPUT,key+'='+value+'\n');
           NODE
-      - if: steps.session.outputs.eligible == 'true'
+      - if: steps.session.outputs.rebuild_chips == 'true'
         run: npm ci
-      - if: steps.session.outputs.eligible == 'true'
+      - if: steps.session.outputs.rebuild_chips == 'true'
         run: node --test scripts/tests/chips-body-retry.test.mjs
-      - if: steps.session.outputs.eligible == 'true'
+      - if: steps.session.outputs.rebuild_chips == 'true'
         uses: actions/cache/restore@v4
         with:
           path: /tmp/v935-official-receipt-cache
           key: v935-institution-v2-${{ runner.os }}-${{ github.run_id }}-${{ github.run_attempt }}
           restore-keys: v935-institution-v2-${{ runner.os }}-
-      - if: steps.session.outputs.eligible == 'true'
+      - if: steps.session.outputs.rebuild_chips == 'true'
         name: Restore exact official turnover receipts collected on main
         continue-on-error: true
         uses: actions/cache/restore@v4
@@ -130,7 +124,7 @@ jobs:
           path: /tmp/v935-turnover-receipts
           key: v935-turnover-receipts-audit-v1-${{ runner.os }}-${{ github.run_id }}
           restore-keys: v935-turnover-receipts-v1-${{ runner.os }}-
-      - if: steps.session.outputs.eligible == 'true'
+      - if: steps.session.outputs.rebuild_chips == 'true'
         name: Rebuild from official receipts and validate the full twenty-session cohort
         env:
           CHROME_BIN: /usr/bin/google-chrome
@@ -157,32 +151,66 @@ jobs:
           node scripts/refresh-v935-chips.mjs validate-head
           node --test scripts/tests/chips-flow-publication-v930.test.mjs scripts/tests/v935-chips-archive.test.mjs
           node scripts/tests/v930-chips-production-browser.cjs . /tmp/v930-chips-history/production
-      - if: always() && steps.session.outputs.eligible == 'true'
+      - if: always() && steps.session.outputs.rebuild_chips == 'true'
         uses: actions/cache/save@v4
         with:
           path: /tmp/v935-official-receipt-cache
           key: v935-institution-v2-${{ runner.os }}-${{ github.run_id }}-${{ github.run_attempt }}
+      - if: steps.session.outputs.refresh_ai == 'true'
+        name: Save same-session AI screen with its verified inputs
+        # If the screen sources are late, preserve the dated fallback and let
+        # the next scheduled attempt retry; this must not block a verified chips release.
+        run: node scripts/build-ai-screen-v942.mjs --keep-fallback
       - id: commit
-        if: steps.session.outputs.eligible == 'true'
-        name: Publish JSON and manifest together after validation
+        if: steps.session.outputs.rebuild_chips == 'true' || steps.session.outputs.refresh_ai == 'true'
+        name: Publish verified chips and AI data atomically where available
         run: |
           set -euo pipefail
           git config user.name 'github-actions[bot]'
           git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
-          git add data/chips
+          git add data/chips data/ai-screen/latest.json
           if git diff --cached --quiet; then echo 'updated=false' >> "$GITHUB_OUTPUT"; exit 0; fi
-          git commit -m 'data: verified official twenty-session institutional sector flows'
+          git commit -m 'data: verified institutional flows and current post-close screen'
           git pull --rebase origin main
           node scripts/refresh-v935-chips.mjs validate-head
           node --test scripts/tests/chips-flow-publication-v930.test.mjs scripts/tests/v935-chips-archive.test.mjs
           git push origin HEAD:main
           echo 'updated=true' >> "$GITHUB_OUTPUT"
+      - id: live
+        if: steps.session.outputs.ready == 'true'
+        name: Retry Pages publication if verified files have not reached the live site
+        env:
+          UPDATED: '${{ steps.commit.outputs.updated }}'
+        run: |
+          set -euo pipefail
+          node scripts/refresh-v935-chips.mjs validate-head
+          if [[ "$UPDATED" == 'true' ]]; then echo 'deploy=true' >> "$GITHUB_OUTPUT"; exit 0; fi
+          base='https://isu9922004a.github.io/VIP-6-SEARCH-Delay'
+          tmp=$(mktemp)
+          trap 'rm -f "$tmp"' EXIT
+          for file in data/chips/manifest.json data/chips/stocks-latest.json data/ai-screen/latest.json; do
+            if ! curl --fail --silent --show-error --max-time 20 "$base/$file?publication_check=${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}" -o "$tmp" ||
+               ! {
+                 if [[ "$file" == 'data/ai-screen/latest.json' ]]; then
+                   node --input-type=module -e '
+                     import {readFileSync} from "node:fs";
+                     const [expected, live] = process.argv.slice(1).map(p=>JSON.parse(readFileSync(p,"utf8")));
+                     if(expected.schema!==live.schema || expected.date!==live.date || expected.snapshotHash!==live.snapshotHash) process.exit(1);
+                   ' "$file" "$tmp"
+                 else cmp -s "$file" "$tmp"; fi
+               }; then
+              echo "Pages needs publication: $file"
+              echo 'deploy=true' >> "$GITHUB_OUTPUT"
+              exit 0
+            fi
+          done
+          echo 'deploy=false' >> "$GITHUB_OUTPUT"
       - uses: actions/upload-artifact@v4
         if: always()
         with: {name: v930-chips-refresh-evidence, path: /tmp/v930-chips-history, if-no-files-found: ignore}
   deploy-update:
     needs: update
-    if: needs.update.outputs.updated == 'true'
+    if: needs.update.outputs.deploy == 'true'
     permissions: {contents: read, pages: write, id-token: write}
     uses: ./.github/workflows/deploy-data-pages.yml
     with: {artifact-name: official-chips-update}
