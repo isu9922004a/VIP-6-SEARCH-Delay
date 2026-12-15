@@ -80,7 +80,7 @@ export async function marketBrief({date,now,fetcher,turnoverFetcher,breadthFetch
   const breadth=directBreadth||(append?'上市股票（證交所封存）：上漲 '+append.up+'／下跌 '+append.down+'／持平 '+append.flat+(r.change>0&&append.down>append.up?'｜指數上漲，但下跌家數較多。':''):null);
   if(!breadth||!turnover)return null;
   return ['🔔 盤後快報｜'+date,'臺灣加權指數 '+fixed(r.close)+' 點（'+(r.change>=0?'+':'')+fixed(r.change)+' 點／'+(r.pct>=0?'+':'')+r.pct.toFixed(2)+'%）',
-   turnover,breadth,'這則是大盤快報；六套完整榜單核驗後另發。'].join('\n');
+   turnover,breadth,'這則是大盤快報；九套完整榜單核驗後另發。'].join('\n');
  }catch{return null;}
 }
 

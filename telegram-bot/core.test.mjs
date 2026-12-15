@@ -239,3 +239,21 @@ test('manual strategy 2 shows verified observations without promoting or pushing
  assert.equal(stale.ready,false);
  assert.doesNotMatch(stale.text,/觀察名單/);
 });
+
+test('17:15 Taipei market-only brief names nine rankings without sending or relaxing evidence gates',async()=>{
+ const {marketBrief}=await import('./market-brief-v1.mjs');
+ const dailySeries=Array.from({length:27},(_,i)=>({date:'2026-11-'+String(i+1).padStart(2,'0'),open:100,high:101,low:99,close:i===26?101:100}));
+ const verified={...index,completed:true,closeDate:date,close:101,dailySeriesMeta:{onlyCompletedBars:true},dailySeries,
+  symbol:'TAIEX',instrumentType:'TAIEX',market:'TWSE_INDEX',priceAdjustment:{basis:'OFFICIAL_INDEX_LEVEL',verified:true},sourceReceipt:{sha256:'a'.repeat(64)}};
+ const missing=async()=>new Response(null,{status:404});
+ const inputs={date,now:new Date(date+'T09:15:00Z'),fetcher:async()=>Response.json(verified),archiveFetcher:missing,
+  turnoverFetcher:async()=>Response.json({stat:'OK',fields:['日期','成交金額','發行量加權股價指數'],data:[['115/11/27','100,000,000','101']]}),
+  breadthFetcher:async()=>Response.json({stat:'OK',date:'20261127',tables:[{title:'漲跌證券數合計',fields:['類型','股票'],
+   data:[['上漲(漲停)','23'],['下跌(跌停)','12'],['持平','3']]}]})};
+ assert.equal(await marketBrief(inputs),[
+  '🔔 盤後快報｜2026-11-27','臺灣加權指數 101.00 點（+1.00 點／+1.00%）',
+  '上市成交金額：1.00 億元（證交所）','上市股票（證交所）：上漲 23／下跌 12／持平 3',
+  '這則是大盤快報；九套完整榜單核驗後另發。'
+ ].join('\n'));
+ assert.equal(await marketBrief({...inputs,breadthFetcher:missing}),null);
+});
