@@ -44,8 +44,7 @@ const targets = {
   2: {filter: 'daytrade', button: 'dayTradeScanButton', error: 'dayTradeError'},
   3: {filter: 'strong', button: 'strongStockScanButton', error: 'strongStockError'},
   4: {filter: 'mainforce', button: 'mainForceLifelineRun', fullScan: 'cost97Refresh', error: 'cost97Status'},
-  5: {filter: 'lowbase', button: 'lowBaseRun', fullScan: 'lowBaseRefresh', error: 'lowBaseError'},
-  6: {filter: 'macdplus', button: 'macdPlusScanButton', error: 'macdPlusProgressText'}
+  5: {filter: 'lowbase', button: 'lowBaseRun', fullScan: 'lowBaseRefresh', error: 'lowBaseError'}
 };
 
 async function readSecondaryRank(page, strategy, target) {
@@ -88,18 +87,6 @@ async function readSecondaryRank(page, strategy, target) {
       funnelStats={universe:scan.marketTotal,initial:basic.length,qualified:rows.length,
         deep:basic.filter(r=>r.checks.some(c=>c.key==='CROSS20'&&typeof c.pass==='boolean')).length,
         reasons:{'排除產業／標的':scan.excluded,'日線或資料不足':coverage.data,'服務失敗':coverage.failed}};
-    } else {
-      const scan = ShitouMacdPlusUiV1.getLastReport();
-      if (!scan?.published || !scan.complete || !scan.marketSnapshotFingerprint) return problem();
-      date = scan.tradeDate;
-      snapshotHash = scan.marketSnapshotFingerprint;
-      total = planned = scanned = scan.totalUniverse;
-      complete = true;
-      rows = scan.all.map(({code,name,close,tradeDate,totalScore,volRatio5,paidInCapitalNtd}) =>
-        ({code,name,close,date:tradeDate,score:totalScore,volumeRatio:volRatio5,capital:paidInCapitalNtd}));
-      coverage = emptyCoverage;
-      funnelStats={universe:scan.ordinaryUniverse,initial:scan.preFiltered,deep:scan.deepScanned,qualified:scan.totalQualified,
-       reasons:scan.rejectCounts,...scan.funnelStats};
     }
     return {date,snapshotHash,total,scanned,planned,deferred:coverage.deferred,complete,
       unavailable:coverage.data+coverage.failed+coverage.pending+coverage.deferred,coverage,funnelStats,
@@ -114,9 +101,49 @@ async function readSource(file) {
   return {data: JSON.parse(bytes), hash: createHash('sha256').update(bytes).digest('hex')};
 }
 
+async function writeVerifiedArchive({strategy,output,result,date,manifest,macdEvidenceHash}) {
+  assert.equal(result.deferred, 0, 'Scan excluded an unscanned queue');
+  assert.ok(Number.isSafeInteger(result.planned) && result.planned >= 0);
+  assert.equal(result.scanned, result.planned, 'Scan did not finish its queue');
+  assert.ok(Number.isSafeInteger(result.unavailable)&&result.unavailable>=0,'Unavailable count must be explicit');
+  for(const k of ['data','failed','pending','deferred','unparsed'])assert.ok(Number.isSafeInteger(result.coverage[k])&&result.coverage[k]>=0,'Missing coverage count '+k);
+  if(result.complete)assert.equal(result.unavailable,0,'Complete scan cannot have unavailable rows');
+  assert.ok(Array.isArray(result.top8) && result.top8.length === Math.min(8, result.formal));
+  assert.ok(Array.isArray(result.rows) && result.rows.length===result.formal,'Full formal rank required');
+  assert.ok(Array.isArray(result.observations),'Original observation list required');
+  assert.deepEqual(result.top8,result.rows.slice(0,8),'Top8 must be a prefix of full ranks');
+  const codes = new Set();
+  for (const row of [...result.rows,...result.observations]) {
+    assert.match(row.code, /^\d{4,6}$/);
+    assert.ok(!codes.has(row.code) && typeof row.name === 'string' && row.name.trim() && row.close > 0);
+    assert.equal(String(row.date).replaceAll('-', ''), date.replaceAll('-', ''));
+    codes.add(row.code);
+  }
+  const current = await readSource('data/research/manifest.json');
+  assert.equal(current.hash, manifest.hash, 'Official manifest changed during scan');
+  if (macdEvidenceHash) {
+    const latestEvidence = await readSource('data/enhanced-macd/latest.json');
+    assert.equal(latestEvidence.hash, macdEvidenceHash, 'Official MACD evidence changed during the audit');
+  }
+  const {webStrategyNames,webStrategyRules} = await import('../web-strategy-rank-archive-v932.mjs');
+  const archive = {...result, schema: 'WEB_STRATEGY_RANK_ARCHIVE_V1', strategy, date, historyManifestHash: manifest.hash,
+    auditMode:candidate?'candidate-pages-replay':'production',testedVersion:archiveVersion,testedUiVersion:version,officialUniverse:manifest.data.universe,
+    strategyId:strategy,strategyName:webStrategyNames[strategy],ruleVersion:webStrategyRules[strategy],tradingDate:date,
+    generatedAt:new Date().toISOString(),marketSnapshotFingerprint:result.snapshotHash,historyManifestFingerprint:manifest.hash,
+    universeCount:result.total,scannedCount:result.scanned,eligibleCount:result.formal,
+    excludedCount:result.coverage.excluded??null,insufficientDataCount:result.coverage.data,
+    failedCount:result.coverage.failed,pendingCount:result.coverage.pending,
+    verificationStatus:result.complete?'complete':'partial',
+    sourceMetadata:{market:'data/market/latest.json',history:'data/research/manifest.json',
+      ...(strategy===4?{officialTurnover:'lifeline-liquidity-v97.json'}:strategy===6?{macdEvidence:'data/enhanced-macd/latest.json',macdEvidenceSha256:macdEvidenceHash}:{})}};
+  await fs.mkdir(path.dirname(output), {recursive: true});
+  await fs.writeFile(output, JSON.stringify(archive) + '\n');
+  console.log(JSON.stringify(archive));
+}
+
 async function main(strategy, output) {
   const target = targets[strategy];
-  assert.ok(target && output, 'Expected strategy 1–6 and an output file');
+  assert.ok((target || strategy === 6) && output, 'Expected strategy 1–6 and an output file');
   const [{data: calendar}, manifest, {data: officialMarket}] = await Promise.all([
     readSource('data/market/research-calendar.json'), readSource('data/research/manifest.json'), readSource('data/market/latest.json')
   ]);
@@ -128,6 +155,14 @@ async function main(strategy, output) {
 
   assert.equal(officialMarket.contentSha256,calendar.sourceSnapshotHash,'Official market and calendar differ');
   assert.equal(officialMarket.tradeDateIso,date);
+  if (strategy === 6) {
+    // The website reads this same official sealed result. Do not re-run the
+    // browser on the publication path or fall back to an unverified scan.
+    const evidence = await readSource('data/enhanced-macd/latest.json');
+    const result = require('./read-verified-macd-rank.cjs')(evidence.data, officialMarket, date);
+    assert.ok(result.total >= manifest.data.universe, 'Official MACD universe');
+    return writeVerifiedArchive({strategy,output,result,date,manifest,macdEvidenceHash:evidence.hash});
+  }
   const browser = await chromium.launch({executablePath: process.env.CHROME_BIN || '/usr/bin/chromium'});
   let page;
   try {
@@ -249,42 +284,9 @@ async function main(strategy, output) {
       console.error('SNAPSHOT_DIAGNOSTIC='+JSON.stringify({strategy,date,expectedHash:calendar.sourceSnapshotHash,actualHash:result.snapshotHash,workerResponseCaptured:!!actual,workerEndpoint:actual?.observedEndpoint,workerRows:actual?.rows.length,officialRows:officialMarket.rows.length,onlyOfficial:onlyOfficial.length,onlyWorker:onlyWorker.length,onlyOfficialSample:onlyOfficial.slice(0,12),onlyWorkerSample:onlyWorker.slice(0,12),differing,examples}));
     }
     assert.equal(result.snapshotHash, calendar.sourceSnapshotHash, 'Scan did not identify the official snapshot');
-    if (strategy === 6) assert.ok(Number.isSafeInteger(result.total) && result.total >= manifest.data.universe, 'Official MACD universe');
-    else assert.equal(result.total, manifest.data.universe, 'Scan universe');
+    assert.equal(result.total, manifest.data.universe, 'Scan universe');
     if (strategy >= 4) assert.equal(result.planned, result.total, 'All native pool entries must be processed');
-    assert.equal(result.deferred, 0, 'Scan excluded an unscanned queue');
-    assert.ok(Number.isSafeInteger(result.planned) && result.planned >= 0);
-    assert.equal(result.scanned, result.planned, 'Scan did not finish its queue');
-    assert.ok(Number.isSafeInteger(result.unavailable)&&result.unavailable>=0,'Unavailable count must be explicit');
-    for(const k of ['data','failed','pending','deferred','unparsed'])assert.ok(Number.isSafeInteger(result.coverage[k])&&result.coverage[k]>=0,'Missing coverage count '+k);
-    if(result.complete)assert.equal(result.unavailable,0,'Complete scan cannot have unavailable rows');
-    assert.ok(Array.isArray(result.top8) && result.top8.length === Math.min(8, result.formal));
-    assert.ok(Array.isArray(result.rows) && result.rows.length===result.formal,'Full formal rank required');
-    assert.ok(Array.isArray(result.observations),'Original observation list required');
-    assert.deepEqual(result.top8,result.rows.slice(0,8),'Top8 must be a prefix of full ranks');
-    const codes = new Set();
-    for (const row of [...result.rows,...result.observations]) {
-      assert.match(row.code, /^\d{4,6}$/);
-      assert.ok(!codes.has(row.code) && typeof row.name === 'string' && row.name.trim() && row.close > 0);
-      assert.equal(String(row.date).replaceAll('-', ''), date.replaceAll('-', ''));
-      codes.add(row.code);
-    }
-    const current = await readSource('data/research/manifest.json');
-    assert.equal(current.hash, manifest.hash, 'Official manifest changed during scan');
-    const {webStrategyNames,webStrategyRules} = await import('../web-strategy-rank-archive-v932.mjs');
-    const archive = {...result, schema: 'WEB_STRATEGY_RANK_ARCHIVE_V1', strategy, date, historyManifestHash: manifest.hash,
-      auditMode:candidate?'candidate-pages-replay':'production',testedVersion:archiveVersion,testedUiVersion:version,officialUniverse:manifest.data.universe,
-      strategyId:strategy,strategyName:webStrategyNames[strategy],ruleVersion:webStrategyRules[strategy],tradingDate:date,
-      generatedAt:new Date().toISOString(),marketSnapshotFingerprint:result.snapshotHash,historyManifestFingerprint:manifest.hash,
-      universeCount:result.total,scannedCount:result.scanned,eligibleCount:result.formal,
-      excludedCount:result.coverage.excluded??null,insufficientDataCount:result.coverage.data,
-      failedCount:result.coverage.failed,pendingCount:result.coverage.pending,
-      verificationStatus:result.complete?'complete':'partial',
-      sourceMetadata:{market:'data/market/latest.json',history:'data/research/manifest.json',
-        ...(strategy===4?{officialTurnover:'lifeline-liquidity-v97.json'}:strategy===6?{macdEvidence:'data/enhanced-macd/latest.json'}:{})}};
-    await fs.mkdir(path.dirname(output), {recursive: true});
-    await fs.writeFile(output, JSON.stringify(archive) + '\n');
-    console.log(JSON.stringify(archive));
+    await writeVerifiedArchive({strategy,output,result,date,manifest});
   } finally {
     await browser.close();
   }

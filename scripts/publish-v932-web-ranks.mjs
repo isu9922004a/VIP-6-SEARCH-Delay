@@ -35,6 +35,10 @@ async function verifiedArchives(date, directory) {
     const report = JSON.parse(raw);
     if (report.testedVersion !== archiveVersion || report.coverage?.failed !== 0 || report.coverage?.pending !== 0 || report.coverage?.unparsed !== 0) return null;
     if (strategy === 2 && report.coverage.fullDataReady !== true) return null;
+    if (directory && strategy === 6 && report.sourceMetadata?.macdEvidenceSha256) {
+      const evidence = await readFile('data/enhanced-macd/latest.json');
+      if (createHash('sha256').update(evidence).digest('hex') !== report.sourceMetadata.macdEvidenceSha256) return null;
+    }
     const rank = await getWebStrategyRank(strategy, date, (url) => localFetch(url, directory));
     if (!rank.ready) return null;
     verified.push(raw);
