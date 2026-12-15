@@ -9,7 +9,7 @@ const html=fs.readFileSync(path.resolve(__dirname,'../../index.html'),'utf8');
 test('V9.2 current market/report scripts use canonical cache identity, not detached image cache',()=>{
  assert.equal(release.displayCode,'V9.53');
  assert.equal(release.life03Version,'KLINE_LIFE_03_V1');
- assert.match(release.cacheVersion,/^V9\.51-/);
+ assert.match(release.cacheVersion,/^V9\.53-/);
  for(const name of ['market-report-comfort-v864.js','market-report-refresh-v864.js']){
   const exact='./'+name+'?v='+release.reportPreviewCacheVersion;
   assert.ok(html.includes(exact),name+' must use canonical V9.2 cache key');
@@ -21,7 +21,7 @@ test('V9.2 current market/report scripts use canonical cache identity, not detac
 
 test('independent market V9.53 visual release preserves shared runtime and report cache identity',()=>{
  const market=fs.readFileSync(path.resolve(__dirname,'../../market-outlook.html'),'utf8');
- assert.match(market,/<title>石頭少爺Agent V9\.51｜獨立大盤分析<\/title>/);
+ assert.match(market,/<title>石頭少爺Agent V9\.53｜獨立大盤分析<\/title>/);
  assert.ok(market.includes('<span class="tag">V9.53</span>'));
  assert.ok(market.includes('version-v50.js?v='+release.displayCode+'-RELEASE1'));
  assert.ok(market.includes('research-v83/market-simple-report.js?v='+release.reportPreviewCacheVersion));
