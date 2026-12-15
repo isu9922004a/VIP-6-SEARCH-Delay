@@ -31,3 +31,6 @@ test('retry only the AI screen if institutional files already match the current 
     assert.deepEqual(work({screen:x}),{rebuild_chips:false,refresh_ai:true});
   assert.deepEqual(work({}),{rebuild_chips:false,refresh_ai:false});
 });
+test('late credit is retried without invalidating a verified existing AI screen',()=>{
+  assert.deepEqual(work({creditReady:false}),{rebuild_chips:true,refresh_ai:false});
+});

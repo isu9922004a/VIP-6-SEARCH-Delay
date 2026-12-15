@@ -4,7 +4,7 @@ import {assembleBorrow} from './v935-chips-borrow.mjs';
 import {buildFalseBreakBoard} from './v935-chips-false-breakout-board.mjs';
 import {findPriorHolders} from './v935-chips-holders-history.mjs';
 import {assembleHolders} from './v935-chips-holders.mjs';
-import {assembleMargin} from './v935-chips-margin.mjs';
+import {marginForPublication} from './v935-chips-margin.mjs';
 import {buildNextWatchlist} from '../chips-watchlist-v935.mjs';
 import {compileChipsRisk} from '../chips-risk-v935.mjs';
 import {computeSectorSignals} from '../chips-sector-ranks-v935.mjs';
@@ -22,7 +22,7 @@ import {buildSentiment} from './v935-chips-sentiment.mjs';
 import {movementBasis,verifyMovement} from './v935-chips-movement.mjs';
 const sha=b=>crypto.createHash('sha256').update(b).digest('hex');
 const close=(a,b)=>Number.isFinite(a)&&Number.isFinite(b)&&Math.abs(a-b)<=1e-8*Math.max(1,Math.abs(a),Math.abs(b));
-export async function publish(dir,{destination='data/chips',relative=false,institution=false,institutionStocks=false,credit=false,holders=false,borrow=false,falseBreak=false}={}){
+export async function publish(dir,{destination='data/chips',relative=false,institution=false,institutionStocks=false,credit=false,allowPendingCredit=false,holders=false,borrow=false,falseBreak=false}={}){
  const read=async p=>JSON.parse(await fs.readFile(path.join(dir,p),'utf8'));
  const candidate=path.join('candidate','data','chips'),names=['sector-flow.json','stocks-latest.json'],bytes=await Promise.all(names.map(f=>fs.readFile(path.join(dir,candidate,f)))),[sector,stocks]=bytes.map(b=>JSON.parse(b));
  const ui=await read('chips-ui-results.json'),source=await read('manifest.json'),coverage=await read('price-coverage-report.json'),calendar=JSON.parse(await fs.readFile('data/market/research-calendar.json')),market=JSON.parse(await fs.readFile('data/market/latest.json'));
@@ -110,11 +110,13 @@ export async function publish(dir,{destination='data/chips',relative=false,insti
    assert.ok(watch,'觀察名單未通過同日母體核驗');
    institutionData.watch=watch;
    if(credit){
-     institutionData.credit=await assembleMargin({calendarDates:sector.dates,stocks:stocks.stocks,inputs:watchInputs,
-       evidenceDir:path.join(dir,'credit-audit')});
-     const d=institutionData.credit;
-     console.log('V935_CREDIT_CHECK '+JSON.stringify({date:d.tradeDate,base:d.baseDate,sources:d.sources.length,matched:d.rows.length,
-       alerts:d.alerts.length,cohort:d.cohort}));
+     const d=await marginForPublication({calendarDates:sector.dates,stocks:stocks.stocks,inputs:watchInputs,
+       evidenceDir:path.join(dir,'credit-audit')},allowPendingCredit);
+     if(d){
+       institutionData.credit=d;
+       console.log('V935_CREDIT_CHECK '+JSON.stringify({date:d.tradeDate,base:d.baseDate,sources:d.sources.length,matched:d.rows.length,
+         alerts:d.alerts.length,cohort:d.cohort}));
+     }
    }
    if(holders){
      institutionData.holders=await assembleHolders({tradeDate:sector.tradeDate,inputs:watchInputs,evidenceDir:path.join(dir,'holders-audit')});

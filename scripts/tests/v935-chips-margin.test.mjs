@@ -1,6 +1,6 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {parseOfficialMargin} from '../v935-chips-margin.mjs';
+import {parseOfficialMargin,fetchMarginProof,PendingOfficialMargin,marginForPublication} from '../v935-chips-margin.mjs';
 import {creditSchema,creditSource,creditStockSummary,marginWarning,validateCreditAsset} from '../../chips-margin-v935.mjs';
 const date='2026-12-04',base='2026-11-27';
 const tw={stat:'OK',date:'20261204',tables:[{
@@ -39,4 +39,24 @@ test('overheat cannot cross source dates or accept altered flags',()=>{
  assert.equal(validateCreditAsset(parent,health).rows.get('2330'),row);
  assert.equal(validateCreditAsset(parent,{...health,latest:'2026-12-07'}),null);
  credit.alerts[0].return5=2;assert.equal(validateCreditAsset(parent,health),null);
+});
+
+test('official no-data reply and dated empty report are pending, not zero balances',async()=>{
+ const r=obj=>async()=>Response.json(obj);
+ await assert.rejects(fetchMarginProof(r({stat:'很抱歉，沒有符合條件的資料'}),date,'TWSE'),PendingOfficialMargin);
+ const empty=structuredClone(tp); empty.tables[0].data=[];
+ await assert.rejects(fetchMarginProof(r(empty),date,'TPEX'),PendingOfficialMargin);
+ empty.tables[0].date='115/12/03';
+ await assert.rejects(fetchMarginProof(r(empty),date,'TPEX'),{name:'AssertionError'});
+ await assert.rejects(fetchMarginProof(r({...tw,date:'20261203'}),date,'TWSE'),/日期不符/);
+});
+test('production can omit pending credit, but strict mode and altered data remain blocked',async()=>{
+ const calendarDates=[base,'2026-11-30','2026-12-01','2026-12-02','2026-12-03',date];
+ const pending={stat:'很抱歉，沒有符合條件的資料'};
+ const opts={calendarDates,inputs:[],stocks:{},
+  fetcher:async()=>Response.json(pending)};
+ assert.equal(await marginForPublication(opts,true),null);
+ await assert.rejects(marginForPublication(opts),PendingOfficialMargin);
+ await assert.rejects(marginForPublication({...opts,
+  fetcher:async url=>Response.json(url.includes('tpex')?{...tp,date:'20261203'}:pending)},true),/日期不符/);
 });
