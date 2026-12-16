@@ -1,0 +1,92 @@
+name: Refresh shared fifth-strategy rank from official evidence
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - 'scripts/read-verified-low-base-rank.cjs'
+      - '.github/workflows/refresh-shared-low-base.yml'
+  workflow_run:
+    workflows: ['Publish V9.29 fifth-strategy archive']
+    types: [completed]
+    branches: [main]
+permissions:
+  contents: read
+concurrency:
+  group: refresh-shared-low-base
+  cancel-in-progress: false
+jobs:
+  refresh:
+    if: >-
+      github.ref == 'refs/heads/main' &&
+      (github.event_name != 'workflow_run' ||
+      (github.event.workflow_run.conclusion == 'success' &&
+      github.event.workflow_run.head_branch == 'main' &&
+      github.event.workflow_run.head_repository.full_name == github.repository))
+    permissions:
+      contents: write
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    outputs:
+      changed: ${{ steps.refresh.outputs.changed }}
+      date: ${{ steps.refresh.outputs.date }}
+      sha: ${{ steps.refresh.outputs.sha }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: {node-version: '24'}
+      - run: node --test scripts/tests/web-rank-low-base-evidence.test.cjs
+      - id: refresh
+        run: |
+          set -euo pipefail
+          for attempt in 1 2 3; do
+            git fetch --no-tags origin main
+            git switch --detach FETCH_HEAD
+            date=$(node --input-type=module - <<'NODE'
+          import {readFileSync} from 'node:fs';
+          import {selectChipsSession} from './scripts/v935-chips-session.mjs';
+          import {expectedSession} from './telegram-bot/core.mjs';
+          const j=p=>JSON.parse(readFileSync(p,'utf8'));
+          const index=j('data/index/TAIEX.json');
+          const date=expectedSession(index,new Date());
+          if(date && index.closeDate===date){
+            const s=selectChipsSession({index,calendar:j('data/market/research-calendar.json'),market:j('data/market/latest.json'),manual:true});
+            if(s.eligible && s.date===date)process.stdout.write(date);
+          }
+          NODE
+            )
+            if [[ -z "$date" ]]; then echo 'No verified completed session'; exit 0; fi
+            node scripts/publish-v932-web-ranks.mjs refresh-low-base "$date"
+            if [[ ! -f "data/web-strategy-ranks/$date/manifest.json" ]]; then exit 0; fi
+            git add -- "data/web-strategy-ranks/$date"
+            if git diff --cached --quiet; then exit 0; fi
+            git -c user.name='github-actions[bot]' -c user.email='41898282+github-actions[bot]@users.noreply.github.com' commit -m "Refresh shared fifth-strategy rank from verified official turnover"
+            if git push origin HEAD:main; then
+              echo "changed=true" >> "$GITHUB_OUTPUT"
+              echo "date=$date" >> "$GITHUB_OUTPUT"
+              echo "sha=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
+              exit 0
+            fi
+          done
+          exit 1
+  deploy:
+    needs: refresh
+    if: needs.refresh.outputs.changed == 'true'
+    permissions:
+      contents: read
+      pages: write
+      id-token: write
+    uses: ./.github/workflows/deploy-data-pages.yml
+    with: {artifact-name: refreshed-shared-low-base}
+  verify:
+    needs: [refresh, deploy]
+    runs-on: ubuntu-latest
+    timeout-minutes: 4
+    steps:
+      - uses: actions/checkout@v4
+        with: {ref: '${{ needs.refresh.outputs.sha }}'}
+      - uses: actions/setup-node@v4
+        with: {node-version: '24'}
+      - env:
+          TRADE_DATE: ${{ needs.refresh.outputs.date }}
+        run: node scripts/publish-v932-web-ranks.mjs verify-live "$TRADE_DATE"
