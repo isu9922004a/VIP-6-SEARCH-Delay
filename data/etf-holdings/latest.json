@@ -1,8 +1,8 @@
 {
   "schema": "ETF_HOLDINGS_DIFF_V941",
-  "asOf": "2026-12-15",
-  "previousDate": "2026-12-14",
-  "generatedAt": "2026-12-16T04:52:54.759Z",
+  "asOf": "2026-12-16",
+  "previousDate": "2026-12-15",
+  "generatedAt": "2026-12-16T20:04:32.146Z",
   "trackedCount": 96,
   "updatedCount": 9,
   "funds": [
@@ -15,18 +15,168 @@
         "name": "中信投信｜申購買回清單：股票實際持股",
         "url": "https://www.ctbcinvestments.com/Etf/Buyback"
       },
-      "asOf": "2026-12-15",
-      "previousDate": "2026-12-14",
+      "asOf": "2026-12-16",
+      "previousDate": "2026-12-15",
       "changes": [
+        {
+          "code": "2059",
+          "name": "川湖",
+          "kind": "add",
+          "beforeShares": 425000,
+          "afterShares": 455000,
+          "deltaShares": 30000,
+          "close": 5650,
+          "estimatedNTD": 169500000
+        },
+        {
+          "code": "2330",
+          "name": "台積電",
+          "kind": "add",
+          "beforeShares": 8022000,
+          "afterShares": 8232000,
+          "deltaShares": 210000,
+          "close": 2020,
+          "estimatedNTD": 424200000
+        },
+        {
+          "code": "2368",
+          "name": "金像電",
+          "kind": "add",
+          "beforeShares": 5513000,
+          "afterShares": 5601000,
+          "deltaShares": 88000,
+          "close": 653,
+          "estimatedNTD": 57464000
+        },
+        {
+          "code": "2383",
+          "name": "台光電",
+          "kind": "add",
+          "beforeShares": 3280000,
+          "afterShares": 3340000,
+          "deltaShares": 60000,
+          "close": 3775,
+          "estimatedNTD": 226500000
+        },
+        {
+          "code": "2395",
+          "name": "研華",
+          "kind": "add",
+          "beforeShares": 121000,
+          "afterShares": 357000,
+          "deltaShares": 236000,
+          "close": 687,
+          "estimatedNTD": 162132000
+        },
+        {
+          "code": "3017",
+          "name": "奇鋐",
+          "kind": "add",
+          "beforeShares": 4242000,
+          "afterShares": 4479000,
+          "deltaShares": 237000,
+          "close": 2360,
+          "estimatedNTD": 559320000
+        },
+        {
+          "code": "3105",
+          "name": "穩懋",
+          "kind": "add",
+          "beforeShares": 4766000,
+          "afterShares": 4786000,
+          "deltaShares": 20000,
+          "close": 532,
+          "estimatedNTD": 10640000
+        },
+        {
+          "code": "3653",
+          "name": "健策",
+          "kind": "add",
+          "beforeShares": 1557000,
+          "afterShares": 1561000,
+          "deltaShares": 4000,
+          "close": 5005,
+          "estimatedNTD": 20020000
+        },
+        {
+          "code": "3711",
+          "name": "日月光投控",
+          "kind": "add",
+          "beforeShares": 14470000,
+          "afterShares": 14702000,
+          "deltaShares": 232000,
+          "close": 492,
+          "estimatedNTD": 114144000
+        },
+        {
+          "code": "6223",
+          "name": "旺矽",
+          "kind": "add",
+          "beforeShares": 1685000,
+          "afterShares": 1690000,
+          "deltaShares": 5000,
+          "close": 3810,
+          "estimatedNTD": 19050000
+        },
+        {
+          "code": "6285",
+          "name": "啟碁",
+          "kind": "add",
+          "beforeShares": 1825000,
+          "afterShares": 2077000,
+          "deltaShares": 252000,
+          "close": 232.5,
+          "estimatedNTD": 58590000
+        },
+        {
+          "code": "6510",
+          "name": "精測",
+          "kind": "add",
+          "beforeShares": 275000,
+          "afterShares": 311000,
+          "deltaShares": 36000,
+          "close": 2110,
+          "estimatedNTD": 75960000
+        },
+        {
+          "code": "6515",
+          "name": "穎崴",
+          "kind": "add",
+          "beforeShares": 438000,
+          "afterShares": 463000,
+          "deltaShares": 25000,
+          "close": 3040,
+          "estimatedNTD": 76000000
+        },
         {
           "code": "6715",
           "name": "嘉基",
           "kind": "reduce",
-          "beforeShares": 3204000,
-          "afterShares": 3054000,
-          "deltaShares": -150000,
-          "close": 218.5,
-          "estimatedNTD": -32775000
+          "beforeShares": 3054000,
+          "afterShares": 2894000,
+          "deltaShares": -160000,
+          "close": 216,
+          "estimatedNTD": -34560000
+        },
+        {
+          "code": "6805",
+          "name": "富世達",
+          "kind": "add",
+          "beforeShares": 1261000,
+          "afterShares": 1503000,
+          "deltaShares": 242000,
+          "close": 1295,
+          "estimatedNTD": 313390000
+        },
+        {
+          "code": "3037",
+          "name": "欣興",
+          "kind": "new",
+          "beforeShares": 0,
+          "afterShares": 1600000,
+          "deltaShares": 1600000,
+          "close": 597,
+          "estimatedNTD": 955200000
         }
       ]
     },
@@ -39,8 +189,8 @@
         "name": "野村投信｜基金持股股數",
         "url": "https://www.nomurafunds.com.tw/ETFWEB/product-description?fundNo=00980A&tab=Shareholding"
       },
-      "asOf": "2026-12-15",
-      "previousDate": "2026-12-14",
+      "asOf": "2026-12-16",
+      "previousDate": "2026-12-15",
       "changes": []
     },
     {
@@ -64,38 +214,28 @@
         "name": "群益投信｜基金投資組合",
         "url": "https://www.capitalfund.com.tw/etf/product/detail/399/portfolio"
       },
-      "asOf": "2026-12-15",
-      "previousDate": "2026-12-14",
+      "asOf": "2026-12-16",
+      "previousDate": "2026-12-15",
       "changes": [
         {
-          "code": "2467",
-          "name": "志聖",
+          "code": "2451",
+          "name": "創見",
           "kind": "add",
-          "beforeShares": 1116000,
-          "afterShares": 1836000,
-          "deltaShares": 720000,
-          "close": 249,
-          "estimatedNTD": 179280000
-        },
-        {
-          "code": "5536",
-          "name": "聖暉*",
-          "kind": "add",
-          "beforeShares": 1220000,
-          "afterShares": 1365000,
-          "deltaShares": 145000,
-          "close": 634,
-          "estimatedNTD": 91930000
+          "beforeShares": 584000,
+          "afterShares": 1007000,
+          "deltaShares": 423000,
+          "close": 240.5,
+          "estimatedNTD": 101731500
         },
         {
           "code": "6531",
           "name": "愛普*",
-          "kind": "reduce",
-          "beforeShares": 2206000,
-          "afterShares": 1292000,
-          "deltaShares": -914000,
-          "close": 410,
-          "estimatedNTD": -374740000
+          "kind": "exit",
+          "beforeShares": 1292000,
+          "afterShares": 0,
+          "deltaShares": -1292000,
+          "close": 435,
+          "estimatedNTD": -562020000
         }
       ]
     },
@@ -120,88 +260,138 @@
         "name": "野村投信｜基金持股股數",
         "url": "https://www.nomurafunds.com.tw/ETFWEB/product-description?fundNo=00985A&tab=Shareholding"
       },
-      "asOf": "2026-12-15",
-      "previousDate": "2026-12-14",
+      "asOf": "2026-12-16",
+      "previousDate": "2026-12-15",
       "changes": [
         {
           "code": "1101",
           "name": "台泥",
           "kind": "reduce",
-          "beforeShares": 8879000,
-          "afterShares": 1938000,
-          "deltaShares": -6941000,
+          "beforeShares": 1938000,
+          "afterShares": 759000,
+          "deltaShares": -1179000,
           "close": 23,
-          "estimatedNTD": -159643000
+          "estimatedNTD": -27117000
+        },
+        {
+          "code": "1402",
+          "name": "遠東新",
+          "kind": "add",
+          "beforeShares": 168000,
+          "afterShares": 4259000,
+          "deltaShares": 4091000,
+          "close": 25.3,
+          "estimatedNTD": 103502300
+        },
+        {
+          "code": "1802",
+          "name": "台玻",
+          "kind": "add",
+          "beforeShares": 4142000,
+          "afterShares": 6945000,
+          "deltaShares": 2803000,
+          "close": 53.3,
+          "estimatedNTD": 149399900
         },
         {
           "code": "2027",
           "name": "大成鋼",
           "kind": "reduce",
-          "beforeShares": 2615000,
-          "afterShares": 761000,
-          "deltaShares": -1854000,
-          "close": 43.85,
-          "estimatedNTD": -81297900
+          "beforeShares": 761000,
+          "afterShares": 249000,
+          "deltaShares": -512000,
+          "close": 44.2,
+          "estimatedNTD": -22630400
         },
         {
           "code": "2313",
           "name": "華通",
           "kind": "add",
-          "beforeShares": 1029000,
-          "afterShares": 1583000,
-          "deltaShares": 554000,
-          "close": 167,
-          "estimatedNTD": 92518000
+          "beforeShares": 1583000,
+          "afterShares": 2234000,
+          "deltaShares": 651000,
+          "close": 174,
+          "estimatedNTD": 113274000
         },
         {
-          "code": "2603",
-          "name": "長榮",
+          "code": "2330",
+          "name": "台積電",
           "kind": "reduce",
-          "beforeShares": 462000,
-          "afterShares": 92000,
-          "deltaShares": -370000,
-          "close": 247,
-          "estimatedNTD": -91390000
+          "beforeShares": 1400000,
+          "afterShares": 1193000,
+          "deltaShares": -207000,
+          "close": 2020,
+          "estimatedNTD": -418140000
         },
         {
-          "code": "2609",
-          "name": "陽明",
-          "kind": "reduce",
-          "beforeShares": 2096000,
-          "afterShares": 403000,
-          "deltaShares": -1693000,
-          "close": 56.5,
-          "estimatedNTD": -95654500
+          "code": "2376",
+          "name": "技嘉",
+          "kind": "add",
+          "beforeShares": 2039000,
+          "afterShares": 2129000,
+          "deltaShares": 90000,
+          "close": 221.5,
+          "estimatedNTD": 19935000
         },
         {
           "code": "2610",
           "name": "華航",
           "kind": "reduce",
-          "beforeShares": 5533000,
-          "afterShares": 1050000,
-          "deltaShares": -4483000,
+          "beforeShares": 1050000,
+          "afterShares": 508000,
+          "deltaShares": -542000,
           "close": 21.5,
-          "estimatedNTD": -96384500
+          "estimatedNTD": -11653000
         },
         {
-          "code": "3037",
-          "name": "欣興",
+          "code": "3036",
+          "name": "文曄",
           "kind": "add",
-          "beforeShares": 1180000,
-          "afterShares": 1285000,
+          "beforeShares": 5906000,
+          "afterShares": 6011000,
           "deltaShares": 105000,
-          "close": 564,
-          "estimatedNTD": 59220000
+          "close": 177.5,
+          "estimatedNTD": 18637500
         },
         {
-          "code": "3081",
-          "name": "聯亞",
+          "code": "3189",
+          "name": "景碩",
           "kind": "add",
-          "beforeShares": 325000,
-          "afterShares": 389000,
-          "deltaShares": 64000,
-          "close": 1365,
-          "estimatedNTD": 87360000
+          "beforeShares": 837000,
+          "afterShares": 1165000,
+          "deltaShares": 328000,
+          "close": 406,
+          "estimatedNTD": 133168000
+        },
+        {
+          "code": "3231",
+          "name": "緯創",
+          "kind": "reduce",
+          "beforeShares": 747000,
+          "afterShares": 177000,
+          "deltaShares": -570000,
+          "close": 143,
+          "estimatedNTD": -81510000
+        },
+        {
+          "code": "3702",
+          "name": "大聯大",
+          "kind": "add",
+          "beforeShares": 5380000,
+          "afterShares": 5459000,
+          "deltaShares": 79000,
+          "close": 83.2,
+          "estimatedNTD": 6572800
+        },
+        {
+          "code": "8996",
+          "name": "高力",
+          "kind": "add",
+          "beforeShares": 384000,
+          "afterShares": 451000,
+          "deltaShares": 67000,
+          "close": 1135,
+          "estimatedNTD": 76045000
         }
       ]
     },
@@ -238,48 +428,38 @@
         "name": "群益投信｜基金投資組合",
         "url": "https://www.capitalfund.com.tw/etf/product/detail/500/portfolio"
       },
-      "asOf": "2026-12-15",
-      "previousDate": "2026-12-14",
+      "asOf": "2026-12-16",
+      "previousDate": "2026-12-15",
       "changes": [
         {
           "code": "2308",
           "name": "台達電",
-          "kind": "reduce",
-          "beforeShares": 233000,
-          "afterShares": 116000,
-          "deltaShares": -117000,
-          "close": 919,
-          "estimatedNTD": -107523000
+          "kind": "exit",
+          "beforeShares": 116000,
+          "afterShares": 0,
+          "deltaShares": -116000,
+          "close": 971,
+          "estimatedNTD": -112636000
         },
         {
           "code": "2368",
           "name": "金像電",
+          "kind": "exit",
+          "beforeShares": 392000,
+          "afterShares": 0,
+          "deltaShares": -392000,
+          "close": 653,
+          "estimatedNTD": -255976000
+        },
+        {
+          "code": "3665",
+          "name": "貿聯-KY",
           "kind": "reduce",
-          "beforeShares": 785000,
-          "afterShares": 392000,
-          "deltaShares": -393000,
-          "close": 623,
-          "estimatedNTD": -244839000
-        },
-        {
-          "code": "2454",
-          "name": "聯發科",
-          "kind": "add",
-          "beforeShares": 371000,
-          "afterShares": 471000,
-          "deltaShares": 100000,
-          "close": 3355,
-          "estimatedNTD": 335500000
-        },
-        {
-          "code": "3491",
-          "name": "昇達科",
-          "kind": "add",
-          "beforeShares": 360000,
-          "afterShares": 598000,
-          "deltaShares": 238000,
-          "close": 1430,
-          "estimatedNTD": 340340000
+          "beforeShares": 1731000,
+          "afterShares": 1154000,
+          "deltaShares": -577000,
+          "close": 1260,
+          "estimatedNTD": -727020000
         }
       ]
     },
@@ -292,508 +472,508 @@
         "name": "元大投信每日持股",
         "url": "https://www.yuantaetfs.com/product/detail/0050/ratio"
       },
-      "asOf": "2026-12-15",
-      "previousDate": "2026-12-14",
+      "asOf": "2026-12-16",
+      "previousDate": "2026-12-15",
       "changes": [
         {
           "code": "1216",
           "name": "統一",
           "kind": "add",
-          "beforeShares": 138240409,
-          "afterShares": 138398033,
-          "deltaShares": 157624,
-          "close": 78.4,
-          "estimatedNTD": 12357721.6
+          "beforeShares": 138398033,
+          "afterShares": 138966513,
+          "deltaShares": 568480,
+          "close": 77.4,
+          "estimatedNTD": 44000352
         },
         {
           "code": "1303",
           "name": "南亞",
           "kind": "add",
-          "beforeShares": 137516265,
-          "afterShares": 137673401,
-          "deltaShares": 157136,
-          "close": 186.5,
-          "estimatedNTD": 29305864
+          "beforeShares": 137673401,
+          "afterShares": 138240121,
+          "deltaShares": 566720,
+          "close": 196,
+          "estimatedNTD": 111077120
         },
         {
           "code": "2059",
           "name": "川湖",
           "kind": "add",
-          "beforeShares": 1532080,
-          "afterShares": 1533788,
-          "deltaShares": 1708,
-          "close": 5540,
-          "estimatedNTD": 9462320
+          "beforeShares": 1533788,
+          "afterShares": 1539948,
+          "deltaShares": 6160,
+          "close": 5650,
+          "estimatedNTD": 34804000
         },
         {
           "code": "2301",
           "name": "光寶科",
           "kind": "add",
-          "beforeShares": 54614005,
-          "afterShares": 54676408,
-          "deltaShares": 62403,
-          "close": 186,
-          "estimatedNTD": 11606958
+          "beforeShares": 54676408,
+          "afterShares": 54901468,
+          "deltaShares": 225060,
+          "close": 194.5,
+          "estimatedNTD": 43774170
         },
         {
           "code": "2303",
           "name": "聯電",
           "kind": "add",
-          "beforeShares": 325506318,
-          "afterShares": 325878479,
-          "deltaShares": 372161,
-          "close": 79.7,
-          "estimatedNTD": 29661231.7
+          "beforeShares": 325878479,
+          "afterShares": 327220699,
+          "deltaShares": 1342220,
+          "close": 82.6,
+          "estimatedNTD": 110867372
         },
         {
           "code": "2308",
           "name": "台達電",
           "kind": "add",
-          "beforeShares": 53875614,
-          "afterShares": 53937224,
-          "deltaShares": 61610,
-          "close": 919,
-          "estimatedNTD": 56619590
+          "beforeShares": 53937224,
+          "afterShares": 54159424,
+          "deltaShares": 222200,
+          "close": 971,
+          "estimatedNTD": 215756200
         },
         {
           "code": "2317",
           "name": "鴻海",
           "kind": "add",
-          "beforeShares": 340762548,
-          "afterShares": 341152155,
-          "deltaShares": 389607,
-          "close": 206,
-          "estimatedNTD": 80259042
+          "beforeShares": 341152155,
+          "afterShares": 342557295,
+          "deltaShares": 1405140,
+          "close": 212,
+          "estimatedNTD": 297889680
         },
         {
           "code": "2327",
           "name": "國巨*",
           "kind": "add",
-          "beforeShares": 43956801,
-          "afterShares": 44007004,
-          "deltaShares": 50203,
-          "close": 330,
-          "estimatedNTD": 16566990
+          "beforeShares": 44007004,
+          "afterShares": 44188064,
+          "deltaShares": 181060,
+          "close": 336.5,
+          "estimatedNTD": 60926690
         },
         {
           "code": "2330",
           "name": "台積電",
           "kind": "add",
-          "beforeShares": 681769948,
-          "afterShares": 682547332,
-          "deltaShares": 777384,
-          "close": 2000,
-          "estimatedNTD": 1554768000
+          "beforeShares": 682547332,
+          "afterShares": 685351012,
+          "deltaShares": 2803680,
+          "close": 2020,
+          "estimatedNTD": 5663433600
         },
         {
           "code": "2344",
           "name": "華邦電",
           "kind": "add",
-          "beforeShares": 86366381,
-          "afterShares": 86465079,
-          "deltaShares": 98698,
-          "close": 93.5,
-          "estimatedNTD": 9228263
+          "beforeShares": 86465079,
+          "afterShares": 86821039,
+          "deltaShares": 355960,
+          "close": 102.5,
+          "estimatedNTD": 36485900
         },
         {
           "code": "2345",
           "name": "智邦",
           "kind": "add",
-          "beforeShares": 13954443,
-          "afterShares": 13970425,
-          "deltaShares": 15982,
-          "close": 1585,
-          "estimatedNTD": 25331470
+          "beforeShares": 13970425,
+          "afterShares": 14028065,
+          "deltaShares": 57640,
+          "close": 1700,
+          "estimatedNTD": 97988000
         },
         {
           "code": "2357",
           "name": "華碩",
           "kind": "add",
-          "beforeShares": 18835757,
-          "afterShares": 18857290,
-          "deltaShares": 21533,
-          "close": 713,
-          "estimatedNTD": 15353029
+          "beforeShares": 18857290,
+          "afterShares": 18934950,
+          "deltaShares": 77660,
+          "close": 737,
+          "estimatedNTD": 57235420
         },
         {
           "code": "2360",
           "name": "致茂",
           "kind": "add",
-          "beforeShares": 10285756,
-          "afterShares": 10297468,
-          "deltaShares": 11712,
-          "close": 941,
-          "estimatedNTD": 11020992
+          "beforeShares": 10297468,
+          "afterShares": 10339708,
+          "deltaShares": 42240,
+          "close": 930,
+          "estimatedNTD": 39283200
         },
         {
           "code": "2368",
           "name": "金像電",
           "kind": "add",
-          "beforeShares": 9713825,
-          "afterShares": 9724927,
-          "deltaShares": 11102,
-          "close": 623,
-          "estimatedNTD": 6916546
+          "beforeShares": 9724927,
+          "afterShares": 9764967,
+          "deltaShares": 40040,
+          "close": 653,
+          "estimatedNTD": 26146120
         },
         {
           "code": "2382",
           "name": "廣達",
           "kind": "add",
-          "beforeShares": 73821856,
-          "afterShares": 73906158,
-          "deltaShares": 84302,
-          "close": 258.5,
-          "estimatedNTD": 21792067
+          "beforeShares": 73906158,
+          "afterShares": 74210198,
+          "deltaShares": 304040,
+          "close": 264,
+          "estimatedNTD": 80266560
         },
         {
           "code": "2383",
           "name": "台光電",
           "kind": "add",
-          "beforeShares": 8103196,
-          "afterShares": 8112468,
-          "deltaShares": 9272,
-          "close": 3550,
-          "estimatedNTD": 32915600
+          "beforeShares": 8112468,
+          "afterShares": 8145908,
+          "deltaShares": 33440,
+          "close": 3775,
+          "estimatedNTD": 126236000
         },
         {
           "code": "2395",
           "name": "研華",
           "kind": "add",
-          "beforeShares": 12871016,
-          "afterShares": 12885717,
-          "deltaShares": 14701,
-          "close": 660,
-          "estimatedNTD": 9702660
+          "beforeShares": 12885717,
+          "afterShares": 12938737,
+          "deltaShares": 53020,
+          "close": 687,
+          "estimatedNTD": 36424740
         },
         {
           "code": "2408",
           "name": "南亞科",
           "kind": "add",
-          "beforeShares": 36020407,
-          "afterShares": 36061521,
-          "deltaShares": 41114,
-          "close": 278.5,
-          "estimatedNTD": 11450249
+          "beforeShares": 36061521,
+          "afterShares": 36209801,
+          "deltaShares": 148280,
+          "close": 300,
+          "estimatedNTD": 44484000
         },
         {
           "code": "2412",
           "name": "中華電",
           "kind": "add",
-          "beforeShares": 106574003,
-          "afterShares": 106695698,
-          "deltaShares": 121695,
-          "close": 172.5,
-          "estimatedNTD": 20992387.5
+          "beforeShares": 106695698,
+          "afterShares": 107134598,
+          "deltaShares": 438900,
+          "close": 173.5,
+          "estimatedNTD": 76149150
         },
         {
           "code": "2449",
           "name": "京元電子",
           "kind": "add",
-          "beforeShares": 31925805,
-          "afterShares": 31962222,
-          "deltaShares": 36417,
-          "close": 151,
-          "estimatedNTD": 5498967
+          "beforeShares": 31962222,
+          "afterShares": 32093562,
+          "deltaShares": 131340,
+          "close": 156.5,
+          "estimatedNTD": 20554710
         },
         {
           "code": "2454",
           "name": "聯發科",
           "kind": "add",
-          "beforeShares": 41138710,
-          "afterShares": 41185680,
-          "deltaShares": 46970,
-          "close": 3355,
-          "estimatedNTD": 157584350
+          "beforeShares": 41185680,
+          "afterShares": 41355080,
+          "deltaShares": 169400,
+          "close": 3510,
+          "estimatedNTD": 594594000
         },
         {
           "code": "2603",
           "name": "長榮",
           "kind": "add",
-          "beforeShares": 30432593,
-          "afterShares": 30467241,
-          "deltaShares": 34648,
-          "close": 247,
-          "estimatedNTD": 8558056
+          "beforeShares": 30467241,
+          "afterShares": 30592201,
+          "deltaShares": 124960,
+          "close": 243.5,
+          "estimatedNTD": 30427760
         },
         {
           "code": "2880",
           "name": "華南金",
           "kind": "add",
-          "beforeShares": 259354322,
-          "afterShares": 259650599,
-          "deltaShares": 296277,
-          "close": 40.35,
-          "estimatedNTD": 11954776.95
+          "beforeShares": 259650599,
+          "afterShares": 260719139,
+          "deltaShares": 1068540,
+          "close": 39,
+          "estimatedNTD": 41673060
         },
         {
           "code": "2881",
           "name": "富邦金",
           "kind": "add",
-          "beforeShares": 232832834,
-          "afterShares": 233098977,
-          "deltaShares": 266143,
-          "close": 117.5,
-          "estimatedNTD": 31271802.5
+          "beforeShares": 233098977,
+          "afterShares": 234058837,
+          "deltaShares": 959860,
+          "close": 122.5,
+          "estimatedNTD": 117582850
         },
         {
           "code": "2882",
           "name": "國泰金",
           "kind": "add",
-          "beforeShares": 266248797,
-          "afterShares": 266553126,
-          "deltaShares": 304329,
-          "close": 90.6,
-          "estimatedNTD": 27572207.4
+          "beforeShares": 266553126,
+          "afterShares": 267650706,
+          "deltaShares": 1097580,
+          "close": 90.8,
+          "estimatedNTD": 99660264
         },
         {
           "code": "2883",
           "name": "凱基金",
           "kind": "add",
-          "beforeShares": 439532989,
-          "afterShares": 440035507,
-          "deltaShares": 502518,
-          "close": 26.95,
-          "estimatedNTD": 13542860.1
+          "beforeShares": 440035507,
+          "afterShares": 441847867,
+          "deltaShares": 1812360,
+          "close": 26.9,
+          "estimatedNTD": 48752484
         },
         {
           "code": "2884",
           "name": "玉山金",
           "kind": "add",
-          "beforeShares": 446169480,
-          "afterShares": 446679440,
-          "deltaShares": 509960,
-          "close": 37.6,
-          "estimatedNTD": 19174496
+          "beforeShares": 446679440,
+          "afterShares": 448518640,
+          "deltaShares": 1839200,
+          "close": 37.4,
+          "estimatedNTD": 68786080
         },
         {
           "code": "2885",
           "name": "元大金",
           "kind": "add",
-          "beforeShares": 320172656,
-          "afterShares": 320538534,
-          "deltaShares": 365878,
+          "beforeShares": 320538534,
+          "afterShares": 321858094,
+          "deltaShares": 1319560,
           "close": 55,
-          "estimatedNTD": 20123290
+          "estimatedNTD": 72575800
         },
         {
           "code": "2886",
           "name": "兆豐金",
           "kind": "add",
-          "beforeShares": 330108003,
-          "afterShares": 330485105,
-          "deltaShares": 377102,
-          "close": 47,
-          "estimatedNTD": 17723794
+          "beforeShares": 330485105,
+          "afterShares": 331845365,
+          "deltaShares": 1360260,
+          "close": 46.95,
+          "estimatedNTD": 63864207
         },
         {
           "code": "2887",
           "name": "台新新光金",
           "kind": "add",
-          "beforeShares": 653971699,
-          "afterShares": 654719498,
-          "deltaShares": 747799,
-          "close": 29.25,
-          "estimatedNTD": 21873120.75
+          "beforeShares": 654719498,
+          "afterShares": 657416478,
+          "deltaShares": 2696980,
+          "close": 29.35,
+          "estimatedNTD": 79156363
         },
         {
           "code": "2890",
           "name": "永豐金",
           "kind": "add",
-          "beforeShares": 378502265,
-          "afterShares": 378863134,
-          "deltaShares": 360869,
-          "close": 35.65,
-          "estimatedNTD": 12864979.85
+          "beforeShares": 378863134,
+          "afterShares": 380671044,
+          "deltaShares": 1807910,
+          "close": 34.65,
+          "estimatedNTD": 62644081.5
         },
         {
           "code": "2891",
           "name": "中信金",
           "kind": "add",
-          "beforeShares": 493792539,
-          "afterShares": 494357033,
-          "deltaShares": 564494,
-          "close": 55.3,
-          "estimatedNTD": 31216518.2
+          "beforeShares": 494357033,
+          "afterShares": 496392913,
+          "deltaShares": 2035880,
+          "close": 54.6,
+          "estimatedNTD": 111159048
         },
         {
           "code": "2892",
           "name": "第一金",
           "kind": "add",
-          "beforeShares": 312856262,
-          "afterShares": 313213600,
-          "deltaShares": 357338,
-          "close": 34.25,
-          "estimatedNTD": 12238826.5
+          "beforeShares": 313213600,
+          "afterShares": 314502360,
+          "deltaShares": 1288760,
+          "close": 34.5,
+          "estimatedNTD": 44462220
         },
         {
           "code": "3008",
           "name": "大立光",
           "kind": "add",
-          "beforeShares": 2618823,
-          "afterShares": 2621812,
-          "deltaShares": 2989,
-          "close": 3875,
-          "estimatedNTD": 11582375
+          "beforeShares": 2621812,
+          "afterShares": 2632592,
+          "deltaShares": 10780,
+          "close": 4050,
+          "estimatedNTD": 43659000
         },
         {
           "code": "3017",
           "name": "奇鋐",
           "kind": "add",
-          "beforeShares": 8929033,
-          "afterShares": 8939220,
-          "deltaShares": 10187,
-          "close": 2205,
-          "estimatedNTD": 22462335
+          "beforeShares": 8939220,
+          "afterShares": 8975960,
+          "deltaShares": 36740,
+          "close": 2360,
+          "estimatedNTD": 86706400
         },
         {
           "code": "3037",
           "name": "欣興",
           "kind": "add",
-          "beforeShares": 36810634,
-          "afterShares": 36852724,
-          "deltaShares": 42090,
-          "close": 564,
-          "estimatedNTD": 23738760
+          "beforeShares": 36852724,
+          "afterShares": 37004524,
+          "deltaShares": 151800,
+          "close": 597,
+          "estimatedNTD": 90624600
         },
         {
           "code": "3045",
           "name": "台灣大",
           "kind": "add",
-          "beforeShares": 39559859,
-          "afterShares": 39604938,
-          "deltaShares": 45079,
-          "close": 131,
-          "estimatedNTD": 5905349
+          "beforeShares": 39604938,
+          "afterShares": 39767518,
+          "deltaShares": 162580,
+          "close": 129.5,
+          "estimatedNTD": 21054110
         },
         {
           "code": "3231",
           "name": "緯創",
           "kind": "add",
-          "beforeShares": 84305569,
-          "afterShares": 84401888,
-          "deltaShares": 96319,
-          "close": 141,
-          "estimatedNTD": 13580979
+          "beforeShares": 84401888,
+          "afterShares": 84749268,
+          "deltaShares": 347380,
+          "close": 143,
+          "estimatedNTD": 49675340
         },
         {
           "code": "3443",
           "name": "創意",
           "kind": "add",
-          "beforeShares": 2236421,
-          "afterShares": 2238983,
-          "deltaShares": 2562,
-          "close": 6005,
-          "estimatedNTD": 15384810
+          "beforeShares": 2238983,
+          "afterShares": 2248223,
+          "deltaShares": 9240,
+          "close": 6605,
+          "estimatedNTD": 61030200
         },
         {
           "code": "3653",
           "name": "健策",
           "kind": "add",
-          "beforeShares": 2428660,
-          "afterShares": 2431405,
-          "deltaShares": 2745,
-          "close": 4800,
-          "estimatedNTD": 13176000
+          "beforeShares": 2431405,
+          "afterShares": 2441305,
+          "deltaShares": 9900,
+          "close": 5005,
+          "estimatedNTD": 49549500
         },
         {
           "code": "3665",
           "name": "貿聯-KY",
           "kind": "add",
-          "beforeShares": 4991215,
-          "afterShares": 4996888,
-          "deltaShares": 5673,
-          "close": 1230,
-          "estimatedNTD": 6977790
+          "beforeShares": 4996888,
+          "afterShares": 5017348,
+          "deltaShares": 20460,
+          "close": 1260,
+          "estimatedNTD": 25779600
         },
         {
           "code": "3711",
           "name": "日月光投控",
           "kind": "add",
-          "beforeShares": 92597789,
-          "afterShares": 92703624,
-          "deltaShares": 105835,
-          "close": 482.5,
-          "estimatedNTD": 51065387.5
+          "beforeShares": 92703624,
+          "afterShares": 93085324,
+          "deltaShares": 381700,
+          "close": 492,
+          "estimatedNTD": 187796400
         },
         {
           "code": "4904",
           "name": "遠傳",
           "kind": "add",
-          "beforeShares": 49561017,
-          "afterShares": 49617625,
-          "deltaShares": 56608,
-          "close": 107.5,
-          "estimatedNTD": 6085360
+          "beforeShares": 49617625,
+          "afterShares": 49821785,
+          "deltaShares": 204160,
+          "close": 104,
+          "estimatedNTD": 21232640
         },
         {
           "code": "4958",
           "name": "臻鼎-KY",
           "kind": "add",
-          "beforeShares": 22046222,
-          "afterShares": 22071415,
-          "deltaShares": 25193,
-          "close": 269.5,
-          "estimatedNTD": 6789513.5
+          "beforeShares": 22071415,
+          "afterShares": 22162275,
+          "deltaShares": 90860,
+          "close": 284.5,
+          "estimatedNTD": 25849670
         },
         {
           "code": "5880",
           "name": "合庫金",
           "kind": "add",
-          "beforeShares": 300461237,
-          "afterShares": 300803630,
-          "deltaShares": 342393,
-          "close": 24.9,
-          "estimatedNTD": 8525585.7
+          "beforeShares": 300803630,
+          "afterShares": 302038490,
+          "deltaShares": 1234860,
+          "close": 24.8,
+          "estimatedNTD": 30624528
         },
         {
           "code": "6446",
           "name": "藥華藥",
           "kind": "add",
-          "beforeShares": 8768361,
-          "afterShares": 8778426,
-          "deltaShares": 10065,
-          "close": 1210,
-          "estimatedNTD": 12178650
+          "beforeShares": 8778426,
+          "afterShares": 8814726,
+          "deltaShares": 36300,
+          "close": 1220,
+          "estimatedNTD": 44286000
         },
         {
           "code": "6505",
           "name": "台塑化",
           "kind": "add",
-          "beforeShares": 32219024,
-          "afterShares": 32255624,
-          "deltaShares": 36600,
-          "close": 70.9,
-          "estimatedNTD": 2594940
+          "beforeShares": 32255624,
+          "afterShares": 32387624,
+          "deltaShares": 132000,
+          "close": 70,
+          "estimatedNTD": 9240000
         },
         {
           "code": "6669",
           "name": "緯穎",
           "kind": "add",
-          "beforeShares": 8647720,
-          "afterShares": 8657602,
-          "deltaShares": 9882,
-          "close": 1370,
-          "estimatedNTD": 13538340
+          "beforeShares": 8657602,
+          "afterShares": 8693242,
+          "deltaShares": 35640,
+          "close": 1505,
+          "estimatedNTD": 53638200
         },
         {
           "code": "7769",
           "name": "鴻勁",
           "kind": "add",
-          "beforeShares": 1586003,
-          "afterShares": 1587772,
-          "deltaShares": 1769,
-          "close": 2585,
-          "estimatedNTD": 4572865
+          "beforeShares": 1587772,
+          "afterShares": 1594152,
+          "deltaShares": 6380,
+          "close": 2840,
+          "estimatedNTD": 18119200
         },
         {
           "code": "8046",
           "name": "南電",
           "kind": "add",
-          "beforeShares": 6991032,
-          "afterShares": 6999023,
-          "deltaShares": 7991,
-          "close": 483.5,
-          "estimatedNTD": 3863648.5
+          "beforeShares": 6999023,
+          "afterShares": 7027843,
+          "deltaShares": 28820,
+          "close": 503,
+          "estimatedNTD": 14496460
         }
       ]
     },
@@ -818,498 +998,508 @@
         "name": "元大投信每日持股",
         "url": "https://www.yuantaetfs.com/product/detail/0056/ratio"
       },
-      "asOf": "2026-12-15",
-      "previousDate": "2026-12-14",
+      "asOf": "2026-12-16",
+      "previousDate": "2026-12-15",
       "changes": [
         {
           "code": "1102",
           "name": "亞泥",
           "kind": "add",
-          "beforeShares": 161806702,
-          "afterShares": 162125902,
-          "deltaShares": 319200,
-          "close": 31.9,
-          "estimatedNTD": 10182480
+          "beforeShares": 162125902,
+          "afterShares": 162631397,
+          "deltaShares": 505495,
+          "close": 32.1,
+          "estimatedNTD": 16226389.5
+        },
+        {
+          "code": "1216",
+          "name": "統一",
+          "kind": "add",
+          "beforeShares": 257732831,
+          "afterShares": 258579471,
+          "deltaShares": 846640,
+          "close": 77.4,
+          "estimatedNTD": 65529936
         },
         {
           "code": "1303",
           "name": "南亞",
           "kind": "add",
-          "beforeShares": 282703492,
-          "afterShares": 283235992,
-          "deltaShares": 532500,
-          "close": 186.5,
-          "estimatedNTD": 99311250
+          "beforeShares": 283235992,
+          "afterShares": 284079307,
+          "deltaShares": 843315,
+          "close": 196,
+          "estimatedNTD": 165289740
         },
         {
           "code": "1513",
           "name": "中興電",
           "kind": "add",
-          "beforeShares": 24579958,
-          "afterShares": 24625438,
-          "deltaShares": 45480,
-          "close": 131.5,
-          "estimatedNTD": 5980620
+          "beforeShares": 24625438,
+          "afterShares": 24697448,
+          "deltaShares": 72010,
+          "close": 134.5,
+          "estimatedNTD": 9685345
         },
         {
           "code": "2027",
           "name": "大成鋼",
           "kind": "add",
-          "beforeShares": 117276332,
-          "afterShares": 117504872,
-          "deltaShares": 228540,
-          "close": 43.85,
-          "estimatedNTD": 10021479
+          "beforeShares": 117504872,
+          "afterShares": 117866727,
+          "deltaShares": 361855,
+          "close": 44.2,
+          "estimatedNTD": 15993991
         },
         {
           "code": "2105",
           "name": "正新",
           "kind": "reduce",
-          "beforeShares": 158448271,
-          "afterShares": 158263211,
-          "deltaShares": -185060,
+          "beforeShares": 158263211,
+          "afterShares": 158261961,
+          "deltaShares": -1250,
           "close": 28.65,
-          "estimatedNTD": -5301969
+          "estimatedNTD": -35812.5
         },
         {
           "code": "2301",
           "name": "光寶科",
           "kind": "add",
-          "beforeShares": 76801868,
-          "afterShares": 76947188,
-          "deltaShares": 145320,
-          "close": 186,
-          "estimatedNTD": 27029520
+          "beforeShares": 76947188,
+          "afterShares": 77177373,
+          "deltaShares": 230185,
+          "close": 194.5,
+          "estimatedNTD": 44770982.5
         },
         {
           "code": "2303",
           "name": "聯電",
           "kind": "add",
-          "beforeShares": 115654047,
-          "afterShares": 115879407,
-          "deltaShares": 225360,
-          "close": 79.7,
-          "estimatedNTD": 17961192
+          "beforeShares": 115879407,
+          "afterShares": 116236322,
+          "deltaShares": 356915,
+          "close": 82.6,
+          "estimatedNTD": 29481179
         },
         {
           "code": "2317",
           "name": "鴻海",
           "kind": "add",
-          "beforeShares": 73022882,
-          "afterShares": 73160642,
-          "deltaShares": 137760,
-          "close": 206,
-          "estimatedNTD": 28378560
+          "beforeShares": 73160642,
+          "afterShares": 73378857,
+          "deltaShares": 218215,
+          "close": 212,
+          "estimatedNTD": 46261580
         },
         {
           "code": "2324",
           "name": "仁寶",
           "kind": "add",
-          "beforeShares": 217235652,
-          "afterShares": 217659012,
-          "deltaShares": 423360,
-          "close": 23.35,
-          "estimatedNTD": 9885456
+          "beforeShares": 217659012,
+          "afterShares": 218329427,
+          "deltaShares": 670415,
+          "close": 24.35,
+          "estimatedNTD": 16324605.25
         },
         {
           "code": "2344",
           "name": "華邦電",
           "kind": "add",
-          "beforeShares": 186106278,
-          "afterShares": 186465138,
-          "deltaShares": 358860,
-          "close": 93.5,
-          "estimatedNTD": 33553410
+          "beforeShares": 186465138,
+          "afterShares": 187033428,
+          "deltaShares": 568290,
+          "close": 102.5,
+          "estimatedNTD": 58249725
         },
         {
           "code": "2347",
           "name": "聯強",
           "kind": "add",
-          "beforeShares": 86040454,
-          "afterShares": 86211034,
-          "deltaShares": 170580,
-          "close": 72,
-          "estimatedNTD": 12281760
+          "beforeShares": 86211034,
+          "afterShares": 86481119,
+          "deltaShares": 270085,
+          "close": 73,
+          "estimatedNTD": 19716205
         },
         {
           "code": "2353",
           "name": "宏碁",
           "kind": "add",
-          "beforeShares": 149882024,
-          "afterShares": 150174104,
-          "deltaShares": 292080,
-          "close": 26.7,
-          "estimatedNTD": 7798536
+          "beforeShares": 150174104,
+          "afterShares": 150636659,
+          "deltaShares": 462555,
+          "close": 28.3,
+          "estimatedNTD": 13090306.5
         },
         {
           "code": "2356",
           "name": "英業達",
           "kind": "add",
-          "beforeShares": 170266969,
-          "afterShares": 170604529,
-          "deltaShares": 337560,
-          "close": 38.7,
-          "estimatedNTD": 13063572
+          "beforeShares": 170604529,
+          "afterShares": 171139094,
+          "deltaShares": 534565,
+          "close": 39.85,
+          "estimatedNTD": 21302415.25
         },
         {
           "code": "2357",
           "name": "華碩",
           "kind": "add",
-          "beforeShares": 38034887,
-          "afterShares": 38108747,
-          "deltaShares": 73860,
-          "close": 713,
-          "estimatedNTD": 52662180
+          "beforeShares": 38108747,
+          "afterShares": 38225692,
+          "deltaShares": 116945,
+          "close": 737,
+          "estimatedNTD": 86188465
         },
         {
           "code": "2376",
           "name": "技嘉",
           "kind": "add",
-          "beforeShares": 33664338,
-          "afterShares": 33729378,
-          "deltaShares": 65040,
-          "close": 204,
-          "estimatedNTD": 13268160
+          "beforeShares": 33729378,
+          "afterShares": 33832453,
+          "deltaShares": 103075,
+          "close": 221.5,
+          "estimatedNTD": 22831112.5
         },
         {
           "code": "2377",
           "name": "微星",
           "kind": "add",
-          "beforeShares": 42158352,
-          "afterShares": 42242172,
-          "deltaShares": 83820,
-          "close": 114,
-          "estimatedNTD": 9555480
+          "beforeShares": 42242172,
+          "afterShares": 42374887,
+          "deltaShares": 132715,
+          "close": 120,
+          "estimatedNTD": 15925800
         },
         {
           "code": "2379",
           "name": "瑞昱",
           "kind": "add",
-          "beforeShares": 26229904,
-          "afterShares": 26279944,
-          "deltaShares": 50040,
-          "close": 629,
-          "estimatedNTD": 31475160
+          "beforeShares": 26279944,
+          "afterShares": 26359174,
+          "deltaShares": 79230,
+          "close": 669,
+          "estimatedNTD": 53004870
         },
         {
           "code": "2382",
           "name": "廣達",
           "kind": "add",
-          "beforeShares": 93074170,
-          "afterShares": 93250330,
-          "deltaShares": 176160,
-          "close": 258.5,
-          "estimatedNTD": 45537360
+          "beforeShares": 93250330,
+          "afterShares": 93529345,
+          "deltaShares": 279015,
+          "close": 264,
+          "estimatedNTD": 73659960
         },
         {
           "code": "2385",
           "name": "群光",
           "kind": "add",
-          "beforeShares": 35494909,
-          "afterShares": 35569309,
-          "deltaShares": 74400,
-          "close": 93.3,
-          "estimatedNTD": 6941520
+          "beforeShares": 35569309,
+          "afterShares": 35687109,
+          "deltaShares": 117800,
+          "close": 93.8,
+          "estimatedNTD": 11049640
         },
         {
           "code": "2408",
           "name": "南亞科",
           "kind": "add",
-          "beforeShares": 73285948,
-          "afterShares": 73427008,
-          "deltaShares": 141060,
-          "close": 278.5,
-          "estimatedNTD": 39285210
+          "beforeShares": 73427008,
+          "afterShares": 73650448,
+          "deltaShares": 223440,
+          "close": 300,
+          "estimatedNTD": 67032000
         },
         {
           "code": "2449",
           "name": "京元電子",
           "kind": "add",
-          "beforeShares": 35063495,
-          "afterShares": 35132615,
-          "deltaShares": 69120,
-          "close": 151,
-          "estimatedNTD": 10437120
+          "beforeShares": 35132615,
+          "afterShares": 35242055,
+          "deltaShares": 109440,
+          "close": 156.5,
+          "estimatedNTD": 17127360
         },
         {
           "code": "2454",
           "name": "聯發科",
           "kind": "add",
-          "beforeShares": 2439593,
-          "afterShares": 2444273,
-          "deltaShares": 4680,
-          "close": 3355,
-          "estimatedNTD": 15701400
+          "beforeShares": 2444273,
+          "afterShares": 2451683,
+          "deltaShares": 7410,
+          "close": 3510,
+          "estimatedNTD": 26009100
         },
         {
           "code": "2474",
           "name": "可成",
           "kind": "add",
-          "beforeShares": 27433223,
-          "afterShares": 27483983,
-          "deltaShares": 50760,
-          "close": 202.5,
-          "estimatedNTD": 10278900
+          "beforeShares": 27483983,
+          "afterShares": 27564353,
+          "deltaShares": 80370,
+          "close": 207.5,
+          "estimatedNTD": 16676775
         },
         {
           "code": "2603",
           "name": "長榮",
           "kind": "add",
-          "beforeShares": 107850776,
-          "afterShares": 108056696,
-          "deltaShares": 205920,
-          "close": 247,
-          "estimatedNTD": 50862240
+          "beforeShares": 108056696,
+          "afterShares": 108382736,
+          "deltaShares": 326040,
+          "close": 243.5,
+          "estimatedNTD": 79390740
         },
         {
           "code": "2618",
           "name": "長榮航",
           "kind": "add",
-          "beforeShares": 269252214,
-          "afterShares": 269776914,
-          "deltaShares": 524700,
-          "close": 43.35,
-          "estimatedNTD": 22745745
+          "beforeShares": 269776914,
+          "afterShares": 270607879,
+          "deltaShares": 830965,
+          "close": 44.35,
+          "estimatedNTD": 36853297.75
         },
         {
           "code": "2645",
           "name": "長榮航太",
           "kind": "add",
-          "beforeShares": 14461193,
-          "afterShares": 14489813,
-          "deltaShares": 28620,
-          "close": 157.5,
-          "estimatedNTD": 4507650
+          "beforeShares": 14489813,
+          "afterShares": 14535128,
+          "deltaShares": 45315,
+          "close": 156,
+          "estimatedNTD": 7069140
         },
         {
           "code": "2880",
           "name": "華南金",
           "kind": "reduce",
-          "beforeShares": 778221215,
-          "afterShares": 776684915,
-          "deltaShares": -1536300,
-          "close": 40.35,
-          "estimatedNTD": -61989705
+          "beforeShares": 776684915,
+          "afterShares": 776002820,
+          "deltaShares": -682095,
+          "close": 39,
+          "estimatedNTD": -26601705
         },
         {
           "code": "2883",
           "name": "凱基金",
           "kind": "add",
-          "beforeShares": 674097571,
-          "afterShares": 675365011,
-          "deltaShares": 1267440,
-          "close": 26.95,
-          "estimatedNTD": 34157508
+          "beforeShares": 675365011,
+          "afterShares": 677371981,
+          "deltaShares": 2006970,
+          "close": 26.9,
+          "estimatedNTD": 53987493
         },
         {
           "code": "2884",
           "name": "玉山金",
           "kind": "add",
-          "beforeShares": 493236027,
-          "afterShares": 494172507,
-          "deltaShares": 936480,
-          "close": 37.6,
-          "estimatedNTD": 35211648
+          "beforeShares": 494172507,
+          "afterShares": 495655457,
+          "deltaShares": 1482950,
+          "close": 37.4,
+          "estimatedNTD": 55462330
         },
         {
           "code": "2885",
           "name": "元大金",
           "kind": "add",
-          "beforeShares": 317692193,
-          "afterShares": 318292193,
-          "deltaShares": 600000,
+          "beforeShares": 318292193,
+          "afterShares": 319242383,
+          "deltaShares": 950190,
           "close": 55,
-          "estimatedNTD": 33000000
+          "estimatedNTD": 52260450
         },
         {
           "code": "2886",
           "name": "兆豐金",
           "kind": "reduce",
-          "beforeShares": 599738683,
-          "afterShares": 596879403,
-          "deltaShares": -2859280,
-          "close": 47,
-          "estimatedNTD": -134386160
+          "beforeShares": 596879403,
+          "afterShares": 594685733,
+          "deltaShares": -2193670,
+          "close": 46.95,
+          "estimatedNTD": -102992806.5
         },
         {
           "code": "2887",
           "name": "台新新光金",
           "kind": "add",
-          "beforeShares": 558089396,
-          "afterShares": 559121936,
-          "deltaShares": 1032540,
-          "close": 29.25,
-          "estimatedNTD": 30201795
+          "beforeShares": 559121936,
+          "afterShares": 560756981,
+          "deltaShares": 1635045,
+          "close": 29.35,
+          "estimatedNTD": 47988570.75
         },
         {
           "code": "2890",
           "name": "永豐金",
           "kind": "add",
-          "beforeShares": 832153342,
-          "afterShares": 833179142,
-          "deltaShares": 1025800,
-          "close": 35.65,
-          "estimatedNTD": 36569770
+          "beforeShares": 833179142,
+          "afterShares": 835102742,
+          "deltaShares": 1923600,
+          "close": 34.65,
+          "estimatedNTD": 66652740
         },
         {
           "code": "2891",
           "name": "中信金",
           "kind": "add",
-          "beforeShares": 480540248,
-          "afterShares": 481458488,
-          "deltaShares": 918240,
-          "close": 55.3,
-          "estimatedNTD": 50778672
+          "beforeShares": 481458488,
+          "afterShares": 482912558,
+          "deltaShares": 1454070,
+          "close": 54.6,
+          "estimatedNTD": 79392222
         },
         {
           "code": "3005",
           "name": "神基",
           "kind": "add",
-          "beforeShares": 31740186,
-          "afterShares": 31803846,
-          "deltaShares": 63660,
-          "close": 102,
-          "estimatedNTD": 6493320
+          "beforeShares": 31803846,
+          "afterShares": 31904641,
+          "deltaShares": 100795,
+          "close": 106,
+          "estimatedNTD": 10684270
         },
         {
           "code": "3023",
           "name": "信邦",
           "kind": "add",
-          "beforeShares": 11995129,
-          "afterShares": 12019669,
-          "deltaShares": 24540,
-          "close": 278,
-          "estimatedNTD": 6822120
+          "beforeShares": 12019669,
+          "afterShares": 12058524,
+          "deltaShares": 38855,
+          "close": 274.5,
+          "estimatedNTD": 10665697.5
         },
         {
           "code": "3034",
           "name": "聯詠",
           "kind": "add",
-          "beforeShares": 30504280,
-          "afterShares": 30563380,
-          "deltaShares": 59100,
-          "close": 427,
-          "estimatedNTD": 25235700
+          "beforeShares": 30563380,
+          "afterShares": 30656955,
+          "deltaShares": 93575,
+          "close": 429,
+          "estimatedNTD": 40143675
         },
         {
           "code": "3036",
           "name": "文曄",
           "kind": "add",
-          "beforeShares": 64654411,
-          "afterShares": 64774771,
-          "deltaShares": 120360,
-          "close": 161.5,
-          "estimatedNTD": 19438140
+          "beforeShares": 64774771,
+          "afterShares": 64965341,
+          "deltaShares": 190570,
+          "close": 177.5,
+          "estimatedNTD": 33826175
         },
         {
           "code": "3044",
           "name": "健鼎",
           "kind": "add",
-          "beforeShares": 26351240,
-          "afterShares": 26402300,
-          "deltaShares": 51060,
-          "close": 474.5,
-          "estimatedNTD": 24227970
+          "beforeShares": 26402300,
+          "afterShares": 26483145,
+          "deltaShares": 80845,
+          "close": 495,
+          "estimatedNTD": 40018275
         },
         {
           "code": "3045",
           "name": "台灣大",
           "kind": "add",
-          "beforeShares": 152542097,
-          "afterShares": 152835977,
-          "deltaShares": 293880,
-          "close": 131,
-          "estimatedNTD": 38498280
+          "beforeShares": 152835977,
+          "afterShares": 153301287,
+          "deltaShares": 465310,
+          "close": 129.5,
+          "estimatedNTD": 60257645
         },
         {
           "code": "3231",
           "name": "緯創",
           "kind": "add",
-          "beforeShares": 171747771,
-          "afterShares": 172073031,
-          "deltaShares": 325260,
-          "close": 141,
-          "estimatedNTD": 45861660
+          "beforeShares": 172073031,
+          "afterShares": 172588121,
+          "deltaShares": 515090,
+          "close": 143,
+          "estimatedNTD": 73657870
         },
         {
           "code": "3702",
           "name": "大聯大",
           "kind": "add",
-          "beforeShares": 80950410,
-          "afterShares": 81110070,
-          "deltaShares": 159660,
-          "close": 78.7,
-          "estimatedNTD": 12565242
+          "beforeShares": 81110070,
+          "afterShares": 81362960,
+          "deltaShares": 252890,
+          "close": 83.2,
+          "estimatedNTD": 21040448
         },
         {
           "code": "3711",
           "name": "日月光投控",
           "kind": "add",
-          "beforeShares": 17356143,
-          "afterShares": 17390343,
-          "deltaShares": 34200,
-          "close": 482.5,
-          "estimatedNTD": 16501500
+          "beforeShares": 17390343,
+          "afterShares": 17444493,
+          "deltaShares": 54150,
+          "close": 492,
+          "estimatedNTD": 26641800
         },
         {
           "code": "4904",
           "name": "遠傳",
           "kind": "add",
-          "beforeShares": 178553857,
-          "afterShares": 178885897,
-          "deltaShares": 332040,
-          "close": 107.5,
-          "estimatedNTD": 35694300
+          "beforeShares": 178885897,
+          "afterShares": 179411627,
+          "deltaShares": 525730,
+          "close": 104,
+          "estimatedNTD": 54675920
         },
         {
           "code": "4938",
           "name": "和碩",
           "kind": "add",
-          "beforeShares": 133438035,
-          "afterShares": 133684935,
-          "deltaShares": 246900,
-          "close": 78.8,
-          "estimatedNTD": 19455720
+          "beforeShares": 133684935,
+          "afterShares": 134075860,
+          "deltaShares": 390925,
+          "close": 79.8,
+          "estimatedNTD": 31195815
         },
         {
           "code": "5876",
           "name": "上海商銀",
           "kind": "add",
-          "beforeShares": 236301521,
-          "afterShares": 236752421,
-          "deltaShares": 450900,
-          "close": 49.1,
-          "estimatedNTD": 22139190
+          "beforeShares": 236752421,
+          "afterShares": 237466441,
+          "deltaShares": 714020,
+          "close": 50.5,
+          "estimatedNTD": 36058010
         },
         {
           "code": "6239",
           "name": "力成",
           "kind": "add",
-          "beforeShares": 37158712,
-          "afterShares": 37230472,
-          "deltaShares": 71760,
-          "close": 179.5,
-          "estimatedNTD": 12880920
+          "beforeShares": 37230472,
+          "afterShares": 37344092,
+          "deltaShares": 113620,
+          "close": 184.5,
+          "estimatedNTD": 20962890
         },
         {
           "code": "6285",
           "name": "啟碁",
           "kind": "add",
-          "beforeShares": 24165861,
-          "afterShares": 24215301,
-          "deltaShares": 49440,
-          "close": 211.5,
-          "estimatedNTD": 10456560
+          "beforeShares": 24215301,
+          "afterShares": 24293581,
+          "deltaShares": 78280,
+          "close": 232.5,
+          "estimatedNTD": 18200100
         },
         {
           "code": "9904",
           "name": "寶成",
           "kind": "add",
-          "beforeShares": 117687154,
-          "afterShares": 117928234,
-          "deltaShares": 241080,
-          "close": 24.15,
-          "estimatedNTD": 5822082
+          "beforeShares": 117928234,
+          "afterShares": 118310039,
+          "deltaShares": 381805,
+          "close": 23.8,
+          "estimatedNTD": 9086959
         }
       ]
     },
@@ -1334,9 +1524,610 @@
         "name": "元大投信每日持股",
         "url": "https://www.yuantaetfs.com/product/detail/00713/ratio"
       },
-      "asOf": "2026-12-15",
-      "previousDate": "2026-12-14",
-      "changes": []
+      "asOf": "2026-12-16",
+      "previousDate": "2026-12-15",
+      "changes": [
+        {
+          "code": "1215",
+          "name": "卜蜂",
+          "kind": "reduce",
+          "beforeShares": 13112000,
+          "afterShares": 12794000,
+          "deltaShares": -318000,
+          "close": 103,
+          "estimatedNTD": -32754000
+        },
+        {
+          "code": "1216",
+          "name": "統一",
+          "kind": "reduce",
+          "beforeShares": 118814000,
+          "afterShares": 115170000,
+          "deltaShares": -3644000,
+          "close": 77.4,
+          "estimatedNTD": -282045600
+        },
+        {
+          "code": "1402",
+          "name": "遠東新",
+          "kind": "reduce",
+          "beforeShares": 134483000,
+          "afterShares": 117673000,
+          "deltaShares": -16810000,
+          "close": 25.3,
+          "estimatedNTD": -425293000
+        },
+        {
+          "code": "1476",
+          "name": "儒鴻",
+          "kind": "add",
+          "beforeShares": 3440000,
+          "afterShares": 3582000,
+          "deltaShares": 142000,
+          "close": 386.5,
+          "estimatedNTD": 54883000
+        },
+        {
+          "code": "1477",
+          "name": "聚陽",
+          "kind": "add",
+          "beforeShares": 5887000,
+          "afterShares": 6127000,
+          "deltaShares": 240000,
+          "close": 276,
+          "estimatedNTD": 66240000
+        },
+        {
+          "code": "2006",
+          "name": "東和鋼鐵",
+          "kind": "add",
+          "beforeShares": 20231000,
+          "afterShares": 20419000,
+          "deltaShares": 188000,
+          "close": 85.9,
+          "estimatedNTD": 16149200
+        },
+        {
+          "code": "2015",
+          "name": "豐興",
+          "kind": "reduce",
+          "beforeShares": 8167000,
+          "afterShares": 7349000,
+          "deltaShares": -818000,
+          "close": 60.4,
+          "estimatedNTD": -49407200
+        },
+        {
+          "code": "2207",
+          "name": "和泰車",
+          "kind": "add",
+          "beforeShares": 2447000,
+          "afterShares": 2579000,
+          "deltaShares": 132000,
+          "close": 544,
+          "estimatedNTD": 71808000
+        },
+        {
+          "code": "2303",
+          "name": "聯電",
+          "kind": "reduce",
+          "beforeShares": 9071000,
+          "afterShares": 8345000,
+          "deltaShares": -726000,
+          "close": 82.6,
+          "estimatedNTD": -59967600
+        },
+        {
+          "code": "2347",
+          "name": "聯強",
+          "kind": "add",
+          "beforeShares": 11899000,
+          "afterShares": 12521000,
+          "deltaShares": 622000,
+          "close": 73,
+          "estimatedNTD": 45406000
+        },
+        {
+          "code": "2357",
+          "name": "華碩",
+          "kind": "add",
+          "beforeShares": 1126000,
+          "afterShares": 1230000,
+          "deltaShares": 104000,
+          "close": 737,
+          "estimatedNTD": 76648000
+        },
+        {
+          "code": "2376",
+          "name": "技嘉",
+          "kind": "reduce",
+          "beforeShares": 2388000,
+          "afterShares": 2220000,
+          "deltaShares": -168000,
+          "close": 221.5,
+          "estimatedNTD": -37212000
+        },
+        {
+          "code": "2377",
+          "name": "微星",
+          "kind": "add",
+          "beforeShares": 8865000,
+          "afterShares": 9211000,
+          "deltaShares": 346000,
+          "close": 120,
+          "estimatedNTD": 41520000
+        },
+        {
+          "code": "2379",
+          "name": "瑞昱",
+          "kind": "reduce",
+          "beforeShares": 2352000,
+          "afterShares": 2164000,
+          "deltaShares": -188000,
+          "close": 669,
+          "estimatedNTD": -125772000
+        },
+        {
+          "code": "2385",
+          "name": "群光",
+          "kind": "add",
+          "beforeShares": 9004000,
+          "afterShares": 9244000,
+          "deltaShares": 240000,
+          "close": 93.8,
+          "estimatedNTD": 22512000
+        },
+        {
+          "code": "2458",
+          "name": "義隆",
+          "kind": "reduce",
+          "beforeShares": 6102000,
+          "afterShares": 5492000,
+          "deltaShares": -610000,
+          "close": 106,
+          "estimatedNTD": -64660000
+        },
+        {
+          "code": "2504",
+          "name": "國產",
+          "kind": "add",
+          "beforeShares": 25654000,
+          "afterShares": 26250000,
+          "deltaShares": 596000,
+          "close": 31.9,
+          "estimatedNTD": 19012400
+        },
+        {
+          "code": "2606",
+          "name": "裕民",
+          "kind": "add",
+          "beforeShares": 15142000,
+          "afterShares": 15778000,
+          "deltaShares": 636000,
+          "close": 64.7,
+          "estimatedNTD": 41149200
+        },
+        {
+          "code": "2610",
+          "name": "華航",
+          "kind": "add",
+          "beforeShares": 60804000,
+          "afterShares": 63975000,
+          "deltaShares": 3171000,
+          "close": 21.5,
+          "estimatedNTD": 68176500
+        },
+        {
+          "code": "2618",
+          "name": "長榮航",
+          "kind": "add",
+          "beforeShares": 26110000,
+          "afterShares": 27166000,
+          "deltaShares": 1056000,
+          "close": 44.35,
+          "estimatedNTD": 46833600
+        },
+        {
+          "code": "2633",
+          "name": "台灣高鐵",
+          "kind": "reduce",
+          "beforeShares": 82747000,
+          "afterShares": 79905000,
+          "deltaShares": -2842000,
+          "close": 24.95,
+          "estimatedNTD": -70907900
+        },
+        {
+          "code": "2845",
+          "name": "遠東銀",
+          "kind": "reduce",
+          "beforeShares": 102309502,
+          "afterShares": 92077502,
+          "deltaShares": -10232000,
+          "close": 11.45,
+          "estimatedNTD": -117156400
+        },
+        {
+          "code": "2850",
+          "name": "新產",
+          "kind": "reduce",
+          "beforeShares": 5456000,
+          "afterShares": 4964000,
+          "deltaShares": -492000,
+          "close": 138,
+          "estimatedNTD": -67896000
+        },
+        {
+          "code": "2880",
+          "name": "華南金",
+          "kind": "reduce",
+          "beforeShares": 103386350,
+          "afterShares": 101412350,
+          "deltaShares": -1974000,
+          "close": 39,
+          "estimatedNTD": -76986000
+        },
+        {
+          "code": "2882",
+          "name": "國泰金",
+          "kind": "reduce",
+          "beforeShares": 7718000,
+          "afterShares": 7100000,
+          "deltaShares": -618000,
+          "close": 90.8,
+          "estimatedNTD": -56114400
+        },
+        {
+          "code": "2885",
+          "name": "元大金",
+          "kind": "reduce",
+          "beforeShares": 15781073,
+          "afterShares": 14045073,
+          "deltaShares": -1736000,
+          "close": 55,
+          "estimatedNTD": -95480000
+        },
+        {
+          "code": "2887",
+          "name": "台新新光金",
+          "kind": "reduce",
+          "beforeShares": 32453540,
+          "afterShares": 30829540,
+          "deltaShares": -1624000,
+          "close": 29.35,
+          "estimatedNTD": -47664400
+        },
+        {
+          "code": "2890",
+          "name": "永豐金",
+          "kind": "add",
+          "beforeShares": 38058433,
+          "afterShares": 39332433,
+          "deltaShares": 1274000,
+          "close": 34.65,
+          "estimatedNTD": 44144100
+        },
+        {
+          "code": "2891",
+          "name": "中信金",
+          "kind": "add",
+          "beforeShares": 16772000,
+          "afterShares": 17350000,
+          "deltaShares": 578000,
+          "close": 54.6,
+          "estimatedNTD": 31558800
+        },
+        {
+          "code": "2892",
+          "name": "第一金",
+          "kind": "reduce",
+          "beforeShares": 186671000,
+          "afterShares": 182917000,
+          "deltaShares": -3754000,
+          "close": 34.5,
+          "estimatedNTD": -129513000
+        },
+        {
+          "code": "2903",
+          "name": "遠百",
+          "kind": "reduce",
+          "beforeShares": 29164000,
+          "afterShares": 25956000,
+          "deltaShares": -3208000,
+          "close": 19.05,
+          "estimatedNTD": -61112400
+        },
+        {
+          "code": "2912",
+          "name": "統一超",
+          "kind": "reduce",
+          "beforeShares": 31507000,
+          "afterShares": 30691000,
+          "deltaShares": -816000,
+          "close": 202.5,
+          "estimatedNTD": -165240000
+        },
+        {
+          "code": "3034",
+          "name": "聯詠",
+          "kind": "add",
+          "beforeShares": 2722000,
+          "afterShares": 2878000,
+          "deltaShares": 156000,
+          "close": 429,
+          "estimatedNTD": 66924000
+        },
+        {
+          "code": "3036",
+          "name": "文曄",
+          "kind": "add",
+          "beforeShares": 3147000,
+          "afterShares": 3300000,
+          "deltaShares": 153000,
+          "close": 177.5,
+          "estimatedNTD": 27157500
+        },
+        {
+          "code": "3045",
+          "name": "台灣大",
+          "kind": "reduce",
+          "beforeShares": 80322000,
+          "afterShares": 77522000,
+          "deltaShares": -2800000,
+          "close": 129.5,
+          "estimatedNTD": -362600000
+        },
+        {
+          "code": "3596",
+          "name": "智易",
+          "kind": "add",
+          "beforeShares": 5530000,
+          "afterShares": 5954000,
+          "deltaShares": 424000,
+          "close": 145.5,
+          "estimatedNTD": 61692000
+        },
+        {
+          "code": "4904",
+          "name": "遠傳",
+          "kind": "reduce",
+          "beforeShares": 49264000,
+          "afterShares": 47642000,
+          "deltaShares": -1622000,
+          "close": 104,
+          "estimatedNTD": -168688000
+        },
+        {
+          "code": "4915",
+          "name": "致伸",
+          "kind": "reduce",
+          "beforeShares": 14287000,
+          "afterShares": 13143000,
+          "deltaShares": -1144000,
+          "close": 41.95,
+          "estimatedNTD": -47990800
+        },
+        {
+          "code": "5434",
+          "name": "崇越",
+          "kind": "reduce",
+          "beforeShares": 1748678,
+          "afterShares": 1572678,
+          "deltaShares": -176000,
+          "close": 399.5,
+          "estimatedNTD": -70312000
+        },
+        {
+          "code": "5876",
+          "name": "上海商銀",
+          "kind": "reduce",
+          "beforeShares": 71376440,
+          "afterShares": 70060440,
+          "deltaShares": -1316000,
+          "close": 50.5,
+          "estimatedNTD": -66458000
+        },
+        {
+          "code": "6670",
+          "name": "復盛應用",
+          "kind": "add",
+          "beforeShares": 3881000,
+          "afterShares": 3901000,
+          "deltaShares": 20000,
+          "close": 279.5,
+          "estimatedNTD": 5590000
+        },
+        {
+          "code": "8464",
+          "name": "億豐",
+          "kind": "add",
+          "beforeShares": 3707000,
+          "afterShares": 3917000,
+          "deltaShares": 210000,
+          "close": 331,
+          "estimatedNTD": 69510000
+        },
+        {
+          "code": "8926",
+          "name": "台汽電",
+          "kind": "reduce",
+          "beforeShares": 14144000,
+          "afterShares": 13012000,
+          "deltaShares": -1132000,
+          "close": 51.9,
+          "estimatedNTD": -58750800
+        },
+        {
+          "code": "9917",
+          "name": "中保科",
+          "kind": "add",
+          "beforeShares": 11079100,
+          "afterShares": 11167100,
+          "deltaShares": 88000,
+          "close": 104,
+          "estimatedNTD": 9152000
+        },
+        {
+          "code": "9939",
+          "name": "宏全",
+          "kind": "add",
+          "beforeShares": 8560597,
+          "afterShares": 8920597,
+          "deltaShares": 360000,
+          "close": 123,
+          "estimatedNTD": 44280000
+        },
+        {
+          "code": "1229",
+          "name": "聯華",
+          "kind": "new",
+          "beforeShares": 0,
+          "afterShares": 5030000,
+          "deltaShares": 5030000,
+          "close": 41.1,
+          "estimatedNTD": 206733000
+        },
+        {
+          "code": "1232",
+          "name": "大統益",
+          "kind": "new",
+          "beforeShares": 0,
+          "afterShares": 322000,
+          "deltaShares": 322000,
+          "close": 175,
+          "estimatedNTD": 56350000
+        },
+        {
+          "code": "2027",
+          "name": "大成鋼",
+          "kind": "new",
+          "beforeShares": 0,
+          "afterShares": 4000000,
+          "deltaShares": 4000000,
+          "close": 44.2,
+          "estimatedNTD": 176800000
+        },
+        {
+          "code": "2211",
+          "name": "長榮鋼",
+          "kind": "new",
+          "beforeShares": 0,
+          "afterShares": 1040000,
+          "deltaShares": 1040000,
+          "close": 72,
+          "estimatedNTD": 74880000
+        },
+        {
+          "code": "2393",
+          "name": "億光",
+          "kind": "new",
+          "beforeShares": 0,
+          "afterShares": 1386000,
+          "deltaShares": 1386000,
+          "close": 57.8,
+          "estimatedNTD": 80110800
+        },
+        {
+          "code": "2501",
+          "name": "國建",
+          "kind": "new",
+          "beforeShares": 0,
+          "afterShares": 1980000,
+          "deltaShares": 1980000,
+          "close": 21.35,
+          "estimatedNTD": 42273000
+        },
+        {
+          "code": "2542",
+          "name": "興富發",
+          "kind": "new",
+          "beforeShares": 0,
+          "afterShares": 210000,
+          "deltaShares": 210000,
+          "close": 37.8,
+          "estimatedNTD": 7938000
+        },
+        {
+          "code": "2597",
+          "name": "潤弘",
+          "kind": "new",
+          "beforeShares": 0,
+          "afterShares": 214000,
+          "deltaShares": 214000,
+          "close": 190,
+          "estimatedNTD": 40660000
+        },
+        {
+          "code": "2603",
+          "name": "長榮",
+          "kind": "new",
+          "beforeShares": 0,
+          "afterShares": 1098000,
+          "deltaShares": 1098000,
+          "close": 243.5,
+          "estimatedNTD": 267363000
+        },
+        {
+          "code": "2607",
+          "name": "榮運",
+          "kind": "new",
+          "beforeShares": 0,
+          "afterShares": 1464000,
+          "deltaShares": 1464000,
+          "close": 54.3,
+          "estimatedNTD": 79495200
+        },
+        {
+          "code": "2609",
+          "name": "陽明",
+          "kind": "new",
+          "beforeShares": 0,
+          "afterShares": 2984000,
+          "deltaShares": 2984000,
+          "close": 55.7,
+          "estimatedNTD": 166208800
+        },
+        {
+          "code": "3005",
+          "name": "神基",
+          "kind": "new",
+          "beforeShares": 0,
+          "afterShares": 1898000,
+          "deltaShares": 1898000,
+          "close": 106,
+          "estimatedNTD": 201188000
+        },
+        {
+          "code": "3010",
+          "name": "華立",
+          "kind": "new",
+          "beforeShares": 0,
+          "afterShares": 760000,
+          "deltaShares": 760000,
+          "close": 103.5,
+          "estimatedNTD": 78660000
+        },
+        {
+          "code": "3231",
+          "name": "緯創",
+          "kind": "new",
+          "beforeShares": 0,
+          "afterShares": 2272000,
+          "deltaShares": 2272000,
+          "close": 143,
+          "estimatedNTD": 324896000
+        },
+        {
+          "code": "6669",
+          "name": "緯穎",
+          "kind": "new",
+          "beforeShares": 0,
+          "afterShares": 231000,
+          "deltaShares": 231000,
+          "close": 1505,
+          "estimatedNTD": 347655000
+        }
+      ]
     },
     {
       "code": "00850",
@@ -1347,9 +2138,310 @@
         "name": "元大投信每日持股",
         "url": "https://www.yuantaetfs.com/product/detail/00850/ratio"
       },
-      "asOf": "2026-12-15",
-      "previousDate": "2026-12-14",
-      "changes": []
+      "asOf": "2026-12-16",
+      "previousDate": "2026-12-15",
+      "changes": [
+        {
+          "code": "1303",
+          "name": "南亞",
+          "kind": "add",
+          "beforeShares": 2467000,
+          "afterShares": 2483000,
+          "deltaShares": 16000,
+          "close": 196,
+          "estimatedNTD": 3136000
+        },
+        {
+          "code": "1519",
+          "name": "華城",
+          "kind": "add",
+          "beforeShares": 105300,
+          "afterShares": 106300,
+          "deltaShares": 1000,
+          "close": 531,
+          "estimatedNTD": 531000
+        },
+        {
+          "code": "1802",
+          "name": "台玻",
+          "kind": "add",
+          "beforeShares": 253000,
+          "afterShares": 315000,
+          "deltaShares": 62000,
+          "close": 53.3,
+          "estimatedNTD": 3304600
+        },
+        {
+          "code": "2049",
+          "name": "上銀",
+          "kind": "add",
+          "beforeShares": 151156,
+          "afterShares": 159156,
+          "deltaShares": 8000,
+          "close": 291.5,
+          "estimatedNTD": 2332000
+        },
+        {
+          "code": "2059",
+          "name": "川湖",
+          "kind": "add",
+          "beforeShares": 26000,
+          "afterShares": 27000,
+          "deltaShares": 1000,
+          "close": 5650,
+          "estimatedNTD": 5650000
+        },
+        {
+          "code": "2301",
+          "name": "光寶科",
+          "kind": "add",
+          "beforeShares": 932000,
+          "afterShares": 947000,
+          "deltaShares": 15000,
+          "close": 194.5,
+          "estimatedNTD": 2917500
+        },
+        {
+          "code": "2308",
+          "name": "台達電",
+          "kind": "add",
+          "beforeShares": 962000,
+          "afterShares": 969000,
+          "deltaShares": 7000,
+          "close": 971,
+          "estimatedNTD": 6797000
+        },
+        {
+          "code": "2317",
+          "name": "鴻海",
+          "kind": "add",
+          "beforeShares": 6194000,
+          "afterShares": 6209000,
+          "deltaShares": 15000,
+          "close": 212,
+          "estimatedNTD": 3180000
+        },
+        {
+          "code": "2327",
+          "name": "國巨*",
+          "kind": "add",
+          "beforeShares": 790232,
+          "afterShares": 791232,
+          "deltaShares": 1000,
+          "close": 336.5,
+          "estimatedNTD": 336500
+        },
+        {
+          "code": "2345",
+          "name": "智邦",
+          "kind": "add",
+          "beforeShares": 246000,
+          "afterShares": 249000,
+          "deltaShares": 3000,
+          "close": 1700,
+          "estimatedNTD": 5100000
+        },
+        {
+          "code": "2382",
+          "name": "廣達",
+          "kind": "add",
+          "beforeShares": 1316000,
+          "afterShares": 1324000,
+          "deltaShares": 8000,
+          "close": 264,
+          "estimatedNTD": 2112000
+        },
+        {
+          "code": "2383",
+          "name": "台光電",
+          "kind": "add",
+          "beforeShares": 139000,
+          "afterShares": 141000,
+          "deltaShares": 2000,
+          "close": 3775,
+          "estimatedNTD": 7550000
+        },
+        {
+          "code": "2408",
+          "name": "南亞科",
+          "kind": "add",
+          "beforeShares": 517000,
+          "afterShares": 547000,
+          "deltaShares": 30000,
+          "close": 300,
+          "estimatedNTD": 9000000
+        },
+        {
+          "code": "2474",
+          "name": "可成",
+          "kind": "add",
+          "beforeShares": 221000,
+          "afterShares": 222000,
+          "deltaShares": 1000,
+          "close": 207.5,
+          "estimatedNTD": 207500
+        },
+        {
+          "code": "2603",
+          "name": "長榮",
+          "kind": "add",
+          "beforeShares": 498000,
+          "afterShares": 503000,
+          "deltaShares": 5000,
+          "close": 243.5,
+          "estimatedNTD": 1217500
+        },
+        {
+          "code": "2609",
+          "name": "陽明",
+          "kind": "add",
+          "beforeShares": 602000,
+          "afterShares": 628000,
+          "deltaShares": 26000,
+          "close": 55.7,
+          "estimatedNTD": 1448200
+        },
+        {
+          "code": "2834",
+          "name": "臺企銀",
+          "kind": "add",
+          "beforeShares": 2823476,
+          "afterShares": 2904476,
+          "deltaShares": 81000,
+          "close": 15.6,
+          "estimatedNTD": 1263600
+        },
+        {
+          "code": "2882",
+          "name": "國泰金",
+          "kind": "add",
+          "beforeShares": 4460156,
+          "afterShares": 4464156,
+          "deltaShares": 4000,
+          "close": 90.8,
+          "estimatedNTD": 363200
+        },
+        {
+          "code": "2883",
+          "name": "凱基金",
+          "kind": "add",
+          "beforeShares": 6329541,
+          "afterShares": 6346541,
+          "deltaShares": 17000,
+          "close": 26.9,
+          "estimatedNTD": 457300
+        },
+        {
+          "code": "2887",
+          "name": "台新新光金",
+          "kind": "add",
+          "beforeShares": 10518025,
+          "afterShares": 10533025,
+          "deltaShares": 15000,
+          "close": 29.35,
+          "estimatedNTD": 440250
+        },
+        {
+          "code": "3017",
+          "name": "奇鋐",
+          "kind": "add",
+          "beforeShares": 148000,
+          "afterShares": 152000,
+          "deltaShares": 4000,
+          "close": 2360,
+          "estimatedNTD": 9440000
+        },
+        {
+          "code": "3044",
+          "name": "健鼎",
+          "kind": "add",
+          "beforeShares": 175000,
+          "afterShares": 184000,
+          "deltaShares": 9000,
+          "close": 495,
+          "estimatedNTD": 4455000
+        },
+        {
+          "code": "3231",
+          "name": "緯創",
+          "kind": "add",
+          "beforeShares": 1468000,
+          "afterShares": 1506000,
+          "deltaShares": 38000,
+          "close": 143,
+          "estimatedNTD": 5434000
+        },
+        {
+          "code": "3532",
+          "name": "台勝科",
+          "kind": "add",
+          "beforeShares": 33000,
+          "afterShares": 35000,
+          "deltaShares": 2000,
+          "close": 172,
+          "estimatedNTD": 344000
+        },
+        {
+          "code": "3665",
+          "name": "貿聯-KY",
+          "kind": "add",
+          "beforeShares": 91000,
+          "afterShares": 92000,
+          "deltaShares": 1000,
+          "close": 1260,
+          "estimatedNTD": 1260000
+        },
+        {
+          "code": "3711",
+          "name": "日月光投控",
+          "kind": "add",
+          "beforeShares": 1700000,
+          "afterShares": 1703000,
+          "deltaShares": 3000,
+          "close": 492,
+          "estimatedNTD": 1476000
+        },
+        {
+          "code": "4938",
+          "name": "和碩",
+          "kind": "add",
+          "beforeShares": 823000,
+          "afterShares": 839000,
+          "deltaShares": 16000,
+          "close": 79.8,
+          "estimatedNTD": 1276800
+        },
+        {
+          "code": "4958",
+          "name": "臻鼎-KY",
+          "kind": "add",
+          "beforeShares": 405000,
+          "afterShares": 406000,
+          "deltaShares": 1000,
+          "close": 284.5,
+          "estimatedNTD": 284500
+        },
+        {
+          "code": "5880",
+          "name": "合庫金",
+          "kind": "add",
+          "beforeShares": 5352388,
+          "afterShares": 5368388,
+          "deltaShares": 16000,
+          "close": 24.8,
+          "estimatedNTD": 396800
+        },
+        {
+          "code": "6239",
+          "name": "力成",
+          "kind": "add",
+          "beforeShares": 271000,
+          "afterShares": 290000,
+          "deltaShares": 19000,
+          "close": 184.5,
+          "estimatedNTD": 3505500
+        }
+      ]
     },
     {
       "code": "00878",
