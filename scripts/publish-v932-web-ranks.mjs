@@ -5,6 +5,7 @@ import { basename, join } from 'node:path';
 import { setTimeout as delay } from 'node:timers/promises';
 import { expectedSession, getWebStrategyRank, taipei } from '../telegram-bot/core.mjs';
 import release from '../version-v50.js';
+import readVerifiedLowBaseRank from './read-verified-low-base-rank.cjs';
 
 const archiveVersion=release.webRankArchiveVersion??release.displayCode;
 const strategies = [1, 2, 3, 4, 5, 6];
@@ -38,6 +39,11 @@ async function verifiedArchives(date, directory) {
     if (directory && strategy === 6 && report.sourceMetadata?.macdEvidenceSha256) {
       const evidence = await readFile('data/enhanced-macd/latest.json');
       if (createHash('sha256').update(evidence).digest('hex') !== report.sourceMetadata.macdEvidenceSha256) return null;
+    }
+    if (directory && strategy === 5 && report.sourceMetadata?.lowBaseEvidenceSha256) {
+      const [evidence, facts]=await Promise.all([readFile('data/low-base-breakout/latest.json'),readFile('lifeline-liquidity-v97.json')]);
+      if(createHash('sha256').update(evidence).digest('hex')!==report.sourceMetadata.lowBaseEvidenceSha256 ||
+         createHash('sha256').update(facts).digest('hex')!==report.sourceMetadata.officialTurnoverSha256) return null;
     }
     const rank = await getWebStrategyRank(strategy, date, (url) => localFetch(url, directory));
     if (!rank.ready) return null;
@@ -90,6 +96,29 @@ async function plan(event) {
   return {mode: 'production', scan: !archives, republish: Boolean(archives && !(await publishedMatches(date, archives))), date};
 }
 
+async function improveLowBase(date, archives) {
+  if(!archives)return null;
+  const previous=JSON.parse(archives[4]);
+  if(!previous.unavailable)return null;
+  const market=JSON.parse(await readFile('data/market/latest.json','utf8'));
+  const history=await readFile('data/research/manifest.json');
+  const h=JSON.parse(history);
+  const historyHash=createHash('sha256').update(history).digest('hex');
+  const [native,facts]=await Promise.all([readFile('data/low-base-breakout/latest.json'),readFile('lifeline-liquidity-v97.json')]);
+  const evidenceHash=createHash('sha256').update(native).digest('hex'), turnoverHash=createHash('sha256').update(facts).digest('hex');
+  if(h.verified!==true || h.date!==date || h.snapshotContentSha256!==market.contentSha256 || h.universe!==market.rows.length ||
+    previous.snapshotHash!==market.contentSha256 || previous.historyManifestHash!==historyHash)return null;
+  const result=readVerifiedLowBaseRank(JSON.parse(native),market,date,historyHash,JSON.parse(facts));
+  // Do not regress coverage or drop an already verified candidate silently.
+  if(result.unavailable>=previous.unavailable || previous.rows.some(row=>!result.rows.some(x=>x.code===row.code)))return null;
+  const {funnelStats,...metadata}=previous;
+  return {...metadata,...result,generatedAt:new Date().toISOString(),scannedCount:result.scanned,
+    eligibleCount:result.formal,excludedCount:result.coverage.excluded,insufficientDataCount:result.unavailable,
+    failedCount:0,pendingCount:0,verificationStatus:result.complete?'complete':'partial',
+    sourceMetadata:{...previous.sourceMetadata,lowBaseEvidence:'data/low-base-breakout/latest.json',
+      lowBaseEvidenceSha256:evidenceHash,officialTurnoverSha256:turnoverHash}};
+}
+
 const [command, first, second] = process.argv.slice(2);
 if (command === 'plan') {
   const result = first === 'candidate' ? {mode: 'candidate', scan: true} : await plan(second);
@@ -106,6 +135,25 @@ if (command === 'plan') {
     await writeFile(archivePath(date, strategy), archives[index]);
   }
   await writeFile(manifestPath(date),archives.at(-1));
+} else if (command === 'refresh-low-base') {
+  const date=first;
+  assert.match(date,/^\d{4}-\d{2}-\d{2}$/);
+  const archives=await verifiedArchives(date);
+  let improved;
+  try { improved=await improveLowBase(date,archives); }
+  catch(error) { console.log('Keeping current low-base archive:',error.message); }
+  if(improved){
+    const content=JSON.stringify(improved)+'\n';
+    const previousManifest=JSON.parse(archives[6]);
+    const {validateWebStrategyRank}=await import('../web-strategy-rank-archive-v932.mjs');
+    assert.ok(validateWebStrategyRank(improved,{strategy:5,date,universe:improved.total,
+      snapshotHash:previousManifest.snapshotHash,historyManifestHash:previousManifest.historyManifestHash,version:archiveVersion}));
+    previousManifest.ranks[5]=createHash('sha256').update(content).digest('hex');
+    await writeFile(archivePath(date,5),content);
+    await writeFile(manifestPath(date),JSON.stringify(previousManifest)+'\n');
+    assert.ok(await verifiedArchives(date),'Targeted refresh must pass the full manifest verifier');
+    console.log('Refreshed low-base archive',date,improved.unavailable,improved.formal);
+  }
 } else if (command === 'verify-live') {
   const date = first;
   assert.match(date, /^\d{4}-\d{2}-\d{2}$/);

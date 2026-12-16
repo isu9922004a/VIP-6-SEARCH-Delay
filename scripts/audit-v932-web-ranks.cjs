@@ -90,7 +90,9 @@ async function readSecondaryRank(page, strategy, target) {
     }
     return {date,snapshotHash,total,scanned,planned,deferred:coverage.deferred,complete,
       unavailable:coverage.data+coverage.failed+coverage.pending+coverage.deferred,coverage,funnelStats,
-      formal:rows.length,rows,observations,top8:rows.slice(0,8)};
+      formal:rows.length,rows,observations,top8:rows.slice(0,8),
+      diagnostics:strategy===4?ShitouMainForceUI97.getSnapshot().records.filter(r=>r.kind==='INSUFFICIENT_DATA'||r.kind==='SERVICE_FAILED'||r.missing?.length)
+        .map(r=>({code:r.code,kind:r.kind,reasons:r.missing?.length?r.missing:[r.reason].filter(Boolean)})):undefined};
   }, {strategy, ...target});
 }
 
@@ -101,7 +103,7 @@ async function readSource(file) {
   return {data: JSON.parse(bytes), hash: createHash('sha256').update(bytes).digest('hex')};
 }
 
-async function writeVerifiedArchive({strategy,output,result,date,manifest,macdEvidenceHash}) {
+async function writeVerifiedArchive({strategy,output,result,date,manifest,macdEvidenceHash,lowBaseEvidenceHash,turnoverHash}) {
   assert.equal(result.deferred, 0, 'Scan excluded an unscanned queue');
   assert.ok(Number.isSafeInteger(result.planned) && result.planned >= 0);
   assert.equal(result.scanned, result.planned, 'Scan did not finish its queue');
@@ -125,6 +127,10 @@ async function writeVerifiedArchive({strategy,output,result,date,manifest,macdEv
     const latestEvidence = await readSource('data/enhanced-macd/latest.json');
     assert.equal(latestEvidence.hash, macdEvidenceHash, 'Official MACD evidence changed during the audit');
   }
+  if (lowBaseEvidenceHash) {
+    assert.equal((await readSource('data/low-base-breakout/latest.json')).hash,lowBaseEvidenceHash);
+    assert.equal((await readSource('lifeline-liquidity-v97.json')).hash,turnoverHash);
+  }
   const {webStrategyNames,webStrategyRules} = await import('../web-strategy-rank-archive-v932.mjs');
   const archive = {...result, schema: 'WEB_STRATEGY_RANK_ARCHIVE_V1', strategy, date, historyManifestHash: manifest.hash,
     auditMode:candidate?'candidate-pages-replay':'production',testedVersion:archiveVersion,testedUiVersion:version,officialUniverse:manifest.data.universe,
@@ -135,7 +141,7 @@ async function writeVerifiedArchive({strategy,output,result,date,manifest,macdEv
     failedCount:result.coverage.failed,pendingCount:result.coverage.pending,
     verificationStatus:result.complete?'complete':'partial',
     sourceMetadata:{market:'data/market/latest.json',history:'data/research/manifest.json',
-      ...(strategy===4?{officialTurnover:'lifeline-liquidity-v97.json'}:strategy===6?{macdEvidence:'data/enhanced-macd/latest.json',macdEvidenceSha256:macdEvidenceHash}:{})}};
+      ...(lowBaseEvidenceHash?{lowBaseEvidence:'data/low-base-breakout/latest.json',lowBaseEvidenceSha256:lowBaseEvidenceHash,officialTurnoverSha256:turnoverHash}:strategy===4?{officialTurnover:'lifeline-liquidity-v97.json'}:strategy===6?{macdEvidence:'data/enhanced-macd/latest.json',macdEvidenceSha256:macdEvidenceHash}:{})}};
   await fs.mkdir(path.dirname(output), {recursive: true});
   await fs.writeFile(output, JSON.stringify(archive) + '\n');
   console.log(JSON.stringify(archive));
@@ -155,6 +161,15 @@ async function main(strategy, output) {
 
   assert.equal(officialMarket.contentSha256,calendar.sourceSnapshotHash,'Official market and calendar differ');
   assert.equal(officialMarket.tradeDateIso,date);
+  if(strategy===5 && !candidate){
+    let resolved;
+    try {
+      const [native, facts]=await Promise.all([readSource('data/low-base-breakout/latest.json'),readSource('lifeline-liquidity-v97.json')]);
+      resolved={result:require('./read-verified-low-base-rank.cjs')(native.data,officialMarket,date,manifest.hash,facts.data),
+        lowBaseEvidenceHash:native.hash,turnoverHash:facts.hash};
+    }catch(e){console.warn('No validated same-session low-base supplement; running website scanner:',e.message);}
+    if(resolved)return writeVerifiedArchive({strategy,output,date,manifest,...resolved});
+  }
   if (strategy === 6) {
     // The website reads this same official sealed result. Do not re-run the
     // browser on the publication path or fall back to an unverified scan.
@@ -256,6 +271,7 @@ async function main(strategy, output) {
            reasons:{'排除金融':scan.audit?.financial,'排除生技':scan.audit?.biotech,'排除營建':scan.audit?.construction,'未符合':scan.rejected,'資料待核對':scan.data,'服務失敗':scan.failed}}:
           {universe:scan.phase1QuoteCount,initial:scan.phase1Eligible,deep:scan.successCount,qualified:rows?.length,
            reasons:{'排除金融':scan.financialSkipped,'排除生技醫療':scan.biotechSkipped,'等待 C 點':scan.waitingC,'硬條件不符':scan.hardGateSkipped,'分數不足':scan.scoreSkipped,'資料待核對':scan.dataSkippedCount,'服務失敗':scan.failed}},
+        diagnostics:strategy===3?scan.issues?.map(({code,status,failureCode,reason})=>({code,status,failureCode,reason})):undefined,
         formal: rows?.length,
         rows: rows?.map(row),
         observations: observations?.map(row),
@@ -286,6 +302,10 @@ async function main(strategy, output) {
     assert.equal(result.snapshotHash, calendar.sourceSnapshotHash, 'Scan did not identify the official snapshot');
     assert.equal(result.total, manifest.data.universe, 'Scan universe');
     if (strategy >= 4) assert.equal(result.planned, result.total, 'All native pool entries must be processed');
+    if(result.diagnostics){
+      console.log('RANK_MISSING_DIAGNOSTICS='+JSON.stringify({strategy,date,issues:result.diagnostics}));
+      delete result.diagnostics;
+    }
     await writeVerifiedArchive({strategy,output,result,date,manifest});
   } finally {
     await browser.close();
