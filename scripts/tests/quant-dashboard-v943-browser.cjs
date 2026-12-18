@@ -7,6 +7,7 @@ const staged=require('../build-frontend-v924.cjs').build(readFileSync(path.join(
 const assets=new Map(staged.files.map(x=>[x.name,x.content]));
 const mime={'.html':'text/html','.js':'text/javascript','.mjs':'text/javascript','.json':'application/json','.css':'text/css','.svg':'image/svg+xml'};
 const base=process.env.V943_SITE||'https://quant-dashboard-v943.test/';
+const currentRelease=require('../../version-v50.js').displayCode;
 const scheduledDate=require('../../data/market/latest.json').tradeDateIso;
 const targets=['index.html','market-outlook.html','risk-outlook.html','etf-holdings.html','ai-screen-v942.html'];
 (async()=>{
@@ -43,9 +44,13 @@ const targets=['index.html','market-outlook.html','risk-outlook.html','etf-holdi
    await page.getByRole('button',{name:'切換日間模式',exact:true}).click();
    assert.equal(await page.evaluate(()=>document.documentElement.dataset.siteTheme),'light');
    assert.equal(await page.locator('.mario-world-decoration').count(),0);
-   assert.match(await page.title(),/V9\.51/,file);
+   assert.ok((await page.title()).includes(currentRelease),file+' title should show '+currentRelease);
    assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),file+' horizontal overflow '+width);
    if(file==='index.html'){
+    const nHook=page.getByRole('link',{name:'📈 10｜10 天均線 N 字勾',exact:true});
+    await nHook.waitFor();
+    assert.equal(await nHook.getAttribute('href'),'./n-hook-ma10.html');
+    assert.ok(await nHook.isVisible(),'10th strategy entry should be visible');
     await page.locator('.quant-disclosures > summary').click();
     assert.match(await page.locator('.quant-disclosures').innerText(),/尚無可驗證/);
     assert.ok(await page.locator('#stockInput').count());
