@@ -30,6 +30,16 @@ export function mountNextDayShort(document, window){
   pane.hidden=direction!=='short';longResults.toggleAttribute('data-short-overlay-v940',direction==='short');
   if(direction==='long'){controller?.abort();controller=null;refresh.disabled=false;}
  }
+ function makeShortScenario(){
+  const card=create('details',null,'rule');card.open=true;card.dataset.nextdayScenario='short';
+  card.append(
+   create('summary','📋 明日情境｜盤後規劃，非即時訊號'),
+   create('p','▸ 開低：若已貼近下方支撐，不追空。'),
+   create('p','▸ 反彈：先看反彈是否遇到壓力，再等轉弱確認。'),
+   create('p','▸ 不做：若站穩原先觀察的壓力、先賣後買資格未確認，或資料不足就先觀察；不自動反手。'),
+  );
+  return card;
+ }
  function display(scan){
   const skipped=scan.skippedPendingCount;
   status.textContent=scan.date+' 盤後｜候選 '+n.format(scan.candidates.length)+' 檔'+
@@ -52,7 +62,7 @@ export function mountNextDayShort(document, window){
     createStockDetailLink(document,row.code));
    list.append(card);
   });
-  output.append(list);
+  output.append(makeShortScenario(),list);
  }
  async function load(){
   controller?.abort();const run=new AbortController();controller=run;refresh.disabled=true;

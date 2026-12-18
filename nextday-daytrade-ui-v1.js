@@ -28,6 +28,19 @@
     return node;
   };
 
+  function makeLongScenario() {
+    const card = element('details', null, 'rule');
+    card.open = true;
+    card.dataset.nextdayScenario = 'long';
+    card.append(
+      element('summary', '📋 明日情境｜盤後規劃，非即時訊號'),
+      element('p', '▸ 開高：跳過榜單上的不追價上限，或開盤已貼近上方壓力，就不追。'),
+      element('p', '▸ 拉回：先看能不能守住支撐，再等轉強確認。'),
+      element('p', '▸ 不做：跌破榜單上的失效價、當沖資格未確認，或資料不足就先觀察；不自動反手。'),
+    );
+    return card;
+  }
+
   let controller, result, identity;
   const exports = [...by('dayTradeResult').querySelectorAll('button[data-nextday-export]')];
 
@@ -57,7 +70,7 @@
       return item;
     });
     const empty = scan.complete ? '全市場沒有符合條件的候選。' : '本輪資料仍有缺漏，無法確認全市場是否有符合條件的候選。';
-    by('dayTradeList').replaceChildren(...(items.length ? items : [element('p', empty)]));
+    by('dayTradeList').replaceChildren(...(items.length ? [makeLongScenario(), ...items] : [element('p', empty)]));
     if (!scan.complete && items.length) by('dayTradeList').prepend(element('p', '資料有缺漏。以下是已核對候選，排序涵蓋本輪可判讀個股。'));
     if (scan.observations?.length) {
       const watch = element('details', null, 'rule');

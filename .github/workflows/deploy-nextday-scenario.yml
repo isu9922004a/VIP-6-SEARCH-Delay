@@ -1,0 +1,62 @@
+name: Verify and deploy next-day scenario cards
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'nextday-daytrade-ui-v1.js'
+      - 'nextday-short-v940-ui.mjs'
+      - 'scripts/tests/nextday-scenario-ui.test.mjs'
+      - '.github/workflows/deploy-nextday-scenario.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  check:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: {node-version: '24'}
+      - name: Verify source, board rules and rendering
+        run: |
+          node scripts/validate-v930.cjs
+          node --test scripts/tests/nextday-scenario-ui.test.mjs
+          node scripts/verify-nextday-daytrade-v1.mjs
+          node scripts/publish-nextday-short-v940.mjs --verify
+          node scripts/build-frontend-v924.cjs /tmp/scenario-stage --defer-future
+          grep -Fq 'nextday-daytrade-ui-v1.js?v=V9.51-MOBILE2-SCENARIO1' /tmp/scenario-stage/index.html
+          grep -Fq 'strategy-extensions-v1.js?v=V9.53-ENTRY1-SCENARIO1' /tmp/scenario-stage/index.html
+  deploy:
+    needs: check
+    permissions:
+      contents: read
+      pages: write
+      id-token: write
+    uses: ./.github/workflows/deploy-data-pages.yml
+    with: {artifact-name: nextday-scenario-verified}
+  verify-live:
+    needs: deploy
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - name: Confirm the live page and both matching formatters
+        shell: bash
+        run: |
+          set -euo pipefail
+          site='https://isu9922004a.github.io/VIP-6-SEARCH-Delay'
+          for attempt in {1..10}; do
+            if curl -fsS --max-time 10 "$site/index.html?scenario=$GITHUB_RUN_ID-$attempt" -o /tmp/scenario-index && \
+               grep -Fq 'nextday-daytrade-ui-v1.js?v=V9.51-MOBILE2-SCENARIO1' /tmp/scenario-index && \
+               grep -Fq 'strategy-extensions-v1.js?v=V9.53-ENTRY1-SCENARIO1' /tmp/scenario-index; then
+              ok=true
+              for f in nextday-daytrade-ui-v1.js nextday-short-v940-ui.mjs strategy-extensions-v1.js; do
+                if ! curl -fsS --max-time 10 "$site/$f?scenario=$GITHUB_RUN_ID-$attempt" -o /tmp/scenario-asset || ! cmp -s "$f" /tmp/scenario-asset; then ok=false; break; fi
+              done
+              if [[ $ok == true ]]; then exit 0; fi
+            fi
+            sleep 8
+          done
+          exit 1
