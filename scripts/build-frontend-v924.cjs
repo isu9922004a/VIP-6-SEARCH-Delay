@@ -37,12 +37,12 @@ function stampRelease(html){
     'nextday-daytrade-ui-v1.js':'V9.33-NEXTDAY1','main-force-lifeline-ui-v97.js':'V9.33-SCAN-CACHE1',
     'strategy-low-base-ui-v929.js':'V9.33-SCAN-CACHE1'
   }))stamp(asset+'?v='+old,asset+'?v=V9.40-SELECTION1');
-  if(['V9.49','V9.50','V9.51','V9.53'].includes(v))stamp('nextday-daytrade-ui-v1.js?v=V9.40-SELECTION1','nextday-daytrade-ui-v1.js?v=V9.51-MOBILE2');
+  if(['V9.49','V9.50','V9.51','V9.53'].includes(v))stamp('nextday-daytrade-ui-v1.js?v=V9.40-SELECTION1','nextday-daytrade-ui-v1.js?v=V9.51-MOBILE2-SCENARIO1');
   if(quant)stamp('strategy-low-base-ui-v929.js?v=V9.40-SELECTION1','strategy-low-base-ui-v929.js?v=V9.43-QUICK1-RANK');
   if(quant)stamp('main-force-lifeline-ui-v97.js?v=V9.40-SELECTION1','main-force-lifeline-ui-v97.js?v=V9.43-LIFEQUICK1-RANK');
   if(quant){
     stamp('strategy-extensions-v1.js?v='+v+'-AISCREEN1','strategy-extensions-v1.js?v='+v+(['V9.49','V9.50','V9.51','V9.53'].includes(v)?'-VOLUME1':'-RANKSHARE1'));
-    if(v==='V9.53')stamp('strategy-extensions-v1.js?v=V9.53-VOLUME1','strategy-extensions-v1.js?v=V9.53-ENTRY1');
+    if(v==='V9.53')stamp('strategy-extensions-v1.js?v=V9.53-VOLUME1','strategy-extensions-v1.js?v=V9.53-ENTRY1-SCENARIO1');
     if(v==='V9.51')stamp('strategy-extensions-v1.js?v=V9.51-VOLUME1','strategy-extensions-v1.js?v=V9.51-ENTRY1');
     stamp('<html lang=', '<html data-quant943 lang=');
     stamp('research-integration-v1.js?v='+v+'-RESEARCH1','research-integration-v1.js?v='+v+'-ENGULF1');

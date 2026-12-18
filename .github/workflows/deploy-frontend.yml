@@ -7,6 +7,7 @@ on:
       - 'market-outlook.html'
       - 'version-v50.js'
       - 'nextday-daytrade-*'
+      - 'scripts/tests/nextday-scenario-ui.test.mjs'
       - 'life-line-visual-v913.js'
       - 'market-life-visual-v913.js'
       - 'elliott-wave-report-v1.js'
@@ -65,6 +66,7 @@ jobs:
         run: |
           node scripts/validate-v930.cjs
           node scripts/tests/n-hook-ma10-ui.test.mjs
+          node scripts/tests/nextday-scenario-ui.test.mjs
           node scripts/verify-nextday-daytrade-v1.mjs
           node scripts/publish-nextday-short-v940.mjs --verify
       - name: Test the five dashboard pages on mobile and desktop
@@ -108,7 +110,7 @@ jobs:
           files+=(quant-dashboard-v943.css quant-dashboard-v943.js viewport-mode-v90.js risk-outlook.html nextday-daytrade-browser-cache.mjs nextday-daytrade-rank-v932.mjs)
           files+=(etf-holdings.html etf-holdings-v941.mjs etf-holdings-v941.css etf-holdings-nav-v941.mjs etf-holdings-nav-v941.css etf-holdings-catalog-v941.json data/etf-holdings/latest.json)
           files+=("data/etf-holdings/archive/$(node -p "require('./data/etf-holdings/latest.json').asOf").json")
-          files+=(n-hook-ma10.html quant-dashboard-v943.js)
+          files+=(n-hook-ma10.html quant-dashboard-v943.js nextday-short-v940-ui.mjs)
           if [[ -f strategy-ranking-image-v943.mjs ]]; then
             files+=(strategy-ranking-image-v943.mjs custom-screener-ui.mjs)
           fi
