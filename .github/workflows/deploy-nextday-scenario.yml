@@ -23,8 +23,32 @@ jobs:
         run: |
           node scripts/validate-v930.cjs
           node --test scripts/tests/nextday-scenario-ui.test.mjs
-          node scripts/verify-nextday-daytrade-v1.mjs
-          node scripts/publish-nextday-short-v940.mjs --verify
+          # Validate each release against the exact session it represents, and
+          # prove stale releases are rejected by the same readers on current data.
+          node --input-type=module <<'JS'
+          import assert from 'node:assert/strict';
+          import {readFile} from 'node:fs/promises';
+          import lifecycle from './strategy-low-base-lifecycle-v929.js';
+          import {readNextDayResult} from './nextday-daytrade-result-v1.mjs';
+          import {readNextDayShort} from './nextday-short-v940.mjs';
+          const readText=p=>readFile(p,'utf8'), read=async p=>JSON.parse(await readText(p));
+          const current=await read('data/market/latest.json');
+          for(const [key,direction] of [['nextday-daytrade','long'],['nextday-short','short']]){
+            const release=await read('data/'+key+'/latest.json');
+            assert.match(release.date,/^\d{4}-\d{2}-\d{2}$/);
+            assert.ok(release.date<=current.tradeDateIso,'release cannot be from the future');
+            const verifyMarket=lifecycle.verifyArchive;
+            const load=market=>direction==='long'
+              ?readNextDayResult({market,release,readText,verifyMarket})
+              :readNextDayShort({market,release,readText,verifyMarket,date:market.tradeDateIso});
+            const stale=release.date!==current.tradeDateIso;
+            if(stale)await assert.rejects(load(current),/未對齊/);
+            const same=stale?await read('data/market/archive/'+release.date+'.json'):current;
+            const scan=await load(same);
+            assert.equal(scan.date,release.date);
+            console.log(direction,scan.date,scan.candidates.length,stale?'stale release correctly rejected for latest session':'current release verified');
+          }
+          JS
           node scripts/build-frontend-v924.cjs /tmp/scenario-stage --defer-future
           grep -Fq 'nextday-daytrade-ui-v1.js?v=V9.51-MOBILE2-SCENARIO1' /tmp/scenario-stage/index.html
           grep -Fq 'strategy-extensions-v1.js?v=V9.53-ENTRY1-SCENARIO1' /tmp/scenario-stage/index.html
