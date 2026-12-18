@@ -1,0 +1,48 @@
+{
+  "schema": "N_HOOK_MA10_V1",
+  "asOf": "2026-12-17",
+  "marketSha256": "f198bd00e0e56ed226a18bb573c760d8ba2aa54754c0aba6658b64844ddb81a4",
+  "universe": 1962,
+  "evaluated": 1673,
+  "complete": false,
+  "unavailableReasons": {
+    "DAILY_ARCHIVE_NOT_READY": 280,
+    "INSUFFICIENT_DAILY_BARS": 9
+  },
+  "candidates": [
+    {
+      "code": "1256",
+      "name": "鮮活果汁-KY",
+      "market": "TWSE",
+      "close": 165.5,
+      "ma10": 159.2,
+      "priorLow": 159,
+      "priorMa10": 158.2,
+      "priorHigh": 164.5,
+      "peakHigh": 166.5
+    },
+    {
+      "code": "4541",
+      "name": "晟田",
+      "market": "TPEX",
+      "close": 53,
+      "ma10": 48.52,
+      "priorLow": 47.3,
+      "priorMa10": 47.690000000000005,
+      "priorHigh": 52.2,
+      "peakHigh": 53.7
+    },
+    {
+      "code": "8032",
+      "name": "光菱",
+      "market": "TPEX",
+      "close": 29.05,
+      "ma10": 28.660000000000004,
+      "priorLow": 28.6,
+      "priorMa10": 28.620000000000005,
+      "priorHigh": 29,
+      "peakHigh": 30
+    }
+  ],
+  "note": "僅供盤後研究，非買賣建議；此濾網不是沙拉官方公式，未經績效回測。"
+}

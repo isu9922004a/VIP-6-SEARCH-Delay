@@ -4,6 +4,15 @@
   const root = document.documentElement;
   if (!root.hasAttribute('data-quant943')) return;
   function mount() {
+    const shortcuts = document.querySelector('main .quick-actions');
+    if (shortcuts && !document.getElementById('nHookMa10Link')) {
+      const link = document.createElement('a');
+      link.id = 'nHookMa10Link';
+      link.className = 'mini-btn';
+      link.href = './n-hook-ma10.html';
+      link.textContent = '📈 10｜10 天均線 N 字勾';
+      shortcuts.append(link);
+    }
     const footer = document.querySelector('body.ui-polish-v1 > footer.footer');
     const notes = [...document.querySelectorAll('main .macdplus-disclaimer')];
     if (!footer || !notes.length || footer.querySelector('.quant-disclosures')) return;
