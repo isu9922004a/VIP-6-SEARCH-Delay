@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>10｜10 天均線 N 字勾｜石頭少爺 Agent</title>
+<style>
+:root{color-scheme:light dark;--bg:#eff4fa;--card:#fff;--ink:#192a40;--sub:#405570;--line:#bfcede;--accent:#1c4c86;--warn:#864309}
+@media(prefers-color-scheme:dark){:root{--bg:#142133;--card:#1d2e45;--ink:#eef5ff;--sub:#c0d0e5;--line:#536c8c;--accent:#a7d0ff;--warn:#ffd092}}
+*{box-sizing:border-box}body{background:var(--bg);color:var(--ink);font:17px/1.55 system-ui,sans-serif;margin:0}main{max-width:48rem;margin:auto;padding:1.2rem max(1rem,env(safe-area-inset-right)) 3rem}a{color:var(--accent);font-weight:700}header p,.muted,footer{color:var(--sub)}h1{font-size:clamp(1.6rem,7vw,2.35rem);line-height:1.2;margin:.8rem 0}h2{font-size:1.1rem;margin:0}button{font:inherit;font-weight:700;padding:.5rem .85rem;background:var(--card);color:var(--accent);border:1px solid var(--line);border-radius:.6rem;min-height:44px}button:disabled{opacity:.75}.status,.card,details{background:var(--card);border:1px solid var(--line);border-radius:.8rem;padding:.85rem 1rem;margin:.8rem 0}.status{border-inline-start:.32rem solid var(--accent)}.status[data-warning]{border-inline-start-color:var(--warn)}.cards{list-style:none;padding:0}.datum{margin:.35rem 0 0}summary{cursor:pointer;font-weight:700}footer{margin-top:1.2rem;font-size:.92rem}code{white-space:nowrap}
+</style>
+</head>
+<body>
+<main>
+<header>
+<a href="./">← 返回石頭少爺總覽</a>
+<h1>10｜10 天均線 N 字勾</h1>
+<p>找出前段已經漲過、拉回守住 10 天均價，收盤又站上前一交易日高點的股票。</p>
+</header>
+<button id="reload" type="button">重新核對</button>
+<p id="status" class="status" role="status" aria-live="polite">正在核對最新盤後榜單…</p>
+<ol id="cards" class="cards" aria-label="符合條件的個股"></ol>
+<details><summary>這個濾網怎麼看？</summary><p>只看已收盤的日 K。要先有一段明確上漲，拉回時沒有收破 10 天均價，再看是否收紅並高於前一交易日高點。已經越過前段高點的股票不列入這份拉回轉強清單。</p><p>這是獨立觀察名單，不加入沙拉型態評分。Telegram 可輸入 <code>/nhook</code> 查同一份榜單。</p></details>
+<footer>僅供盤後研究與風險參考，不是即時買賣指令。資料不足不等於不符合。</footer>
+</main>
+<script type="module">
+const status=document.getElementById('status'),cards=document.getElementById('cards'),reload=document.getElementById('reload');
+const number=new Intl.NumberFormat('zh-TW',{maximumFractionDigits:2});
+const fmt=x=>number.format(x);
+function report(message,warning=false){status.textContent=message;status.toggleAttribute('data-warning',warning);}
+function valid(data){
+  if(data?.schema!=='N_HOOK_MA10_V1'||!/^\d{4}-\d{2}-\d{2}$/.test(data.asOf)||!Number.isSafeInteger(data.universe)||data.universe<1||!Number.isSafeInteger(data.evaluated)||data.evaluated<0||data.evaluated>data.universe||data.complete!==(data.evaluated===data.universe)||!Array.isArray(data.candidates)||data.candidates.length>data.evaluated)return false;
+  const codes=new Set();
+  return data.candidates.every(r=>{
+    if(!r||!/^\d{4,6}$/.test(r.code)||codes.has(r.code)||typeof r.name!=='string'||!r.name.trim()||!['TWSE','TPEX'].includes(r.market))return false;
+    codes.add(r.code);return ['close','ma10','priorLow','priorMa10','priorHigh'].every(k=>Number.isFinite(r[k])&&r[k]>0);
+  });
+}
+function render(r){
+  const li=document.createElement('li');li.className='card';
+  const title=document.createElement('h2');title.textContent=r.code+' '+r.name+'｜'+(r.market==='TWSE'?'上市':'上櫃');
+  const line=document.createElement('p');line.className='datum';line.textContent='收盤 '+fmt(r.close)+' 元｜10 天均價 '+fmt(r.ma10)+' 元';
+  const reason=document.createElement('p');reason.className='datum muted';reason.textContent='前一交易日低點 '+fmt(r.priorLow)+' 元，接近當時 10 天均價 '+fmt(r.priorMa10)+' 元；今日收盤高於前一交易日高點 '+fmt(r.priorHigh)+' 元。';
+  li.append(title,line,reason);return li;
+}
+async function load(){
+  reload.disabled=true;cards.replaceChildren();report('正在核對最新盤後榜單…');
+  try{
+    const opts={cache:'no-store',signal:AbortSignal.timeout(15000)};
+    const [marketRes,dataRes]=await Promise.all([fetch('./data/market/latest.json',opts),fetch('./data/n-hook/latest.json',opts)]);
+    if(!marketRes.ok) throw Error('market');
+    const market=await marketRes.json(),date=market.tradeDateIso;
+    if(market.marketCoverageReady!==true||!/^\d{4}-\d{2}-\d{2}$/.test(date))throw Error('market');
+    if(!dataRes.ok){report(date+' 盤後｜榜單尚未核驗，不使用舊榜單。',true);return;}
+    const data=await dataRes.json();
+    if(!valid(data)||data.asOf!==date){report(date+' 盤後｜榜單尚未核驗，不使用舊榜單。',true);return;}
+    if(!/^[0-9a-f]{64}$/.test(data.marketSha256)||data.marketSha256!==market.contentSha256){
+      report(date+' 盤後｜行情已變動，榜單待重新核對。',true);return;
+    }
+    const counts='已核對 '+fmt(data.evaluated)+'／'+fmt(data.universe)+' 檔';
+    if(!data.complete)report(date+' 盤後｜部分核驗｜'+counts+'｜'+(data.candidates.length?'目前已確認 '+fmt(data.candidates.length)+' 檔':'暫無已確認個股，並非全市場零檔'),true);
+    else report(date+' 盤後｜'+counts+'｜'+(data.candidates.length?'符合 '+fmt(data.candidates.length)+' 檔':'沒有符合條件的個股'));
+    cards.replaceChildren(...data.candidates.map(render));
+  }catch{report('暫時無法核對盤後資料。請稍後按「重新核對」。',true);}
+  finally{reload.disabled=false;}
+}
+reload.addEventListener('click',load);load();
+</script>
+</body>
+</html>

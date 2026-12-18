@@ -1,0 +1,110 @@
+name: Publish 10-day N-hook board
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - 'scripts/build-n-hook-ma10.mjs'
+      - 'scripts/tests/build-n-hook-ma10.test.mjs'
+      - '.github/workflows/n-hook-ma10.yml'
+  workflow_run:
+    workflows: ['Update TWSE TPEx market snapshot']
+    branches: [main]
+    types: [completed]
+  schedule:
+    # Taipei 18:12, 20:12, 22:12 and 00:12 (retry on the next calendar day).
+    - cron: '12 10,12,14,16 * * 1-5'
+permissions:
+  contents: read
+concurrency:
+  group: n-hook-ma10
+  cancel-in-progress: false
+jobs:
+  build:
+    if: >-
+      (github.event_name != 'workflow_run' && github.ref == 'refs/heads/main') ||
+      (github.event_name == 'workflow_run' &&
+       github.event.workflow_run.conclusion == 'success' &&
+       github.event.workflow_run.head_branch == 'main' &&
+       github.event.workflow_run.head_repository.full_name == github.repository)
+    permissions:
+      contents: write
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    outputs:
+      publish_pages: ${{ steps.publish.outputs.publish_pages }}
+      board_sha: ${{ steps.publish.outputs.board_sha }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+          sparse-checkout: |
+            scripts
+            data/market
+            data/research
+            data/n-hook
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - run: node --test scripts/tests/build-n-hook-ma10.test.mjs
+      - id: publish
+        name: Publish only when sources still match
+        shell: bash
+        run: |
+          set -euo pipefail
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          for attempt in 1 2 3; do
+            git fetch origin main --depth 1
+            git reset --hard origin/main
+            node scripts/build-n-hook-ma10.mjs
+            git add -- data/n-hook/latest.json
+            echo "board_sha=$(sha256sum data/n-hook/latest.json | cut -d' ' -f1)" >> "$GITHUB_OUTPUT"
+            if git diff --cached --quiet; then
+              endpoint='https://isu9922004a.github.io/VIP-6-SEARCH-Delay/data/n-hook/latest.json'
+              if curl -fsSL --max-time 15 "$endpoint?verify=${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}" -o "$RUNNER_TEMP/n-hook-live.json" && cmp -s data/n-hook/latest.json "$RUNNER_TEMP/n-hook-live.json"; then
+                echo 'publish_pages=false' >> "$GITHUB_OUTPUT"
+              else
+                echo 'publish_pages=true' >> "$GITHUB_OUTPUT"
+              fi
+              exit 0
+            fi
+            git commit -m 'data: verified 10-day N-hook board'
+            if git push origin HEAD:main; then
+              echo 'publish_pages=true' >> "$GITHUB_OUTPUT"
+              exit 0
+            fi
+          done
+          exit 1
+  deploy:
+    needs: build
+    if: needs.build.outputs.publish_pages == 'true'
+    permissions:
+      contents: read
+      pages: write
+      id-token: write
+    uses: ./.github/workflows/deploy-data-pages.yml
+    with:
+      artifact-name: n-hook-ma10-pages
+  verify:
+    needs: [build, deploy]
+    if: needs.deploy.result == 'success'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    env:
+      EXPECTED_SHA: ${{ needs.build.outputs.board_sha }}
+    steps:
+      - name: Check the live board publication
+        shell: bash
+        run: |
+          set -euo pipefail
+          endpoint='https://isu9922004a.github.io/VIP-6-SEARCH-Delay/data/n-hook/latest.json'
+          for attempt in 1 2 3 4 5 6; do
+            if curl -fsSL --max-time 15 "$endpoint?verify=${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}-$attempt" -o "$RUNNER_TEMP/n-hook-live.json" &&
+               [[ "$(sha256sum "$RUNNER_TEMP/n-hook-live.json" | cut -d' ' -f1)" == "$EXPECTED_SHA" ]]; then
+              exit 0
+            fi
+            sleep 10
+          done
+          echo '::error::The produced N-hook board was not verified live; the next scheduled run will retry publication.'
+          exit 1

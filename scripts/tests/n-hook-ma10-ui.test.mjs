@@ -1,0 +1,24 @@
+import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
+import {runInNewContext} from 'node:vm';
+import {webcrypto} from 'node:crypto';
+const js=readFileSync('n-hook-ma10.html','utf8').split('<script type="module">')[1].split('</script>')[0];
+const day='2026-12-17';
+const data={schema:'N_HOOK_MA10_V1',asOf:day,marketSha256:'a'.repeat(64),universe:2,evaluated:1,complete:false,candidates:[{code:'4541',name:'晟田',market:'TPEX',close:53,ma10:48.52,priorLow:47.3,priorMa10:47.69,priorHigh:52.2}]};
+const market={tradeDateIso:day,contentSha256:'a'.repeat(64),marketCoverageReady:true};
+function element(){return {children:[],toggleAttribute(){},append(...x){this.children.push(...x)},replaceChildren(...x){this.children=x;},addEventListener(t,fn){this.click=fn;}}}
+const els={status:element(),cards:element(),reload:element()};
+const body=(obj)=>({ok:true,json:async()=>structuredClone(obj),text:async()=>JSON.stringify(obj)});
+const context={document:{getElementById:i=>els[i],createElement:element},Intl,AbortSignal,crypto:webcrypto,TextEncoder,fetch:async u=>body(u.includes('/market/')?market:data)};
+await runInNewContext(js,context);
+assert.match(els.status.textContent,/部分核驗.*已核對 1／2 檔/);
+assert.equal(els.cards.children[0].children[0].textContent,'4541 晟田｜上櫃');
+data.candidates=[];await els.reload.click();assert.match(els.status.textContent,/並非全市場零檔/);
+data.evaluated=2;data.complete=true;await els.reload.click();assert.match(els.status.textContent,/沒有符合條件的個股/);
+data.asOf='2026-12-16';await els.reload.click();assert.match(els.status.textContent,/不使用舊榜單/);
+data.asOf=day;data.marketSha256='bad';await els.reload.click();assert.match(els.status.textContent,/行情已變動/);
+assert.equal(els.cards.children.length,0);
+const host=element(), navjs=readFileSync('quant-dashboard-v943.js','utf8');
+runInNewContext(navjs,{document:{documentElement:{hasAttribute:()=>true},querySelector:s=>s==='main .quick-actions'?host:null,querySelectorAll:()=>[],getElementById:()=>null,createElement:element}});
+assert.equal(host.children[0].href,'./n-hook-ma10.html');
+console.log('6 web data/link cases passed');
