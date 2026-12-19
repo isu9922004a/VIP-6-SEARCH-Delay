@@ -48,7 +48,7 @@ jobs:
           const done=prior.date===market.tradeDateIso && prior.snapshotHash===market.contentSha256 &&
             prior.result?.complete===true && prior.result.errors?.length===0 && prior.result.incomplete?.length===0;
           const shouldRun=process.env.EVENT==='workflow_dispatch' || ((process.env.EVENT!=='workflow_run' || !done) &&
-            market.marketCoverageReady===true && withinCollectionWindow(market.tradeDateIso,new Date()));
+            market.marketCoverageReady===true && withinCollectionWindow(market.tradeDateIso,new Date(),market.marketCalendar));
           console.log({date:market.tradeDateIso,done,shouldRun});
           appendFileSync(process.env.GITHUB_OUTPUT,'scan='+shouldRun+'\n');
           NODE
