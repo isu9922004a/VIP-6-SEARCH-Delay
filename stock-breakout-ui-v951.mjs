@@ -2,13 +2,14 @@ import {stockBreakout,verifiedPattern,verifiedStage,averageRisk,downside} from '
 import {describe} from './pattern-guide-v948.mjs';
 
 import {stockEntryLevels,stockEntryNotice} from './stock-entry-levels.mjs';
+import {describeSwingPullbackProgress} from './swing-pullback-progress-v1.mjs?v=V9.53-B2PROG1';
 
 function price(value){
  if(!Number.isFinite(value)||value<=0)return '暫無';
  return value.toLocaleString('zh-TW',{minimumFractionDigits:Number.isInteger(value)?0:2,maximumFractionDigits:2})+' 元';
 }
 
-function entryPanel(el,levels){
+function entryPanel(el,levels,progress){
  const panel=el('section','');
  panel.className='entry-levels';
  panel.setAttribute('aria-label','波段價位（1～5 個交易日）');
@@ -32,6 +33,13 @@ function entryPanel(el,levels){
   if(track.confirmationText)card.append(el('p',track.confirmationText));
   panel.append(card);
  }
+ const checkpoint=el('section','');
+ checkpoint.className='swing-pullback-progress research-inline';
+ checkpoint.dataset.pullbackProgress=progress.state;
+ checkpoint.setAttribute('aria-label','波段回測進度');
+ const notice=el('p',progress.notice);notice.className='pullback-disclaimer';
+ checkpoint.append(el('strong','回測進度｜'+progress.title),el('p',progress.detail),notice);
+ panel.append(checkpoint);
  panel.append(el('small',stockEntryNotice+' 波段等收盤確認。這裡只提供參考，不會自動下單。'));
  return panel;
 }
@@ -45,6 +53,25 @@ function lifeModel(raw,app){
   if(study.state==='INSUFFICIENT_DATA')return null;
   return app.ShitouLifeVisual972.model(study,{source:raw});
  }catch{return null;}
+}
+
+// Only use sessions covered by the stock's manifest-bound official archive.
+export function verifiedSwingPullbackProgress(history,raw){
+ const unknown=()=>describeSwingPullbackProgress();
+ try{
+  const date=raw.closeDate,proof=history.proof(raw),calendar=raw.tradingCalendar;
+  if(!proof||proof.date!==date||proof.code!==raw.stock||proof.market!==raw.market||
+     !/^[a-f0-9]{64}$/.test(proof.sha256)||raw.completed!==true||raw.isComplete!==true||
+     raw.suspended===true||raw.corporateActionUnresolved||raw.volumeUnit!=='shares'||
+     raw.priceAdjustment?.verified!==true||raw.priceAdjustment.basis!=='UNADJUSTED_OFFICIAL_OHLC'||
+     raw.dailySeriesMeta?.lastDate!==date||raw.dailySeriesMeta?.onlyCompletedBars!==true||
+     calendar?.verified!==true||!Array.isArray(calendar.dates))return unknown();
+  const end=calendar.dates.indexOf(date),days=calendar.dates.slice(end-5,end+1);
+  const bars=raw.canonicalBars.slice(-6),daily=raw.dailySeries.slice(-6);
+  if(end<5||bars.length!==6||daily.length!==6||bars.at(-1).close!==raw.close||
+     bars.some((bar,i)=>bar.date!==days[i]||!['date','open','high','low','close','volume'].every(key=>bar[key]===daily[i][key])))return unknown();
+  return describeSwingPullbackProgress({date,bars});
+ }catch{return unknown();}
 }
 
 // Reuse the signed daily archive even if the original quote came from a different feed.
@@ -68,7 +95,7 @@ export async function stockOutlook(app,code,date,close,market){
   const defense=downside(close,{support:t?.support?.value,preparatory:t?.preparatory?.value});
   if(defense)notes.push('下檔防守：'+defense);
  }
- return {...status,summary,notes,entryLevels:stockEntryLevels(stage),
+ return {...status,summary,notes,entryLevels:stockEntryLevels(stage),swingPullback:verifiedSwingPullbackProgress(history,raw),
   loadProgress:()=>import('./stock-pattern-progress-ui.mjs?v=1').then(m=>m.patternProgress(app,raw,p))};
 }
 
@@ -95,7 +122,7 @@ export function mountBreakout(host,app,{progressHost,onProgress,showDaytrade=fal
    host.append(more);
   }else host.append(el('p',status.detail));
   if(daytrade)host.append(daytrade);
-  host.append(entryPanel(el,status.entryLevels??stockEntryLevels(null)));
+  host.append(entryPanel(el,status.entryLevels??stockEntryLevels(null),status.swingPullback??describeSwingPullbackProgress()));
  }
  function renderProgress(view,busy=false){
   if(!progressHost)return;

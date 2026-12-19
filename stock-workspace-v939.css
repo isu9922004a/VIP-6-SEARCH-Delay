@@ -52,3 +52,8 @@ html[data-site-theme="original"] #stockPatternProgress953{background:#142037;col
 #stockBreakout951 .stock-daytrade-pricecards{margin-block:12px}
 #stockBreakout951 .stock-daytrade-pricecards h3{color:inherit;font-size:17px;margin:0}
 #stockBreakout951 .stock-daytrade-pricecards article>div{font-variant-numeric:tabular-nums;font-weight:700}
+
+#stockBreakout951 .entry-levels .swing-pullback-progress{flex:0 0 100%;box-sizing:border-box}
+#stockBreakout951 .swing-pullback-progress{margin:6px 0 0;padding:10px 12px;border:1px solid #7892aa80;border-radius:10px;background:#7892aa0c;color:inherit;font:inherit}
+#stockBreakout951 .swing-pullback-progress p{color:inherit!important;font-size:15px}
+#stockBreakout951 .swing-pullback-progress .pullback-disclaimer{font-size:13px}
