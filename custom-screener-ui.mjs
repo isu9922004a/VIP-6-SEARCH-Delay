@@ -1,6 +1,6 @@
 import {evaluateStrategy, MODES, STRATEGIES} from './custom-screener-strategies.mjs';
 import {taipeiLatestScreenDay} from './ai-screen-v942-model.mjs';
-import {mountSara} from './sara-ui-v949.mjs?v=V9.51';
+import {mountSara} from './sara-ui-v949.mjs?v=V9.53-PATTERN1';
 import {mountRankingImages} from './strategy-ranking-image-v943.mjs';
 import {createStockDetailLink} from './stock-jump-v940.mjs';
 

@@ -41,7 +41,15 @@ function render(r){
   const title=document.createElement('h2');title.textContent=r.code+' '+r.name+'｜'+(r.market==='TWSE'?'上市':'上櫃');
   const line=document.createElement('p');line.className='datum';line.textContent='收盤 '+fmt(r.close)+' 元｜10 天均價 '+fmt(r.ma10)+' 元';
   const reason=document.createElement('p');reason.className='datum muted';reason.textContent='前一交易日低點 '+fmt(r.priorLow)+' 元，接近當時 10 天均價 '+fmt(r.priorMa10)+' 元；今日收盤高於前一交易日高點 '+fmt(r.priorHigh)+' 元。';
-  li.append(title,line,reason);return li;
+  li.append(title,line,reason);
+  if(Number.isFinite(r.peakHigh)&&r.peakHigh>0){
+    const level=document.createElement('p');level.className='datum muted';
+    level.textContent='這一波前高 '+fmt(r.peakHigh)+' 元（不是 N 字目標價）。';
+    li.append(level);
+  }
+  const detail=document.createElement('a');
+  detail.href='./?stock='+encodeURIComponent(r.code);detail.textContent='查看個股型態確認進度';
+  li.append(detail);return li;
 }
 async function load(){
   reload.disabled=true;cards.replaceChildren();report('正在核對最新盤後榜單…');
