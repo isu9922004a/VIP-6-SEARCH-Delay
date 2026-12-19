@@ -183,6 +183,12 @@
     if (rejected && !inspectRejected) return rejected;
     const data = reason => result('DATA', reason);
     if (!latestBarValid) return data('最新完成日 K 缺漏、異常或與指定日行情不符');
+    // Target-dated ordinary listing + target-day quote and archive confirmation
+    // gives a known ineligible first session, not an unknown older-stock history gap.
+    if (stock.firstSessionVerified === true && stock.listingDate === date && stock.companyDate === date &&
+        latest.volume > 0 && stock.bars.length === sessions.length && stock.bars.slice(0, -1).every(bar => bar === null)) {
+      return result('EXCLUDED', '已核驗同市場首日上市櫃，無前一交易日可確認 MACD 黃金交叉');
+    }
     if (stock.bars.length !== sessions.length || !validBar(stock.bars.at(-2), sessions.at(-2)) || stock.bars.at(-2).volume === 0) {
       return data('前一交易日缺少有效收盤價，無法核對當日交叉');
     }

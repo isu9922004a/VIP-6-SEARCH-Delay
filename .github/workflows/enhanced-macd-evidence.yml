@@ -12,6 +12,10 @@ on:
     # Taipei 21:20, 22:20 and following morning 00:20, 06:20. Requires a verified
     # market snapshot and preserves diagnostics if official data is incomplete.
     - cron: '20 13,14,16,22 * * 1-5'
+    # One final 08:40 check before the next market opens.
+    - cron: '40 0 * * *'
+    # Taipei 09:10, 11:10, 13:10; only a verified closed-day debt can run.
+    - cron: '10 1,3,5 * * *'
 permissions:
   contents: write
 concurrency:
@@ -47,8 +51,8 @@ jobs:
           const market=read('data/market/latest.json'), prior=read('data/enhanced-macd/latest.json');
           const done=prior.date===market.tradeDateIso && prior.snapshotHash===market.contentSha256 &&
             prior.result?.complete===true && prior.result.errors?.length===0 && prior.result.incomplete?.length===0;
-          const shouldRun=process.env.EVENT==='workflow_dispatch' || ((process.env.EVENT!=='workflow_run' || !done) &&
-            market.marketCoverageReady===true && withinCollectionWindow(market.tradeDateIso,new Date()));
+          const shouldRun=process.env.EVENT==='workflow_dispatch' || (!done &&
+            market.marketCoverageReady===true && withinCollectionWindow(market.tradeDateIso,new Date(),market.marketCalendar));
           console.log({date:market.tradeDateIso,done,shouldRun});
           appendFileSync(process.env.GITHUB_OUTPUT,'scan='+shouldRun+'\n');
           NODE

@@ -8,7 +8,8 @@ import Core from '../enhanced-macd-v923.js';
 import { sourceUrl as archiveSource } from './build-official-research-history.mjs';
 import { buildPostmarketBreadth, officialBreadthQuote } from './build-postmarket-breadth-v926.mjs';
 import {
-  SOURCES, normalizeMarketDate, extractTwseMiIndexRows, extractTpexDailyQuoteRows, normalizeQuote
+  SOURCES, normalizeMarketDate, extractTwseMiIndexRows, extractTpexDailyQuoteRows, normalizeQuote,
+  expectedCompletedDate, taipeiMarketClock
 } from './update-market-snapshot.mjs';
 
 const markets = ['TWSE', 'TPEX'];
@@ -21,12 +22,23 @@ const iso = raw => {
   const date = normalizeMarketDate(raw);
   return date && date.slice(0, 4) + '-' + date.slice(4, 6) + '-' + date.slice(6);
 };
-export function withinCollectionWindow(date, now) {
+export function withinCollectionWindow(date, now, marketCalendar) {
+  if (!Core.validDate(date) || !Number.isFinite(now?.getTime?.())) return false;
   const local = new Date(now.getTime() + 8 * 3_600_000).toISOString();
   const day = local.slice(0, 10);
   const time = local.slice(11, 16);
   const yesterday = new Date(Date.parse(day) - 86_400_000).toISOString().slice(0, 10);
-  return (date === day && time >= '17:35') || (date === yesterday && time < '09:00');
+  if ((date === day && time >= '17:35') || (date === yesterday && time < '09:00')) return true;
+  // A late company refresh may arrive after 09:00 on an exchange-closed day.
+  // Never extend into the next trading session, or reopen an older signal day.
+  const elapsed = (Date.parse(day) - Date.parse(date)) / 86_400_000;
+  if (!(elapsed >= 1 && elapsed <= 4) || marketCalendar?.ready !== true ||
+      marketCalendar.source !== SOURCES.twseHolidaySchedule || !Array.isArray(marketCalendar.closures)) return false;
+  const clock = taipeiMarketClock(now, marketCalendar);
+  const special = (marketCalendar.specialTradingDates ?? []).some(row => normalizeMarketDate(row?.date) === clock.today);
+  if ((special || !clock.marketClosed) && time >= '09:00') return false;
+  try { return expectedCompletedDate(marketCalendar, now) === compact(date); }
+  catch { return false; }
 }
 const stockCode = value => String(value ?? '').trim();
 const equityCode = /^[1-9]\d{3}$/;
@@ -127,8 +139,8 @@ function parseCompanies(rows, market, sessions) {
   return { companies, reportDate };
 }
 
-function parseHalts(rows, market, date, retrievedAt) {
-  if (!Array.isArray(rows) || !withinCollectionWindow(date, new Date(retrievedAt))) throw Error('官方停牌資料時間未對齊');
+function parseHalts(rows, market, date, retrievedAt, marketCalendar) {
+  if (!Array.isArray(rows) || !withinCollectionWindow(date, new Date(retrievedAt), marketCalendar)) throw Error('官方停牌資料時間未對齊');
   if (market === 'TPEX') {
     if (!rows.length || rows.some(row => iso(row.Date) !== date || !Object.hasOwn(row, 'SuspensionOfTrading'))) {
       throw Error('櫃買停牌資料日期或欄位缺漏');
@@ -353,7 +365,7 @@ export async function collect(root, fetcher = fetch, now = new Date(), {captureB
       calendar.source !== 'https://www.twse.com.tw/exchangeReport/FMTQIK' ||
       calendar.sourceSnapshotHash !== snapshot.contentSha256 ||
       calendar.sourceSnapshotDate !== date || sessions.at(-1) !== date ||
-      !withinCollectionWindow(date, now)) {
+      !withinCollectionWindow(date, now, snapshot.marketCalendar)) {
     throw Error('等候已完成且仍在盤後收集時段的上市櫃官方快照與交易日曆');
   }
 
@@ -380,12 +392,12 @@ export async function collect(root, fetcher = fetch, now = new Date(), {captureB
     try {
       const { quotes, companies: companyFeed, status } = feeds[market];
       if (!quotes || !companyFeed || !status) continue;
-      if ([quotes, companyFeed, status].some(feed => !withinCollectionWindow(date, new Date(feed.receipt.retrievedAt)))) {
+      if ([quotes, companyFeed, status].some(feed => !withinCollectionWindow(date, new Date(feed.receipt.retrievedAt), snapshot.marketCalendar))) {
         throw Error('官方資料未於訊號日取得');
       }
       const { companies, reportDate } = parseCompanies(companyFeed.rows, market, sessions);
       const quoteMap = parseQuotes(quotes.rows, market, date);
-      const halted = parseHalts(status.rows, market, date, status.receipt.retrievedAt);
+      const halted = parseHalts(status.rows, market, date, status.receipt.retrievedAt, snapshot.marketCalendar);
       receipts.find(receipt => receipt.market === market && receipt.dataset === 'companies').date = reportDate;
       receipts.find(receipt => receipt.market === market && receipt.dataset === 'quotes').date = date;
       receipts.find(receipt => receipt.market === market && receipt.dataset === 'status').date = date;
@@ -429,7 +441,12 @@ export async function collect(root, fetcher = fetch, now = new Date(), {captureB
         const notice=reviewedSuspension(reviewed,{market,code,date,officialQuote:raw,archivedBar:sameDay});
         if (notice) suspensionNoticesUsed.push(notice);
         const suspended=halted.has(code) || volume === 0 || !!notice;
-        universe.push({ ...stock, name: stock.name || quoteName || code, suspended, quoteVolume: volume, bars });
+        const firstSessionVerified = company?.product === 'COMMON' && company.companyDate === date &&
+          company.listingDate === date && typeof quoteName === 'string' &&
+          company.name === quoteName.trim() && Core.validBar(bars.at(-1), date) && bars.at(-1).volume > 0 &&
+          bars.slice(0, -1).every(bar => bar === null);
+        universe.push({ ...stock, name: stock.name || quoteName || code, suspended, quoteVolume: volume, bars,
+          ...(firstSessionVerified ? { firstSessionVerified: true } : {}) });
         if (quoteStates) quoteStates.set(`${market}:${code}`,{...officialBreadthQuote(market,raw),halted:halted.has(code)||!!notice});
       }
     } catch (error) {
