@@ -517,3 +517,6 @@ html[data-site-theme=light] body.ui-polish-v1 .ux-breadth-track {background:var(
 html[data-site-theme=light] body.ui-polish-v1 .up-nav-links a:is(:hover,.is-active,[aria-current=location]) {
   background:var(--accent-soft)!important;color:var(--accent-hover)!important;border-color:transparent!important;
 }
+
+/* Keep this entry usable on both market and stock tabs. */
+html[data-quant943] #nHookMa10Link{display:inline-flex;align-items:center;min-height:44px;max-width:100%;box-sizing:border-box;margin:0 0 .6rem;padding:.4rem .75rem;white-space:normal}

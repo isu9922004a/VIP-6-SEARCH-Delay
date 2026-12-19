@@ -47,7 +47,7 @@ function stampRelease(html){
     stamp('<html lang=', '<html data-quant943 lang=');
     stamp('research-integration-v1.js?v='+v+'-RESEARCH1','research-integration-v1.js?v='+v+'-ENGULF1');
     stamp('mario-theme-v930.js?v=V9.34-RELEASE1','mario-theme-v930.js?v=V9.51-DAY1');
-    stamp('<link rel="stylesheet" href="./mario-theme-v930.css?v=V9.30-1">','<link rel="stylesheet" href="./mario-theme-v930.css?v=V9.51-DAY1">\n<link rel="stylesheet" href="./quant-dashboard-v943.css?v=V9.51-DAY1">\n<script defer src="./quant-dashboard-v943.js?v=V9.43-QUANT1-NHOOK1"></script>');
+    stamp('<link rel="stylesheet" href="./mario-theme-v930.css?v=V9.30-1">','<link rel="stylesheet" href="./mario-theme-v930.css?v=V9.51-DAY1">\n<link rel="stylesheet" href="./quant-dashboard-v943.css?v=V9.51-DAY1-NHOOK2">\n<script defer src="./quant-dashboard-v943.js?v=V9.43-QUANT1-NHOOK2"></script>');
   }
   if(v==='V9.45'||['V9.49','V9.50','V9.51','V9.53'].includes(v))for(const [asset,previous] of Object.entries({
     'viewport-mode-v90.js':'V9.31.1',
