@@ -63,10 +63,11 @@ export async function stockOutlook(app,code,date,close,market){
   const defense=downside(close,{support:t?.support?.value,preparatory:t?.preparatory?.value});
   if(defense)notes.push('下檔防守：'+defense);
  }
- return {...status,summary,notes,entryLevels:stockEntryLevels(stage)};
+ return {...status,summary,notes,entryLevels:stockEntryLevels(stage),
+  loadProgress:()=>import('./stock-pattern-progress-ui.mjs?v=1').then(m=>m.patternProgress(app,raw,p))};
 }
 
-export function mountBreakout(host,app){
+export function mountBreakout(host,app,{progressHost,onProgress}={}){
  let active;
  function show(status){
   const doc=host.ownerDocument;
@@ -90,14 +91,42 @@ export function mountBreakout(host,app){
   }else host.append(el('p',status.detail));
   host.append(entryPanel(el,status.entryLevels??stockEntryLevels(null)));
  }
+ function renderProgress(view,busy=false){
+  if(!progressHost)return;
+  const el=(tag,text)=>{const n=host.ownerDocument.createElement(tag);n.textContent=text;return n;};
+  const heading=el('h3','型態確認進度');
+  progressHost.hidden=false;
+  progressHost.replaceChildren(heading);
+  if(busy)progressHost.append(el('p','正在核對同日盤後關卡…'));
+  else if(!view||view.status==='unverified')progressHost.append(el('p','盤後資料待核對，不判定成敗。'));
+  else{
+   progressHost.append(el('p',view.date+' 盤後｜關卡及成交量'));
+   const list=el('ul','');
+   for(const text of view.lines)list.append(el('li',text));
+   progressHost.append(list,el('small','型態確認是盤後觀察，不是 N 字目標測算，也不影響評分。'));
+  }
+ }
  return raw=>{
-  if(!raw){active=null;host.hidden=true;host.replaceChildren();return;}
+  if(!raw){
+   active=null;host.hidden=true;host.replaceChildren();
+   if(progressHost){progressHost.hidden=true;progressHost.replaceChildren();}
+   onProgress?.(null);return;
+  }
   if(active===raw)return;
   active=raw;
+  renderProgress(null,true);onProgress?.(null);
   const code=String(raw.stock||raw.code);
   host.hidden=false;
   host.textContent='正在核對盤後突破狀態…';
   stockOutlook(app,code,raw.closeDate,raw.close,raw.market)
-   .catch(()=>stockBreakout(null)).then(status=>{if(active===raw)show(status);});
+   .catch(()=>stockBreakout(null)).then(async status=>{
+    if(active!==raw)return;
+    show(status); // Optional #10 data must not delay existing reports or charts.
+    if(!progressHost)return;
+    const progress=await status.loadProgress?.().catch(()=>null);
+    if(active!==raw)return;
+    renderProgress(progress);
+    onProgress?.(progress??null);
+   });
  };
 }

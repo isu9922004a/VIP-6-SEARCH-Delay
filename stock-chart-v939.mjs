@@ -14,6 +14,9 @@ const ratioText = value => finite(value) ? ratioFmt.format(value) + ' 倍' : '�
 const divide = (a, b) => finite(a) && finite(b) && b > 0 ? a / b : null;
 const NS = 'http://www.w3.org/2000/svg';
 const chartCleanup = new WeakMap();
+const chartProgress = new WeakMap();
+
+export function setStockChartProgress(host,view) {chartProgress.get(host)?.(view);}
 
 function avg(rows, i, count, key) {
   if (i < count - 1 || i >= rows.length) return null;
@@ -108,7 +111,7 @@ export function buildStockChartModel(report) {
   const yesterday = contiguous(rows, i, 2) ? rows[i - 1].volume : null;
   const prior5 = contiguous(rows, i, 6) ? avg(rows, i - 1, 5, 'volume') : null;
   return {
-    ok: true, code, date, rows,
+    ok: true, code, market, date, close: rows.at(-1).close, rows,
     source: meta.source || c?.source || market + ' 已核對日線',
     volumeAvailable: rows.some(row => row.volume != null),
     stats: { today, yesterday, prior5, vsPrevious: divide(today, yesterday), vsPrior5: divide(today, prior5) },
@@ -123,7 +126,7 @@ const svgNode = (doc, kind, attrs = {}, value) => {
   return node;
 };
 
-function renderPlot(doc, svg, rows, width, focusIndex, selection) {
+function renderPlot(doc, svg, rows, width, focusIndex, selection, levels) {
   const W = Math.max(260, Math.min(960, width)), inset = 9, right = 63;
   const hasVolume = rows.some(row => row.volume != null);
   const H = hasVolume ? 290 : 227, y0 = 9, priceBottom = 173, vTop = 193, vBottom = hasVolume ? 262 : 202, end = W - right;
@@ -174,6 +177,12 @@ function renderPlot(doc, svg, rows, width, focusIndex, selection) {
     }
     if (path.length) draw('path', { d: path.join(' '), stroke: color, class: 'stock939-ma', 'data-line': key });
   }
+  for (const item of levels) {
+    if (item.price < lo || item.price > hi) continue;
+    const y=yp(item.price), index=rows.findIndex(row=>row.date===item.date);
+    draw('line',{x1:inset,x2:end,y1:y,y2:y,stroke:item.color,class:'stock939-confirmation-level','data-pattern-level':item.id});
+    if(index>=0)draw('circle',{cx:xp(index),cy:y,r:4,fill:item.color,class:'stock939-confirmation-point','data-pattern-date':item.date});
+  }
   if (!hasVolume) label((inset + end) / 2, vTop + 4, '成交量尚未核對', 'middle');
   const cursor = draw('line', { y1: y0, y2: vBottom, class: 'stock939-cursor' });
   const setCursor = i => {
@@ -196,7 +205,7 @@ function renderPlot(doc, svg, rows, width, focusIndex, selection) {
 export function mountStockChart(host, report) {
   if (!host?.ownerDocument) return null;
   chartCleanup.get(host)?.();
-  chartCleanup.delete(host);
+  chartCleanup.delete(host);chartProgress.delete(host);
   const doc = host.ownerDocument;
   const el = (tag, value, className) => {
     const node = doc.createElement(tag);
@@ -245,7 +254,41 @@ export function mountStockChart(host, report) {
     row.append(el('dt', label), el('dd', value));
     stats.append(row);
   }
-  let range = 30, focusIndex, displayed, plot, renderedWidth;
+  const progressLegend=el('ul',null,'stock939-confirmation-legend');
+  progressLegend.setAttribute('aria-label','已核對的型態關卡');
+  progressLegend.hidden=true;
+  let range = 30, focusIndex, displayed, plot, renderedWidth, previousProgress, levels=[];
+  const tone={'prior-low':'#53e0a7','prior-ma':'#70c9ff','prior-high':'#ffce75','swing-high':'#d1b4ff',breakout:'#ffce75'};
+  function setProgress(view){
+    if(view===previousProgress)return;
+    previousProgress=view;levels=[];
+    if(view?.code===model.code&&view.market===model.market&&view.date===model.date&&view.close===model.close&&Array.isArray(view.levels)){
+      levels=view.levels.filter(item=>Object.hasOwn(tone,item?.id)&&Number.isFinite(item.price)&&item.price>0).map(item=>{
+        const bar=model.rows.find(row=>row.date===item.date&&row.date<=model.date);
+        const matches=bar&&(item.id==='prior-low'?bar.low===item.price:
+          ['prior-high','swing-high'].includes(item.id)?bar.high===item.price:
+          item.id==='breakout'?false:true);
+        return {...item,date:matches?item.date:null,color:tone[item.id]};
+      });
+    }
+    progressLegend.hidden=!levels.length;
+    progressLegend.replaceChildren(...levels.map(item=>{
+      const li=el('li');li.style.setProperty('--stock939-confirmation-color',item.color);
+      const label=item.label+' '+fmt(item.price,' 元');
+      if(item.date){
+        const button=el('button',item.date.slice(5)+'｜'+label);
+        button.type='button';button.addEventListener('click',()=>{
+          const i=model.rows.findIndex(row=>row.date===item.date);
+          const required=model.rows.length-i;
+          if(required>range){range=RANGES.find(r=>r>=required)||RANGES.at(-1);render(true);}
+          select(displayed.findIndex(row=>row.date===item.date));
+        });
+        li.append(button);
+      }else li.append(el('span',label));
+      return li;
+    }));
+    render();
+  }
   const viewport = doc.defaultView;
   const buttons = RANGES.map(value => {
     const button = el('button', value + '日');
@@ -272,7 +315,7 @@ export function mountStockChart(host, report) {
     info.textContent = model.date + ' 盤後｜' + (displayed.length < range ?
       `僅有 ${displayed.length} / ${range} 根已核對日 K` : `最近 ${displayed.length} 個交易日`);
     renderedWidth = chartWrap.clientWidth || 640;
-    plot = renderPlot(doc, svg, displayed, renderedWidth, focusIndex, select);
+    plot = renderPlot(doc, svg, displayed, renderedWidth, focusIndex, select, levels);
     select(focusIndex);
   }
   chartWrap.addEventListener('keydown', event => {
@@ -283,12 +326,12 @@ export function mountStockChart(host, report) {
   });
   svg.addEventListener('pointermove', event => { if (event.pointerType === 'mouse') plot?.pointer(event); });
   svg.addEventListener('click', event => plot?.pointer(event));
-  section.append(info, tabs, legend, chartWrap, detail, stats, el('p',
+  section.append(info, tabs, legend, chartWrap, progressLegend, detail, stats, el('p',
     '1 張等於 1,000 股。近 5 日均量比以今日除以前 5 個交易日均量（不含今日）。來源：' +
       (model.source === 'Verified official exchange daily archive' ? '交易所官方盤後封存' : model.source),
     'stock939-chart-note'));
   host.replaceChildren(section);
-  render(true);
+  render(true);chartProgress.set(host,setProgress);
   // Drawing must not be tied to element resize delivery in WebKit: changing
   // the SVG can change its containing height. Only redraw for a new width.
   if (viewport?.requestAnimationFrame) {
