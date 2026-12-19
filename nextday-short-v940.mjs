@@ -17,6 +17,11 @@ const auditReasons=[
  '非普通股','未滿 21 根連續有效日 K','完成日 K 或最後一日量價不符','完成日 K 尚未核驗','官方成交金額尚未核驗',
  '日量、均量或相對量不足','當日振幅不足或接近跌停','未符合高檔爆量上影或短均／弱勢轉折','隔日盤後觀察候選',
 ];
+// Display accessor: call only with a scan returned by the official reader.
+export function verifiedShortAudit(scan,code){
+ const row=scan?.rows?.find(r=>r[0]===code);
+ return row?{status:statuses[row[1]],reason:auditReasons[row[2]]}:null;
+}
 const FLAG='暫停現股賣出後現款買進當沖註記';
 const fields=['open','high','low','close','volume'];
 const iso=/^\d{4}-\d{2}-\d{2}$/;

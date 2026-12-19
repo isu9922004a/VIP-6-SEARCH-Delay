@@ -1,0 +1,49 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import {daytradeCardsForStock,readStockDaytradeCards} from '../../stock-daytrade-pricecards-ui.mjs';
+
+const date='2026-12-18';
+const file=p=>fs.readFileSync(new URL('../../'+p,import.meta.url),'utf8');
+const parse=p=>JSON.parse(file(p));
+const officialMarket=parse('data/market/archive/2026-12-18.json');
+const quote=officialMarket.rows.find(row=>row.code==='6887');
+const report=(q,d=date)=>({stock:q.code,name:q.name,market:q.market,close:q.close,closeDate:d});
+const longRow={code:quote.code,name:quote.name,date,entry:26,stop:25.5,noChase:26};
+const long={date,candidates:[longRow],auditRows:[{...longRow,status:'CANDIDATE'}]};
+test('formal candidate plan displays the exact archived pair and opening no-chase gate',()=>{
+ const [buy,sell]=daytradeCardsForStock(report(quote),officialMarket,{long});
+ assert.match(buy.priceLine,/觸發價（買進）：26 元｜止損價（賣出）：25\.50 元/);
+ assert.match(buy.detail,/高於 26 元.*不追價/);
+ assert.equal(buy.status,'待盤中確認');assert.equal(sell.entry,null);
+});
+test('a stale date, name, market or close cannot inherit a different price plan',()=>{
+ for(const raw of [report(quote,'2026-12-17'),{...report(quote),name:'別的股票'},
+  {...report(quote),market:'TPEX'},{...report(quote),close:27}]){
+  const [buy]=daytradeCardsForStock(raw,officialMarket,{long});
+  assert.equal(buy.status,'同日資料尚未核驗');assert.equal(buy.entry,null);
+ }
+});
+test('formal archived session: short candidate 3037 has no exec plan; 6887 was audited not listed',async()=>{
+ const longSha='0423ca250ad6ac26b1ddefc8c45549cdd0cc0c0e2187c9d3fb4734d54982f464';
+ const shortSha='78b84640599407313617341c9ca763b5a0194f9f73d9465a7d7186a0d93c858f';
+ const m={
+  'data/market/latest.json':JSON.stringify(officialMarket),
+  'data/nextday-daytrade/latest.json':JSON.stringify({date,rules:'nextday-daytrade-v1',
+   marketSha256:officialMarket.contentSha256,contentSha256:longSha,path:'data/nextday-daytrade/archive/'+date+'-'+longSha+'.json'}),
+  'data/nextday-short/latest.json':JSON.stringify({date,rule:'nextday-short-v940-1',
+   marketSha256:officialMarket.contentSha256,contentSha256:shortSha,path:'data/nextday-short/archive/'+date+'-'+shortSha+'.json'}),
+ };
+ const short=officialMarket.rows.find(row=>row.code==='3037');
+ const app={fetch:async url=>{
+  const key='data/'+url.pathname.split('/data/').at(-1);
+  return {ok:true,text:async()=>m[key]??file(key)};
+ }};
+ const [buy,sell]=await readStockDaytradeCards(app,report(short));
+ assert.equal(buy.status,'未列入正式候選');
+ assert.match(sell.status,/已列入候選.*待盤中確認/);
+ assert.match(sell.detail,/未提供可用的放空與回補價/);
+ assert.equal(sell.entry,null);assert.equal(sell.stop,null);
+ const [noLong,noShort]=await readStockDaytradeCards(app,report(quote));
+ assert.equal(noLong.status,'未列入正式候選');assert.equal(noShort.status,'未列入正式候選');
+});
