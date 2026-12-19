@@ -11,14 +11,19 @@ function price(value){
 function entryPanel(el,levels){
  const panel=el('section','');
  panel.className='entry-levels';
- panel.setAttribute('aria-label','突破與回測的盤後參考價');
+ panel.setAttribute('aria-label','波段價位（1～5 個交易日）');
+ const title=el('h3','波段價位｜1～5 個交易日');title.className='entry-plan-heading';
+ panel.append(title);
  for(const track of levels){
   const card=el('article','');
   // Preserve the shared wording: the global beginner glossary skips inline research.
   card.className='research-inline';
   card.dataset.entry=track.id;
   const prices=el('dl','');
-  for(const [label,value] of [['買進觸發價',track.triggerPrice],['賣出停損參考價',track.stopPrice]]){
+  const observation=track.statusText.startsWith('只是觀察價');
+  const fields=observation?[['觀察價',track.triggerPrice],['失效參考',track.stopPrice]]:
+   [['買進觸發價',track.triggerPrice],['賣出停損參考價',track.stopPrice]];
+  for(const [label,value] of fields){
    const pair=el('div','');
    pair.append(el('dt',label),el('dd',price(value)));
    prices.append(pair);
@@ -27,7 +32,7 @@ function entryPanel(el,levels){
   if(track.confirmationText)card.append(el('p',track.confirmationText));
   panel.append(card);
  }
- panel.append(el('small',stockEntryNotice+' 這裡只提供參考，不會自動下單。'));
+ panel.append(el('small',stockEntryNotice+' 波段等收盤確認。這裡只提供參考，不會自動下單。'));
  return panel;
 }
 
@@ -67,9 +72,9 @@ export async function stockOutlook(app,code,date,close,market){
   loadProgress:()=>import('./stock-pattern-progress-ui.mjs?v=1').then(m=>m.patternProgress(app,raw,p))};
 }
 
-export function mountBreakout(host,app,{progressHost,onProgress}={}){
+export function mountBreakout(host,app,{progressHost,onProgress,showDaytrade=false}={}){
  let active;
- function show(status){
+ function show(status,daytrade){
   const doc=host.ownerDocument;
   const el=(tag,text)=>{const n=doc.createElement(tag);n.textContent=text;return n;};
   const title=el('strong',status.title);
@@ -89,6 +94,7 @@ export function mountBreakout(host,app,{progressHost,onProgress}={}){
    });
    host.append(more);
   }else host.append(el('p',status.detail));
+  if(daytrade)host.append(daytrade);
   host.append(entryPanel(el,status.entryLevels??stockEntryLevels(null)));
  }
  function renderProgress(view,busy=false){
@@ -118,10 +124,22 @@ export function mountBreakout(host,app,{progressHost,onProgress}={}){
   const code=String(raw.stock||raw.code);
   host.hidden=false;
   host.textContent='正在核對盤後突破狀態…';
+  let daytrade;
+  if(showDaytrade){
+   daytrade=host.ownerDocument.createElement('section');
+   daytrade.className='stock-daytrade-pricecards';
+   daytrade.setAttribute('aria-label','下一個交易日當沖價位');
+   daytrade.setAttribute('aria-live','polite');
+   daytrade.textContent='當沖價位｜正在核對同日榜單…';
+   void import('./stock-daytrade-pricecards-ui.mjs?v=1').then(async m=>{
+    const views=await m.readStockDaytradeCards(app,raw);
+    if(active===raw)m.renderStockDaytradeCards(daytrade,views,{date:raw.closeDate});
+   }).catch(()=>{if(active===raw)daytrade.textContent='當沖價位｜同日資料尚未核驗，不沿用舊榜。';});
+  }
   stockOutlook(app,code,raw.closeDate,raw.close,raw.market)
    .catch(()=>stockBreakout(null)).then(async status=>{
     if(active!==raw)return;
-    show(status); // Optional #10 data must not delay existing reports or charts.
+    show(status,daytrade); // Optional #10 data must not delay existing reports or charts.
     if(!progressHost)return;
     const progress=await status.loadProgress?.().catch(()=>null);
     if(active!==raw)return;

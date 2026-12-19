@@ -1,4 +1,4 @@
-import {mountBreakout} from './stock-breakout-ui-v951.mjs?v=V9.53-PATTERN1';
+import {mountBreakout} from './stock-breakout-ui-v951.mjs?v=V9.53-PRICE1';
 import {mountStockChart,setStockChartProgress} from './stock-chart-v939.mjs?v=V9.53-PATTERN1';
 import {mountStockTools} from './stock-tools-v939.mjs';
 import {mountStockPosition} from './stock-position-v939.mjs';
@@ -10,7 +10,7 @@ export function installStockWorkspace(document,window){
  if(!result||!search||!top||!center||document.getElementById('stockChartHostV939'))return;
  for(const name of ['stock-workspace','stock-chart','stock-position']){
   const style=document.createElement('link');style.rel='stylesheet';
-  style.href=new URL('./'+name+'-v939.css'+(name==='stock-workspace'?'?v=V9.53-PATTERN1':''),document.baseURI).href;document.head.append(style);
+  style.href=new URL('./'+name+'-v939.css'+(name==='stock-workspace'?'?v=V9.53-PRICE1':''),document.baseURI).href;document.head.append(style);
  }
  const chart=document.createElement('section');
  chart.id='stockChartHostV939';chart.className='panel stock-workspace-chart939';chart.hidden=true;
@@ -28,7 +28,7 @@ export function installStockWorkspace(document,window){
  progressHost.setAttribute('aria-label','型態確認進度');progressHost.setAttribute('aria-live','polite');
  card.after(progressHost);
  let progress;
- const breakout=mountBreakout(card,window,{progressHost,onProgress:view=>{progress=view;setStockChartProgress(chart,view);}});
+ const breakout=mountBreakout(card,window,{progressHost,showDaytrade:true,onProgress:view=>{progress=view;setStockChartProgress(chart,view);}});
  const business=document.createElement('section');
  business.id='stockFundamental953';business.hidden=true;
  business.setAttribute('aria-label','本業確認卡');

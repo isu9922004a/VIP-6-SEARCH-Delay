@@ -47,3 +47,8 @@ html[data-site-theme="original"] #stockPatternProgress953{background:#142037;col
 .stock939-confirmation-legend li{display:flex;align-items:center;gap:.35rem;max-width:100%;font:500 .85rem/1.35 system-ui,sans-serif}
 .stock939-confirmation-legend li::before{content:"";width:.65rem;height:.65rem;flex:0 0 .65rem;background:var(--stock939-confirmation-color);border:1px solid #3f536c;border-radius:50%}
 .stock939-confirmation-legend button{min-height:44px;text-align:start;color:inherit;background:transparent;text-decoration:underline;border:0;padding:0 .25rem;cursor:pointer}
+
+#stockBreakout951 .entry-plan-heading{flex:0 0 100%;margin:0;font-size:17px;color:inherit}
+#stockBreakout951 .stock-daytrade-pricecards{margin-block:12px}
+#stockBreakout951 .stock-daytrade-pricecards h3{color:inherit;font-size:17px;margin:0}
+#stockBreakout951 .stock-daytrade-pricecards article>div{font-variant-numeric:tabular-nums;font-weight:700}

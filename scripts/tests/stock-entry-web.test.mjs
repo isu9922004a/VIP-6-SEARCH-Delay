@@ -28,7 +28,7 @@ test('web entry cards keep warnings with their own prices and clear stale values
  const cards=find(host,'article');
  assert.deepEqual(cards.map(c=>c.dataset.entry),['BREAKOUT','RETEST']);
  assert.deepEqual(cards.map(c=>texts(c,'strong')[0]),['突破','回測']);
- assert.deepEqual(texts(cards[0],'dt'),['買進觸發價','賣出停損參考價']);
+ assert.deepEqual(texts(cards[0],'dt'),['觀察價','失效參考']);
  assert.deepEqual(texts(host,'dd'),['49.19 元','41.50 元','暫無','暫無']);
  assert.match(texts(cards[0],'p')[0],/不宜當成買點/);
  assert.ok(cards[0].children.findIndex(n=>n.tag==='p')<cards[0].children.findIndex(n=>n.tag==='dl'));
