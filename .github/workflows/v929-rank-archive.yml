@@ -24,7 +24,7 @@ jobs:
         github.event.workflow_run.head_branch == 'main' &&
         github.event.workflow_run.head_repository.full_name == github.repository))
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 30
     outputs:
       sha256: ${{ steps.publish.outputs.sha256 }}
     steps:
@@ -33,10 +33,27 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '24'
-      - if: github.event_name == 'workflow_run' || github.event_name == 'push'
-        name: Check today’s same-source data before the automatic scan
+      - name: Validate and publish current completed-session archive
+        id: publish
+        shell: bash
         run: |
-          node --input-type=module - <<'NODE'
+          set -euo pipefail
+          pin_paths=('*.js' '*.mjs' '*.cjs' data/index/TAIEX.json data/market/ data/research/ lifeline-liquidity-v97.json data/low-base-breakout/latest.json)
+          refresh_base() {
+            git fetch origin main
+            base=$(git rev-parse FETCH_HEAD)
+          }
+          same_inputs() {
+            local diff_status=0
+            git diff --quiet "$1" "$2" -- "${pin_paths[@]}" || diff_status=$?
+            if ((diff_status > 1)); then exit "$diff_status"; fi
+            return "$diff_status"
+          }
+          scan_on_base() {
+            git switch --detach "$base"
+            scanned=$(git rev-parse HEAD)
+            if [[ "$GITHUB_EVENT_NAME" == workflow_run || "$GITHUB_EVENT_NAME" == push ]]; then
+              node --input-type=module - <<'NODE'
           import assert from 'node:assert/strict';
           import {readFileSync} from 'node:fs';
           import {selectChipsSession} from './scripts/v935-chips-session.mjs';
@@ -48,15 +65,15 @@ jobs:
             history.snapshotContentSha256===market.contentSha256&&history.universe===market.rows.length,
             'Current completed-session market and official history must match before scanning');
           NODE
-      - run: node scripts/audit-v929-universe.cjs /tmp/v929-rank
-      - name: Validate and publish current completed-session archive
-        id: publish
-        shell: bash
-        run: |
-          set -euo pipefail
-          node - <<'NODE'
+            fi
+            mkdir -p /tmp/v929-rank
+            scan_dir=$(mktemp -d /tmp/v929-rank/scan.XXXXXX)
+            node scripts/audit-v929-universe.cjs "$scan_dir"
+          }
+          validate_candidate() {
+            node - "$scan_dir/rank-archive.json" <<'NODE'
           const fs=require('node:fs'),assert=require('node:assert/strict'),crypto=require('node:crypto'),A=require('./strategy-low-base-archive-v929');
-          const market=require('./data/market/latest.json'),cal=require('./data/market/research-calendar.json'),ix=require('./data/index/TAIEX.json'),rank=require('/tmp/v929-rank/rank-archive.json');
+          const market=require('./data/market/latest.json'),cal=require('./data/market/research-calendar.json'),ix=require('./data/index/TAIEX.json'),rank=require(process.argv[2]);
           const {expectedSession}=require('./telegram-bot/core.mjs');
           assert.equal(rank.date,expectedSession(ix,new Date()),'Expected latest completed session');
           assert.equal(ix.closeDate,rank.date);assert.equal(cal.verified,true);assert.equal(cal.sourceSnapshotDate,rank.date);assert.equal(cal.sourceSnapshotHash,market.contentSha256);
@@ -64,24 +81,37 @@ jobs:
           assert.equal(A.validate(rank,{date:market.tradeDateIso,snapshotHash:market.contentSha256,historyManifestHash}).ok,true);
           if(fs.existsSync('data/low-base-breakout/latest.json'))assert.ok(rank.date>=require('./data/low-base-breakout/latest.json').date);
           NODE
-          scanned=$(git rev-parse HEAD)
-          # Other publishers update unrelated archives throughout the evening.
-          # Keep the scanner, inputs and previous target pinned across push retries.
+          }
+          refresh_base
+          scanned=''
           for attempt in 1 2 3; do
-            git fetch origin main
-            base=$(git rev-parse FETCH_HEAD)
-            git diff --quiet "$scanned" "$base" -- '*.js' '*.mjs' '*.cjs' data/index/TAIEX.json data/market/ data/research/ lifeline-liquidity-v97.json data/low-base-breakout/latest.json || {
-              echo "Scanner, inputs or previous ranking changed; a fresh scan is required."; exit 1;
-            }
+            if [[ -z "$scanned" ]] || ! same_inputs "$scanned" "$base"; then
+              echo "Attempt $attempt: scanning pinned main $base."
+              scan_on_base
+              refresh_base
+            fi
+            if ! same_inputs "$scanned" "$base"; then
+              echo "::notice::Attempt $attempt: scanner inputs or previous ranking changed during scan; discarding the candidate."
+              continue
+            fi
             git switch --detach "$base"
-            cp /tmp/v929-rank/rank-archive.json data/low-base-breakout/latest.json
+            validate_candidate
+            mkdir -p data/low-base-breakout
+            cp "$scan_dir/rank-archive.json" data/low-base-breakout/latest.json
             git add data/low-base-breakout/latest.json
-            git diff --cached --quiet && break
-            git -c user.name="github-actions[bot]" -c user.email="41898282+github-actions[bot]@users.noreply.github.com" commit -m "data(v9.29): publish fifth-strategy verified candidate archive"
-            git push origin HEAD:main && break
-            if [[ "$attempt" == 3 ]]; then exit 1; fi
+            if ! git diff --cached --quiet; then
+              git -c user.name="github-actions[bot]" -c user.email="41898282+github-actions[bot]@users.noreply.github.com" commit -m "data(v9.29): publish fifth-strategy verified candidate archive"
+              if ! git push origin HEAD:main; then
+                echo "::notice::Attempt $attempt: push not accepted; fetching main before retry."
+                refresh_base
+                continue
+              fi
+            fi
+            echo "sha256=$(sha256sum data/low-base-breakout/latest.json | cut -d ' ' -f 1)" >> "$GITHUB_OUTPUT"
+            exit 0
           done
-          echo "sha256=$(sha256sum data/low-base-breakout/latest.json | cut -d ' ' -f 1)" >> "$GITHUB_OUTPUT"
+          echo "::error::Fifth-strategy archive could not be safely published within three attempts."
+          exit 1
       - uses: actions/upload-artifact@v4
         if: always()
         with:
