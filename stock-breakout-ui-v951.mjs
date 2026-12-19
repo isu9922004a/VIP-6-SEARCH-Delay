@@ -131,10 +131,10 @@ export function mountBreakout(host,app,{progressHost,onProgress,showDaytrade=fal
    daytrade.setAttribute('aria-label','下一個交易日當沖價位');
    daytrade.setAttribute('aria-live','polite');
    daytrade.textContent='當沖價位｜正在核對同日榜單…';
-   void import('./stock-daytrade-pricecards-ui.mjs?v=1').then(async m=>{
+   void import('./stock-daytrade-pricecards-ui.mjs?v=2').then(async m=>{
     const views=await m.readStockDaytradeCards(app,raw);
     if(active===raw)m.renderStockDaytradeCards(daytrade,views,{date:raw.closeDate});
-   }).catch(()=>{if(active===raw)daytrade.textContent='當沖價位｜同日資料尚未核驗，不沿用舊榜。';});
+   }).catch(error=>{console.warn('當沖價位元件暫未載入',error?.message);if(active===raw)daytrade.textContent='當沖價位｜同日資料尚未核驗，不沿用舊榜。';});
   }
   stockOutlook(app,code,raw.closeDate,raw.close,raw.market)
    .catch(()=>stockBreakout(null)).then(async status=>{
