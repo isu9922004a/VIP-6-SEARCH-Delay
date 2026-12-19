@@ -18,7 +18,7 @@ data.evaluated=2;data.complete=true;await els.reload.click();assert.match(els.st
 data.asOf='2026-12-16';await els.reload.click();assert.match(els.status.textContent,/不使用舊榜單/);
 data.asOf=day;data.marketSha256='bad';await els.reload.click();assert.match(els.status.textContent,/行情已變動/);
 assert.equal(els.cards.children.length,0);
-const host=element(), navjs=readFileSync('quant-dashboard-v943.js','utf8');
-runInNewContext(navjs,{document:{documentElement:{hasAttribute:()=>true},querySelector:s=>s==='main .quick-actions'?host:null,querySelectorAll:()=>[],getElementById:()=>null,createElement:element}});
+const host={...element(),querySelector:s=>s==='#stockInput'?{}:null,prepend(...x){this.children.unshift(...x)}}, navjs=readFileSync('quant-dashboard-v943.js','utf8');
+runInNewContext(navjs,{document:{documentElement:{hasAttribute:()=>true},querySelector:s=>s==='main.container'?host:null,querySelectorAll:()=>[],getElementById:()=>null,createElement:element}});
 assert.equal(host.children[0].href,'./n-hook-ma10.html');
 console.log('6 web data/link cases passed');
