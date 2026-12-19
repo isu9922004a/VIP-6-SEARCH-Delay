@@ -16,6 +16,9 @@ on:
       - 'n-hook-ma10.html'
       - 'stock-pattern-progress-ui.mjs'
       - 'stock-daytrade-pricecards-ui.mjs'
+      - 'swing-pullback-progress-v1.mjs'
+      - 'scripts/tests/swing-pullback-progress-v1.test.mjs'
+      - 'scripts/tests/stock-swing-pullback-web.test.mjs'
       - 'postclose-pricecard-v1.mjs'
       - 'scripts/tests/stock-daytrade-pricecards-ui.test.mjs'
       - 'scripts/tests/postclose-pricecard-v1.test.mjs'
@@ -73,7 +76,7 @@ jobs:
         run: |
           node scripts/validate-v930.cjs
           node scripts/tests/n-hook-ma10-ui.test.mjs
-          node --test scripts/tests/stock-pattern-progress-ui.test.mjs scripts/tests/stock-chart-v939.test.mjs scripts/tests/stock-daytrade-pricecards-ui.test.mjs scripts/tests/postclose-pricecard-v1.test.mjs scripts/tests/stock-entry-web.test.mjs
+          node --test scripts/tests/stock-pattern-progress-ui.test.mjs scripts/tests/stock-chart-v939.test.mjs scripts/tests/stock-daytrade-pricecards-ui.test.mjs scripts/tests/postclose-pricecard-v1.test.mjs scripts/tests/stock-entry-web.test.mjs scripts/tests/swing-pullback-progress-v1.test.mjs scripts/tests/stock-swing-pullback-web.test.mjs
           node scripts/tests/nextday-scenario-ui.test.mjs
           node scripts/verify-nextday-daytrade-v1.mjs
           node scripts/publish-nextday-short-v940.mjs --verify
@@ -110,7 +113,7 @@ jobs:
           release="$(node -p "require('./version-v50.js').displayCode")"
           files=(risk-outlook.html risk-desk-v938-model.mjs risk-desk-v938.mjs risk-desk-v938.css risk-desk-entry-v938.mjs risk-nav-v938.mjs risk-nav-v938.css volume-card-v938.mjs volume-card-v938.css market-risk-snapshot-v934.mjs postclose-dashboard-v933.mjs postclose-dashboard-v933.css strategy-extensions-v1.js nextday-daytrade-ui-v1.js nextday-daytrade-result-v1.mjs nextday-daytrade-archive-v1.mjs strong-stock-ui-v47.js research-official-history-v1.js data/nextday-daytrade/latest.json version-v50.js release-compact-v1.js mario-theme-v930.js elliott-wave-report-v1.js strategy-low-base-breakout-v929.js life-line-visual-v913.js market-life-visual-v913.js)
           files+=(fundamental-card-v953.mjs data/fundamental-check/latest.json)
-          files+=(stock-daytrade-pricecards-ui.mjs postclose-pricecard-v1.mjs stock-pattern-progress-ui.mjs pattern-confirmation-progress-v1.mjs stock-entry-levels.mjs stock-breakout-v951.mjs stock-breakout-ui-v951.mjs stock-pattern-v951.mjs sara-ui-v949.mjs)
+          files+=(swing-pullback-progress-v1.mjs stock-daytrade-pricecards-ui.mjs postclose-pricecard-v1.mjs stock-pattern-progress-ui.mjs pattern-confirmation-progress-v1.mjs stock-entry-levels.mjs stock-breakout-v951.mjs stock-breakout-ui-v951.mjs stock-pattern-v951.mjs sara-ui-v949.mjs)
           files+=(stock-workspace-v939.mjs stock-workspace-v939.css stock-chart-v939.mjs stock-chart-v939.css stock-tools-v939.mjs stock-tools-v939.css stock-position-v939.mjs stock-position-v939.css stock-signals-v939.mjs)
           files+=(stock-jump-v940.mjs stock-jump-v940.css stock-selection-funnel-v940.mjs stock-selection-funnel-v940.css nextday-short-v940-ui.mjs nextday-short-v940.mjs nextday-short-v940.css data/nextday-short/latest.json)
           files+=("$(node -p "require('./data/nextday-short/latest.json').path")")

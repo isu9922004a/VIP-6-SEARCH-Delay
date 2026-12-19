@@ -1,0 +1,12 @@
+import assert from 'node:assert/strict';
+import test from 'node:test';
+import {describeSwingPullbackProgress as observe} from '../../swing-pullback-progress-v1.mjs';
+const date='2026-12-18';
+const days=['2026-12-11','2026-12-14','2026-12-15','2026-12-16','2026-12-17',date];
+const make=(last={},prevVolumes=[200,200,200,200,200],closes=[101,102,101,100,100])=>days.map((date,i)=>({date,open:100,high:103,low:99,close:closes[i]??100,volume:prevVolumes[i]??100,...(i===5?last:{})}));
+test('volume contraction plus holding prior low and yesterday close is observation only',()=>{const x=observe({date,bars:make()});assert.equal(x.state,'stabilizing');assert.match(x.notice,/未確認長期籌碼，不是買進訊號/);});
+test('low-volume close below prior range is weak, not a B2 claim',()=>assert.equal(observe({date,bars:make({low:98,close:98})}).state,'weak'));
+test('intraday dip below floor but recovering is not falsely called stabilized or weak',()=>assert.equal(observe({date,bars:make({low:98,close:100})}).state,'watch'));
+test('requires a close above high and volume greater than exclusively previous sessions',()=>{assert.equal(observe({date,bars:make({high:106,close:105,volume:220})}).state,'firm');assert.equal(observe({date,bars:make({high:106,close:103,volume:220})}).state,'watch');assert.equal(observe({date,bars:make({high:106,close:104,volume:200})}).state,'watch');});
+test('no pullback in historical window leaves watch even with low volume',()=>assert.equal(observe({date,bars:make({close:102},[200,200,200,200,200],[99,100,100,101,101])}).state,'watch'));
+test('missing, stale, impossible, nonnumeric or duplicate bars fail closed',()=>{for(const bars of [[],make({volume:0}),make({volume:'100'}),make({date:'2026-12-17'}),make({close:110,high:100}),make().reverse()])assert.equal(observe({date,bars}).state,'unknown');assert.equal(observe().state,'unknown');});
