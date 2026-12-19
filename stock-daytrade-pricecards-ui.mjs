@@ -1,6 +1,6 @@
-import {describePostCloseDaytrade} from './postclose-pricecard-v1.mjs?v=1';
+import {describePostCloseDaytrade} from './postclose-pricecard-v1.mjs?v=2';
 import {readNextDayResult} from './nextday-daytrade-result-v1.mjs';
-import {readNextDayShort,verifiedShortAudit} from './nextday-short-v940.mjs';
+import {readNextDayShort,verifiedShortAudit} from './nextday-short-v940.mjs?v=V9.53-PRICE2';
 import * as lifecycle from './strategy-low-base-lifecycle-v929.js';
 
 const sides=['long','short'];
