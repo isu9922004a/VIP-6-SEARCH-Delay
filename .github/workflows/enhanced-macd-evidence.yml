@@ -92,7 +92,8 @@ jobs:
           appendFileSync(process.env.GITHUB_OUTPUT,'scan='+shouldRun+'\ndate='+market.tradeDateIso+'\n');
           NODE
       - uses: actions/cache/restore@v4
-        if: steps.plan.outputs.scan == 'true'
+        if: steps.plan.outputs.scan == 'true' && github.ref == 'refs/heads/main'
+        continue-on-error: true
         with:
           path: ${{ runner.temp }}/macd-company-restore/company.json
           key: macd-company-v1-${{ steps.plan.outputs.date }}-restore
@@ -117,7 +118,8 @@ jobs:
         run: |
           mkdir -p /tmp/enhanced-macd
           node scripts/collect-enhanced-macd-v923.mjs /tmp/enhanced-macd/latest.json /tmp/enhanced-macd/archive.json /tmp/enhanced-macd/breadth.json 2>&1 | tee /tmp/enhanced-macd/collect.log
-      - if: always() && steps.plan.outputs.scan == 'true'
+      - if: always() && steps.plan.outputs.scan == 'true' && github.ref == 'refs/heads/main'
+        continue-on-error: true
         name: Identify a validated same-day company capture independently of scan success
         id: company
         run: |
@@ -130,7 +132,8 @@ jobs:
           }
           NODE
       - uses: actions/cache/save@v4
-        if: always() && steps.company.outputs.key != ''
+        if: always() && steps.company.outputs.key != '' && github.ref == 'refs/heads/main'
+        continue-on-error: true
         with:
           path: ${{ runner.temp }}/macd-company-capture/company.json
           key: ${{ steps.company.outputs.key }}
