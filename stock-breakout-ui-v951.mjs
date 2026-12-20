@@ -96,7 +96,7 @@ export async function stockOutlook(app,code,date,close,market){
   if(defense)notes.push('下檔防守：'+defense);
  }
  return {...status,summary,notes,entryLevels:stockEntryLevels(stage),swingPullback:verifiedSwingPullbackProgress(history,raw),
-  loadProgress:()=>import('./stock-pattern-progress-ui.mjs?v=1').then(m=>m.patternProgress(app,raw,p))};
+  loadProgress:()=>import('./stock-pattern-progress-ui.mjs?v=V9.54-OBS1').then(m=>m.patternProgress(app,raw,p))};
 }
 
 export function mountBreakout(host,app,{progressHost,onProgress,showDaytrade=false}={}){
