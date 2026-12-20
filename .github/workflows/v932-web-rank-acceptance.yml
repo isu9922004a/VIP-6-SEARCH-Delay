@@ -112,6 +112,17 @@ jobs:
             git switch --detach FETCH_HEAD
             node scripts/publish-v932-web-ranks.mjs publish "$TRADE_DATE" /tmp/v932-ranks
             git add -- "data/web-strategy-ranks/$TRADE_DATE"
+            # Bind masks to all six receipts in the same checkout/commit. A late
+            # verified chips feed must not prevent publishing official ranks.
+            bind=$(mktemp -d)
+            if node scripts/build-ai-screen-v942.mjs --output "$bind/latest.json" --bind-rank-source "$bind/rank-source.json"; then
+              cp "$bind/latest.json" data/ai-screen/latest.json
+              cp "$bind/rank-source.json" data/ai-screen/rank-source.json
+              git add -- data/ai-screen/latest.json data/ai-screen/rank-source.json
+            else
+              echo 'AI source binding pending; leaving the prior dated artifact unchanged.'
+            fi
+            rm -rf "$bind"
             if git diff --cached --quiet; then
               echo 'changed=false' >> "$GITHUB_OUTPUT"
               exit 0
