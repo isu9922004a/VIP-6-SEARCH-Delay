@@ -7,8 +7,6 @@ on:
     paths:
       - '.github/workflows/update-market-snapshot.yml'
       - 'scripts/update-market-snapshot.mjs'
-      - 'scripts/official-industry-coverage.cjs'
-      - 'scripts/postclose-recovery.cjs'
       - 'kronos/run.py'
       - 'scripts/kronos-automation.cjs'
       - 'scripts/update-research-calendar.mjs'
