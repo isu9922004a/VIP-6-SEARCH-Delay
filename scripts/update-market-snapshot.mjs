@@ -556,8 +556,6 @@ export function verifyMarketSnapshotCoverage(snapshot) {
   if (twseCount!==counts.twseRows || tpexCount!==counts.tpexRows) {
     throw new Error('Persisted market counts do not agree with stock rows');
   }
-  assertOfficialIndustryCoverage(snapshot.rows);
-  if(new Set(snapshot.rows.map(q=>q.code)).size!==snapshot.rows.length)throw Error('Duplicated persisted stock codes; cannot publish');
   return {tradeDate,twseRows:twseCount,tpexRows:tpexCount};
 }
 
@@ -729,6 +727,8 @@ export async function main() {
   if (clock.marketClosed && prior) {
     try {
       verifyMarketSnapshotCoverage(prior);
+      assertOfficialIndustryCoverage(prior.rows);
+      if(new Set(prior.rows.map(q=>q.code)).size!==prior.rows.length)throw Error('Duplicated persisted stock codes; cannot publish');
       const audit=verifySnapshotAdvancement(prior,null,now);
       console.log(`CONFIRMED_MARKET_CLOSED: ${clock.today}｜${clock.officialClosure?.name || '週末'}｜保留已驗證 ${audit.tradeDate} 行情，不覆蓋也不補造`);
       return;
@@ -811,6 +811,8 @@ export async function main() {
   const previous = await readJsonIfExists(LATEST_PATH);
   verifySnapshotAdvancement(snapshot, previous);
   verifyMarketSnapshotCoverage(snapshot);
+  assertOfficialIndustryCoverage(snapshot.rows);
+  if(new Set(snapshot.rows.map(q=>q.code)).size!==snapshot.rows.length)throw Error('Duplicated persisted stock codes; cannot publish');
   try {
     snapshot.exclusionStatus = await updateScanExclusions(snapshot.tradeDate,ROOT);
   } catch (error) {
