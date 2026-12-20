@@ -3,9 +3,9 @@ on:
   workflow_dispatch:
   push:
     branches: [main]
-    paths: ['.github/workflows/enhanced-macd-evidence.yml', 'enhanced-macd-v923.js', 'scripts/collect-enhanced-macd-v923.mjs', 'scripts/enhanced-macd-company-replay-v1.mjs', 'scripts/tests/enhanced-macd-company-replay-v1.test.mjs', 'scripts/tests/macd-verified-history-shortfall.test.cjs']
+    paths: ['.github/workflows/enhanced-macd-evidence.yml', 'enhanced-macd-v923.js', 'scripts/collect-enhanced-macd-v923.mjs', 'scripts/enhanced-macd-company-replay-v1.mjs', 'scripts/tests/enhanced-macd-company-replay-v1.test.mjs', 'scripts/tests/macd-company-point-in-time.test.mjs', 'scripts/tests/macd-verified-history-shortfall.test.cjs']
   pull_request:
-    paths: ['.github/workflows/enhanced-macd-evidence.yml', 'enhanced-macd-v923.js', 'scripts/collect-enhanced-macd-v923.mjs', 'scripts/enhanced-macd-company-replay-v1.mjs', 'scripts/tests/enhanced-macd-company-replay-v1.test.mjs', 'scripts/tests/macd-verified-history-shortfall.test.cjs']
+    paths: ['.github/workflows/enhanced-macd-evidence.yml', 'enhanced-macd-v923.js', 'scripts/collect-enhanced-macd-v923.mjs', 'scripts/enhanced-macd-company-replay-v1.mjs', 'scripts/tests/enhanced-macd-company-replay-v1.test.mjs', 'scripts/tests/macd-company-point-in-time.test.mjs', 'scripts/tests/macd-verified-history-shortfall.test.cjs']
   workflow_run:
     workflows: ['Update TWSE TPEx market snapshot', 'Recover current post-close stock and index reports']
     branches: [main]
@@ -18,6 +18,8 @@ on:
     - cron: '40 0 * * *'
     # Taipei 09:10, 11:10, 13:10; only a verified closed-day debt can run.
     - cron: '10 1,3,5 * * *'
+    # Two bounded official company-only captures, Taiwan 18:35 / 22:35.
+    - cron: '35 10,14 * * *'
 permissions:
   contents: write
   actions: read
@@ -25,11 +27,41 @@ concurrency:
   group: enhanced-macd-evidence-${{ github.ref }}
   cancel-in-progress: false
 jobs:
+  company-snapshot:
+    if: github.event_name == 'schedule' && github.event.schedule == '35 10,14 * * *' && github.ref == 'refs/heads/main'
+    permissions:
+      contents: read
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with: {ref: main, persist-credentials: false}
+      - uses: actions/setup-node@v4
+        with: {node-version: '24'}
+      - name: Retain exact-date official company bodies if this session has completed
+        id: company
+        run: |
+          node --input-type=module - <<'NODE'
+          import {appendFileSync,readFileSync} from 'node:fs';
+          import {captureCompanyPointInTime} from './scripts/collect-enhanced-macd-v923.mjs';
+          const path=process.env.RUNNER_TEMP+'/macd-company-capture/company.json';
+          if(await captureCompanyPointInTime(process.cwd(),path)){
+            const {date,feeds}=JSON.parse(readFileSync(path,'utf8'));
+            appendFileSync(process.env.GITHUB_OUTPUT,'key=macd-company-v1-'+date+'-'+feeds.map(f=>f.receipt.sha256).join('-')+'\n');
+          }
+          NODE
+      - uses: actions/cache/save@v4
+        if: steps.company.outputs.key != ''
+        with:
+          path: ${{ runner.temp }}/macd-company-capture/company.json
+          key: ${{ steps.company.outputs.key }}
+
   collect:
     if: >-
-      (github.event_name != 'workflow_run' && (github.ref == 'refs/heads/main' || github.event_name == 'workflow_dispatch')) ||
+      (github.event_name != 'schedule' || github.event.schedule != '35 10,14 * * *') &&
+      ((github.event_name != 'workflow_run' && (github.ref == 'refs/heads/main' || github.event_name == 'workflow_dispatch')) ||
       (github.event_name == 'workflow_run' && github.event.workflow_run.conclusion == 'success' &&
-       github.event.workflow_run.head_branch == 'main' && github.event.workflow_run.head_repository.full_name == github.repository)
+       github.event.workflow_run.head_branch == 'main' && github.event.workflow_run.head_repository.full_name == github.repository))
     outputs:
       scan_sha256: ${{ steps.publish.outputs.scan_sha256 }}
     runs-on: ubuntu-latest
@@ -57,8 +89,14 @@ jobs:
           const shouldRun=process.env.EVENT==='workflow_dispatch' || (!done &&
             market.marketCoverageReady===true && withinCollectionWindow(market.tradeDateIso,new Date(),market.marketCalendar));
           console.log({date:market.tradeDateIso,done,shouldRun});
-          appendFileSync(process.env.GITHUB_OUTPUT,'scan='+shouldRun+'\n');
+          appendFileSync(process.env.GITHUB_OUTPUT,'scan='+shouldRun+'\ndate='+market.tradeDateIso+'\n');
           NODE
+      - uses: actions/cache/restore@v4
+        if: steps.plan.outputs.scan == 'true'
+        with:
+          path: ${{ runner.temp }}/macd-company-restore/company.json
+          key: macd-company-v1-${{ steps.plan.outputs.date }}-restore
+          restore-keys: macd-company-v1-${{ steps.plan.outputs.date }}-
       - if: steps.plan.outputs.scan == 'true'
         name: Retrieve the pinned same-session company evidence when recovering Dec 18
         env:
@@ -72,10 +110,30 @@ jobs:
           fi
       - if: steps.plan.outputs.scan == 'true'
         name: Save current scan and point-in-time company inputs
+        env:
+          MACD_COMPANY_CACHE_READ: ${{ runner.temp }}/macd-company-restore/company.json
+          MACD_COMPANY_CACHE_WRITE: ${{ runner.temp }}/macd-company-capture/company.json
         shell: bash
         run: |
           mkdir -p /tmp/enhanced-macd
           node scripts/collect-enhanced-macd-v923.mjs /tmp/enhanced-macd/latest.json /tmp/enhanced-macd/archive.json /tmp/enhanced-macd/breadth.json 2>&1 | tee /tmp/enhanced-macd/collect.log
+      - if: always() && steps.plan.outputs.scan == 'true'
+        name: Identify a validated same-day company capture independently of scan success
+        id: company
+        run: |
+          node - <<'NODE'
+          const {existsSync,appendFileSync,readFileSync}=require('node:fs');
+          const path=process.env.RUNNER_TEMP+'/macd-company-capture/company.json';
+          if(existsSync(path)){
+            const {date,feeds}=JSON.parse(readFileSync(path,'utf8'));
+            appendFileSync(process.env.GITHUB_OUTPUT,'key=macd-company-v1-'+date+'-'+feeds.map(f=>f.receipt.sha256).join('-')+'\n');
+          }
+          NODE
+      - uses: actions/cache/save@v4
+        if: always() && steps.company.outputs.key != ''
+        with:
+          path: ${{ runner.temp }}/macd-company-capture/company.json
+          key: ${{ steps.company.outputs.key }}
       - name: Publish only the complete scan for the verified market snapshot
         id: publish
         if: success() && github.ref == 'refs/heads/main' && steps.plan.outputs.scan == 'true'
@@ -156,7 +214,7 @@ jobs:
       - uses: actions/setup-node@v4
         with: {node-version: '24'}
       - name: Verify the safety checks
-        run: node --test scripts/tests/macd-verified-history-shortfall.test.cjs scripts/tests/enhanced-macd-company-replay-v1.test.mjs
+        run: node --test scripts/tests/macd-verified-history-shortfall.test.cjs scripts/tests/enhanced-macd-company-replay-v1.test.mjs scripts/tests/macd-company-point-in-time.test.mjs
       - name: Retry the real scan on the recovered closed-session scope without publishing
         env:
           GH_TOKEN: ${{ github.token }}
