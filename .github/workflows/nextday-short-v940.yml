@@ -3,7 +3,7 @@ on:
   workflow_dispatch:
   # GitHub Actions' own data commits do not emit downstream push runs.
   workflow_run:
-    workflows: ['Update TWSE TPEx market snapshot', 'Update independent index and its model', 'Build official research history for every stock']
+    workflows: ['Update TWSE TPEx market snapshot', 'Update independent index and its model', 'Build official research history for every stock', 'Recover current post-close stock and index reports']
     types: [completed]
     branches: [main]
   push:

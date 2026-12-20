@@ -8,7 +8,7 @@ on:
       - 'scripts/tests/build-n-hook-ma10.test.mjs'
       - '.github/workflows/n-hook-ma10.yml'
   workflow_run:
-    workflows: ['Update TWSE TPEx market snapshot']
+    workflows: ['Update TWSE TPEx market snapshot', 'Recover current post-close stock and index reports']
     branches: [main]
     types: [completed]
   schedule:
