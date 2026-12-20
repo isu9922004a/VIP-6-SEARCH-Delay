@@ -49,7 +49,15 @@ async function main() {
     const base = process.env.NEXTDAY_LIVE_URL || 'http://127.0.0.1:' + server.address().port + '/';
     const origin = new URL(base).origin;
     await page.route('**/*', route => new URL(route.request().url()).origin === origin ? route.continue() : route.abort());
-    await page.clock.setFixedTime(new Date(release.date + 'T12:30:00Z'));
+    const market=JSON.parse(await read('data/market/latest.json'));
+    assert.equal(market.tradeDateIso,release.date);
+    assert.equal(market.contentSha256,release.marketSha256);
+    // Run the browser after both the official close and the actual recorded
+    // capture, including a legitimate later recovery. Do not alter the archive.
+    const capture=Date.parse(market.generatedAt), sessionsEvening=Date.parse(release.date+'T12:30:00Z');
+    assert.ok(Number.isFinite(capture));
+    const verifiedClock=new Date(Math.max(sessionsEvening,capture+1000));
+    await page.clock.setFixedTime(verifiedClock);
     const errors = [];
     page.on('pageerror', error => errors.push(error.message));
     await page.goto(base, {waitUntil: 'load'});
@@ -75,6 +83,16 @@ async function main() {
         .catch(async err => { throw Error((await page.locator('#dayTradeError').textContent()) || err.message); });
       assert.equal(await page.locator('#dayTradeResult').isVisible(), true);
       assert.match(await page.locator('#dayTradeMeta').innerText(), new RegExp(official.scan.done + '/' + official.scan.total));
+    }
+    const sessionEnd=Date.parse(release.date+'T00:00:00+08:00')+86400000;
+    if(capture>=sessionEnd){
+      await page.clock.setFixedTime(new Date(capture-1000));
+      await button.click();
+      await page.waitForFunction(()=>document.querySelector('#dayTradeError')?.textContent.includes('跨日補抓')&&
+        !document.querySelector('#dayTradeScanButton').disabled);
+      assert.equal(archiveRequests,0,'the snapshot cannot be used before the official recovery was captured');
+      assert.equal(await page.locator('#dayTradeResult').isVisible(),false);
+      await page.clock.setFixedTime(verifiedClock);
     }
     await scan();
     assert.equal(archiveRequests, 1);
