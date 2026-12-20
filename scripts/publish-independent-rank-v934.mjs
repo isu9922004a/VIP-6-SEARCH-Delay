@@ -27,7 +27,11 @@ const strict=validateWebStrategyRank(rank,identity)&&['failed','pending','deferr
 const display=partialDisplayCoverage(rank,identity,market.rows);
 if(!strict&&display){
  const {default:engine}=await import('../strategy-low-base-lifecycle-v929.js');
- await engine.verifyArchive(market,date);
+ if(strategy===4)await engine.verifyArchive(market,date);
+ else{
+  const {verifyCurrentArchive}=await import('../verified-current-daytrade-market.mjs');
+  await verifyCurrentArchive(market,date,{readText:p=>readFile(p,'utf8')});
+ }
 }
 assert.ok(strict||display,'Neither a finished strict archive nor a bounded, officially verified display rank');
 const dir='data/web-strategy-ranks/'+date;

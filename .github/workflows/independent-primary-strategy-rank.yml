@@ -5,9 +5,9 @@ on:
   workflow_dispatch:
   push:
     branches: [main]
-    paths: ['.github/workflows/independent-primary-strategy-rank.yml']
+    paths: ['.github/workflows/independent-primary-strategy-rank.yml', 'scripts/plan-primary-rank-publication.mjs']
   workflow_run:
-    workflows: ['Update independent index and its model']
+    workflows: ['Update independent index and its model', 'Recover current post-close stock and index reports']
     types: [completed]
     branches: [main]
 permissions:
@@ -23,6 +23,10 @@ jobs:
        (github.event.workflow_run.conclusion == 'success' &&
         github.event.workflow_run.head_branch == 'main' &&
         github.event.workflow_run.head_repository.full_name == github.repository))
+    outputs:
+      publish_1: ${{ steps.plan.outputs.publish_1 || steps.publish.outputs.publish_1 }}
+      publish_3: ${{ steps.plan.outputs.publish_3 || steps.publish.outputs.publish_3 }}
+      publish_4: ${{ steps.publish.outputs.publish_4 }}
     strategy:
       fail-fast: false
       matrix:
@@ -36,7 +40,39 @@ jobs:
         with: {ref: main}
       - uses: actions/setup-node@v4
         with: {node-version: '24'}
-      - if: github.event_name == 'workflow_run' || github.event_name == 'push'
+      - name: Verify the current primary archive source before scanning
+        id: plan
+        env:
+          STRATEGY: ${{ matrix.strategy }}
+          UPSTREAM: ${{ github.event.workflow_run.name }}
+        run: |
+          set -euo pipefail
+          if [[ "$STRATEGY" == 4 ]]; then
+            # The fourth board keeps its existing source and behavior; a new
+            # recovery completion only accelerates the first and third boards.
+            if [[ "$UPSTREAM" == 'Recover current post-close stock and index reports' ]]; then exit 0; fi
+            echo 'scan=true' >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          result=$(node scripts/plan-primary-rank-publication.mjs "$STRATEGY")
+          read -r action stem rank_sha proof_sha <<< "$result"
+          case "$action" in
+            WAIT) echo "Waiting for same-session official sources";;
+            SCAN)
+              echo 'scan=true' >> "$GITHUB_OUTPUT"
+              echo "stem=$stem" >> "$GITHUB_OUTPUT";;
+            CURRENT)
+              site='https://isu9922004a.github.io/VIP-6-SEARCH-Delay'
+              if curl -fsS --max-time 12 "$site/$stem.json?run=$GITHUB_RUN_ID" -o /tmp/live-rank.json &&
+                 curl -fsS --max-time 12 "$site/$stem.receipt.json?run=$GITHUB_RUN_ID" -o /tmp/live-receipt.json &&
+                 printf '%s  %s\n%s  %s\n' "$rank_sha" /tmp/live-rank.json "$proof_sha" /tmp/live-receipt.json | sha256sum -c --status; then
+                echo "Same verified rank and receipt are already live."
+              else
+                echo "publish_$STRATEGY=true" >> "$GITHUB_OUTPUT"
+              fi;;
+            *) exit 1;;
+          esac
+      - if: matrix.strategy == 4 && steps.plan.outputs.scan == 'true' && (github.event_name == 'workflow_run' || github.event_name == 'push')
         name: Check today’s same-source data before the automatic scan
         run: |
           node --input-type=module - <<'NODE'
@@ -51,31 +87,53 @@ jobs:
             history.snapshotContentSha256===market.contentSha256&&history.universe===market.rows.length,
             'Current completed-session market and official history must match before scanning');
           NODE
-      - run: npm ci
-      - name: Replay the deployed website scanner against the official snapshot
+      - if: steps.plan.outputs.scan == 'true'
+        run: npm ci
+      - if: steps.plan.outputs.scan == 'true'
+        name: Replay the deployed website scanner against the official snapshot
         env:
           CHROME_BIN: /usr/bin/google-chrome
           RANK_AUDIT_MODE: production
           STRATEGY: ${{ matrix.strategy }}
         run: node scripts/audit-v932-web-ranks.cjs "$STRATEGY" /tmp/official-rank.json
-      - name: Bind this strategy to the current official data and publish its separate receipt
+      - if: steps.plan.outputs.scan == 'true'
+        id: publish
+        name: Bind this strategy to the current official data and publish its separate receipt
         env:
           STRATEGY: ${{ matrix.strategy }}
+          STEM: ${{ steps.plan.outputs.stem }}
         run: |
           set -euo pipefail
+          scanned=$(git rev-parse HEAD)
           for attempt in 1 2 3; do
             git fetch --no-tags origin main
-            git switch --detach FETCH_HEAD
+            base=$(git rev-parse FETCH_HEAD)
+            if [[ "$STRATEGY" != 4 ]]; then
+              display="${STEM/manual-strategy-/display-strategy-}"
+              if ! git diff --quiet "$scanned" "$base" -- '*.js' '*.mjs' '*.cjs' data/index/TAIEX.json data/market/ data/research/ "$STEM.json" "$STEM.receipt.json" "$display.json" "$display.receipt.json"; then
+                echo "Verified rank inputs changed during the scan; wait for the next official trigger."
+                exit 1
+              fi
+            fi
+            git switch --detach "$base"
             node scripts/publish-independent-rank-v934.mjs "$STRATEGY" /tmp/official-rank.json
             git add -- data/web-strategy-ranks/
-            git diff --cached --quiet && exit 0
+            if git diff --cached --quiet; then
+              if [[ "$STRATEGY" == 4 ]]; then echo 'publish_4=true' >> "$GITHUB_OUTPUT"; fi
+              exit 0
+            fi
             git -c user.name='github-actions[bot]' -c user.email='41898282+github-actions[bot]@users.noreply.github.com' commit -m "Publish independent manual strategy $STRATEGY rank"
-            git push origin HEAD:refs/heads/main && exit 0
+            if git push origin HEAD:refs/heads/main; then
+              echo "publish_$STRATEGY=true" >> "$GITHUB_OUTPUT"
+              exit 0
+            fi
           done
           exit 1
   deploy:
     needs: scan
-    if: github.ref == 'refs/heads/main' && always() && needs.scan.result != 'cancelled' && needs.scan.result != 'skipped'
+    if: >-
+      always() && github.ref == 'refs/heads/main' &&
+      (needs.scan.outputs.publish_1 == 'true' || needs.scan.outputs.publish_3 == 'true' || needs.scan.outputs.publish_4 == 'true')
     permissions:
       contents: read
       pages: write

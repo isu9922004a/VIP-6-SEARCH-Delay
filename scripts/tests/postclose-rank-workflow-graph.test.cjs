@@ -18,7 +18,7 @@ const listeners = id => {
 };
 test('official archive recovery can fan out without a cycle or more than three workflow_run hops', () => {
   const ranks = ['enhanced-macd-evidence','nextday-short-v940',
-    'publish-nextday-daytrade-archive','n-hook-ma10'];
+    'publish-nextday-daytrade-archive','n-hook-ma10','independent-primary-strategy-rank'];
   const recovery = 'postclose-recovery';
   assert.match(texts.get(recovery), /schedule:\n(?:    #[^\n]*\n)*    - cron: '21,51 6-23 \* \* \*'/);
   for (const rank of ranks) {
