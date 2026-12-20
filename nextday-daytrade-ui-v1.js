@@ -132,8 +132,9 @@
       return response.text();
     };
     try {
-      const [{readBrowserDayTrade}, marketText, indexText] = await Promise.all([
+      const [{readBrowserDayTrade}, {verifyCurrentArchive}, marketText, indexText] = await Promise.all([
         import('./nextday-daytrade-browser-cache.mjs'),
+        import('./verified-current-daytrade-market.mjs'),
         readText('data/market/latest.json'),
         readText('data/index/TAIEX.json'),
       ]);
@@ -144,7 +145,7 @@
       const current = release.date + '/' + release.rules + '/' + release.contentSha256;
       if (force || current !== identity) result = null;
       const scan = await readBrowserDayTrade({
-        market, release, verifyMarket: root.ShitouLowBaseLifecycleV929.verifyArchive,
+        market, release, verifyMarket: (s,d)=>verifyCurrentArchive(s,d,{readText}),
         readText, force, signal, cached: result,
       });
       signal.throwIfAborted();

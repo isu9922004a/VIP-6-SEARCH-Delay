@@ -1,7 +1,7 @@
 import {describePostCloseDaytrade} from './postclose-pricecard-v1.mjs?v=2';
 import {readNextDayResult} from './nextday-daytrade-result-v1.mjs';
 import {readNextDayShort,verifiedShortAudit} from './nextday-short-v940.mjs?v=V9.53-PRICE2';
-import * as lifecycle from './strategy-low-base-lifecycle-v929.js';
+import {verifyCurrentArchive} from './verified-current-daytrade-market.mjs';
 
 const sides=['long','short'];
 const unknown=side=>describePostCloseDaytrade({side,state:'unverified'});
@@ -51,10 +51,8 @@ function readSession(app,date){
  const task=(async()=>{
   const market=await json('data/market/latest.json');
   if(market.tradeDateIso!==date)return null;
-  const base=lifecycle.default||app.ShitouLowBaseLifecycleV929;
-  if(typeof base?.verifyArchive!=='function')return null;
   let proof;
-  const verifyMarket=()=>proof??=(base.verifyArchive(market,date));
+  const verifyMarket=()=>proof??=(verifyCurrentArchive(market,date,{readText}));
   const [long,short]=await Promise.all([
    json('data/nextday-daytrade/latest.json').then(release=>readNextDayResult({market,release,verifyMarket,readText})).catch(()=>null),
    json('data/nextday-short/latest.json').then(release=>readNextDayShort({market,release,date,verifyMarket,readText})).catch(()=>null)
