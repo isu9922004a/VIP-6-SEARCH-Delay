@@ -18,7 +18,9 @@ test('uses already-validated official chips in lots, never stale or unpublished 
  const fmt=new Intl.NumberFormat('zh-TW',{maximumFractionDigits:3,signDisplay:'exceptZero'});
  const render=doc=>stockSignalLabels({date,code:'6614',stocks:doc});
  assert.match(render({...stocks,stale:false})[0],new RegExp('三大法人'));
- assert.ok(render({...stocks,stale:false})[0].endsWith(fmt.format(real.tot5)+' 張'));
+ assert.ok(render({...stocks,stale:false})[0].includes('近 5 日 '+fmt.format(real.tot5)+' 張'));
+ assert.match(render({...stocks,stale:false})[0],/當日/);
+ assert.match(render({...stocks,stale:false})[1],/不代表持股已增加/);
  assert.deepEqual(render({...stocks,stale:true}),[]);
  assert.deepEqual(render({...stocks,stale:false,productionReady:false}),[]);
  assert.deepEqual(render({...stocks,stale:false,tradeDate:'2000-01-03'}),[]);
