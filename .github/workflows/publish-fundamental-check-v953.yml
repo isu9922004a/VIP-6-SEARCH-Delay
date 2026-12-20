@@ -29,8 +29,10 @@ jobs:
           for attempt in 1 2 3; do
             git fetch origin main
             git reset --hard FETCH_HEAD
+            python scripts/archive-fundamental-check-v953.py
             python scripts/build-fundamental-check-v953.py
-            git add -- data/fundamental-check/latest.json
+            python scripts/archive-fundamental-check-v953.py
+            git add -- data/fundamental-check
             git diff --cached --quiet && exit 0
             git commit -m 'data: refresh official company fundamentals'
             if git push origin HEAD:refs/heads/main; then
