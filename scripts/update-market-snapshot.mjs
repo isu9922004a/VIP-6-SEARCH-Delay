@@ -8,6 +8,8 @@ import path from 'node:path';
 import crypto from 'node:crypto';
 import { fileURLToPath } from 'node:url';
 import Release from '../version-v50.js';
+import industryCoverage from './official-industry-coverage.cjs';
+const {assertOfficialIndustryCoverage}=industryCoverage;
 import {updateScanExclusions} from './update-scan-exclusions.mjs';
 
 const ROOT = process.cwd();
@@ -626,9 +628,12 @@ export async function buildSnapshot({twseQuoteRows,tpexQuoteRows,twseCompanyRows
   const twse = twseQuoteRows
     .map(r => normalizeQuote(r, 'TWSE', twseDate, twseIndustry))
     .filter(r => r && isOrdinaryCode(r.code));
-  const tpex = tpexQuoteRows
+  const tpexListedQuotes = tpexQuoteRows
     .map(r => normalizeQuote(r, 'TPEX', tpexDate, tpexIndustry))
-    .filter(r => r && isOrdinaryCode(r.code) && (tpexOrdinary.size < 300 || tpexOrdinary.has(r.code)));
+    .filter(r => r && isOrdinaryCode(r.code));
+  // A delayed company source must not silently drop a main-board ordinary quote.
+  assertOfficialIndustryCoverage([...twse,...tpexListedQuotes]);
+  const tpex = tpexListedQuotes.filter(r=>tpexOrdinary.size<300||tpexOrdinary.has(r.code));
 
   if (twse.length < 800) throw new Error(`TWSE 清洗後一般個股不足：${twse.length}`);
   if (tpex.length < 600) throw new Error(`TPEx 清洗後一般個股不足：${tpex.length}`);
@@ -691,6 +696,27 @@ export async function loadOfficialQuotePair({calendar=null,now=new Date(),fetchL
   return {twse,tpex};
 }
 
+// Retry only the affected official company feed; keep the verified quote pair pinned.
+export async function buildSnapshotWithIndustryRecovery(input,{reloadCompany,wait=ms=>new Promise(r=>setTimeout(r,ms)),retryDelay=[6000,12000]}={}){
+ const current={...input,sourceMeta:{...input.sourceMeta}};
+ for(let attempt=0;;attempt++){
+  try{return await buildSnapshot(current);}
+  catch(error){
+   if(error?.code!=='OFFICIAL_INDUSTRY_PENDING'||typeof reloadCompany!=='function'||!error.missing?.length||attempt>=retryDelay.length)throw error;
+   console.warn(error.message+'; refetching affected official company feed');
+   await wait(retryDelay[attempt]);
+   const markets=[...new Set(error.missing.map(q=>q.market))];
+   if(markets.some(m=>m!=='TWSE'&&m!=='TPEX'))throw error;
+   await Promise.all(markets.map(async market=>{
+    const fresh=await reloadCompany(market),key=market==='TWSE'?'twse':'tpex';
+    if(fresh?.status!==200||!Array.isArray(fresh.rows))throw error;
+    current[key+'CompanyRows']=fresh.rows;
+    current.sourceMeta[key+'Companies']={status:fresh.status,finalUrl:fresh.finalUrl,attempt:fresh.attempt};
+   }));
+  }
+ }
+}
+
 export async function main() {
   // When an already-published snapshot matches a confirmed closed-day
   // expectation, avoid pointless network requests and preserve its bytes.
@@ -701,6 +727,8 @@ export async function main() {
   if (clock.marketClosed && prior) {
     try {
       verifyMarketSnapshotCoverage(prior);
+      assertOfficialIndustryCoverage(prior.rows);
+      if(new Set(prior.rows.map(q=>q.code)).size!==prior.rows.length)throw Error('Duplicated persisted stock codes; cannot publish');
       const audit=verifySnapshotAdvancement(prior,null,now);
       console.log(`CONFIRMED_MARKET_CLOSED: ${clock.today}｜${clock.officialClosure?.name || '週末'}｜保留已驗證 ${audit.tradeDate} 行情，不覆蓋也不補造`);
       return;
@@ -747,7 +775,7 @@ export async function main() {
     throw new Error(`兩市場最新完成交易日仍不同｜TWSE ${finalTwseDate}｜TPEx ${finalTpexDate}｜不覆蓋上一份完整快照`);
   }
 
-  const snapshot = await buildSnapshot({
+  const snapshot = await buildSnapshotWithIndustryRecovery({
     marketCalendar,
     twseQuoteRows: reconciled.twse.rows,
     tpexQuoteRows: reconciled.tpex.rows,
@@ -776,11 +804,15 @@ export async function main() {
       tpexCompanies: { status:tpexCompanies.status, finalUrl:tpexCompanies.finalUrl, attempt:tpexCompanies.attempt },
       reconciliation: reconciled.events
     }
-  });
+  },{reloadCompany: market=>market==='TWSE'
+    ?fetchJsonArray(SOURCES.twseCompanies,'TWSE company list',2)
+    :fetchJsonArray(SOURCES.tpexCompanies,'TPEx company list',2)});
 
   const previous = await readJsonIfExists(LATEST_PATH);
   verifySnapshotAdvancement(snapshot, previous);
   verifyMarketSnapshotCoverage(snapshot);
+  assertOfficialIndustryCoverage(snapshot.rows);
+  if(new Set(snapshot.rows.map(q=>q.code)).size!==snapshot.rows.length)throw Error('Duplicated persisted stock codes; cannot publish');
   try {
     snapshot.exclusionStatus = await updateScanExclusions(snapshot.tradeDate,ROOT);
   } catch (error) {
