@@ -1,4 +1,4 @@
-import * as lifecycleModule from './strategy-low-base-lifecycle-v929.js';
+import {verifyCurrentArchive} from './verified-current-daytrade-market.mjs';
 import {readNextDayResult} from './nextday-daytrade-result-v1.mjs';
 
 export async function loadNextDayRank(date, readText, {includeFunnel=false,readResult=readNextDayResult}={}) {
@@ -6,7 +6,7 @@ export async function loadNextDayRank(date, readText, {includeFunnel=false,readR
     ['data/market/latest.json', 'data/nextday-daytrade/latest.json'].map(async path => JSON.parse(await readText(path)))
   );
   if (market.tradeDateIso !== date) throw Error('隔日當沖行情日期不符');
-  const scan = await readResult({market, release, verifyMarket: (lifecycleModule.default || globalThis.ShitouLowBaseLifecycleV929).verifyArchive, readText});
+  const scan = await readResult({market, release, verifyMarket: (s,d)=>verifyCurrentArchive(s,d,{readText}), readText});
   if (!scan.complete) throw Error('隔日當沖尚未完成全市場核對');
   const quotes = new Map(market.rows.map(q => [q.code, q]));
   const rows = scan.candidates.map(row => {
