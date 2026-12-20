@@ -6,7 +6,7 @@ export async function loadNextDayRank(date, readText, {includeFunnel=false,readR
     ['data/market/latest.json', 'data/nextday-daytrade/latest.json'].map(async path => JSON.parse(await readText(path)))
   );
   if (market.tradeDateIso !== date) throw Error('隔日當沖行情日期不符');
-  const scan = await readResult({market, release, verifyMarket: (lifecycleModule.default || globalThis.ShitouLowBaseLifecycleV929).verifyArchive, readText});
+  const scan = await readResult({market, release, verifyMarket: (s,d)=>(lifecycleModule.default || globalThis.ShitouLowBaseLifecycleV929).verifyCurrentArchive(s,d,{readText}), readText});
   if (!scan.complete) throw Error('隔日當沖尚未完成全市場核對');
   const quotes = new Map(market.rows.map(q => [q.code, q]));
   const rows = scan.candidates.map(row => {

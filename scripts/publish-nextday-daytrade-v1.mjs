@@ -18,7 +18,7 @@ const [manifest, exclusions, liquidity] = await Promise.all([
   readJson('data/market/exclusions/' + date + '.json'),
   readJson('lifeline-liquidity-v97.json'),
 ]);
-const verifyArchive = async (...args) => Boolean(await lifecycle.verifyArchive(...args));
+const verifyArchive = async (s,d) => Boolean(await lifecycle.verifyCurrentArchive(s,d,{readText}));
 let quotes = await normalizeNextDayArchive({archive, date, liquidity, verifyArchive});
 const turnoverUrl = market => market === 'TWSE'
   ? 'https://www.twse.com.tw/exchangeReport/MI_INDEX?response=json&date=' + date.replaceAll('-', '') + '&type=ALLBUT0999'

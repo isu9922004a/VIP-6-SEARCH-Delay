@@ -13,7 +13,7 @@ const digest=text=>createHash('sha256').update(text).digest('hex');
 const [market,index]=await Promise.all([read('data/market/latest.json'),read('data/index/TAIEX.json')]);
 const date=life.latestSession(index.tradingCalendar);
 const base='data/nextday-short';
-const verifyMarket=lifecycle.verifyArchive;
+const verifyMarket=(s,d)=>lifecycle.verifyCurrentArchive(s,d,{readText});
 if(market.tradeDateIso!==date)throw Error('最新完成日與行情日期不符；保留舊封存');
 if(process.argv.includes('--verify')||process.argv.includes('--verify-complete')){
  const release=await read(base+'/latest.json');

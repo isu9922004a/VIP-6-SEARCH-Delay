@@ -34,7 +34,7 @@ async function hash(value){
  if(!subtle)throw Error('瀏覽器缺少安全資料指紋驗證');
  return Array.from(new Uint8Array(await subtle.digest('SHA-256',new TextEncoder().encode(JSON.stringify(value))))).map(x=>x.toString(16).padStart(2,'0')).join('');
 }
-async function verifyArchive(s,date){
+async function verifyArchiveWithWindow(s,date,late=false){
  const compact=date.replaceAll('-',''),n=s?.counts;
  if(!day(date)||s?.tradeDateIso!==date||s.tradeDate!==compact||s.marketCoverageReady!==true||!Array.isArray(s.rows)||!n||n.twseRows<800||n.tpexRows<600||n.totalRows!==s.rows.length||n.totalRows!==n.twseRows+n.tpexRows)throw Error('封存日期或市場範圍不符');
  const map=new Map(),counts={TWSE:0,TPEX:0};
@@ -44,11 +44,51 @@ async function verifyArchive(s,date){
  }
  if(counts.TWSE!==n.twseRows||counts.TPEX!==n.tpexRows)throw Error('封存市場筆數不符');
  const generated=Date.parse(s.generatedAt),close=Date.parse(date+'T13:30:00+08:00'),end=Date.parse(date+'T00:00:00+08:00')+86400000;
- if(!(generated>=close&&generated<end))throw Error('不是指定日盤後封存');
+ if(!(generated>=close&&(late||generated<end)))throw Error('不是指定日盤後封存');
  for(const k of ['twseQuotes','tpexQuotes'])if(s.sourceMeta?.[k]?.status!==200||s.sourceMeta[k].finalDate!==compact)throw Error('官方來源日期未核對');
  const core=Object.fromEntries(SNAP_KEYS.map(k=>[k,s[k]])),fingerprint=await hash(core);
  if(fingerprint!==s.contentSha256)throw Error('封存快照指紋不一致');
  return {date,fingerprint,map};
+}
+function verifyArchive(s,date){return verifyArchiveWithWindow(s,date);}
+function officialReceipt(receipt,exchange,compact){
+ if(receipt?.status!==200||receipt.finalDate!==compact)return false;
+ let u;try{u=new URL(receipt.finalUrl);}catch{return false;}
+ if(u.protocol!=='https:'||u.username||u.password||u.hash)return false;
+ const route=u.host+u.pathname;
+ if(exchange==='twseQuotes'){
+  return route==='openapi.twse.com.tw/v1/exchangeReport/STOCK_DAY_ALL'||
+   (route==='www.twse.com.tw/exchangeReport/MI_INDEX'&&u.searchParams.get('date')===compact);
+ }
+ return route==='www.tpex.org.tw/openapi/v1/tpex_mainboard_daily_close_quotes'||
+  (['www.tpex.org.tw/www/zh-tw/afterTrading/otc','www.tpex.org.tw/www/zh-tw/afterTrading/dailyQuotes'].includes(route)&&
+   u.searchParams.get('date')===compact.replace(/^(\d{4})(\d{2})(\d{2})$/,'$1/$2/$3'));
+}
+const taipeiClock=new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Taipei',year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',hourCycle:'h23'});
+function completedAt(calendar,timestamp){
+ const p=Object.fromEntries(taipeiClock.formatToParts(timestamp).map(x=>[x.type,x.value]));
+ const today=p.year+'-'+p.month+'-'+p.day,minute=Number(p.hour)*60+Number(p.minute);
+ if(calendar?.verified!==true||String(calendar.coverageYear)!==p.year||!Array.isArray(calendar.dates)||!calendar.dates.every(day))return null;
+ return calendar.dates.filter(d=>d<today||d===today&&minute>=15*60).sort().at(-1);
+}
+// Opt-in for the current shared daytrade snapshot only. Historical callers stay
+// on verifyArchive. Never change the captured timestamp or substitute an old rank.
+async function verifyCurrentArchive(s,date,{readText,now=new Date()}={}){
+ if(!day(date))return verifyArchive(s,date);
+ const generated=Date.parse(s?.generatedAt),end=Date.parse(date+'T00:00:00+08:00')+86400000;
+ if(!(generated>=end))return verifyArchive(s,date);
+ const invalid=()=>Error('跨日補抓缺少同日官方行情與交易日證明');
+ if(typeof readText!=='function'||!Number.isFinite(+now)||generated>+now||s?.marketCalendar?.ready!==true)throw invalid();
+ const compact=date.replaceAll('-','');
+ if(!['twseQuotes','tpexQuotes'].every(k=>officialReceipt(s.sourceMeta?.[k],k,compact)))throw invalid();
+ const proof=await verifyArchiveWithWindow(s,date,true);
+ let i,c,h;
+ try{[i,c,h]=await Promise.all(['data/index/TAIEX.json','data/market/research-calendar.json','data/research/manifest.json'].map(async path=>JSON.parse(await readText(path))));}catch{throw invalid();}
+ if(i?.completed!==true||i.closeDate!==date||
+    completedAt(i.tradingCalendar,generated)!==date||completedAt(i.tradingCalendar,+now)!==date||
+    c?.verified!==true||c.sourceSnapshotDate!==date||c.sourceSnapshotHash!==proof.fingerprint||c.dates?.at(-1)!==date||
+    h?.verified!==true||h.date!==date||h.snapshotContentSha256!==proof.fingerprint||h.universe!==s.rows.length)throw invalid();
+ return proof;
 }
 async function loadArchives(asOf,currentFingerprint,{fetcher=globalThis.fetch,signal}={}){
  const unavailable=reason=>({state:'UNAVAILABLE',asOf,dates:[],snapshots:new Map(),errors:[{date:asOf,reason}]});
@@ -87,6 +127,6 @@ function replay(report,{code,quote,asOf,archive,C,K}={}){
  }
  return {state:missing?'PARTIAL':'READY',checked,unavailable:missing,entries,reasons,scope:'當前已核實歷史日K重建前5日訊號；不等同當時已保存訊號或可成交績效'};
 }
-return Object.freeze({track,verifyArchive,loadArchives,replay});
+return Object.freeze({track,verifyArchive,verifyCurrentArchive,loadArchives,replay});
 
 });

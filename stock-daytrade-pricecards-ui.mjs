@@ -52,9 +52,9 @@ function readSession(app,date){
   const market=await json('data/market/latest.json');
   if(market.tradeDateIso!==date)return null;
   const base=lifecycle.default||app.ShitouLowBaseLifecycleV929;
-  if(typeof base?.verifyArchive!=='function')return null;
+  if(typeof base?.verifyCurrentArchive!=='function')return null;
   let proof;
-  const verifyMarket=()=>proof??=(base.verifyArchive(market,date));
+  const verifyMarket=()=>proof??=(base.verifyCurrentArchive(market,date,{readText}));
   const [long,short]=await Promise.all([
    json('data/nextday-daytrade/latest.json').then(release=>readNextDayResult({market,release,verifyMarket,readText})).catch(()=>null),
    json('data/nextday-short/latest.json').then(release=>readNextDayShort({market,release,date,verifyMarket,readText})).catch(()=>null)

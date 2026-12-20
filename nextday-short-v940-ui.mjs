@@ -80,7 +80,7 @@ export function mountNextDayShort(document, window){
     read('data/market/latest.json'),read('data/index/TAIEX.json'),read('data/nextday-short/latest.json'),
    ]);
    const date=window.ShitouMainForceLife97.latestSession(index.tradingCalendar,new Date());
-   const scan=await readNextDayShort({market,release,date,readText,verifyMarket:window.ShitouLowBaseLifecycleV929.verifyArchive});
+   const scan=await readNextDayShort({market,release,date,readText,verifyMarket:(s,d)=>window.ShitouLowBaseLifecycleV929.verifyCurrentArchive(s,d,{readText})});
    if(controller===run&&!run.signal.aborted)display(scan);
   }catch(error){if(controller===run&&!run.signal.aborted){status.textContent='暫不顯示：'+error.message+'。不使用舊榜單代替。';}}
   finally{if(controller===run){controller=null;refresh.disabled=false;}}
