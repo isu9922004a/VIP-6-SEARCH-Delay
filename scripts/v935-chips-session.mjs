@@ -46,3 +46,24 @@ export function selectChipsRefreshWork({session, market, stocks, screen, creditR
     screen.date === date && screen.snapshotHash === snapshotHash;
   return {rebuild_chips:!chipsCurrent || !creditReady, refresh_ai:!chipsCurrent || !screenCurrent};
 }
+
+// Only the official chips publication can recover outside its normal window.
+// Other strategies still use selectChipsSession unchanged.
+export function selectChipsPublicationSession(opts) {
+  const regular=selectChipsSession(opts);
+  if (regular.eligible || regular.reason!=='OUTSIDE_COMPLETED_SESSION_WINDOW') return regular;
+  const {index,calendar,market,now=new Date()}=opts;
+  const parts=Object.fromEntries(clock.formatToParts(now).map(({type,value})=>[type,value]));
+  const today=parts.year+'-'+parts.month+'-'+parts.day;
+  const minute=Number(parts.hour)*60+Number(parts.minute);
+  const official=index.tradingCalendar;
+  const real=d=>typeof d==='string'&&iso.test(d)&&Number.isFinite(Date.parse(d))&&new Date(d).toISOString().slice(0,10)===d;
+  if (String(official.coverageYear)!==parts.year || !official.dates.every(real)) return regular;
+  const date=official.dates.filter(d=>d<today||(d===today&&minute>=15*60)).sort().at(-1);
+  if (!date||calendar.sourceSnapshotDate!==date||!Array.isArray(market?.rows)||!market.rows.length||
+      market.rows.length!==market.counts?.totalRows||
+      !market.rows.every(r=>r.quoteDate===date.replaceAll('-',''))||
+      !['TWSE','TPEX'].every(m=>market.rows.some(r=>r.market===m))) return regular;
+  try {return {...selectChipsSession({...opts,manual:true}),reason:'VERIFIED_LATE_SESSION'};}
+  catch {return regular;}
+}

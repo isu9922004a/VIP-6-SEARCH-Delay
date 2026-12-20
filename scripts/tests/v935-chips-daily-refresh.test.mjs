@@ -1,6 +1,6 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {selectChipsSession,selectChipsRefreshWork} from '../v935-chips-session.mjs';
+import {selectChipsSession,selectChipsPublicationSession,selectChipsRefreshWork} from '../v935-chips-session.mjs';
 
 const date='2026-12-15', prior='2026-12-14', hash='a'.repeat(64);
 const market={contentSha256:hash,marketCoverageReady:true,tradeDateIso:date};
@@ -33,4 +33,19 @@ test('retry only the AI screen if institutional files already match the current 
 });
 test('late credit is retried without invalidating a verified existing AI screen',()=>{
   assert.deepEqual(work({creditReady:false}),{rebuild_chips:true,refresh_ai:false});
+});
+
+
+test('only chips publication recovers a verified final official session on a closed day',()=>{
+  const d='2026-12-18';
+  const m={...market,tradeDateIso:d,rows:[{market:'TWSE',quoteDate:'20261218'},{market:'TPEX',quoteDate:'20261218'}],counts:{totalRows:2}};
+  const opts={index:{completed:true,closeDate:d,tradingCalendar:{verified:true,coverageYear:2026,dates:[d,'2026-12-21']}},calendar:{...calendar,sourceSnapshotDate:d,dates:[d]},market:m,now:new Date('2026-12-20T16:10:00+08:00')};
+  assert.equal(selectChipsSession(opts).eligible,false);
+  const recovered=selectChipsPublicationSession(opts);
+  assert.deepEqual(recovered,{eligible:true,date:d,reason:'VERIFIED_LATE_SESSION'});
+  assert.deepEqual(selectChipsRefreshWork({session:recovered,market:m,stocks:{...stocks,tradeDate:d},screen:{...screen,date:d}}),{rebuild_chips:false,refresh_ai:false});
+  assert.equal(selectChipsPublicationSession({...opts,market:{...m,rows:m.rows.slice(0,1)}}).eligible,false);
+  assert.equal(selectChipsPublicationSession({...opts,index:{...opts.index,closeDate:'2026-12-17'}}).eligible,false);
+  assert.equal(selectChipsPublicationSession({...opts,market:{...m,contentSha256:'b'.repeat(64)}}).eligible,false);
+  assert.equal(selectChipsPublicationSession({...opts,now:new Date('2026-12-21T15:15:00+08:00')}).eligible,false);
 });
