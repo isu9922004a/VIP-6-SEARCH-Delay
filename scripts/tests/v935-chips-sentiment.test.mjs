@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {computeSentiment,verifySentiment,modelVersion} from '../../chips-sentiment-v935.mjs';
+import {computeSentiment,verifySentiment,modelVersion,sentimentCoverageUnavailable} from '../../chips-sentiment-v935.mjs';
 import {buildSentiment} from '../v935-chips-sentiment.mjs';
 
 const dates=Array.from({length:20},(_,i)=>'2026-11-'+String(i+1).padStart(2,'0')),tradeDate=dates.at(-1);
@@ -36,4 +36,21 @@ test('concentration penalty is measured rather than invented from names or singl
  const shared=[{stocks:[make('1234',10,1),make('2345',10,1),make('3456',10,1),make('4567',10,1)]}];
  assert.equal(build({ledgers:shared}).raw.diversification,1);
  assert.equal(build({ledgers:shared}).components[4].score,10);
+});
+
+test('verified 1566/1970 coverage suppresses sentiment without suppressing institution data',()=>{
+ const parent={tradeDate,dates,cohort:1566};
+ const manifest={tradeDate,historyDates:dates,complete20DayCohort:1566,universe:1970};
+ const health={latest:tradeDate};
+ assert.deepEqual(sentimentCoverageUnavailable(parent,manifest,health),{cohort:1566,universe:1970});
+ assert.equal(sentimentCoverageUnavailable({...parent,sentiment:build()},manifest,health),null);
+ assert.equal(sentimentCoverageUnavailable({...parent,cohort:1576},{...manifest,complete20DayCohort:1576},health),null);
+ assert.equal(sentimentCoverageUnavailable({...parent,cohort:1567},manifest,health),null);
+ assert.equal(sentimentCoverageUnavailable({...parent,dates:[...dates.slice(1),tradeDate]},manifest,health),null);
+ assert.equal(sentimentCoverageUnavailable(parent,manifest,{latest:'2026-11-21'}),null);
+ // The at-threshold branch still renders a real recomputable score.
+ const full={tradeDate,dates,cohort:4,sentiment:build()};
+ const atLeast={tradeDate,historyDates:dates,complete20DayCohort:4,universe:5};
+ assert.ok(verifySentiment(full,atLeast,health));
+ assert.equal(sentimentCoverageUnavailable(full,atLeast,health),null);
 });

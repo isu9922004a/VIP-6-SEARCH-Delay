@@ -38,6 +38,16 @@ export function verifySentiment(parent,manifest,health){
    JSON.stringify(calculated.components)!==JSON.stringify(d.components))return null;
  return d;
 }
+export function sentimentCoverageUnavailable(parent,manifest,health){
+ const cohort=parent?.cohort,universe=manifest?.universe;
+ if(parent?.sentiment!=null||!integer(cohort)||!integer(universe)||!universe||cohort>=universe||
+   cohort!==manifest.complete20DayCohort||cohort/universe>=minimumCoverage||
+   parent?.tradeDate!==manifest.tradeDate||parent.tradeDate!==health?.latest||
+   !Array.isArray(parent.dates)||parent.dates.length!==20||parent.dates.at(-1)!==parent.tradeDate||
+   !Array.isArray(manifest.historyDates)||manifest.historyDates.length!==20||
+   !parent.dates.every((date,i)=>date===manifest.historyDates[i]))return null;
+ return {cohort,universe};
+}
 export function mountSentiment(host,{load,manifest,health,fetchArchive=fetch}){
  const add=(to,t,txt)=>{const x=host.ownerDocument.createElement(t);if(txt!==undefined)x.textContent=txt;to.append(x);return x;};
  add(host,'summary','03｜市場情緒指數');
@@ -50,8 +60,16 @@ export function mountSentiment(host,{load,manifest,health,fetchArchive=fetch}){
   busy=true;
   try{
    if(health.chipsDate!==health.latest){status.textContent='籌碼不是最新確認交易日，暫不顯示分數，不拿舊資料代替。';return;}
-   const d=verifySentiment(await load(),manifest,health);
+   const parent=await load();
+   const d=verifySentiment(parent,manifest,health);
    if(!host.isConnected)return;
+   const coverage=sentimentCoverageUnavailable(parent,manifest,health);
+   if(coverage){
+    const {cohort,universe}=coverage;
+    status.textContent='共同樣本 '+cohort+'／'+universe+' 檔（'+pc(cohort/universe)+'），不足 80%，不計分。';
+    status.setAttribute('data-sentiment-low-coverage',cohort+'/'+universe);
+    return;
+   }
    if(!d){status.textContent='五項資料尚未全部核驗，暫不顯示分數。';return;}
    const r=d.raw;status.textContent=d.tradeDate+'｜'+d.score+'／100｜'+d.label+'｜實驗性評分，歷史未驗證';
    status.setAttribute('data-sentiment-score',d.score);
