@@ -13,8 +13,8 @@ const corrected=JSON.parse(marketAfterCorrection);
 assert.equal(corrected.tradeDateIso,data.date);
 assert.notEqual(corrected.contentSha256,data.marketSha256);
 const revisedProof={
- '/data/index/TAIEX.json':{completed:true,closeDate:data.date,tradingCalendar:{verified:true,coverageYear:2026,dates:['2026-12-17',data.date,'2026-12-21']}},
- '/data/market/research-calendar.json':{verified:true,sourceSnapshotDate:data.date,sourceSnapshotHash:corrected.contentSha256,dates:['2026-12-17',data.date]},
+ '/data/index/TAIEX.json':{completed:true,closeDate:data.date,tradingCalendar:{verified:true,coverageYear:2026,source:'https://openapi.twse.com.tw/v1/holidaySchedule/holidaySchedule',dates:['2026-12-17',data.date,'2026-12-21']}},
+ '/data/market/research-calendar.json':{verified:true,schema:'TW_RESEARCH_SESSIONS_V1',source:'https://www.twse.com.tw/exchangeReport/FMTQIK',sourceSnapshotDate:data.date,sourceSnapshotHash:corrected.contentSha256,dates:['2026-12-17',data.date]},
  '/data/research/manifest.json':{verified:true,date:data.date,snapshotContentSha256:corrected.contentSha256,universe:corrected.rows.length}
 };
 const verifiedMarket=JSON.parse(marketForRelease);

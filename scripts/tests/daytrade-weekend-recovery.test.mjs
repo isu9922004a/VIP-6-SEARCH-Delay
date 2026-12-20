@@ -11,8 +11,8 @@ const same=unmarshal('official-market-20261218-daytrade-original.json');
 const recovered=unmarshal('official-market-20261218-weekend-recovery.json');
 const date='2026-12-18', now=new Date('2026-12-20T17:00:00+08:00');
 const context={
- 'data/index/TAIEX.json':{completed:true,closeDate:date,tradingCalendar:{verified:true,coverageYear:2026,dates:['2026-12-17',date,'2026-12-21']}},
- 'data/market/research-calendar.json':{verified:true,sourceSnapshotDate:date,sourceSnapshotHash:recovered.contentSha256,dates:['2026-12-17',date]},
+ 'data/index/TAIEX.json':{completed:true,closeDate:date,tradingCalendar:{verified:true,coverageYear:2026,source:'https://openapi.twse.com.tw/v1/holidaySchedule/holidaySchedule',dates:['2026-12-17',date,'2026-12-21']}},
+ 'data/market/research-calendar.json':{verified:true,schema:'TW_RESEARCH_SESSIONS_V1',source:'https://www.twse.com.tw/exchangeReport/FMTQIK',sourceSnapshotDate:date,sourceSnapshotHash:recovered.contentSha256,dates:['2026-12-17',date]},
  'data/research/manifest.json':{verified:true,date,snapshotContentSha256:recovered.contentSha256,universe:recovered.rows.length}
 };
 const reader=(values=context)=>async name=>JSON.stringify(values[name]);
@@ -35,6 +35,8 @@ test('cross-day verification rejects missing evidence, index/calendar/history mi
   x=>x['data/index/TAIEX.json'].completed=false,
   x=>x['data/index/TAIEX.json'].closeDate='2026-12-17',
   x=>x['data/index/TAIEX.json'].tradingCalendar.verified=false,
+  x=>x['data/index/TAIEX.json'].tradingCalendar.source='https://example.com/calendar',
+  x=>x['data/market/research-calendar.json'].source='https://example.com/calendar',
   x=>x['data/index/TAIEX.json'].tradingCalendar.dates.push('2026-12-19'),
   x=>x['data/market/research-calendar.json'].sourceSnapshotHash='f'.repeat(64),
   x=>x['data/research/manifest.json'].snapshotContentSha256='f'.repeat(64),

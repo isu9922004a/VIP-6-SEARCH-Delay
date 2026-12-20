@@ -68,7 +68,13 @@ const taipeiClock=new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Taipei',year:'
 function completedAt(calendar,timestamp){
  const p=Object.fromEntries(taipeiClock.formatToParts(timestamp).map(x=>[x.type,x.value]));
  const today=p.year+'-'+p.month+'-'+p.day,minute=Number(p.hour)*60+Number(p.minute);
- if(calendar?.verified!==true||String(calendar.coverageYear)!==p.year||!Array.isArray(calendar.dates)||!calendar.dates.every(day))return null;
+ const source=calendar?.source;
+ const historical='https://www.twse.com.tw/exchangeReport/FMTQIK';
+ const dated='https://www.twse.com.tw/rwd/zh/holidaySchedule/holidaySchedule?date=20260101&response=json + https://www.twse.com.tw/rwd/zh/holidaySchedule/holidaySchedule?date=20270101&response=json';
+ const trusted=source==='https://openapi.twse.com.tw/v1/holidaySchedule/holidaySchedule'||
+  (source===dated&&/^[a-f0-9]{64}$/.test(calendar.sourceSha256||'')&&calendar.historicalSource===historical);
+ if(calendar?.verified!==true||!trusted||!String(calendar.coverageYear).split('-').includes(p.year)||
+    !Array.isArray(calendar.dates)||calendar.dates.some((d,i)=>!day(d)||i>0&&d<=calendar.dates[i-1]))return null;
  return calendar.dates.filter(d=>d<today||d===today&&minute>=15*60).sort().at(-1);
 }
 // Opt-in for the current shared daytrade snapshot only. Historical callers stay
@@ -86,7 +92,7 @@ async function verifyCurrentArchive(s,date,{readText,now=new Date()}={}){
  try{[i,c,h]=await Promise.all(['data/index/TAIEX.json','data/market/research-calendar.json','data/research/manifest.json'].map(async path=>JSON.parse(await readText(path))));}catch{throw invalid();}
  if(i?.completed!==true||i.closeDate!==date||
     completedAt(i.tradingCalendar,generated)!==date||completedAt(i.tradingCalendar,+now)!==date||
-    c?.verified!==true||c.sourceSnapshotDate!==date||c.sourceSnapshotHash!==proof.fingerprint||c.dates?.at(-1)!==date||
+    c?.verified!==true||c.schema!=='TW_RESEARCH_SESSIONS_V1'||c.source!=='https://www.twse.com.tw/exchangeReport/FMTQIK'||c.sourceSnapshotDate!==date||c.sourceSnapshotHash!==proof.fingerprint||c.dates?.at(-1)!==date||
     h?.verified!==true||h.date!==date||h.snapshotContentSha256!==proof.fingerprint||h.universe!==s.rows.length)throw invalid();
  return proof;
 }
