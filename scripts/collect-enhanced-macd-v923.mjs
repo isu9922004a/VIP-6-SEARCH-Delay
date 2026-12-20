@@ -1,3 +1,4 @@
+import {loadPinnedCompanyReplay} from './enhanced-macd-company-replay-v1.mjs';
 import fs from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -353,7 +354,7 @@ export function reviewedSuspension(notices,{market,code,date,officialQuote,archi
   return rows.length===1?rows[0]:null;
 }
 
-export async function collect(root, fetcher = fetch, now = new Date(), {captureBreadth = false} = {}) {
+export async function collect(root, fetcher = fetch, now = new Date(), {captureBreadth = false, companyReplayZip = null} = {}) {
   const [calendar, snapshot, suspensionEvidence] = await Promise.all([
     json(path.join(root, 'data/market/research-calendar.json')),
     json(path.join(root, 'data/market/latest.json')),
@@ -369,6 +370,9 @@ export async function collect(root, fetcher = fetch, now = new Date(), {captureB
     throw Error('等候已完成且仍在盤後收集時段的上市櫃官方快照與交易日曆');
   }
 
+  // Optional exact-signal-day company metadata recovery. Fresh quotes, halts
+  // and canonical OHLCV still take their original evidence paths.
+  const replay = companyReplayZip ? loadPinnedCompanyReplay(companyReplayZip,{date,snapshot}) : null;
   const errors = [];
   const receipts = [];
   const feeds = {};
@@ -376,6 +380,12 @@ export async function collect(root, fetcher = fetch, now = new Date(), {captureB
   await Promise.all(markets.flatMap(market => Object.entries(paths[market]).map(async ([key, source]) => {
     try {
       feeds[market] ??= {};
+      if(key==='companies'&&replay){
+        const verified=replay[market];
+        feeds[market].companies={receipt:verified.receipt,verified};
+        receipts.push(verified.receipt);
+        return;
+      }
       feeds[market][key] = await readOfficial(typeof source === 'function' ? source(date) : source, fetcher);
       receipts.push({ market, dataset: key, ...feeds[market][key].receipt });
     } catch (error) {
@@ -395,8 +405,19 @@ export async function collect(root, fetcher = fetch, now = new Date(), {captureB
       if ([quotes, companyFeed, status].some(feed => !withinCollectionWindow(date, new Date(feed.receipt.retrievedAt), snapshot.marketCalendar))) {
         throw Error('官方資料未於訊號日取得');
       }
-      const { companies, reportDate } = parseCompanies(companyFeed.rows, market, sessions);
+      const { companies, reportDate } = companyFeed.verified ?? parseCompanies(companyFeed.rows, market, sessions);
       const quoteMap = parseQuotes(quotes.rows, market, date);
+      if(replay){
+        for(const expected of snapshot.rows.filter(row=>row.market===market)){
+          const raw=quoteMap.get(String(expected.code));
+          const actual=raw&&normalizeQuote(raw,market,compact(date),new Map());
+          const volume=Core.shares(raw?.成交股數,'shares');
+          if(!actual||volume!==expected.volume||
+             !['open','high','low','close'].every(key=>actual[key]===expected[key])){
+            throw Error('公司回補後官方行情與當前快照不符 '+expected.code);
+          }
+        }
+      }
       const halted = parseHalts(status.rows, market, date, status.receipt.retrievedAt, snapshot.marketCalendar);
       receipts.find(receipt => receipt.market === market && receipt.dataset === 'companies').date = reportDate;
       receipts.find(receipt => receipt.market === market && receipt.dataset === 'quotes').date = date;
@@ -544,7 +565,7 @@ async function writeAtomic(file, data) {
 if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
   const [target = 'data/enhanced-macd/latest.json', archive, breadthTarget] = process.argv.slice(2);
   try {
-    const { artifact, universe, breadth } = await collect(process.cwd(),fetch,new Date(),{captureBreadth:!!breadthTarget});
+    const { artifact, universe, breadth } = await collect(process.cwd(),fetch,new Date(),{captureBreadth:!!breadthTarget,companyReplayZip:process.env.MACD_COMPANY_REPLAY_ZIP||null});
     const { result } = artifact;
     const productionTarget = path.resolve(target) === path.resolve('data/enhanced-macd/latest.json');
     if (result.complete || !productionTarget) {
