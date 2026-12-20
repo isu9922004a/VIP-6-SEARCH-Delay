@@ -1,12 +1,15 @@
 'use strict';
 // Orchestration only: reuse the existing calendar, source guards and real model planner.
 const fs=require('node:fs'),path=require('node:path'),A=require('./kronos-future-automation.cjs'),U=require('./kronos-future-update-status.cjs');
+const {missingOfficialIndustries}=require('./official-industry-coverage.cjs');
 const read=(root,p)=>{try{return JSON.parse(fs.readFileSync(path.join(root,p),'utf8'));}catch{return null;}};
 function decide({expected,market,history,index,catalog,modelNeeded=true,update,active=false,published=false}){
  const dates={expected,market:market?.tradeDateIso||null,history:history?.date||null,index:index?.closeDate||null,model:catalog?.asOf||null};
  const answer=(action,reason)=>({action,reason,dates});
  if(active&&update?.marketDate===expected)return answer('WAIT','本交易日的更新工作仍在執行，保留原批次，不重複推論。');
  if(market?.tradeDateIso!==expected||market.marketCoverageReady!==true||history?.verified!==true||history.date!==expected||history.snapshotContentSha256!==market.contentSha256)return answer('MARKET','行情或官方歷史尚未同日核對，先修復行情，再接續模型。');
+ const missing=missingOfficialIndustries(market.rows);
+ if(!missing||missing.length)return answer('MARKET','官方產業覆蓋待補：'+(missing?.map(q=>q.market+'/'+q.code).join(', ')||'沒有行情列'));
  if(index?.closeDate!==expected||index.completed!==true||catalog?.asOf!==expected||modelNeeded)return answer('MODEL','行情已核對；補上同批大盤來源及合格20日模型，保留既有公式。');
  if(!published||update?.marketDate!==expected||update.state!=='READY'||update.stage!=='VERIFIED_LIVE')return answer('DEPLOY','本地模型已合格；核對正式網站及實際產圖，再記錄完成。');
  return answer('NONE','本交易日的行情、歷史、模型及正式網站均已核對，略過重算。');
