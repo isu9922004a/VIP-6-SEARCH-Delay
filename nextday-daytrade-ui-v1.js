@@ -144,7 +144,7 @@
       const current = release.date + '/' + release.rules + '/' + release.contentSha256;
       if (force || current !== identity) result = null;
       const scan = await readBrowserDayTrade({
-        market, release, verifyMarket: root.ShitouLowBaseLifecycleV929.verifyArchive,
+        market, release, verifyMarket: (s,d)=>root.ShitouLowBaseLifecycleV929.verifyCurrentArchive(s,d,{readText}),
         readText, force, signal, cached: result,
       });
       signal.throwIfAborted();
