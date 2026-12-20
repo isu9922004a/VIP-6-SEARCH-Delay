@@ -29,13 +29,31 @@ export function fundamentalView(snapshot,{code,date,market}){
  return {sales,profit,summary,asOf};
 }
 
+async function latestArchivedFundamental(date,latestUrl,fetcher){
+ const signal=AbortSignal.timeout(3000);
+ const read=async path=>{
+  try{
+   const response=await fetcher(new URL(path,latestUrl).href,{redirect:'manual',cache:'no-cache',signal});
+   return response.ok?await response.json():null;
+  }catch{return null;}
+ };
+ const index=await read('archive-index.json');
+ if(index?.schema!=='FUNDAMENTAL_CHECK_ARCHIVE_V1'||!Array.isArray(index.dates))return null;
+ const target=index.dates.filter(day=>validDate(day)&&day<=date).sort().at(-1);
+ if(!target)return null;
+ const snapshot=await read('archive/'+target+'.json');
+ return snapshot?.schema==='FUNDAMENTAL_CHECK_V953'&&snapshot.asOf===target&&
+   snapshot.rows&&typeof snapshot.rows==='object'&&!Array.isArray(snapshot.rows)?snapshot:null;
+}
 const requests=new Map();
 async function lookup(input){
  const url=new URL('./data/fundamental-check/latest.json',import.meta.url);
  if(!requests.has(input.date)){
   requests.clear();
   const task=fetch(url,{cache:'no-cache',signal:AbortSignal.timeout(8000)})
-   .then(response=>response.ok?response.json():null).catch(()=>null);
+   .then(response=>response.ok?response.json():null)
+   .then(snapshot=>validDate(snapshot?.asOf)&&snapshot.asOf>input.date
+     ?latestArchivedFundamental(input.date,url,fetch):snapshot).catch(()=>null);
   requests.set(input.date,task);
  }
  const task=requests.get(input.date),snapshot=await task;

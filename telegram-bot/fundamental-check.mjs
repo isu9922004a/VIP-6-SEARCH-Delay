@@ -10,12 +10,33 @@ const signed=(v,p=2)=>{
  return (n>0?'+':'')+n.toFixed(p);
 };
 
+async function latestArchivedFundamental(date,latestUrl,fetcher){
+ const signal=AbortSignal.timeout(3000);
+ const read=async path=>{
+  try{
+   const response=await fetcher(new URL(path,latestUrl).href,{redirect:'manual',signal});
+   return response.ok?await response.json():null;
+  }catch{return null;}
+ };
+ const index=await read('archive-index.json');
+ if(index?.schema!=='FUNDAMENTAL_CHECK_ARCHIVE_V1'||!Array.isArray(index.dates))return null;
+ const target=index.dates.filter(day=>isValidDate(day)&&day<=date).sort().at(-1);
+ if(!target)return null;
+ const snapshot=await read('archive/'+target+'.json');
+ return snapshot?.schema==='FUNDAMENTAL_CHECK_V953'&&snapshot.asOf===target&&
+   snapshot.rows&&typeof snapshot.rows==='object'&&!Array.isArray(snapshot.rows)?snapshot:null;
+}
+const isValidDate=day;
 export async function loadFundamentalCheck(date,fetcher){
  if(!day(date)||typeof fetcher!=='function')return null;
  try{
   const response=await fetcher(source,{redirect:'manual',signal:AbortSignal.timeout(5000)});
   if(!response.ok)return null;
   const data=await response.json();
+  if(day(data?.asOf)&&data.asOf>date){
+   const fallback=await latestArchivedFundamental(date,source,fetcher);
+   if(fallback)return fallback;
+  }
   if(data?.schema!=='FUNDAMENTAL_CHECK_V953'||!day(data.asOf)||data.asOf>date||
      !data.rows||typeof data.rows!=='object'||Array.isArray(data.rows))return null;
   return data;
