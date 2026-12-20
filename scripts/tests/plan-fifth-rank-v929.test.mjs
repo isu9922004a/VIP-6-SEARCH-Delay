@@ -21,6 +21,11 @@ const at=(stamp,input=make())=>plan({...input,now:new Date(stamp+'+08:00')});
 test('verified debt can be recovered on weekend, marked non-trading day and next session before open',()=>{
  for(const stamp of ['2026-12-19T13:00:00','2026-12-20T20:30:00','2026-12-21T08:50:00'])
   assert.equal(at(stamp).action,'SCAN',stamp);
+ const tradingMonday=make();
+ tradingMonday.index.tradingCalendar.dates=[...tradingMonday.index.tradingCalendar.dates,next];
+ assert.equal(at('2026-12-21T08:50:00',tradingMonday).date,day);
+ assert.equal(at('2026-12-21T09:30:00',tradingMonday).action,'SCAN');
+ assert.equal(at('2026-12-21T15:30:00',tradingMonday).action,'WAIT');
  // With Monday absent from the official calendar, it isn't guessed as a session.
  assert.equal(at('2026-12-21T19:00:00').date,day);
 });
