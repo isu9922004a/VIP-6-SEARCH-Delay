@@ -67,9 +67,13 @@ test('static binding allows only the exact snapshot path',async t=>{
 
 
 test('a later latest snapshot uses the closest genuine point-in-time archive',async()=>{
- const fetcher=async u=>Response.json(u.endsWith('archive-index.json')?{schema:'FUNDAMENTAL_CHECK_ARCHIVE_V1',dates:[date,'2026-12-15','2026-12-99']}:u.endsWith('archive/'+date+'.json')?source:{...source,asOf:'2026-12-15'});
+ const fetcher=async (u,init)=>{
+  assert.equal(init?.redirect,'manual');
+  assert.ok(!('cache' in init));
+  return Response.json(u.endsWith('archive-index.json')?{schema:'FUNDAMENTAL_CHECK_ARCHIVE_V1',dates:[date,'2026-12-15','2026-12-99']}:u.endsWith('archive/'+date+'.json')?source:{...source,asOf:'2026-12-15'});
+ };
  assert.equal((await loadFundamentalCheck(date,fetcher)).asOf,date);
  assert.equal(await loadFundamentalCheck('2026-12-13',fetcher),null);
- const wrong=async u=>u.includes('/archive/')?Response.json({...source,asOf:'2026-12-13'}):fetcher(u);
+ const wrong=async (u,init)=>u.includes('/archive/')?Response.json({...source,asOf:'2026-12-13'}):fetcher(u,init);
  assert.equal(await loadFundamentalCheck(date,wrong),null);
 });

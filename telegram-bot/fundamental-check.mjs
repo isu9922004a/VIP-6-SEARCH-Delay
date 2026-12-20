@@ -14,7 +14,7 @@ async function latestArchivedFundamental(date,latestUrl,fetcher){
  const signal=AbortSignal.timeout(3000);
  const read=async path=>{
   try{
-   const response=await fetcher(new URL(path,latestUrl).href,{redirect:'manual',cache:'no-cache',signal});
+   const response=await fetcher(new URL(path,latestUrl).href,{redirect:'manual',signal});
    return response.ok?await response.json():null;
   }catch{return null;}
  };
