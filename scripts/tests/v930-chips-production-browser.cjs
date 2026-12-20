@@ -14,7 +14,7 @@ const mime={'.html':'text/html','.js':'application/javascript','.mjs':'applicati
   browser=engine==='webkit'?await webkit.launch({headless:true}):await chromium.launch({headless:true,executablePath:process.env.CHROME_BIN||'/usr/bin/google-chrome',args:['--no-sandbox']});
   for(const width of engine==='webkit'?[428]:[375,390,428,768,1440]){
    const p=await browser.newPage({...engine==='webkit'?iphone:{viewport:{width,height:width>=1000?1000:926}},acceptDownloads:true}),errors=[],institutionPaths=new Map();
-   let cohortRequests=0,relativeVerified=false,institutionVerified=false,institutionRequests=0,institutionStockRequests=0,institutionStockVerified=false,ma20BreadthVerified=false,industryCrossVerified=false,sectorCapVerified=false,sectorCapUnavailableVerified=false,stockIndustryTested=null,stockRelativeVerified=false,sentimentVerified=false,resonanceVerified=false,relativeBubbleVerified=false,sentimentHistoryVerified=false,sectorRanksVerified=false,sectorPriceVerified=false,riskVerified=false,watchVerified=false,qualityVerified=false,reportsVerified=false,creditVerified=false,holdersVerified=false,borrowVerified=false,falseBreakVerified=false;
+   let cohortRequests=0,relativeVerified=false,institutionVerified=false,institutionRequests=0,institutionStockRequests=0,institutionStockVerified=false,ma20BreadthVerified=false,industryCrossVerified=false,industryCrossUnavailableVerified=false,sectorCapVerified=false,sectorCapUnavailableVerified=false,stockIndustryTested=null,stockRelativeVerified=false,sentimentVerified=false,sentimentCoverageUnavailableVerified=false,resonanceVerified=false,relativeBubbleVerified=false,sentimentHistoryVerified=false,sectorRanksVerified=false,sectorPriceVerified=false,riskVerified=false,watchVerified=false,qualityVerified=false,reportsVerified=false,creditVerified=false,holdersVerified=false,borrowVerified=false,falseBreakVerified=false;
    const activate=loc=>engine==='webkit'?loc.tap():loc.click();
    p.on('request',r=>{const pathname=new URL(r.url()).pathname;if(pathname.endsWith('/institution-flow.json')){institutionRequests++;institutionPaths.set(pathname,(institutionPaths.get(pathname)||0)+1);}if(/\/institution-stocks\/\d\d\.json$/.test(new URL(r.url()).pathname))institutionStockRequests++;if(/\/data\/chips\/releases\/[a-f0-9]+\/stocks-latest\.json$/.test(new URL(r.url()).pathname))cohortRequests++;});p.on('pageerror',e=>errors.push(e.stack));await p.route('**/*',r=>new URL(r.request().url()).origin===origin?r.continue():r.abort());await p.addInitScript(()=>{globalThis.chipsShareCalls=[];Object.defineProperty(navigator,'canShare',{configurable:true,value:()=>true});Object.defineProperty(navigator,'share',{configurable:true,value:async x=>{globalThis.chipsShareCalls.push({keys:Object.keys(x),files:x.files?.map(f=>({name:f.name,size:f.size,type:f.type}))});}});});await p.goto(base,{waitUntil:'load'});
    await p.evaluate(()=>ShitouWorkspaceV831.select('filters','chips'));await p.waitForSelector('.chips-bubble-node',{timeout:25000});
@@ -43,7 +43,22 @@ const mime={'.html':'text/html','.js':'application/javascript','.mjs':'applicati
      await mood.locator(':scope > summary').filter({hasText:'市場情緒指數'}).waitFor();
      assert.notEqual(await mood.getAttribute('open'),null);
      if(process.env.V935_REQUIRE_SENTIMENT==='1'){
+       const published=await p.evaluate(async()=> (await fetch('./data/chips/manifest.json')).json());
+       assert.equal(published.tradeDate,info.date);
+       assert.equal(published.complete20DayCohort,info.cohort);
+       assert.ok(Number.isSafeInteger(published.universe)&&published.universe>=info.cohort&&published.universe>0);
        const score=mood.locator('[data-sentiment-score]');
+       if(info.cohort/published.universe<.80){
+         const limited=mood.locator('[data-sentiment-low-coverage]');
+         await limited.waitFor({state:'visible'});
+         assert.equal(await limited.getAttribute('data-sentiment-low-coverage'),info.cohort+'/'+published.universe);
+         assert.match(await limited.innerText(),/不足 80%，不計分/);
+         assert.equal(await score.count(),0);
+         assert.equal(await mood.locator('[data-sentiment-history] meter').count(),0);
+         assert.equal(institutionRequests,1,'low coverage still verifies the actual institution asset');
+         assert.equal(institutionStockRequests,0);
+         sentimentCoverageUnavailableVerified=true;
+       }else{
        await score.waitFor({state:'visible'});
        assert.ok((await score.innerText()).includes(info.date));
        assert.match(await mood.innerText(),/實驗性評分.*歷史未驗證/);
@@ -71,6 +86,7 @@ const mime={'.html':'text/html','.js':'application/javascript','.mjs':'applicati
          assert.equal(institutionStockRequests,0);
          await activate(history.locator('summary'));
          sentimentHistoryVerified=true;
+       }
        }
 
      }
@@ -256,12 +272,30 @@ const mime={'.html':'text/html','.js':'application/javascript','.mjs':'applicati
        assert.equal(await x.getAttribute('open'),null);
        await activate(x.locator(':scope > summary'));
        const note=x.locator('[role=status]');
-       await note.filter({hasText:/同日榜單 \d+／6 套已核驗/}).waitFor();
-       assert.ok((await note.innerText()).includes(chosen));
-       await sectors.selectOption({index:0});
-       assert.ok((await note.innerText()).includes(await sectors.inputValue()));
-       assert.equal(await x.locator(':scope > ul > li').count(),6);
-       industryCrossVerified=true;
+       const checked=await p.locator('#chipsRankHealthV935 [role=status]').innerText();
+       const coverage=checked.match(/(\d)／6 套已核驗；其中 (\d) 套為完整市場/);
+       assert.ok(coverage,'independent official ranking gate exposes coverage');
+       if(coverage[1]==='0'){
+         // A genuinely absent same-session rank receipt is not a zero-candidate
+         // market. Only the independently proven absent source gets this branch.
+         const sourceStatus=await p.evaluate(async date=>(await fetch('./data/web-strategy-ranks/'+date+'/manifest.json',{cache:'no-store'})).status,info.date);
+         assert.equal(sourceStatus,404,'unexpected rank verification failure with a same-day manifest');
+         await note.filter({hasText:'同日榜單尚未核驗，不視為零入選。'}).waitFor();
+         assert.equal(await x.locator(':scope > ul > li').count(),0);
+         assert.equal(await x.locator('[data-industry-strategy-rows] > li').count(),0);
+         const retry=x.getByRole('button',{name:'重新核對榜單'});
+         await retry.waitFor({state:'visible'});
+         await activate(retry);
+         await note.filter({hasText:'同日榜單尚未核驗，不視為零入選。'}).waitFor();
+         industryCrossUnavailableVerified=true;
+       }else{
+         await note.filter({hasText:'同日榜單 '+coverage[1]+'／6 套已核驗'}).waitFor();
+         assert.ok((await note.innerText()).includes(chosen));
+         await sectors.selectOption({index:0});
+         assert.ok((await note.innerText()).includes(await sectors.inputValue()));
+         assert.equal(await x.locator(':scope > ul > li').count(),6);
+         industryCrossVerified=true;
+       }
      }
      if(process.env.V935_REQUIRE_SECTOR_CAP==='1'&&info.date==='2026-12-04'){
        const m=JSON.parse(fs.readFileSync(path.join(site,'data/chips/manifest.json')));
@@ -546,7 +580,7 @@ const mime={'.html':'text/html','.js':'application/javascript','.mjs':'applicati
      assert.equal((await p.evaluate(()=>chipsShareCalls)).length,2);
      reportsVerified=true;
    }
-   assert.deepEqual(errors,[]);results.push({engine,width,...info,stock:code,allSectors:info.sectors,noBubbleOverlap:true,relativeVerified,institutionVerified,institutionStockVerified,ma20BreadthVerified,industryCrossVerified,sectorCapVerified,sectorCapUnavailableVerified,stockRelativeVerified,sentimentVerified,resonanceVerified,relativeBubbleVerified,sentimentHistoryVerified,sectorRanksVerified,sectorPriceVerified,riskVerified,watchVerified,qualityVerified,reportsVerified,creditVerified,holdersVerified,borrowVerified,falseBreakVerified});await p.close();
+   assert.deepEqual(errors,[]);results.push({engine,width,...info,stock:code,allSectors:info.sectors,noBubbleOverlap:true,relativeVerified,institutionVerified,institutionStockVerified,ma20BreadthVerified,industryCrossVerified,industryCrossUnavailableVerified,sectorCapVerified,sectorCapUnavailableVerified,stockRelativeVerified,sentimentVerified,sentimentCoverageUnavailableVerified,resonanceVerified,relativeBubbleVerified,sentimentHistoryVerified,sectorRanksVerified,sectorPriceVerified,riskVerified,watchVerified,qualityVerified,reportsVerified,creditVerified,holdersVerified,borrowVerified,falseBreakVerified});await p.close();
   }
   fs.writeFileSync(path.join(out,'results.json'),JSON.stringify({site:base,packaged:fs.existsSync(path.join(site,'frontend-v924-manifest.json')),results},null,2));console.log('V930_CHIPS_PRODUCTION_PASS '+JSON.stringify(results));
  }finally{await browser?.close();await new Promise(r=>server.close(r));}

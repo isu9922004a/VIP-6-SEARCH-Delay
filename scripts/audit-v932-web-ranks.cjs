@@ -194,7 +194,16 @@ async function main(strategy, output) {
     });
     // Candidate-only replay is pinned to the completed archive session.
     // Production mode uses the actual current clock and deployed assets.
-    if(candidate)await page.clock.setFixedTime(new Date(date+'T11:00:00Z'));
+    if(candidate){
+      const closeReplay=Date.parse(date+'T11:00:00Z');
+      // The verified daytrade UI checks that recovery evidence exists at the
+      // observer's time. Replay #2 after its real capture, not before it.
+      // Both official calendars/receipts and the current snapshot digest
+      // still go through the shared verifier, and production clock is untouched.
+      const capturedAt=strategy===2?Date.parse(officialMarket.generatedAt):closeReplay;
+      assert.ok(Number.isFinite(capturedAt)&&capturedAt<=Date.now(),'Invalid official archive capture time');
+      await page.clock.setFixedTime(new Date(Math.max(closeReplay,capturedAt)));
+    }
     await page.goto(site, {waitUntil: 'load', timeout: 60000});
     assert.equal(await page.evaluate(() => ShitouReleaseV50.displayCode), version);
     if(durableCandidate){
