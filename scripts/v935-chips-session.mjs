@@ -34,7 +34,7 @@ export function selectChipsSession({index, calendar, market, now = new Date(), m
 
 // Separate institutional verification from AI publication so a late AI input
 // can be retried without rebuilding an already verified institutional release.
-export function selectChipsRefreshWork({session, market, stocks, screen, creditReady = true}) {
+export function selectChipsRefreshWork({session, market, stocks, screen, creditReady = true, tpexPending = false}) {
   if (!session?.eligible) return {rebuild_chips:false, refresh_ai:false};
   const date = session.date;
   const snapshotHash = market?.contentSha256;
@@ -44,7 +44,7 @@ export function selectChipsRefreshWork({session, market, stocks, screen, creditR
     stocks.sourceSnapshotHash === snapshotHash;
   const screenCurrent = bound && screen?.schema === 'SHITOU_AI_SCREEN_V942' &&
     screen.date === date && screen.snapshotHash === snapshotHash;
-  return {rebuild_chips:!chipsCurrent || !creditReady, refresh_ai:!chipsCurrent || !screenCurrent};
+  return {rebuild_chips:!chipsCurrent || !creditReady, refresh_ai:!chipsCurrent || !screenCurrent || tpexPending};
 }
 
 // Only the official chips publication can recover outside its normal window.
@@ -66,4 +66,19 @@ export function selectChipsPublicationSession(opts) {
       !['TWSE','TPEX'].every(m=>market.rows.some(r=>r.market===m))) return regular;
   try {return {...selectChipsSession({...opts,manual:true}),reason:'VERIFIED_LATE_SESSION'};}
   catch {return regular;}
+}
+
+// Outside the automatic window is a clean no-op only when the independent
+// calendar actually covers today's date. Missing/ambiguous calendars stay errors.
+export function shouldSkipFourthIndexReplay({index,calendar,market,now=new Date()}) {
+  const session=selectChipsSession({index,calendar,market,now});
+  if(session.eligible||session.reason!=='OUTSIDE_COMPLETED_SESSION_WINDOW')return false;
+  const official=index.tradingCalendar;
+  const p=Object.fromEntries(clock.formatToParts(now).map(({type,value})=>[type,value]));
+  const today=p.year+'-'+p.month+'-'+p.day;
+  const real=d=>typeof d==='string'&&iso.test(d)&&Number.isFinite(Date.parse(d))&&new Date(d).toISOString().slice(0,10)===d;
+  if(!sha.test(official.sourceSha256??'')||String(official.coverageYear)!==p.year||
+     !official.dates.length||official.dates[0]>today||official.dates.at(-1)<today||
+     !official.dates.every((d,i,a)=>real(d)&&(!i||a[i-1]<d)))return false;
+  return true;
 }

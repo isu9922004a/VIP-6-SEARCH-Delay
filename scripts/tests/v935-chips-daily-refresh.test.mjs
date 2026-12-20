@@ -49,3 +49,14 @@ test('only chips publication recovers a verified final official session on a clo
   assert.equal(selectChipsPublicationSession({...opts,market:{...m,contentSha256:'b'.repeat(64)}}).eligible,false);
   assert.equal(selectChipsPublicationSession({...opts,now:new Date('2026-12-21T15:15:00+08:00')}).eligible,false);
 });
+
+test('fourth-board index completion skips only verified closed-window outcomes',async()=>{
+ const {shouldSkipFourthIndexReplay}=await import('../v935-chips-session.mjs');
+ const opts={index:{...index,closeDate:'2026-12-24',tradingCalendar:{verified:true,sourceSha256:hash,coverageYear:'2026',dates:['2026-12-24','2026-12-28']}},market:{...market,tradeDateIso:'2026-12-24'},calendar:{...calendar,sourceSnapshotDate:'2026-12-24',dates:['2026-12-24']}};
+ assert.equal(shouldSkipFourthIndexReplay({...opts,now:new Date('2026-12-25T09:00Z')}),true);
+ assert.equal(shouldSkipFourthIndexReplay({...opts,now:new Date('2026-12-27T09:00Z')}),true);
+ assert.equal(shouldSkipFourthIndexReplay({...opts,now:new Date('2026-12-24T09:00Z')}),false);
+ assert.throws(()=>shouldSkipFourthIndexReplay({...opts,market:{...opts.market,tradeDateIso:'2026-12-23'},now:new Date('2026-12-24T09:00Z')}));
+ assert.equal(shouldSkipFourthIndexReplay({...opts,index:{...opts.index,tradingCalendar:{...opts.index.tradingCalendar,sourceSha256:'bad'}},now:new Date('2026-12-25T09:00Z')}),false);
+ assert.deepEqual(work({tpexPending:true}),{rebuild_chips:false,refresh_ai:true});
+});

@@ -51,6 +51,20 @@ jobs:
             # The fourth board keeps its existing source and behavior; a new
             # recovery completion only accelerates the first and third boards.
             if [[ "$UPSTREAM" == 'Recover current post-close stock and index reports' ]]; then exit 0; fi
+            if [[ "$GITHUB_EVENT_NAME" == workflow_run && "$UPSTREAM" == 'Update independent index and its model' ]]; then
+              action=$(node --input-type=module - <<'NODE'
+          import {readFileSync} from 'node:fs';
+          import {shouldSkipFourthIndexReplay} from './scripts/v935-chips-session.mjs';
+          const read=p=>JSON.parse(readFileSync(p,'utf8'));
+          const skip=shouldSkipFourthIndexReplay({market:read('data/market/latest.json'),index:read('data/index/TAIEX.json'),calendar:read('data/market/research-calendar.json')});
+          console.log(skip?'SKIP':'CONTINUE');
+          NODE
+              )
+              if [[ "$action" == SKIP ]]; then
+                echo 'Outside completed-session window; verified calendar, no automatic fourth-board replay.'
+                exit 0
+              fi
+            fi
             if [[ "$GITHUB_EVENT_NAME" == push ]]; then
               result=$(node scripts/plan-primary-rank-publication.mjs 4)
               if [[ "$result" == REDUNDANT\ * ]]; then

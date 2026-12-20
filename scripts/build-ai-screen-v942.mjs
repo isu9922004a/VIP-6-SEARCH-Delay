@@ -2,7 +2,7 @@ import {createHash} from 'node:crypto';
 import {mkdir, readFile, writeFile, rename} from 'node:fs/promises';
 import {dirname, resolve} from 'node:path';
 import {fileURLToPath, pathToFileURL} from 'node:url';
-import {AI_SCHEMA, MIN_AVG_AMOUNT, taipeiLatestScreenDay, unpackScreenInput} from '../ai-screen-v942-model.mjs';
+import {AI_SCHEMA, MIN_AVG_AMOUNT, taipeiLatestScreenDay, unpackScreenInput, verifiedAiSessionCalendar} from '../ai-screen-v942-model.mjs';
 import {overlayTpexAmount} from './ai-screen-tpex-v942.mjs';
 import {buildRiskSnapshot} from '../market-risk-snapshot-v934.mjs';
 
@@ -99,9 +99,12 @@ export function evaluateMarketSignal(risk){
 }
 export async function compileScreen({now=new Date(), asOf,rankSource}={}){
   const market=await read('data/market/latest.json'), date=market.tradeDateIso;
-  const expected=taipeiLatestScreenDay(market.marketCalendar,now);
-  if(!expected||date!==(asOf??expected)||date>expected)throw Error('最新完成交易日的雙市場資料尚未封存');
   const index=await read('data/index/TAIEX.json');
+  const verifiedSessions=verifiedAiSessionCalendar(index.tradingCalendar);
+  if(!verifiedSessions)throw Error('官方交易日曆未核驗');
+  const calendar={...market.marketCalendar,verifiedSessions};
+  const expected=taipeiLatestScreenDay(calendar,now);
+  if(!expected||date!==(asOf??expected)||date>expected)throw Error('最新完成交易日的雙市場資料尚未封存');
   const risk=buildRiskSnapshot({index,market,verifiedMarketHash:market.contentSha256,now});
   if(!risk)throw Error('同日加權指數尚未核驗');
   const today=verifiedMarket(market,date);
@@ -153,7 +156,7 @@ export async function compileScreen({now=new Date(), asOf,rankSource}={}){
       .map(v=>typeof v==='number'?round(v):v));
   }
   const result={schema:AI_SCHEMA,date,sessions,signal:evaluateMarketSignal(risk),snapshotHash:market.contentSha256,
-    calendar:market.marketCalendar,...(tpexReceipts.length?{tpexReceipts}:{}),universe:today.size,sourceReasons,coverage,items};
+    calendar,...(tpexReceipts.length?{tpexReceipts}:{}),universe:today.size,sourceReasons,coverage,items};
   unpackScreenInput(result);
   return result;
 }
