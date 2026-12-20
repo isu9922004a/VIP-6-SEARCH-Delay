@@ -59,6 +59,10 @@ function breakoutProgress(close, breakout, date) {
  const point = breakout.level, at = money(point);
  let wording;
  switch(breakout.status){
+  case 'below-prior-high':
+   if(close >= point)return null;
+   wording = '收盤還沒站上前 5 個交易日高點 '+at+'，目前沒有突破需要追蹤。';
+   break;
   case 'intraday-touch':
    if(close > point)return null;
    wording = '盤中碰到 '+at+'，但沒有越過前高，也還沒收盤站上。';
@@ -117,7 +121,11 @@ export function buildPatternConfirmationProgress({date,close,previousClose,dayVo
 // Display-only mapping. Never feed these labels into ranks or trade plan gates.
 export function breakoutEvidence(watch, {date, high, close, priorHigh} = {}) {
  if(!validDate(date) || ![high,close,priorHigh].every(positive) || high < close)return null;
- if(watch===null)return high===priorHigh && close<=priorHigh ? {level:priorHigh,date,status:'intraday-touch'} : null;
+ if(watch===null){
+  if(close>priorHigh)return null;
+  const status=high>priorHigh?'intraday-rejected':high===priorHigh?'intraday-touch':'below-prior-high';
+  return {level:priorHigh,date,status};
+ }
  if(!watch || !positive(watch.line) || !validDate(watch.date) || watch.date>date)return null;
  const level=watch.line;
  const status=watch.rejected===true?'intraday-rejected':validDate(watch.failed)&&watch.failed>watch.date&&watch.failed<=date?'lost':

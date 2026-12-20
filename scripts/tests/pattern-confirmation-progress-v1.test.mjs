@@ -84,5 +84,8 @@ test('verified observation distinguishes touch, first close, held, retest, and l
   assert.doesNotMatch(result.lines.join(' '),/直接買進/);
  }
  assert.equal(breakoutEvidence({date:'2026-12-21',line:28},today),null);
+ const noBreakout=breakoutEvidence(null,{...today,high:29.5});
+ assert.equal(noBreakout.status,'below-prior-high');
+ assert.match(build({...fixture,date,close:today.close,hook:null,breakout:noBreakout}).lines[0],/目前沒有突破需要追蹤/);
  assert.equal(breakoutEvidence(null,{...today,high:28}),null);
 });
