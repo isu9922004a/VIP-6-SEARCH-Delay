@@ -13,7 +13,19 @@ const level = (id, label, price, date, latest) => ({
  id,label,price,...(validDate(date) && date <= latest ? {date} : {})
 });
 
-function byVolume(dayVolume, prior) {
+// Exact published statistical scopes only. Unknown or absent evidence cannot establish comparability.
+const comparableScopes = new Set([
+ 'TWSE_REGULAR_ODD_AFTER_HOURS_WITH_BLOCK',
+ 'TWSE_REGULAR_ODD_AFTER_HOURS_WITHOUT_BLOCK'
+]);
+export function sameVerifiedVolumeScope(scopes, count) {
+ return Array.isArray(scopes) && Number.isInteger(count) && count > 1 &&
+  scopes.length === count && comparableScopes.has(scopes[0]) &&
+  Array.from(scopes).every(scope => scope === scopes[0]);
+}
+
+function byVolume(dayVolume, prior, scopes) {
+ if(!sameVerifiedVolumeScope(scopes, 6))return '量能：成交量統計口徑待核對。';
  const five = Array.isArray(prior) && prior.length === 5 ? Array.from(prior) : [];
  if(five.length !== 5 || !five.every(v => Number.isFinite(v) && v >= 0) ||
     !Number.isFinite(dayVolume) || dayVolume < 0)return '量能：前 5 個交易日與當日成交量待核對。';
@@ -54,7 +66,7 @@ function hookProgress(close, hook, date) {
  ]};
 }
 
-function breakoutProgress(close, breakout, date) {
+function breakoutProgress(close, breakout, date, retestVolumeScopes) {
  if(!positive(breakout?.level))return null;
  const point = breakout.level, at = money(point);
  let wording;
@@ -77,7 +89,7 @@ function breakoutProgress(close, breakout, date) {
    break;
   case 'retest-held':
    if(close <= point)return null;
-   wording = '突破後拉回到 '+at+' 附近，量比突破日少，收盤仍站在關卡上方。';
+   wording = '突破後拉回到 '+at+' 附近，'+(sameVerifiedVolumeScope(retestVolumeScopes,2)?'量比突破日少，':'')+'收盤仍站在關卡上方。';
    break;
   case 'held':
    if(close < point)return null;
@@ -99,16 +111,16 @@ function breakoutProgress(close, breakout, date) {
  return {status:breakout.status,lines:['型態：'+wording],levels:[level('breakout','突破關卡',point,breakout.date,date)]};
 }
 
-export function buildPatternConfirmationProgress({date,close,previousClose,dayVolume,previousFiveVolumes,hook,breakout,dataVerified} = {}) {
+export function buildPatternConfirmationProgress({date,close,previousClose,dayVolume,previousFiveVolumes,volumeScopes,retestVolumeScopes,hook,breakout,dataVerified} = {}) {
  const progress = (status, lines, levels=[]) => ({status,lines,levels});
  if(dataVerified !== true || !validDate(date) || !positive(close))
   return progress('unverified',['型態：盤後資料待核對。']);
- const pattern = hookProgress(close,hook,date) || breakoutProgress(close,breakout,date) ||
+ const pattern = hookProgress(close,hook,date) || breakoutProgress(close,breakout,date,retestVolumeScopes) ||
   progress('waiting',['型態：暫無核驗關卡，待核對。']);
- const volume = byVolume(dayVolume,previousFiveVolumes);
+ const volume = byVolume(dayVolume,previousFiveVolumes,volumeScopes);
  const comparison = positive(previousClose) && close !== previousClose ?
   '收盤比前一個交易日'+(close > previousClose?'高':'低')+'。' : '';
- pattern.lines.push(volume + (volume.endsWith('待核對。') ? '' : comparison));
+ pattern.lines.push(volume + comparison);
  if(pattern.levels[0]?.id === 'prior-low'){
   const relation = close > hook.priorMa10?'高於':close < hook.priorMa10?'低於':'等於';
   pattern.lines.push((close < hook.priorLow?'收盤低於 ':'回踩觀察：')+money(hook.priorLow)+
