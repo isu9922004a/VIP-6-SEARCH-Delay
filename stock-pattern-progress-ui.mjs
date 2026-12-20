@@ -1,4 +1,4 @@
-import {buildPatternConfirmationProgress} from './pattern-confirmation-progress-v1.mjs?v=1';
+import {buildPatternConfirmationProgress,breakoutEvidence} from './pattern-confirmation-progress-v1.mjs?v=2';
 
 const loaded=new WeakMap();
 async function readBoard(app){
@@ -57,7 +57,7 @@ export async function patternProgress(app,raw,pattern){
  const tail=verifiedWindow(raw);
  if(!tail||!pattern)return buildPatternConfirmationProgress({dataVerified:false});
  const w=pattern.watch;
- const breakout=w?{level:w.line,date:w.date,status:w.rejected?'intraday-rejected':w.failed?'lost':w.streak>=2?'held':'waiting'}:undefined;
+ const breakout=breakoutEvidence(w,{date:raw.closeDate,high:tail.at(-1).high,close:raw.close,priorHigh:Math.max(...tail.slice(0,-1).map(bar=>bar.high))});
  const bundle=await readBoard(app);
  const hook=bundle?verifiedHookFromBoard(raw,bundle[1],bundle[0]):undefined;
  const view=buildPatternConfirmationProgress({dataVerified:true,date:raw.closeDate,close:raw.close,previousClose:tail.at(-2).close,
