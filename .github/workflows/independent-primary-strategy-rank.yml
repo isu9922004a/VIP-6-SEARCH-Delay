@@ -51,6 +51,13 @@ jobs:
             # The fourth board keeps its existing source and behavior; a new
             # recovery completion only accelerates the first and third boards.
             if [[ "$UPSTREAM" == 'Recover current post-close stock and index reports' ]]; then exit 0; fi
+            if [[ "$GITHUB_EVENT_NAME" == push ]]; then
+              result=$(node scripts/plan-primary-rank-publication.mjs 4)
+              if [[ "$result" == REDUNDANT\ * ]]; then
+                echo "Skipping redundant closed-session push replay: $result"
+                exit 0
+              fi
+            fi
             echo 'scan=true' >> "$GITHUB_OUTPUT"
             exit 0
           fi

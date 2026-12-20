@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {createHash} from 'node:crypto';
-import {planPrimaryRank,verifyPrimaryReceipt} from '../plan-primary-rank-publication.mjs';
+import {planPrimaryRank,verifyPrimaryReceipt,verifyRedundantFourthRankPush,verifyFourthRankAggregate} from '../plan-primary-rank-publication.mjs';
 const evidence=p=>readFileSync(new URL('../fixtures/'+p,import.meta.url));
 const market=JSON.parse(evidence('official-market-20261218-weekend-recovery.json'));
 const date='2026-12-18', hash=market.contentSha256;
@@ -39,4 +39,23 @@ test('synthetic complete zero is distinct from an unavailable scan or display-on
  const body=JSON.stringify(rank), sha256=createHash('sha256').update(body).digest('hex');
  assert.equal(verifyPrimaryReceipt(body,{...proof,sha256},identity).zeroConfirmed,true);
  assert.equal(verifyPrimaryReceipt(body,{...proof,sha256,schema:'WEB_STRATEGY_DISPLAY_RECEIPT_V1'},identity),null);
+});
+
+// Pinned exact aggregate production rank/manifest from e0a484cb8 (12/18).
+test('closed-session #4 push is redundant only for exact official rank/manifest bytes; partial remains partial',()=>{
+ const raw=evidence('strategy4-20261218-official-rank.json');
+ const manifest=JSON.parse(evidence('strategy4-20261218-official-rank.manifest.json'));
+ const pinned={strategy:4,date,version:manifest.version,snapshotHash:hash,historyManifestHash:manifest.historyManifestHash,universe:market.rows.length};
+ assert.deepEqual(verifyFourthRankAggregate(raw,manifest,pinned),{date,complete:false,unavailable:108});
+ const historyBytes=JSON.stringify(history);
+ const historyManifestHash=createHash('sha256').update(historyBytes).digest('hex');
+ const rebound=JSON.stringify({...JSON.parse(raw),historyManifestHash,historyManifestFingerprint:historyManifestHash});
+ const reboundProof={...manifest,historyManifestHash,ranks:{...manifest.ranks,4:createHash('sha256').update(rebound).digest('hex')}};
+ const args={raw:rebound,manifest:reboundProof,historyBytes,market,index,calendar,now:new Date('2026-12-20T19:00:00+08:00')};
+ assert.deepEqual(verifyRedundantFourthRankPush(args),{date,complete:false,unavailable:108});
+ assert.equal(verifyRedundantFourthRankPush({...args,raw:Buffer.concat([Buffer.from(args.raw),Buffer.from(' ')])}),null);
+ assert.equal(verifyRedundantFourthRankPush({...args,manifest:{...args.manifest,snapshotHash:'1'.repeat(64)}}),null);
+ assert.equal(verifyRedundantFourthRankPush({...args,historyBytes:JSON.stringify({...history,universe:1})}),null);
+ assert.equal(verifyRedundantFourthRankPush({...args,now:new Date('2026-12-18T19:00:00+08:00')}),null);
+ assert.equal(verifyRedundantFourthRankPush({...args,now:new Date('2026-12-21T16:15:00+08:00')}),null);
 });
