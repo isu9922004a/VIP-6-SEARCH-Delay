@@ -1,4 +1,4 @@
-import {buildPatternConfirmationProgress,breakoutEvidence} from './pattern-confirmation-progress-v1.mjs?v=2';
+import {buildPatternConfirmationProgress,breakoutEvidence} from './pattern-confirmation-progress-v1.mjs?v=3';
 
 const loaded=new WeakMap();
 async function readBoard(app){
@@ -58,10 +58,20 @@ export async function patternProgress(app,raw,pattern){
  if(!tail||!pattern)return buildPatternConfirmationProgress({dataVerified:false});
  const w=pattern.watch;
  const breakout=breakoutEvidence(w,{date:raw.closeDate,high:tail.at(-1).high,close:raw.close,priorHigh:Math.max(...tail.slice(0,-1).map(bar=>bar.high))});
+ // Use date-keyed scope evidence from the verified archive only, never a current quote's scope for old bars.
+ const days=raw.officialArchiveEvidence.sourceDays;
+ const scopeFor=date=>{
+  const matches=Array.isArray(days)?days.filter(day=>day?.date===date):[];
+  const entry=matches[0];
+  return matches.length===1 && entry.volumeScopeVerified===true &&
+   /^[a-f0-9]{64}$/.test(entry.sourceSha256||'') ? entry.volumeScope : undefined;
+ };
+ const volumeScopes=tail.map(bar=>scopeFor(bar.date));
+ const retestVolumeScopes=[scopeFor(raw.closeDate),scopeFor(breakout?.date)];
  const bundle=await readBoard(app);
  const hook=bundle?verifiedHookFromBoard(raw,bundle[1],bundle[0]):undefined;
  const view=buildPatternConfirmationProgress({dataVerified:true,date:raw.closeDate,close:raw.close,previousClose:tail.at(-2).close,
-  dayVolume:tail.at(-1).volume,previousFiveVolumes:tail.slice(0,-1).map(b=>b.volume),hook,breakout});
+  dayVolume:tail.at(-1).volume,previousFiveVolumes:tail.slice(0,-1).map(b=>b.volume),volumeScopes,retestVolumeScopes,hook,breakout});
  if(hook)view.lines.push('收盤比對：當天 10 天均價 '+hook.ma10.toLocaleString('zh-TW',{maximumFractionDigits:2})+' 元。');
  return {...view,code:raw.stock,market:raw.market,date:raw.closeDate,close:raw.close};
 }
