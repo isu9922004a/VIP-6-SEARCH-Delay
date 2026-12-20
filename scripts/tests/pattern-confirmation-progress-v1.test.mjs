@@ -1,8 +1,10 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {buildPatternConfirmationProgress as build, breakoutEvidence} from '../../pattern-confirmation-progress-v1.mjs';
+import {buildPatternConfirmationProgress as build, breakoutEvidence, sameVerifiedVolumeScope} from '../../pattern-confirmation-progress-v1.mjs';
 
+const full='TWSE_REGULAR_ODD_AFTER_HOURS_WITH_BLOCK';
 const fixture={
+ volumeScopes:Array(6).fill(full),retestVolumeScopes:[full,full],
  date:'2026-12-18',dataVerified:true,close:25.90,previousClose:25.10,dayVolume:31_716,
  previousFiveVolumes:[31_164,19_005,17_105,151_053,16_163],
  hook:{priorLow:24.5,priorMa10:24.8,priorHigh:25.2,peakHigh:26,period:10,priorDate:'2026-12-17',peakDate:'2026-12-16'}
@@ -88,4 +90,21 @@ test('verified observation distinguishes touch, first close, held, retest, and l
  assert.equal(noBreakout.status,'below-prior-high');
  assert.match(build({...fixture,date,close:today.close,hook:null,breakout:noBreakout}).lines[0],/目前沒有突破需要追蹤/);
  assert.equal(breakoutEvidence(null,{...today,high:28}),null);
+});
+
+test('2330 real 12/18 scope uncertainty retains price evidence and suppresses mixed volume',()=>{
+ const f={dataVerified:true,date:'2026-12-18',close:2125,previousClose:2090,dayVolume:54350348,
+  previousFiveVolumes:[37730879,28001867,35102506,41136712,32037689],
+  breakout:{date:'2026-12-18',status:'first-close',level:2105}};
+ for (const volumeScopes of [undefined,Array(6).fill('OFFICIAL_REPORTED_SCOPE_UNVERIFIED'),
+   [full,full,full,full,full,'TWSE_REGULAR_ODD_AFTER_HOURS_WITHOUT_BLOCK']]) {
+  const result=build({...f,volumeScopes});
+  assert.match(result.lines[0],/首次收盤站上 2,105 元/);
+  assert.equal(result.lines[1],'量能：成交量統計口徑待核對。收盤比前一個交易日高。');
+  assert.doesNotMatch(result.lines.join(' '),/1\.56|比前一個交易日多/);
+ }
+ assert.equal(sameVerifiedVolumeScope(Array(6).fill(full),6),true);
+ assert.equal(sameVerifiedVolumeScope(new Array(6),6),false);
+ const retest=build({...f,breakout:{date:'2026-12-17',status:'retest-held',level:2105}});
+ assert.doesNotMatch(retest.lines[0],/量比突破日少/);
 });
