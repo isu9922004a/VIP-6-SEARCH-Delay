@@ -3,9 +3,20 @@ const fs=require('node:fs'),path=require('node:path'),assert=require('node:asser
 const {chromium}=require('playwright-core');
 const root=path.resolve(__dirname,'../..'),base='https://short-acceptance.test';
 const mime={'.html':'text/html','.css':'text/css','.js':'text/javascript','.mjs':'text/javascript','.json':'application/json'};
-const data=JSON.parse(fs.readFileSync(path.join(root,'data/nextday-short/latest.json')));
+// Fixed real 12/18 ranking receipt paired with the original official archive (d774d9ce).
+const receipt=fs.readFileSync(path.join(root,'scripts/fixtures/nextday-short-20261218-original.json'));
+const data=JSON.parse(receipt);
 // Match the official frozen close replay to the dated release, not the rolling market pointer.
-const marketForRelease=fs.readFileSync(path.join(root,'data/market/archive',data.date+'.json'));
+const marketForRelease=fs.readFileSync(path.join(root,'scripts/fixtures/official-market-20261218-daytrade-original.json'));
+const marketAfterCorrection=fs.readFileSync(path.join(root,'scripts/fixtures/official-market-20261218-weekend-recovery.json'));
+const corrected=JSON.parse(marketAfterCorrection);
+assert.equal(corrected.tradeDateIso,data.date);
+assert.notEqual(corrected.contentSha256,data.marketSha256);
+const revisedProof={
+ '/data/index/TAIEX.json':{completed:true,closeDate:data.date,tradingCalendar:{verified:true,coverageYear:2026,dates:['2026-12-17',data.date,'2026-12-21']}},
+ '/data/market/research-calendar.json':{verified:true,sourceSnapshotDate:data.date,sourceSnapshotHash:corrected.contentSha256,dates:['2026-12-17',data.date]},
+ '/data/research/manifest.json':{verified:true,date:data.date,snapshotContentSha256:corrected.contentSha256,universe:corrected.rows.length}
+};
 const verifiedMarket=JSON.parse(marketForRelease);
 assert.equal(verifiedMarket.tradeDateIso,data.date);
 assert.equal(verifiedMarket.contentSha256,data.marketSha256);
@@ -13,13 +24,14 @@ assert.equal(verifiedMarket.contentSha256,data.marketSha256);
  const browser=await chromium.launch({executablePath:process.env.CHROME_BIN||'/usr/bin/google-chrome',headless:true,args:['--no-sandbox']});
  try{
   const page=await browser.newPage({viewport:{width:390,height:844},isMobile:true,hasTouch:true});
-  let requests=[],errors=[],stale=false;page.on('pageerror',e=>errors.push(e.message));
+  let requests=[],errors=[],stale=false,revised=false;page.on('pageerror',e=>errors.push(e.message));
   await page.clock.setFixedTime(new Date(data.date+'T12:45:00Z'));
   await page.route('**/*',route=>{
    const u=new URL(route.request().url());requests.push(u.href);if(u.origin!==base)return route.abort();
-   if(u.pathname==='/data/market/latest.json')return route.fulfill({contentType:'application/json',body:marketForRelease});
+   if(u.pathname==='/data/market/latest.json')return route.fulfill({contentType:'application/json',body:revised?marketAfterCorrection:marketForRelease});
+   if(revised&&Object.hasOwn(revisedProof,u.pathname))return route.fulfill({contentType:'application/json',body:JSON.stringify(revisedProof[u.pathname])});
    const p=path.resolve(root,'.'+(u.pathname==='/'?'/index.html':u.pathname));
-   if(stale&&u.pathname==='/data/nextday-short/latest.json')return route.fulfill({contentType:'application/json',body:JSON.stringify({...data,date:'2000-01-01'})});
+   if(u.pathname==='/data/nextday-short/latest.json')return route.fulfill({contentType:'application/json',body:stale?JSON.stringify({...data,date:'2000-01-01'}):receipt});
    if(!p.startsWith(root+path.sep)||!fs.existsSync(p)||!fs.statSync(p).isFile())return route.fulfill({status:404,body:''});
    return route.fulfill({contentType:mime[path.extname(p)]||'application/octet-stream',body:fs.readFileSync(p)});
   });
@@ -49,6 +61,18 @@ assert.equal(verifiedMarket.contentSha256,data.marketSha256);
   await short.click();
   await page.waitForFunction(()=>document.querySelector('#nextdayShortResultsV940 .nextday-short-v940-status')?.textContent.includes('不使用舊榜單'));
   assert.equal(await results.locator('article').count(),0);
+  // Fresh browser state: the real corrected market passes the recovery proof,
+  // but the exact old same-date receipt still cannot open its archived ranks.
+  stale=false;revised=true;requests=[];
+  await page.clock.setFixedTime(new Date('2026-12-20T09:00:00Z'));
+  await page.reload({waitUntil:'load'});
+  await page.waitForFunction(()=>globalThis.ShitouWorkspaceV831&&document.querySelector('[data-nextday-direction="long"]'));
+  await page.evaluate(()=>ShitouWorkspaceV831.select('filters','daytrade'));
+  await short.click();
+  await page.waitForFunction(()=>document.querySelector('#nextdayShortResultsV940 .nextday-short-v940-status')?.textContent.includes('不使用舊榜單'));
+  assert.equal(await results.locator('article').count(),0);
+  assert.ok(requests.some(u=>u.includes('/data/research/manifest.json')));
+  assert.ok(!requests.some(u=>u.includes(data.path)),'Old archive bytes are not loaded');
   assert.ok(!requests.some(u=>u.includes('mis.twse.com.tw')));
   console.log('V940_SHORT_BROWSER_PASS',scan.date,scan.candidates.length,scan.skippedPendingCount);
  }finally{await browser.close();}
