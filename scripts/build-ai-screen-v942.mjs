@@ -65,6 +65,30 @@ async function sharedMasks(date,snapshotHash){
   }
   return masks;
 }
+// Verify all six byte receipts before binding a generated screen to their
+// aggregate. Published partial rank rows remain eligible as labels only.
+export async function verifyAiRankSource({date,snapshotHash,universe,manifestBytes,historyBytes,readRank}){
+ const fail=()=>{throw Error('同日策略榜單與正式來源尚未核驗');};
+ const manifest=JSON.parse(manifestBytes),history=JSON.parse(historyBytes);
+ if(history?.schema!=='OFFICIAL_RESEARCH_MANIFEST_V1'||history.verified!==true||history.date!==date||
+    history.snapshotContentSha256!==snapshotHash||history.universe!==universe||
+    manifest?.schema!=='WEB_STRATEGY_RANK_MANIFEST_V1'||manifest.date!==date||
+    manifest.snapshotHash!==snapshotHash||manifest.historyManifestHash!==hash(historyBytes))fail();
+ const masks=new Map();
+ for(let i=1;i<=6;i++){
+  const bytes=await readRank(i);
+  if(!validHash(manifest.ranks?.[i])||hash(bytes)!==manifest.ranks[i])fail();
+  const rank=JSON.parse(bytes);
+  if(rank?.schema!=='WEB_STRATEGY_RANK_ARCHIVE_V1'||rank.date!==date||rank.strategyId!==i||
+     rank.snapshotHash!==snapshotHash||rank.historyManifestHash!==manifest.historyManifestHash||
+     !['complete','partial'].includes(rank.verificationStatus)||!Array.isArray(rank.rows))fail();
+  for(const row of rank.rows){
+   if(row.date!==date||!/^\d{4}$/.test(row.code))continue;
+   masks.set(row.code,(masks.get(row.code)||0)|(1<<(i-1)));
+  }
+ }
+ return {masks,rankManifestSha256:hash(manifestBytes),historyManifestSha256:manifest.historyManifestHash};
+}
 export function evaluateMarketSignal(risk){
   if(!risk?.breadth||risk.breadth.unmatched>risk.breadth.denominator*.1)return 'unknown';
   if(risk.risk.signal==='YELLOW')return 'yellow';
@@ -73,7 +97,7 @@ export function evaluateMarketSignal(risk){
   if(risk.ma20DeviationPct<0&&spread<=-.10)return 'red';
   return 'yellow';
 }
-export async function compileScreen({now=new Date(), asOf}={}){
+export async function compileScreen({now=new Date(), asOf,rankSource}={}){
   const market=await read('data/market/latest.json'), date=market.tradeDateIso;
   const expected=taipeiLatestScreenDay(market.marketCalendar,now);
   if(!expected||date!==(asOf??expected)||date>expected)throw Error('最新完成交易日的雙市場資料尚未封存');
@@ -99,7 +123,13 @@ export async function compileScreen({now=new Date(), asOf}={}){
   if(chips?.schema!=='V930_CHIPS_STOCKS_V1'||chips.productionReady!==true||chips.tradeDate!==date||
      chips.sourceSnapshotHash!==market.contentSha256||chips.scope!=='FIXED_COMPLETE_20_SESSION_COMMON_STOCK_COHORT'||
      JSON.stringify(chips.dates?.slice(-5))!==JSON.stringify(five))throw Error('同日正式法人籌碼尚未核驗');
-  const masks=await sharedMasks(date,market.contentSha256);
+  if(rankSource){const dir='data/web-strategy-ranks/'+date+'/';
+    Object.assign(rankSource,await verifyAiRankSource({date,snapshotHash:market.contentSha256,universe:today.size,
+      manifestBytes:await readFile(resolve(root,dir+'manifest.json')),
+      historyBytes:await readFile(resolve(root,'data/research/manifest.json')),
+      readRank:i=>readFile(resolve(root,dir+'strategy-'+i+'.json'))}));
+  }
+  const masks=rankSource?.masks??await sharedMasks(date,market.contentSha256);
   const sourceReasons={trade:0,thin:0,ohlcv:0,chips:0}, items=[];
   const coverage=Object.fromEntries(['TWSE','TPEX'].map(m=>[m,{universe:0,scored:0,...sourceReasons}]));
   const unavailable=(m,key)=>{sourceReasons[key]++;coverage[m][key]++;};
@@ -131,13 +161,24 @@ export async function compileScreen({now=new Date(), asOf}={}){
 if(process.argv[1]&&import.meta.url===pathToFileURL(resolve(process.argv[1])).href){
   const k=process.argv.indexOf('--output'),t=process.argv.indexOf('--now');
   const destination=k>0 ? resolve(process.argv[k+1]):resolve(root,'data/ai-screen/latest.json');
+  const binding=process.argv.indexOf('--bind-rank-source');
+  const rankSource=binding>0?{}:undefined;
   try{
-    const result=await compileScreen({now:t>0?new Date(process.argv[t+1]):new Date()});
+    const result=await compileScreen({now:t>0?new Date(process.argv[t+1]):new Date(),rankSource});
     const body=JSON.stringify(result)+'\n';
     await mkdir(dirname(destination),{recursive:true});
     const temp=destination+'.'+process.pid+'.tmp';
     await writeFile(temp,body);
     await rename(temp,destination);
+    if(rankSource){
+      const proof=resolve(process.argv[binding+1]);
+      const sidecar={schema:'AI_SCREEN_RANK_SOURCE_V1',date:result.date,snapshotHash:result.snapshotHash,
+        rankManifestSha256:rankSource.rankManifestSha256,historyManifestSha256:rankSource.historyManifestSha256,
+        screenSha256:hash(body)};
+      const staging=proof+'.'+process.pid+'.tmp';
+      await writeFile(staging,JSON.stringify(sidecar)+'\n');
+      await rename(staging,proof);
+    }
     console.log('AI_SCREEN_VERIFIED',result.date,result.universe,result.items.length,result.signal);
   }catch(e){
     console.warn('AI_SCREEN_PENDING',e.message);

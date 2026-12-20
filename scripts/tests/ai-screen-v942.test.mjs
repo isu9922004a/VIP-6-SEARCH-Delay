@@ -63,3 +63,29 @@ test('TPEx supplement uses dated official turnover plus corresponding shares and
   payload.tables[0].data[0][5]='54';
   assert.throws(()=>normalizeTpexAmount(JSON.stringify(payload),snapshot),/對齊/);
 });
+
+test('same-session AI mask binding replay is deterministic and rejects wrong or missing signed rank bytes',async()=>{
+ const {verifyAiRankSource}=await import('../build-ai-screen-v942.mjs');
+ const {createHash}=await import('node:crypto');
+ const sha=x=>createHash('sha256').update(x).digest('hex');
+ const date='2026-12-18',snapshotHash='a'.repeat(64),universe=2;
+ const historyBytes=JSON.stringify({schema:'OFFICIAL_RESEARCH_MANIFEST_V1',verified:true,date,snapshotContentSha256:snapshotHash,universe});
+ const historyManifestHash=sha(historyBytes);
+ const rank=(strategyId,code)=>JSON.stringify({schema:'WEB_STRATEGY_RANK_ARCHIVE_V1',date,strategyId,snapshotHash,
+   historyManifestHash,verificationStatus:'partial',rows:[{code,date}]});
+ const make=(replacement)=>{const ranks=Object.fromEntries([1,2,3,4,5,6].map(i=>[i,rank(i,i===4?replacement:'1101')]));
+  const manifestBytes=JSON.stringify({schema:'WEB_STRATEGY_RANK_MANIFEST_V1',date,snapshotHash,historyManifestHash,
+   ranks:Object.fromEntries(Object.entries(ranks).map(([i,body])=>[i,sha(body)]))});
+  return {date,snapshotHash,universe,historyBytes,manifestBytes,readRank:async i=>ranks[i]};
+ };
+ const first=await verifyAiRankSource(make('1101')),later=make('2330');
+ const next=await verifyAiRankSource(later);
+ assert.equal(first.masks.get('1101'),63);
+ assert.equal(next.masks.get('1101'),55);
+ assert.equal(next.masks.get('2330'),8);
+ assert.notEqual(first.rankManifestSha256,next.rankManifestSha256);
+ assert.deepEqual(await verifyAiRankSource(later),next);
+ await assert.rejects(verifyAiRankSource({...later,readRank:async i=>(await later.readRank(i))+(i===4?' ':'')}));
+ await assert.rejects(verifyAiRankSource({...later,historyBytes:historyBytes+' '}));
+ await assert.rejects(verifyAiRankSource({...later,snapshotHash:'b'.repeat(64)}));
+});
