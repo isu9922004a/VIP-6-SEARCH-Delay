@@ -42,12 +42,12 @@ async function main(){
   for(const loader of ['loadMomentumMarketBundleV377737','loadDayTradeMarketBundleV377736']){
    const actual=await page.evaluate(async name=>{
     const b=await globalThis[name]();
-    return {hash:b.meta.snapshotContentSha256,date:b.meta.completedTradeDate,source:b.source,ready:b.meta.quoteSourcesReady,total:b.snapshotRows,rows:[...b.map].map(([code,q])=>({code,market:q.market,open:q.open,high:q.high,low:q.low,close:q.close,volume:q.volume,tradeValue:q.tradeValue})),bound:ShitouSelectionDataV2.getSnapshot()?.meta?.snapshotContentSha256};
+    return {hash:b.meta.snapshotContentSha256,date:b.meta.completedTradeDate,source:b.source,provenance:b.meta.source,boundProvenance:ShitouSelectionDataV2.getSnapshot()?.meta?.source,wrapped:globalThis[name].__officialV932===true,keys:Object.keys(b),ready:b.meta.quoteSourcesReady,total:b.snapshotRows,rows:[...b.map].map(([code,q])=>({code,market:q.market,open:q.open,high:q.high,low:q.low,close:q.close,volume:q.volume,tradeValue:q.tradeValue})),bound:ShitouSelectionDataV2.getSnapshot()?.meta?.snapshotContentSha256};
    },loader);
    assert.equal(actual.hash,market.contentSha256);
    assert.equal(actual.bound,market.contentSha256);
    assert.equal(actual.date,market.tradeDateIso);
-   assert.match(actual.source,/官方完成日封存/);
+   assert.match(actual.source,/官方完成日封存/,loader+' source receipt: '+JSON.stringify({source:actual.source,provenance:actual.provenance,boundProvenance:actual.boundProvenance,wrapped:actual.wrapped,keys:actual.keys,ready:actual.ready,workerCalls}));
    assert.deepEqual(actual.ready,{twse:true,tpex:true});
    assert.equal(actual.total,market.rows.length);
    assert.equal(actual.rows.length,market.rows.length);
