@@ -1,6 +1,6 @@
 'use strict';
 const {test}=require('node:test'),assert=require('node:assert/strict'),R=require('../postclose-recovery.cjs'),U=require('../kronos-future-update-status.cjs'),Fresh=require('../../research-v83/market-freshness'),Release=require('../../version-v50'),fs=require('node:fs'),path=require('node:path');
-const date='2026-11-10',base=()=>({expected:date,market:{tradeDateIso:date,marketCoverageReady:true,contentSha256:'verified'},history:{date,verified:true,snapshotContentSha256:'verified'},index:{closeDate:date,completed:true},catalog:{asOf:date},modelNeeded:false,update:{marketDate:date,state:'READY',stage:'VERIFIED_LIVE'},published:true});
+const date='2026-11-10',base=()=>({expected:date,market:{tradeDateIso:date,marketCoverageReady:true,contentSha256:'verified',rows:[{code:'2330',market:'TWSE',industryCode:'24',industryName:'半導體業'}]},history:{date,verified:true,snapshotContentSha256:'verified'},index:{closeDate:date,completed:true},catalog:{asOf:date},modelNeeded:false,update:{marketDate:date,state:'READY',stage:'VERIFIED_LIVE'},published:true});
 test('complete same-day sources/model/live publication skip both fetch and inference',()=>assert.equal(R.decide(base()).action,'NONE'));
 test('a new trading day or mismatched history fingerprint refreshes market before the model',()=>{
  for(const edit of [x=>x.market.tradeDateIso='2026-11-09',x=>x.market.marketCoverageReady=false,x=>x.history.date='2026-11-09',x=>x.history.snapshotContentSha256='other']){const x=base();edit(x);assert.equal(R.decide(x).action,'MARKET');}
@@ -98,4 +98,11 @@ test('V9.11 independent post-close safety net has multiple local evening retries
  assert.match(safety,/scripts\/tests\/update-market-snapshot\.test\.mjs/);
  assert.match(updater,/node scripts\/verify-market-snapshot\.mjs/);
  assert.match(updater,/Research archive has not caught up/);
+});
+
+test('same-day incomplete official industry resumes market phase despite matching manifest',()=>{
+ const x=base(); x.market.rows.push({code:'7843',market:'TWSE'});
+ assert.equal(R.decide(x).action,'MARKET');assert.match(R.decide(x).reason,/TWSE\/7843/);
+ x.market.rows[1].industryCode='24';x.market.rows[1].industryName='半導體業';
+ assert.equal(R.decide(x).action,'NONE');
 });

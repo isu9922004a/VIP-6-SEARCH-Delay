@@ -75,8 +75,8 @@ test('closed-day expected snapshot passes, but stale snapshot fails on first act
 
 test('previously persisted snapshot must have genuine matching stock dates and counts',()=>{
   const rows=[
-    ...Array.from({length:800},(_,i)=>({code:String(1000+i),market:'TWSE',quoteDate:'20261022'})),
-    ...Array.from({length:600},(_,i)=>({code:String(2000+i),market:'TPEX',quoteDate:'20261022'}))
+    ...Array.from({length:800},(_,i)=>({code:String(1000+i),market:'TWSE',quoteDate:'20261022',industryCode:'24',industryName:'半導體業'})),
+    ...Array.from({length:600},(_,i)=>({code:String(2000+i),market:'TPEX',quoteDate:'20261022',industryCode:'24',industryName:'半導體業'}))
   ];
   const snapshot={tradeDate:'20261022',marketCoverageReady:true,counts:{twseRows:800,tpexRows:600,totalRows:1400},rows};
   assert.equal(verifyMarketSnapshotCoverage(snapshot).tradeDate,'20261022');
@@ -139,4 +139,21 @@ test('V9.11 watchdog independently retries after the Monday closing window',asyn
   assert.ok(y.includes("cron: '17 10-14 * * 1-5'"));
   assert.ok(y.includes("cron: '47 10-14 * * 1'"));
   assert.ok(y.includes('uses: ./.github/workflows/update-market-snapshot.yml'));
+});
+
+test('late company feed is refetched in isolation, then permits the same pinned quote pair',async()=>{
+ const {buildSnapshotWithIndustryRecovery}=await import('../update-market-snapshot.mjs');
+ const quotes=(first,n)=>Array.from({length:n},(_,i)=>({Date:'20261218',Code:String(first+i),Name:'測試',Open:10,High:11,Low:9,Close:10}));
+ const company=quotes=>quotes.map(q=>({公司代號:q.Code,產業別:'24'}));
+ const twse=quotes(1000,800),tpex=quotes(3000,600);
+ const input={twseQuoteRows:twse,tpexQuoteRows:tpex,twseCompanyRows:company(twse.slice(1)),tpexCompanyRows:company(tpex)};
+ const called=[];
+ const options={wait:async()=>{},reloadCompany:async market=>{called.push(market);return {status:200,rows:company(twse),attempt:1,finalUrl:'https://openapi.twse.com.tw/v1/opendata/t187ap03_L'};}};
+ const snapshot=await buildSnapshotWithIndustryRecovery(input,options);
+ assert.deepEqual(called,['TWSE']);assert.equal(snapshot.tradeDate,'20261218');
+ assert.equal(snapshot.rows.find(q=>q.code==='1000').industryCode,'24');
+ assert.equal(snapshot.rows.length,1400);
+ await assert.rejects(buildSnapshotWithIndustryRecovery({...input,twseCompanyRows:company(twse),tpexCompanyRows:company(tpex.slice(1))},
+  {retryDelay:[0],wait:async()=>{},reloadCompany:async market=>{assert.equal(market,'TPEX');return {status:200,rows:company(tpex.slice(1))};}}),
+  /OFFICIAL_INDUSTRY_PENDING: TPEX\/3000/);
 });
