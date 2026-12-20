@@ -5,7 +5,7 @@ on:
     branches: [main]
     paths: ['.github/workflows/v929-rank-archive.yml']
   workflow_run:
-    workflows: ['Update independent index and its model']
+    workflows: ['Update independent index and its model', 'Recover current post-close stock and index reports']
     types: [completed]
     branches: [main]
   schedule:
@@ -52,19 +52,38 @@ jobs:
           scan_on_base() {
             git switch --detach "$base"
             scanned=$(git rev-parse HEAD)
-            if [[ "$GITHUB_EVENT_NAME" == workflow_run || "$GITHUB_EVENT_NAME" == push ]]; then
-              node --input-type=module - <<'NODE'
-          import assert from 'node:assert/strict';
-          import {readFileSync} from 'node:fs';
-          import {selectChipsSession} from './scripts/v935-chips-session.mjs';
+            if [[ "$GITHUB_EVENT_NAME" != workflow_dispatch ]]; then
+              disposition=$(node --input-type=module - <<'NODE'
+          import {createHash} from 'node:crypto';
+          import {existsSync,readFileSync} from 'node:fs';
+          import {planFifthRank} from './scripts/plan-fifth-rank-v929.mjs';
           const read=path=>JSON.parse(readFileSync(path,'utf8'));
-          const market=read('data/market/latest.json');
-          const session=selectChipsSession({market,index:read('data/index/TAIEX.json'),calendar:read('data/market/research-calendar.json')});
-          const history=read('data/research/manifest.json');
-          assert.ok(session.eligible&&history.verified===true&&history.date===session.date&&
-            history.snapshotContentSha256===market.contentSha256&&history.universe===market.rows.length,
-            'Current completed-session market and official history must match before scanning');
+          const manifest=readFileSync('data/research/manifest.json');
+          const prior='data/low-base-breakout/latest.json';
+          const plan=planFifthRank({market:read('data/market/latest.json'),index:read('data/index/TAIEX.json'),
+            calendar:read('data/market/research-calendar.json'),history:JSON.parse(manifest),
+            historyManifestHash:createHash('sha256').update(manifest).digest('hex'),
+            previous:existsSync(prior)?read(prior):null});
+          process.stderr.write(JSON.stringify(plan)+'\n');
+          console.log(plan.action);
           NODE
+              )
+              case "$disposition" in
+                SCAN) ;;
+                WAIT) exit 0 ;;
+                CURRENT)
+                  # No strategy scan on unchanged inputs. If the prior archive
+                  # commit was not deployed yet, allow the existing Pages job to retry.
+                  current_sha=$(sha256sum data/low-base-breakout/latest.json | cut -d ' ' -f 1)
+                  live_url="https://isu9922004a.github.io/VIP-6-SEARCH-Delay/data/low-base-breakout/latest.json"
+                  if curl --fail --silent --show-error --max-time 10 "$live_url?run=$GITHUB_RUN_ID" -o /tmp/v929-preflight-live.json &&
+                      echo "$current_sha  /tmp/v929-preflight-live.json" | sha256sum --check --status; then
+                    exit 0
+                  fi
+                  echo "sha256=$current_sha" >> "$GITHUB_OUTPUT"
+                  exit 0 ;;
+                *) echo "::error::Unknown fifth-rank planner outcome"; exit 1 ;;
+              esac
             fi
             mkdir -p /tmp/v929-rank
             scan_dir=$(mktemp -d /tmp/v929-rank/scan.XXXXXX)
@@ -120,6 +139,7 @@ jobs:
           if-no-files-found: warn
   deploy:
     needs: collect
+    if: needs.collect.outputs.sha256 != ''
     permissions:
       contents: read
       pages: write

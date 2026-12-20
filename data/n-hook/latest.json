@@ -1,12 +1,12 @@
 {
   "schema": "N_HOOK_MA10_V1",
   "asOf": "2026-12-18",
-  "marketSha256": "ea7b973a903a8225a30c9f391d40de18589872ee90539aa945c8f947209ecb68",
-  "universe": 1967,
+  "marketSha256": "572d4bcdfcc42781ea60ab856ac5ba6469d83a6cd15da723e92190ca5b851275",
+  "universe": 1970,
   "evaluated": 1674,
   "complete": false,
   "unavailableReasons": {
-    "DAILY_ARCHIVE_NOT_READY": 286,
+    "DAILY_ARCHIVE_NOT_READY": 289,
     "INSUFFICIENT_DAILY_BARS": 7
   },
   "candidates": [
