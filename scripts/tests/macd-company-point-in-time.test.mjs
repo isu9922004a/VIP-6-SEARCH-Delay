@@ -48,7 +48,7 @@ test('rejects broken raw digest, missing/foreign receipt and wrong timestamp',()
     x=>x.feeds[0].receipt.retrievedAt='2026-12-18T09:34:59Z',
   ]){
     const invalid=fixture();mutate(invalid);
-    assert.throws(()=>validateCompanyPointInTime(invalid,opts),/來源收據無效|指紋不符/);
+    assert.throws(()=>validateCompanyPointInTime(invalid,opts),/交易日或快照無效|來源收據無效|指紋不符/);
   }
 });
 test('rejects newer official company reports even with a correct raw digest',()=>{

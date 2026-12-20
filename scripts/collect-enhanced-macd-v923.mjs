@@ -377,7 +377,7 @@ export function validateCompanyPointInTime(archive,{date,snapshot=null,marketCal
     if(sha(bytes)!==receipt.sha256)throw Error('公司點時封存官方回應指紋不符 '+market);
     const verified=parseCompanies(JSON.parse(bytes),market,[date,date]);
     for(const [code,row] of verified.companies){
-      if(!/^\\d{4,6}$/.test(code)||!row.name||row.companyDate!==date||!Core.validDate(row.listingDate)||
+      if(!/^[0-9]{4,6}$/.test(code)||!row.name||row.companyDate!==date||!Core.validDate(row.listingDate)||
          !Number.isSafeInteger(row.capital)||row.capital<0)throw Error('公司點時封存欄位無效 '+market+' '+code);
     }
     result[market]={...verified,receipt:{...receipt,market,dataset:'companies',date,
