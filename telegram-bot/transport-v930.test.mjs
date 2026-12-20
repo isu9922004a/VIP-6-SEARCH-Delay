@@ -114,7 +114,7 @@ test('8039 manual lookup uses the same-session chart engine, never the next day 
  const fetcher=async url=>new URL(url).pathname.endsWith('/manifest.json')?json(manifest):new URL(url).pathname.endsWith('/'+date+'/'+code+'.json')?new Response(bytes):new Response('',{status:404});
  const reply=await getStock('8039',date,fetcher);
  assert.equal(await getStockByName(report.name,date,fetcher),reply);
- assert.match(reply,/台虹 8039｜2026-12-02 盤後/);
+ assert.match(reply,/^📌 8039 台虹（產業未核驗）｜2026-12-02 盤後\n/);
  assert.match(reply,/未站穩的前高：176 元.*三叉戟壓力線：169 元.*最新收盤價：164 元.*三叉戟支撐線：163 元.*三叉戟預備防線：160 元/s);
  await assert.rejects(()=>getStock('8039','2026-12-03',fetcher),/STOCK_MANIFEST_OR_DATE_INVALID/);
 });

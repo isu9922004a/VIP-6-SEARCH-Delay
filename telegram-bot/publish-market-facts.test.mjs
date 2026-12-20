@@ -9,9 +9,10 @@ import {spawnSync} from 'node:child_process';
 const publisher=fileURLToPath(new URL('./publish-market-facts.mjs',import.meta.url));
 const workflow=await readFile(new URL('../.github/workflows/publish-telegram-market-facts.yml',import.meta.url),'utf8');
 
-test('completed main snapshot workflow triggers verification regardless of its conclusion',()=>{
+test('only successful same-repository main snapshots trigger verification',()=>{
  assert.match(workflow,/workflow_run:[\s\S]*?branches: \[main\]\s+types: \[completed\]/);
- assert.deepEqual(workflow.match(/^\s+if:.*$/gm)?.map(s=>s.trim()),['if: github.ref_name == github.event.repository.default_branch']);
+ const gate=workflow.match(/    if: >-\n([\s\S]+?)    runs-on:/)?.[1]?.replace(/\s+/g,' ').trim();
+ assert.equal(gate,"github.ref_name == github.event.repository.default_branch && (github.event_name != 'workflow_run' || (github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.head_branch == github.event.repository.default_branch && github.event.workflow_run.head_repository.full_name == github.repository))");
  assert.match(workflow,/node telegram-bot\/publish-market-facts\.mjs/);
 });
 
