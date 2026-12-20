@@ -29,7 +29,8 @@ for(const kind of ['steady','unrelated','inputs','previous','push-race','invalid
   write(writer,'data/market/research-calendar.json',JSON.stringify({verified:true,sourceSnapshotDate:day,sourceSnapshotHash:'match'}));
   write(writer,'data/research/manifest.json',JSON.stringify({verified:true,date:day,snapshotContentSha256:'match',universe:1}));
   write(writer,'data/low-base-breakout/latest.json',JSON.stringify({date:day,existing:true}));
-  write(writer,'scripts/v935-chips-session.mjs',"export const selectChipsSession=({market})=>({eligible:true,date:market.tradeDateIso});");
+  // Calendar and readiness are exercised with real functions in plan-fifth-rank-v929.test.mjs.
+  write(writer,'scripts/plan-fifth-rank-v929.mjs',"export const planFifthRank=()=>({action:'SCAN'});");
   write(writer,'telegram-bot/core.mjs','export const expectedSession=ix=>ix.closeDate;');
   write(writer,'strategy-low-base-archive-v929.js',`module.exports={validate:(r,b)=>({ok:!r.invalid&&r.date===b.date&&r.snapshotHash===b.snapshotHash&&r.historyManifestHash===b.historyManifestHash})};`);
   write(writer,'scripts/audit-v929-universe.cjs',`
