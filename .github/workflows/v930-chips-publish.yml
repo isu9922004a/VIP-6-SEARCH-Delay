@@ -81,7 +81,7 @@ jobs:
           import {readFileSync,appendFileSync} from 'node:fs';
           import {createHash} from 'node:crypto';
           import {validateCreditAsset} from './chips-margin-v935.mjs';
-          import {selectChipsSession, selectChipsRefreshWork} from './scripts/v935-chips-session.mjs';
+          import {selectChipsPublicationSession, selectChipsRefreshWork} from './scripts/v935-chips-session.mjs';
           const read=path=>JSON.parse(readFileSync(path,'utf8'));
           const initial=process.env.INITIAL_PUBLISH==='true';
           if(initial){
@@ -95,7 +95,7 @@ jobs:
             }
           }
           const market=read('data/market/latest.json');
-          const result=selectChipsSession({
+          const result=selectChipsPublicationSession({
             index:read('data/index/TAIEX.json'),
             calendar:read('data/market/research-calendar.json'),
             market,

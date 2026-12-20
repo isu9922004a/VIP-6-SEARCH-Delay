@@ -1,3 +1,4 @@
+import {loadPinnedCompanyReplay} from './enhanced-macd-company-replay-v1.mjs';
 import fs from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -66,7 +67,7 @@ function indexBy(rows, key) {
   return map;
 }
 
-export async function readOfficial(source, fetcher, {timeoutMs = 30_000} = {}) {
+export async function readOfficial(source, fetcher, {timeoutMs = 30_000, retainBody = false} = {}) {
   // Earlier TPEx Worker requests could loop on redirects. Preserve the
   // official origin and fail immediately on any redirect.
   const attempts = [];
@@ -100,7 +101,7 @@ export async function readOfficial(source, fetcher, {timeoutMs = 30_000} = {}) {
         error.retryable = true;
         throw error;
       }
-      return { rows, receipt: { ...evidence, retrievedAt: new Date().toISOString(),
+      return { rows, ...(retainBody?{body:bytes.toString('base64')}:{}), receipt: { ...evidence, retrievedAt: new Date().toISOString(),
         ...(attempts.length ? { attempts } : {}) } };
     } catch (error) {
       attempts.push({ ...evidence, error: error.message });
@@ -353,7 +354,74 @@ export function reviewedSuspension(notices,{market,code,date,officialQuote,archi
   return rows.length===1?rows[0]:null;
 }
 
-export async function collect(root, fetcher = fetch, now = new Date(), {captureBreadth = false} = {}) {
+export function validateCompanyPointInTime(archive,{date,snapshot=null,marketCalendar=null}={}) {
+  if(!Core.validDate(date)||archive?.schema!=='MACD_COMPANY_POINT_IN_TIME_V1'||archive.date!==date||
+     !Array.isArray(archive.feeds)||archive.feeds.length!==markets.length||
+     (snapshot&&(snapshot.tradeDateIso!==date||snapshot.marketCoverageReady!==true||
+       !hash.test(snapshot.contentSha256||'')||!Array.isArray(snapshot.rows)||!snapshot.rows.length))){
+    throw Error('公司點時封存交易日或快照無效');
+  }
+  const result={};
+  for(const market of markets){
+    const entries=archive.feeds.filter(feed=>feed?.market===market);
+    const {body,receipt}=entries[0]??{};
+    const captured=new Date(receipt?.retrievedAt);
+    if(entries.length!==1||receipt?.source!==paths[market].companies||receipt.status!==200||
+       typeof receipt.sha256!=='string'||!hash.test(receipt.sha256)||
+       !Number.isFinite(captured.getTime())||new Date(captured.getTime()+8*3_600_000).toISOString().slice(0,10)!==date||
+       !withinCollectionWindow(date,captured,marketCalendar)||
+       typeof body!=='string'||!body.length||body.length>5_000_000){
+      throw Error('公司點時封存來源收據無效 '+market);
+    }
+    const bytes=Buffer.from(body,'base64');
+    if(sha(bytes)!==receipt.sha256)throw Error('公司點時封存官方回應指紋不符 '+market);
+    const verified=parseCompanies(JSON.parse(bytes),market,[date,date]);
+    for(const [code,row] of verified.companies){
+      if(!/^[0-9]{4,6}$/.test(code)||!row.name||row.companyDate!==date||!Core.validDate(row.listingDate)||
+         !Number.isSafeInteger(row.capital)||row.capital<0)throw Error('公司點時封存欄位無效 '+market+' '+code);
+    }
+    result[market]={...verified,receipt:{...receipt,market,dataset:'companies',date,
+      replay:{type:'same-session-official-body',reportDate:date,bodySha256:receipt.sha256}}};
+  }
+  if(snapshot){
+    const seen=new Set();
+    for(const row of snapshot.rows){
+      const code=String(row?.code??''),key=row?.market+':'+code;
+      const company=result[row?.market]?.companies.get(code);
+      if(seen.has(key)||!company||company.listingDate>date)throw Error('公司點時封存缺同日涵蓋 '+key);
+      seen.add(key);
+    }
+  }
+  return result;
+}
+
+function makeCompanyPointInTime(date,feeds,snapshot=null){
+  const archive={schema:'MACD_COMPANY_POINT_IN_TIME_V1',date,
+    feeds:markets.map(market=>({market,body:feeds[market]?.companies?.body,receipt:feeds[market]?.companies?.receipt}))};
+  validateCompanyPointInTime(archive,{date,snapshot,marketCalendar:snapshot?.marketCalendar});
+  return archive;
+}
+
+export async function captureCompanyPointInTime(root, target, fetcher=fetch, now=new Date()){
+  const snapshot=await json(path.join(root,'data/market/latest.json'));
+  const calendar=snapshot.marketCalendar;
+  const day=taipeiMarketClock(now,calendar).today;
+  if(calendar?.ready!==true||calendar.source!==SOURCES.twseHolidaySchedule||
+     expectedCompletedDate(calendar,now)!==day||!withinCollectionWindow(iso(day),now,calendar))return false;
+  const date=iso(day);
+  const feeds=Object.fromEntries(await Promise.all(markets.map(async market=>[
+    market,{companies:await readOfficial(paths[market].companies,fetcher,{retainBody:true})}
+  ])));
+  // A market snapshot may still be catching up. Validate its complete
+  // universe when available now, and always require it during replay.
+  const canon=snapshot.tradeDateIso===date&&snapshot.marketCoverageReady===true?snapshot:null;
+  await writeAtomic(target,makeCompanyPointInTime(date,feeds,canon));
+  return true;
+}
+
+export async function collect(root, fetcher = fetch, now = new Date(), {
+  captureBreadth=false,companyReplayZip=null,companyCacheRead=null,companyCacheWrite=null
+} = {}) {
   const [calendar, snapshot, suspensionEvidence] = await Promise.all([
     json(path.join(root, 'data/market/research-calendar.json')),
     json(path.join(root, 'data/market/latest.json')),
@@ -369,6 +437,9 @@ export async function collect(root, fetcher = fetch, now = new Date(), {captureB
     throw Error('等候已完成且仍在盤後收集時段的上市櫃官方快照與交易日曆');
   }
 
+  // Optional exact-signal-day company metadata recovery. Fresh quotes, halts
+  // and canonical OHLCV still take their original evidence paths.
+  let replay = companyReplayZip ? loadPinnedCompanyReplay(companyReplayZip,{date,snapshot}) : null;
   const errors = [];
   const receipts = [];
   const feeds = {};
@@ -376,12 +447,41 @@ export async function collect(root, fetcher = fetch, now = new Date(), {captureB
   await Promise.all(markets.flatMap(market => Object.entries(paths[market]).map(async ([key, source]) => {
     try {
       feeds[market] ??= {};
-      feeds[market][key] = await readOfficial(typeof source === 'function' ? source(date) : source, fetcher);
+      if(key==='companies'&&replay){
+        const verified=replay[market];
+        feeds[market].companies={receipt:verified.receipt,verified};
+        receipts.push(verified.receipt);
+        return;
+      }
+      feeds[market][key] = await readOfficial(typeof source === 'function' ? source(date) : source, fetcher,{retainBody:key==='companies'&&(!!companyCacheRead||!!companyCacheWrite)});
       receipts.push({ market, dataset: key, ...feeds[market][key].receipt });
     } catch (error) {
       errors.push(market + ' ' + key + '：' + error.message);
     }
   })));
+  if(!replay&&(companyCacheRead||companyCacheWrite)){
+    let fresh=false;
+    try {
+      const archive=makeCompanyPointInTime(date,feeds,snapshot);
+      fresh=true;
+      if(companyCacheWrite)await writeAtomic(companyCacheWrite,archive);
+    } catch(error){
+      console.warn('未保存即時公司點時封存：'+error.message);
+    }
+    if(!fresh&&companyCacheRead){
+      try {
+        replay=validateCompanyPointInTime(await json(companyCacheRead),{date,snapshot,marketCalendar:snapshot.marketCalendar});
+        for(const market of markets){
+          const verified=replay[market];
+          feeds[market].companies={receipt:verified.receipt,verified};
+          for(let i=receipts.length-1;i>=0;i--)if(receipts[i].market===market&&receipts[i].dataset==='companies')receipts.splice(i,1);
+          receipts.push(verified.receipt);
+          const prefix=market+' companies：';
+          for(let i=errors.length-1;i>=0;i--)if(errors[i].startsWith(prefix))errors.splice(i,1);
+        }
+      } catch(error){console.warn('未使用公司點時回補：'+error.message);}
+    }
+  }
   const histories = await historyPromise;
   const universe = [];
   const volumeRevisions = [];
@@ -395,8 +495,19 @@ export async function collect(root, fetcher = fetch, now = new Date(), {captureB
       if ([quotes, companyFeed, status].some(feed => !withinCollectionWindow(date, new Date(feed.receipt.retrievedAt), snapshot.marketCalendar))) {
         throw Error('官方資料未於訊號日取得');
       }
-      const { companies, reportDate } = parseCompanies(companyFeed.rows, market, sessions);
+      const { companies, reportDate } = companyFeed.verified ?? parseCompanies(companyFeed.rows, market, sessions);
       const quoteMap = parseQuotes(quotes.rows, market, date);
+      if(replay){
+        for(const expected of snapshot.rows.filter(row=>row.market===market)){
+          const raw=quoteMap.get(String(expected.code));
+          const actual=raw&&normalizeQuote(raw,market,compact(date),new Map());
+          const volume=Core.shares(raw?.成交股數,'shares');
+          if(!actual||volume!==expected.volume||
+             !['open','high','low','close'].every(key=>actual[key]===expected[key])){
+            throw Error('公司回補後官方行情與當前快照不符 '+expected.code);
+          }
+        }
+      }
       const halted = parseHalts(status.rows, market, date, status.receipt.retrievedAt, snapshot.marketCalendar);
       receipts.find(receipt => receipt.market === market && receipt.dataset === 'companies').date = reportDate;
       receipts.find(receipt => receipt.market === market && receipt.dataset === 'quotes').date = date;
@@ -544,7 +655,7 @@ async function writeAtomic(file, data) {
 if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
   const [target = 'data/enhanced-macd/latest.json', archive, breadthTarget] = process.argv.slice(2);
   try {
-    const { artifact, universe, breadth } = await collect(process.cwd(),fetch,new Date(),{captureBreadth:!!breadthTarget});
+    const { artifact, universe, breadth } = await collect(process.cwd(),fetch,new Date(),{captureBreadth:!!breadthTarget,companyReplayZip:process.env.MACD_COMPANY_REPLAY_ZIP||null,companyCacheRead:process.env.MACD_COMPANY_CACHE_READ||null,companyCacheWrite:process.env.MACD_COMPANY_CACHE_WRITE||null});
     const { result } = artifact;
     const productionTarget = path.resolve(target) === path.resolve('data/enhanced-macd/latest.json');
     if (result.complete || !productionTarget) {

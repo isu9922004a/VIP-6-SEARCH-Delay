@@ -1,7 +1,7 @@
 import {readFile, writeFile, mkdir, rename} from 'node:fs/promises';
 import {createHash} from 'node:crypto';
 import {resolve} from 'node:path';
-import lifecycle from '../strategy-low-base-lifecycle-v929.js';
+import {verifyCurrentArchive} from '../verified-current-daytrade-market.mjs';
 import officialTurnover from './update-lifeline-liquidity-v97.cjs';
 import {normalizeNextDayArchive, makeNextDayHistoryLoader, pendingNextDayVolumeRevision, confirmNextDayVolumeRevision} from '../nextday-daytrade-archive-v1.mjs';
 import {buildNextDayEligibility, officialEligibilityUrls} from '../nextday-daytrade-eligibility-v1.mjs';
@@ -18,7 +18,7 @@ const [manifest, exclusions, liquidity] = await Promise.all([
   readJson('data/market/exclusions/' + date + '.json'),
   readJson('lifeline-liquidity-v97.json'),
 ]);
-const verifyArchive = async (s,d) => Boolean(await lifecycle.verifyCurrentArchive(s,d,{readText}));
+const verifyArchive = async (s,d) => Boolean(await verifyCurrentArchive(s,d,{readText}));
 let quotes = await normalizeNextDayArchive({archive, date, liquidity, verifyArchive});
 const turnoverUrl = market => market === 'TWSE'
   ? 'https://www.twse.com.tw/exchangeReport/MI_INDEX?response=json&date=' + date.replaceAll('-', '') + '&type=ALLBUT0999'
