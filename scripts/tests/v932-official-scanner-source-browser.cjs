@@ -2,6 +2,7 @@
 const assert=require('node:assert/strict'),http=require('node:http'),fs=require('node:fs/promises'),path=require('node:path');
 const {createHash}=require('node:crypto');
 const {chromium,webkit}=require('playwright-core');
+const {stampRelease}=require('../build-frontend-v924.cjs');
 const root=path.resolve(__dirname,'../..');
 const compareCore=process.env.V932_COMPARE_DIRECT_CORE==='1';
 async function main(){
@@ -11,7 +12,7 @@ async function main(){
   try{
    const url=new URL(req.url,'http://local'),file=path.resolve(root,'.'+(url.pathname==='/'?'/index.html':url.pathname));
    if(!file.startsWith(root+path.sep)){res.writeHead(403);return res.end();}
-   const bytes=await fs.readFile(file),ext=path.extname(file);
+   const ext=path.extname(file),raw=await fs.readFile(file),bytes=file===path.join(root,'index.html')?stampRelease(raw.toString('utf8')):raw;
    res.writeHead(200,{'content-type':({'.html':'text/html','.js':'text/javascript','.mjs':'text/javascript','.css':'text/css','.json':'application/json'})[ext]||'application/octet-stream'});res.end(bytes);
   }catch(e){res.writeHead(404);res.end();}
  });
