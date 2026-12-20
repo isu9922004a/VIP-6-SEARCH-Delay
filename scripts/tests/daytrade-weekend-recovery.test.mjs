@@ -70,5 +70,5 @@ test('recovering the market does not authorize the old long or short pointer',as
   path:'data/nextday-short/archive/'+date+'-'+shortSha+'.json'};
  const forbidden=async()=>{throw Error('old archive must not be loaded');};
  await assert.rejects(readNextDayResult({market:recovered,release:long,verifyMarket,readText:forbidden}),/指紋未對齊/);
- await assert.rejects(readNextDayShort({market:recovered,release:short,date,verifyMarket,readText:forbidden}),/日期|指紋|未核驗/);
+ await assert.rejects(readNextDayShort({market:recovered,release:short,date,verifyMarket,readText:forbidden}),/當沖空封存尚未發布或未對齊/);
 });
