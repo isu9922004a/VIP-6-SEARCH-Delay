@@ -2,16 +2,28 @@
 const assert=require('node:assert/strict'),http=require('node:http'),fs=require('node:fs/promises'),path=require('node:path');
 const {createHash}=require('node:crypto');
 const {chromium,webkit}=require('playwright-core');
+const {stampRelease}=require('../build-frontend-v924.cjs');
 const root=path.resolve(__dirname,'../..');
 const compareCore=process.env.V932_COMPARE_DIRECT_CORE==='1';
+// Immutable official blobs from 23f71242a. Use a session with complete
+// classifications; the live comparison (explicit opt-in) continues using live data.
+const knownFiles={
+ "data/market/latest.json": "scripts/fixtures/v932-official-session-20261216/market.json",
+ "data/research/manifest.json": "scripts/fixtures/v932-official-session-20261216/manifest.json",
+ "data/index/TAIEX.json": "scripts/fixtures/v932-official-session-20261216/taiwan-index.json",
+ "data/market/research-calendar.json": "scripts/fixtures/v932-official-session-20261216/calendar.json",
+ "data/nextday-daytrade/latest.json": "scripts/fixtures/v932-official-session-20261216/nextday-pointer.json",
+ "data/nextday-daytrade/archive/2026-12-16-06de16930c71e987bc997517d5b67a640bfdfcd90beea136087c833201f88b1b.json": "scripts/fixtures/v932-official-session-20261216/nextday-rank.json"
+};
+const readPublished=(name,encoding)=>fs.readFile(path.join(root,(!compareCore&&knownFiles[name])||name),encoding);
 async function main(){
- const market=JSON.parse(await fs.readFile(path.join(root,'data/market/latest.json'),'utf8'));
+ const market=JSON.parse(await readPublished('data/market/latest.json','utf8'));
  const expected=new Map(market.rows.map(q=>[q.code,q]));
  const server=http.createServer(async(req,res)=>{
   try{
    const url=new URL(req.url,'http://local'),file=path.resolve(root,'.'+(url.pathname==='/'?'/index.html':url.pathname));
    if(!file.startsWith(root+path.sep)){res.writeHead(403);return res.end();}
-   const bytes=await fs.readFile(file),ext=path.extname(file);
+   const ext=path.extname(file),raw=await readPublished(path.relative(root,file)),bytes=file===path.join(root,'index.html')?stampRelease(raw.toString('utf8')):raw;
    res.writeHead(200,{'content-type':({'.html':'text/html','.js':'text/javascript','.mjs':'text/javascript','.css':'text/css','.json':'application/json'})[ext]||'application/octet-stream'});res.end(bytes);
   }catch(e){res.writeHead(404);res.end();}
  });
@@ -41,12 +53,12 @@ async function main(){
   for(const loader of ['loadMomentumMarketBundleV377737','loadDayTradeMarketBundleV377736']){
    const actual=await page.evaluate(async name=>{
     const b=await globalThis[name]();
-    return {hash:b.meta.snapshotContentSha256,date:b.meta.completedTradeDate,source:b.source,ready:b.meta.quoteSourcesReady,total:b.snapshotRows,rows:[...b.map].map(([code,q])=>({code,market:q.market,open:q.open,high:q.high,low:q.low,close:q.close,volume:q.volume,tradeValue:q.tradeValue})),bound:ShitouSelectionDataV2.getSnapshot()?.meta?.snapshotContentSha256};
+    return {hash:b.meta.snapshotContentSha256,date:b.meta.completedTradeDate,source:b.source,provenance:b.meta.source,boundProvenance:ShitouSelectionDataV2.getSnapshot()?.meta?.source,wrapped:globalThis[name].__officialV932===true,keys:Object.keys(b),ready:b.meta.quoteSourcesReady,total:b.snapshotRows,rows:[...b.map].map(([code,q])=>({code,market:q.market,open:q.open,high:q.high,low:q.low,close:q.close,volume:q.volume,tradeValue:q.tradeValue})),bound:ShitouSelectionDataV2.getSnapshot()?.meta?.snapshotContentSha256};
    },loader);
    assert.equal(actual.hash,market.contentSha256);
    assert.equal(actual.bound,market.contentSha256);
    assert.equal(actual.date,market.tradeDateIso);
-   assert.match(actual.source,/官方完成日封存/);
+   assert.match(actual.source,/官方完成日封存/,loader+' source receipt: '+JSON.stringify({source:actual.source,provenance:actual.provenance,boundProvenance:actual.boundProvenance,wrapped:actual.wrapped,keys:actual.keys,ready:actual.ready,workerCalls}));
    assert.deepEqual(actual.ready,{twse:true,tpex:true});
    assert.equal(actual.total,market.rows.length);
    assert.equal(actual.rows.length,market.rows.length);
@@ -54,7 +66,7 @@ async function main(){
    console.log('PASS official source '+loader+' '+actual.total+' rows '+actual.hash);
   }
   assert.equal(workerCalls,0,'verified official source must not query stale full-market Worker');
-  const manifestBytes=await fs.readFile(path.join(root,'data/research/manifest.json'));
+  const manifestBytes=await readPublished('data/research/manifest.json');
   const manifestHash=createHash('sha256').update(manifestBytes).digest('hex');
   const date=market.tradeDateIso,release=require('../../version-v50.js'),version=release.webRankArchiveVersion||release.displayCode;
   const {code,name,close}=expected.get('2330');
@@ -87,7 +99,7 @@ async function main(){
    await detail.locator('summary').click();
    if(i===1){
     const {loadNextDayRank}=await import('../../nextday-daytrade-rank-v932.mjs');
-    const official=await loadNextDayRank(date,file=>fs.readFile(path.join(root,file),'utf8'));
+    const official=await loadNextDayRank(date,file=>readPublished(file,'utf8'));
     await detail.getByText('完整市場核驗',{exact:false}).waitFor();
     assert.deepEqual((await detail.locator('li').allTextContents()).map(x=>x.split(' ')[0]),official.rows.map(r=>r.code));
     await detail.locator('summary').click();
@@ -179,6 +191,22 @@ async function main(){
     assert.deepEqual(direct.result,proxy.result);
    }
    console.log('PASS: live direct and market-proxy CORE agree on normalized history and daytrade selection for '+pairs.length+' stocks');
+  }
+  if(!compareCore){
+   // Authentic 12/18 inputs have unchanged, authentic archive digests but
+   // three new listings lacked same-day official industry classifications.
+   await page.route('**/data/market/latest.json',async route=>route.fulfill({contentType:'application/json',body:await fs.readFile(path.join(root,'scripts/fixtures/v932-source-coverage-20261218/market.json'))}));
+   await page.route('**/data/research/manifest.json',async route=>route.fulfill({contentType:'application/json',body:await fs.readFile(path.join(root,'scripts/fixtures/v932-source-coverage-20261218/manifest.json'))}));
+   await page.clock.setFixedTime(new Date('2026-12-18T11:00:00Z'));
+   const coverage=await page.evaluate(async()=>{
+    try{await ShitouStrategyExtensionsV1.loadBundle({verifiedScan:true});return 'unsafe acceptance';}
+    catch(error){return String(error.message);}
+   });
+   assert.match(coverage,/官方快照不符合原選股資料合約/);
+   await page.unroute('**/data/market/latest.json');
+   await page.unroute('**/data/research/manifest.json');
+   await page.clock.setFixedTime(new Date(date+'T11:00:00Z'));
+   console.log('PASS: genuine 12/18 source with incomplete industries remains unverified');
   }
   await page.route('**/data/market/latest.json',async route=>{
    const bad={...market,contentSha256:'0'.repeat(64)};

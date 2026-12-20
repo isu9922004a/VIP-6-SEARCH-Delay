@@ -59,6 +59,26 @@ function breakoutProgress(close, breakout, date) {
  const point = breakout.level, at = money(point);
  let wording;
  switch(breakout.status){
+  case 'below-prior-high':
+   if(close >= point)return null;
+   wording = '收盤還沒站上前 5 個交易日高點 '+at+'，目前沒有突破需要追蹤。';
+   break;
+  case 'intraday-touch':
+   if(close > point)return null;
+   wording = '盤中碰到 '+at+'，但沒有越過前高，也還沒收盤站上。';
+   break;
+  case 'first-close':
+   if(close <= point)return null;
+   wording = '這次首次收盤站上 '+at+'，還要看之後能不能守住。';
+   break;
+  case 'confirmed-held':
+   if(close <= point)return null;
+   wording = '已連續至少兩個交易日收在 '+at+' 上方。';
+   break;
+  case 'retest-held':
+   if(close <= point)return null;
+   wording = '突破後拉回到 '+at+' 附近，量比突破日少，收盤仍站在關卡上方。';
+   break;
   case 'held':
    if(close < point)return null;
    wording = close === point?'收盤碰到 '+at+'，還不算站上。':'收盤已站上核驗關卡 '+at+'。';
@@ -96,4 +116,21 @@ export function buildPatternConfirmationProgress({date,close,previousClose,dayVo
    '收盤'+relation+'前一交易日 '+hook.period+' 天均價 '+money(hook.priorMa10)+'。');
  }
  return pattern;
+}
+
+// Display-only mapping. Never feed these labels into ranks or trade plan gates.
+export function breakoutEvidence(watch, {date, high, close, priorHigh} = {}) {
+ if(!validDate(date) || ![high,close,priorHigh].every(positive) || high < close)return null;
+ if(watch===null){
+  if(close>priorHigh)return null;
+  const status=high>priorHigh?'intraday-rejected':high===priorHigh?'intraday-touch':'below-prior-high';
+  return {level:priorHigh,date,status};
+ }
+ if(!watch || !positive(watch.line) || !validDate(watch.date) || watch.date>date)return null;
+ const level=watch.line;
+ const status=watch.rejected===true?'intraday-rejected':validDate(watch.failed)&&watch.failed>watch.date&&watch.failed<=date?'lost':
+  watch.age===0 && watch.date===date && close>level?'first-close':
+  watch.date<date && Number.isInteger(watch.age) && watch.age>=1 && watch.age<=3 && close>level && watch.retest===true?'retest-held':
+  watch.date<date && Number.isInteger(watch.age) && watch.age>=1 && watch.age<=3 && close>level && Number.isInteger(watch.streak) && watch.streak>=2 && watch.streak<=watch.age+1?'confirmed-held':'waiting';
+ return {date:watch.date,level,status};
 }

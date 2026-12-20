@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {buildPatternConfirmationProgress as build} from '../../pattern-confirmation-progress-v1.mjs';
+import {buildPatternConfirmationProgress as build, breakoutEvidence} from '../../pattern-confirmation-progress-v1.mjs';
 
 const fixture={
  date:'2026-12-18',dataVerified:true,close:25.90,previousClose:25.10,dayVolume:31_716,
@@ -65,4 +65,27 @@ test('unverified or invalid dates, levels and volume fail closed; no HTML or unt
  assert.doesNotMatch(JSON.stringify(zero),/[<>&]/);
  assert.equal(zero.levels[0].date,undefined);
  assert.equal(zero.levels[3].date,undefined);
+});
+
+test('verified observation distinguishes touch, first close, held, retest, and loss without changing strategy',()=>{
+ const date='2026-12-18', prior='2026-12-17';
+ const today={date,high:30,close:29,priorHigh:30};
+ for(const [watch,status,copy] of [
+  [null,'intraday-touch',/盤中碰到/],
+  [{date,line:28,age:0},'first-close',/首次收盤站上/],
+  [{date:prior,line:28,age:1,streak:2},'confirmed-held',/連續至少兩個交易日/],
+  [{date:prior,line:28,age:1,streak:2,retest:true},'retest-held',/拉回到.*量比突破日少/],
+  [{date:prior,line:30,age:1,failed:date},'lost',/跌破原突破關卡/],
+ ]){
+  const breakout=breakoutEvidence(watch,today);
+  const result=build({...fixture,date,close:today.close,hook:null,breakout});
+  assert.equal(result.status,status);
+  assert.match(result.lines[0],copy);
+  assert.doesNotMatch(result.lines.join(' '),/直接買進/);
+ }
+ assert.equal(breakoutEvidence({date:'2026-12-21',line:28},today),null);
+ const noBreakout=breakoutEvidence(null,{...today,high:29.5});
+ assert.equal(noBreakout.status,'below-prior-high');
+ assert.match(build({...fixture,date,close:today.close,hook:null,breakout:noBreakout}).lines[0],/目前沒有突破需要追蹤/);
+ assert.equal(breakoutEvidence(null,{...today,high:28}),null);
 });

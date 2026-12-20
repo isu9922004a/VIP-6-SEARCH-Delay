@@ -6,12 +6,33 @@ try{browser=await chromium.launch({headless:true,executablePath:process.env.CHRO
 for(const study of selected){try{const key=(study.event?.lifecycleState||study.lifecycleState)+'-'+(study.currentRole||'NONE'),save=!saved.has(key)||study.code==='8099';const result=await page.evaluate(async({study,save})=>{
  const pages=ShitouKlineLife03Report.pages(study),proto=CanvasRenderingContext2D.prototype,original=proto.fillText,originalRect=proto.fillRect,results=[];
  for(const p of pages){const text=[],rects=[];proto.fillRect=function(x,y,width,height){if(width>0&&width<200&&height>0)rects.push({x,y,width,height});return originalRect.call(this,x,y,width,height);};proto.fillText=function(v,x,y,...rest){const m=this.measureText(String(v));text.push({value:String(v),x:x-m.actualBoundingBoxLeft,y:y-m.actualBoundingBoxAscent,width:m.actualBoundingBoxLeft+m.actualBoundingBoxRight,height:m.actualBoundingBoxAscent+m.actualBoundingBoxDescent});return original.call(this,v,x,y,...rest);};let c;try{c=p.renderExportRegion();}finally{proto.fillText=original;proto.fillRect=originalRect;}
- const audit=JSON.parse(p.dataset.life94Audit),ctx=c.getContext('2d'),annotationPixels=audit.charts.map(chart=>{const a=chart.annotations,plot=chart.plot;const rgb=hex=>[1,3,5].map(i=>parseInt(hex.slice(i,i+2),16));const equal=(pixel,color)=>rgb(color).every((v,i)=>Math.abs(v-pixel[i])<=3);// V9.4 audit stores semantic source colours; the released theme maps the actual pixels.
+ const audit=JSON.parse(p.dataset.life94Audit),ctx=c.getContext('2d'),annotationPixels=audit.charts.map(chart=>{const a=chart.annotations,plot=chart.plot;const rgb=hex=>[1,3,5].map(i=>parseInt(hex.slice(i,i+2),16));const equalRGB=(pixel,expected)=>expected.every((v,i)=>Math.abs(v-pixel[i])<=3);const equal=(pixel,color)=>equalRGB(pixel,rgb(color));// V9.4 audit stores semantic source colours; the released theme maps the actual pixels.
  const theme=c.dataset.reportTheme,semantic=t=>t.kind==='LATEST_CLOSE'?'#EDF6FF':t.referenceOnly?'#AFC2D5':t.role==='SUPPORT'?'#8FF5D3':'#FFD76A';
  const mapped=(color,role)=>theme==='mario'?ShitouMarioTheme.color(color,role):c.dataset.kachiNative==='1'?color:SunWukongKachiCanvasTheme.mapColor(color,role);
  const tags=a.tags.map(t=>{const expected=mapped(semantic(t),'fill'),actual=Array.from(ctx.getImageData(Math.floor(t.x+6),Math.floor(t.y+t.height/2),1,1).data).slice(0,3);return {kind:t.kind,role:t.role,color:t.color,expected,actual,semanticMatches:t.color===semantic(t),fillMatches:equal(actual,expected)};});
  let visible=0;const lineColor=a.line?mapped(semantic(a.line),'stroke'):null;
- if(a.line)for(let x=Math.ceil(plot.x);x<plot.x+plot.width;x++)if(equal(ctx.getImageData(x,Math.round(a.line.anchorY),1,1).data,lineColor))visible++;
+ if(a.line){
+  const y=Math.round(a.line.anchorY),x0=Math.ceil(plot.x),end=Math.ceil(plot.x+plot.width);
+  const actual=ctx.getImageData(x0,y,end-x0,1).data;
+  let referencePixels=null;
+  if(/^rgba\(/i.test(lineColor)){
+   // Canvas exposes composited RGB, not the raw RGBA of the historical stroke.
+   // Render only the same theme's backdrop, then composite a plain swatch at
+   // the exact line coordinates. Do not base expectations on measured pixels.
+   const sample=document.createElement('canvas');sample.width=c.width;sample.height=c.height;
+   if(c.dataset.reportTheme)sample.dataset.reportTheme=c.dataset.reportTheme;
+   if(c.dataset.kachiNative==='1')sample.dataset.kachiNative='1';
+   const reference=sample.getContext('2d');reference.fillStyle='#0B2032';reference.fillRect(0,0,sample.width,sample.height);
+   sample.dataset.kachiNative='1';
+   reference.fillStyle=lineColor;reference.fillRect(x0,y,end-x0,1);
+   referencePixels=reference.getImageData(x0,y,end-x0,1).data;
+   sample.width=sample.height=1;
+  }
+  for(let i=0;i<actual.length;i+=4){
+   const matches=referencePixels?equalRGB(actual.subarray(i,i+3),referencePixels.subarray(i,i+3)):equal(actual.subarray(i,i+3),lineColor);
+   if(matches)visible++;
+  }
+ }
  return {theme,tags,line:a.line?{visible,sampled:Math.floor(plot.width),color:a.line.color,expected:lineColor,semanticMatches:a.line.color===semantic(a.line)}:null};}),clipped=text.filter(t=>t.width&&(t.x<-.5||t.x+t.width>c.width+.5||t.y<-.5||t.y+t.height>c.height+.5));const overlaps=[];for(let i=0;i<text.length;i++)for(let j=i+1;j<text.length;j++){const a=text[i],b=text[j];if(a.width>0&&b.width>0&&Math.min(a.x+a.width,b.x+b.width)-Math.max(a.x,b.x)>1&&Math.min(a.y+a.height,b.y+b.height)-Math.max(a.y,b.y)>1)overlaps.push([a,b]);}
  const candleDateOverlaps=text.filter(t=>/^\d{4}-\d{2}-\d{2}$/.test(t.value)).flatMap(t=>rects.filter(r=>Math.min(t.x+t.width,r.x+r.width)-Math.max(t.x,r.x)>1&&Math.min(t.y+t.height,r.y+r.height)-Math.max(t.y,r.y)>1).map(r=>({text:t,rect:r})));
  const blob=await new Promise(resolve=>c.toBlob(resolve,'image/png'));if(!blob)throw Error('PNG encode failed');const bytes=await blob.arrayBuffer(),view=new DataView(bytes),digest=Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',bytes))).map(x=>x.toString(16).padStart(2,'0')).join('');const png=save||clipped.length||overlaps.length||candleDateOverlaps.length?await new Promise(resolve=>{const reader=new FileReader();reader.onload=()=>resolve(reader.result);reader.readAsDataURL(blob);}):null;
