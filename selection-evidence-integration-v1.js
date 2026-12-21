@@ -14,14 +14,6 @@ function review(c,kind,original={}){
  const r=c.report||{},code=String(r.stock||r.code||c.code||'');let canonical=r,error=null,q=null;
  try{canonical=D.apply(r,code);q=D.context(code).q;}catch(e){error=String(e.message||e);}
  c.selectionEvidence=error?{model:E.MODEL,date:E.date(r.closeDate),state:'DATA',label:'資料不足',reasons:[error],warnings:[],monthlyStatus:G.monthly(r),features:null}:E.evaluate(canonical,{asOf:canonical.marketDate,quote:q,completed:true});
- const liquid=root.ShitouScanPolicy5328?.liquidity(canonical,q);
- if(!error&&(kind==='MAIN'||kind==='DAYTRADE')){
-  if(!liquid?.known)original={...original,dataInvalid:true,dataReasons:[...(original.dataReasons||[]),liquid?.reason||'同日流動性尚未核對']};
-  else if(!liquid.ok)original={...original,hardReject:true,hardRejectReasons:[liquid.reason]};
-  if(kind==='DAYTRADE'&&liquid?.known&&liquid.ok&&(!Number.isSafeInteger(q?.officialTradeValue)||q.tradeValueSource!=='OFFICIAL_REPORTED'))original={...original,dataInvalid:true,dataReasons:[...(original.dataReasons||[]),'官方成交金額尚未核對']};
-  else if(kind==='DAYTRADE'&&q?.officialTradeValue<50000000)original={...original,hardReject:true,hardRejectReasons:['當日成交金額未達5,000萬元']};
- }
- c.liquidityV957=liquid||null;
  c.selectionDecision=G.evaluate(kind,c.selectionEvidence,original);
  return c.selectionDecision;
 }
