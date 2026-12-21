@@ -148,6 +148,8 @@ export function filterDaytradeScanLiquidity(scan,artifact){
   const g=liquidityEntry(artifact,row.code,true);if(g.pass)return row;
   return {...row,status:g.status==='FAIL'?'FAIL':'INSUFFICIENT_DATA',reason:g.reasons?.join('；')||'流動性資料尚未核驗'};
  }):scan.auditRows;
- return {...scan,candidates,observations,auditRows,complete:scan.complete===true&&pending===0,
+ const extra=Number.isSafeInteger(scan.skippedPendingCount)?{skippedPendingCount:scan.skippedPendingCount+pending,
+  funnelStats:{...scan.funnelStats,final:candidates.length}}:{};
+ return {...scan,...extra,candidates,observations,auditRows,complete:scan.complete===true&&pending===0,
   unavailable:(scan.unavailable??0)+pending,liquidityV957:{excluded,pending,originalFormal:scan.candidates.length}};
 }
