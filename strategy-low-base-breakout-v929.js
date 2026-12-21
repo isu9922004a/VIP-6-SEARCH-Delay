@@ -56,12 +56,13 @@ function compute(b,amount,fundamentals=null,asOf=null){
  const f={close:last.close,closePrev:prev.close,changePct:pct(last.close,prev.close),amount,volume:last.volume,volumePrev:prev.volume,ma5:ma(5),ma10:ma(10),ma20:ma(20),ma20Prev:ma(20,t-1),ma20Ago5:ma(20,t-5),ma60:ma(60),prior5Range:pct(priorHigh,priorLow),prior20Return:t>=21?pct(prev.close,b[t-21].close):null,prior60Return:t>=61?pct(prev.close,b[t-61].close):null,return5:pct(last.close,b[t-5].close),vma5:vma(5),vma20:vma(20),volumeRatioPrev:last.volume/prev.volume,volumeRatio5:last.volume/vma(5),volumeRatio20:last.volume/vma(20),bodyRatio:range>0?(last.close-last.open)/range:null,upperShadowRatio:range>0?(last.high-Math.max(last.open,last.close))/range:null,closeLocation:range>0?(last.close-last.low)/range:null,rsi5:rsi(tail,5),rsi14:rsi(tail,14),prior5High:priorHigh};
  f.deviation20=pct(last.close,f.ma20);f.deviation60=f.ma60===null?null:pct(last.close,f.ma60);
  const checks=Object.entries({VOLUME_PREV:last.volume>2*prev.volume,TRADE_VALUE:amount>500000000,CROSS20:last.close>f.ma20&&prev.close<=f.ma20Prev}).map(([key,pass])=>({key,pass}));
- const eligible=checks.every(x=>x.pass);
+ const liquidity={todayShares:last.volume,prior5AverageShares:f.vma5,pass:last.volume>=1000000&&f.vma5>=1000000};
+ const eligible=checks.every(x=>x.pass)&&liquidity.pass;
  const warnings=[];
  if(f.upperShadowRatio!==null&&f.upperShadowRatio>.4)warnings.push('上影偏長，留意假突破');
  if(f.deviation20>8||f.return5>15)warnings.push('短線乖離或漲幅偏大，留意追高');
  if(f.rsi5>80||f.rsi14>75)warnings.push('動能偏熱，留意末升段');
- return {model:MODEL,ruleVersion:'V9.30-THREE-GATE',status:eligible?'PASS':'FAIL',eligible,checks,features:f,quality:null,warnings,extra:{breaksPrior5High:last.close>priorHigh,aboveMA60:f.ma60===null?null:last.close>f.ma60},reasons:checks.filter(x=>!x.pass).map(x=>x.key)};
+ return {model:MODEL,ruleVersion:'V9.30-THREE-GATE',status:eligible?'PASS':'FAIL',eligible,checks,liquidity,features:f,quality:null,warnings,extra:{breaksPrior5High:last.close>priorHigh,aboveMA60:f.ma60===null?null:last.close>f.ma60},reasons:[...checks.filter(x=>!x.pass).map(x=>x.key),...(!liquidity.pass?['LIQUIDITY_FLOOR_V957']:[])]};
 }
 
 /* Only completed daily OHLCV. Aggregated typical-price zones are not transaction-at-price records. */
