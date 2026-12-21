@@ -32,3 +32,14 @@ test('artifact must match current source hashes, full universe, policy and actua
  assert.equal(await verifyLiquidityArtifact({...seal(payload),date:'2026-12-18'},args),null);
  assert.equal(liquidityEntry(null,'2330').status,'DATA');
 });
+import {filterRankLiquidity} from '../../strategy-liquidity-v957.mjs';
+test('verified, full old rank is narrowed before top8; pending is not a confirmed zero',()=>{
+ const row=(code)=>({code}),codes=Array.from({length:12},(_,i)=>String(1000+i));
+ const rank={date:'2026-12-21',complete:true,unavailable:0,formal:12,rows:codes.map(row),top8:codes.slice(0,8).map(row),observations:[row('1000')]};
+ const verified={date:rank.date,snapshotHash:'a'.repeat(64),records:Object.fromEntries(codes.map((c,i)=>[c,{swing:{status:i===0?'FAIL':i===1?'DATA':'PASS',pass:i>=2}}]))};
+ const x=filterRankLiquidity(rank,verified);
+ assert.equal(x.formal,10);assert.equal(x.complete,false);assert.equal(x.unavailable,1);
+ assert.deepEqual(x.top8.map(r=>r.code),codes.slice(2,10));assert.deepEqual(x.observations,[]);
+ assert.equal(rank.formal,12);assert.equal(filterRankLiquidity({...rank,rows:rank.top8},verified),null);
+ assert.equal(filterRankLiquidity(rank,{...verified,date:'2026-12-18'}),null);
+});
