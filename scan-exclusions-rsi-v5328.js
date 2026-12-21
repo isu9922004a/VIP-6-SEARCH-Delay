@@ -1,7 +1,7 @@
 /* Three scanners share product/industry/status exclusions. RSI is display-only. */
 (function(root,factory){const api=factory();if(root)root.ShitouScanPolicy5328=api;if(typeof module==='object'&&module.exports)module.exports=api;})(typeof globalThis!=='undefined'?globalThis:this,function(){
 'use strict';
-const RULE=Object.freeze({minVolume:1000000,minTradeValue:15000000,version:'R5.3.2.8'});
+const RULE=Object.freeze({minVolume:150000,minTradeValue:15000000,version:'R5.3.2.8'});
 const LABELS=Object.freeze({FULL_DELIVERY:'全額交割／變更交易排除',DR:'DR類股排除',SPECIAL:'ETF／ETN／受益證券／特殊商品排除',FINANCIAL:'金融排除',BIOTECH:'生技排除',CONSTRUCTION:'營建排除',ILLIQUID:'低流動性排除',UNKNOWN:'產業分類不足',STATUS_UNKNOWN:'全額交割狀態未核對'});
 const number=v=>v===null||v===undefined||String(v).trim()===''?null:Number.isFinite(Number(String(v).replace(/,/g,'')))?Number(String(v).replace(/,/g,'')):null;
 function date(v){const s=String(v??'').replace(/\D/g,'');const t=s.length===7?String(Number(s.slice(0,3))+1911)+s.slice(3):s;if(t.length!==8)return null;const out=t.slice(0,4)+'-'+t.slice(4,6)+'-'+t.slice(6);const d=new Date(out+'T00:00:00Z');return Number.isFinite(d.getTime())&&d.toISOString().slice(0,10)===out?out:null;}
@@ -53,22 +53,7 @@ function volume(source={}){
  return {available:true,todayLots,yesterdayLots,changePct,state,label,date:d,yesterdayDate:date(prev.date)};
 }
 function volumeText(source){const v=volume(source),n=x=>x===null?'資料不足':x.toLocaleString('zh-TW',{minimumFractionDigits:2,maximumFractionDigits:2});return '今日 '+n(v.todayLots)+' 張｜昨日 '+n(v.yesterdayLots)+' 張｜'+v.label;}
-function liquidity(source,quote=null){
- const r=source?.report||source||{},b=r.canonicalBars||r.dailySeries,asOf=date(r.marketDate||r.closeDate||r.dataDate),unknown=reason=>({known:false,ok:false,reason});
- if(!asOf||!Array.isArray(b)||b.length<6||r.completed===false||r.isComplete===false)return unknown('前五日完成日K或交易日不足');
- const tail=b.slice(-6),days=Array.isArray(r.expectedTradingDates)?r.expectedTradingDates.map(date).filter(x=>x&&x<=asOf).slice(-6):[];
- if(days.length!==6||tail.some((x,i)=>date(x.date)!==days[i]||i&&days[i]<=days[i-1]||x.completed===false||x.isComplete===false))return unknown('前五個交易日尚未核對');
- const unit=String(r.volumeUnit||r.dailySeriesMeta?.volumeUnit||'').toLowerCase();
- if(!['shares','股','lots','張'].includes(unit))return unknown('成交量單位尚未核對');
- const factor=['lots','張'].includes(unit)?1000:1,v=tail.map(x=>number(x.volume));
- if(v.some(x=>x===null||x<0||!Number.isSafeInteger(x*factor)))return unknown('成交量缺漏或非股數');
- const today=v.at(-1)*factor,average=v.slice(0,-1).reduce((s,x)=>s+x,0)/5*factor;
- if(quote&&(date(quote.quoteDate)!==asOf||!['shares','股'].includes(String(quote.volumeUnit||'').toLowerCase())||!Number.isSafeInteger(quote.volume)||quote.volume<0))return unknown('同日市場成交股數尚未核對');
- if(quote&&quote.volume!==today)return unknown('市場與日K成交股數口徑不同');
- const ok=today>=RULE.minVolume&&average>=RULE.minVolume;
- return {known:true,ok,todayShares:today,averageShares:average,reason:today<RULE.minVolume?'當日成交量未達1,000張':average<RULE.minVolume?'前五個交易日均量未達1,000張':''};
-}
-
+function liquidity(source){const r=source?.report||source||{},b=r.canonicalBars||r.dailySeries;if(!Array.isArray(b)||b.length<5)return {known:false,ok:false,reason:'五日成交量資料不足'};const tail=b.slice(-5),v=tail.map(x=>number(x.volume));if(v.some(x=>x===null||x<0))return {known:false,ok:false,reason:'五日成交量缺漏'};const factor=['lots','張'].includes(String(r.volumeUnit||'shares').toLowerCase())?1000:1,average=v.reduce((s,x)=>s+x,0)/5*factor;return {known:true,ok:average>=RULE.minVolume,averageShares:average,reason:average<RULE.minVolume?'五日平均量低於150張，低流動性排除':''};}
 function parseOfficial(twse,tpex,target){
  const wanted=date(target);if(!wanted||twse?.stat!=='OK'||date(twse.date)!==wanted||!Array.isArray(twse.data)||!Array.isArray(tpex))throw Error('官方變更交易資料格式或日期不一致');
  const dates=new Set(tpex.map(r=>date(r.Date)).filter(Boolean));if(dates.size!==1||!dates.has(wanted))throw Error('TPEx變更交易名單不是同一市場日期');
