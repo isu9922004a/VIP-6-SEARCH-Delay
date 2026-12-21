@@ -100,7 +100,7 @@ async function cacheContext(plan,archive){
   const version=await manifestVersion();
   const module=await import(new URL('strategy-scan-cache-v932.mjs?v=V932-1',document.baseURI).href);
   const cache=module.createIndexedStrategyScanCache(root.indexedDB);
-  const meta={date:plan.date,strategy:5,ruleVersion:'V9.31-THREE-GATE-cache1',scope:String(by('Limit').value),snapshotVersion:plan.marketSnapshotFingerprint+':'+version+':'+fingerprints.join(':'),params:{planned:plan.items.length}};
+  const meta={date:plan.date,strategy:5,ruleVersion:'V9.57-LIQUIDITY-cache1',scope:String(by('Limit').value),snapshotVersion:plan.marketSnapshotFingerprint+':'+version+':'+fingerprints.join(':'),params:{planned:plan.items.length}};
   return {cache,meta,version,manifestVersion};
  }catch(_){return null;}
 }
@@ -132,6 +132,7 @@ async function run({force=false}={}){
   }
   if(stopped)return;
   note('核對最近完成交易日與普通股資料…');let bundle=await root.ShitouStrategyExtensionsV1.loadBundle();if(stopped)return;
+  if(!bundle.liquidityV957)throw Error('同日流動性資料尚未核驗，不顯示正式候選');
   const market=F.validateMarket(bundle.meta,bundle.snapshotRows,new Date());if(!market.ok)throw Error(market.reason);D.bind(bundle);
   const plan=S.pool(bundle,by('Limit').value);if(!plan.items.length)throw Error('普通股與快照檢查後沒有可分析股票；請檢查同日量價資料');
   const L=root.ShitouLowBaseLifecycleV929,K=root.ShitouKlineAttack,controller=new AbortController();controllers.add(controller);
@@ -143,7 +144,7 @@ async function run({force=false}={}){
   }
   const fundamentals={state:'DEFERRED_V930',companies:0,reason:'V9.29核心版不使用未完整驗證基本面',get:()=>({})};
   note('低位階帶量突破｜正在核對 '+plan.items.length+' 檔');
-  const result=await S.scan({plan,archive,fundamentals,reviewFollowup:archive?(report,opts)=>L.replay(report,{...opts,C:root.ShitouLowBaseBreakoutV929,K}):null,fetchBatch:items=>fetchBatch(items,market.date),shouldStop:()=>stopped,batchSize:4,onProgress:s=>{progress(s.processed,s.planned);note('處理 '+s.processed+'/'+s.planned+'｜候選 '+s.candidates.length+'｜資料待核對 '+s.errors+'｜服務請求 '+requests);}});
+  const result=await S.scan({plan,archive,fundamentals,admit:(code,date,quote)=>root.ShitouLiquidityV957.entry(code,date,false,quote),reviewFollowup:archive?(report,opts)=>L.replay(report,{...opts,C:root.ShitouLowBaseBreakoutV929,K}):null,fetchBatch:items=>fetchBatch(items,market.date),shouldStop:()=>stopped,batchSize:4,onProgress:s=>{progress(s.processed,s.planned);note('處理 '+s.processed+'/'+s.planned+'｜候選 '+s.candidates.length+'｜資料待核對 '+s.errors+'｜服務請求 '+requests);}});
   if(cached&&!stopped&&requests===0&&cacheResultValid(result,plan)){
    try{if(await cached.manifestVersion()===cached.version&&!stopped)await cached.cache.write(cached.meta,{status:result.fullMarketCertified?'complete':'partial-finalized',verified:true,result:JSON.parse(JSON.stringify(result))});}catch(_){}
   }
