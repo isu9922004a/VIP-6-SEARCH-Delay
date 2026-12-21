@@ -1,4 +1,3 @@
-import {LIQUIDITY_V957} from './strategy-liquidity-v957.mjs';
 import {evaluateNextDay,RULE_VERSION} from './nextday-daytrade-v1.mjs';
 // Adapter contract: callers must verify official eligibility and history provenance.
 export async function scanNextDay({date,quotes,loadVerifiedBars,eligibility,signal,onProgress=()=>{}}){
@@ -13,7 +12,7 @@ export async function scanNextDay({date,quotes,loadVerifiedBars,eligibility,sign
    else if(e.eligible===false||e.restricted===true)r={status:'EXCLUDED',reason:'當沖資格或交易限制'};
    else if(e.eligible!==true||e.restricted!==false)r={status:'INSUFFICIENT_DATA',reason:'交易資格未知'};
    else if(!Number.isFinite(q.volume)||!Number.isFinite(q.tradeValue))r={status:'INSUFFICIENT_DATA',reason:'官方量額不足'};
-   else if(q.volume<LIQUIDITY_V957.minTodayShares||q.tradeValue<LIQUIDITY_V957.minDaytradeTurnoverNTD)r={status:'FAIL',reason:'流動性不足'};
+   else if(q.volume<600000||q.tradeValue<50000000)r={status:'FAIL',reason:'流動性不足'};
    else {
     const h=await loadVerifiedBars(q,signal);
     if(h?.verified!==true||h.date!==date||h.code!==q.code)throw Error('歷史來源未核驗');
