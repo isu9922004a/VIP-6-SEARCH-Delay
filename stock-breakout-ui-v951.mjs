@@ -96,6 +96,7 @@ export async function stockOutlook(app,code,date,close,market){
   if(defense)notes.push('下檔防守：'+defense);
  }
  return {...status,summary,notes,entryLevels:stockEntryLevels(stage),swingPullback:verifiedSwingPullbackProgress(history,raw),
+  loadLongContext:()=>{const proof=history.proof?.(raw);return proof?.date===date&&proof.code===raw.stock&&proof.market===raw.market&&/^[a-f0-9]{64}$/.test(proof.sha256)?import('./stock-daytrade-pricecards-ui.mjs?v=V9.56-LONG1').then(m=>m.readStockLongContext(app,raw)):null;},
   loadProgress:()=>import('./stock-pattern-progress-ui.mjs?v=V9.55-CONTEXT1').then(m=>m.patternProgress(app,raw,p))};
 }
 
@@ -160,7 +161,7 @@ export function mountBreakout(host,app,{progressHost,onProgress,showDaytrade=fal
    daytrade.setAttribute('aria-label','下一個交易日當沖價位');
    daytrade.setAttribute('aria-live','polite');
    daytrade.textContent='當沖價位｜正在核對同日榜單…';
-   void import('./stock-daytrade-pricecards-ui.mjs?v=2').then(async m=>{
+   void import('./stock-daytrade-pricecards-ui.mjs?v=V9.56-LONG1').then(async m=>{
     const views=await m.readStockDaytradeCards(app,raw);
     if(active===raw)m.renderStockDaytradeCards(daytrade,views,{date:raw.closeDate});
    }).catch(error=>{console.warn('當沖價位元件暫未載入',error?.message);if(active===raw)daytrade.textContent='當沖價位｜同日資料尚未核驗，不沿用舊榜。';});
@@ -168,7 +169,16 @@ export function mountBreakout(host,app,{progressHost,onProgress,showDaytrade=fal
   stockOutlook(app,code,raw.closeDate,raw.close,raw.market)
    .catch(()=>stockBreakout(null)).then(async status=>{
     if(active!==raw)return;
-    show(status,daytrade); // Optional #10 data must not delay existing reports or charts.
+    show(status,daytrade);
+    Promise.resolve(status.loadLongContext?.()).then(view=>{
+      if(active!==raw||!view?.lines?.length)return;
+      const node=host.ownerDocument.createElement('section');node.className='research-inline';
+      node.setAttribute('aria-label','盤後做多風險觀察');
+      const heading=host.ownerDocument.createElement('h3');heading.textContent='盤後做多風險觀察｜'+view.date;node.append(heading);
+      for(const line of view.lines){const p=host.ownerDocument.createElement('p');p.textContent=line;node.append(p);}
+      host.append(node);
+    }).catch(()=>{});
+    // Optional #10 data must not delay existing reports or charts.
     if(!progressHost)return;
     const progress=await status.loadProgress?.().catch(()=>null);
     if(active!==raw)return;

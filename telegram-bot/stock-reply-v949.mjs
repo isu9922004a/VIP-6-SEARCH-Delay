@@ -155,6 +155,10 @@ export function stockLesson(raw,date,{report,name,site,trident,extra={}}={}){
  const status=stockBreakout(p,p?.watch===null?stage:null);
  header.push('🏆 總評：莎拉老師型態 '+grade+'｜生命線'+life.trend+'｜'+status.title.replace(/^🔴/,'⚠️'));
  if(g?.grade==='S')header.push('▸ S 級優先觀察，非即時買點。');
+ if(extra.longPlan){
+  const card=extra.longPlan;
+  header.push('','📋 當沖做多｜'+card.status,...(card.priceLine?[card.priceLine]:[]),card.detail,...(card.plan?.lines??[]));
+ }
  header.push('',...stockEntryLines(extra.entryLevels??stockEntryLevels(verified)));
  if(extra.fundamental?.length)header.push('',...extra.fundamental);
  const levels=['🧭 關鍵價位怎麼看（由高到低）',keyLevels(raw.close,trident,life,p&&g.watch.level!=='pending'?p.watch:null)];
@@ -166,7 +170,7 @@ export function stockLesson(raw,date,{report,name,site,trident,extra={}}={}){
  };
  const context=postcloseContext(raw,{rangeResearch:structureContext.confirmationResearch(raw)});
  const daily=[notes.daily,extra.market,'🧭 走勢品質（僅供觀察）\n'+context.lines.join('\n')].filter(Boolean).join('\n\n');
- const reminder=['⚠️ 風險提醒',notes.risk,'','📋 下一個交易日觀察',notes.short,...(extra.next??[]),stockDownside(raw.close,trident),'',researchNotice].filter(x=>x!==null);
+ const reminder=['⚠️ 風險提醒',notes.risk,...(extra.longContext?.lines?.length?['','盤後做多風險觀察｜'+date,...extra.longContext.lines]:[]),'','📋 下一個交易日觀察',notes.short,...(extra.next??[]),stockDownside(raw.close,trident),'',researchNotice].filter(x=>x!==null);
  const footer=['📝 備註：分數不代表勝率，開盤後請自行確認。歷史均價未還原，除權息可能影響數值比較。'];
  if(site)footer.push('🔗 '+site);
  return addSNRFooter955(stockCards(header.join('\n'),levels.join('\n'),daily,reminder.join('\n'),extra.institution,footer.join('\n')));

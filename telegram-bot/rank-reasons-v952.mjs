@@ -1,5 +1,6 @@
 // Display-only. Call for formal, same-session candidates after the existing rank checks.
-export const telegramRelease='V9.53';
+import release from '../version-v50.js';
+export const telegramRelease=release.displayCode;
 const n='[0-9,]+(?:\\.[0-9]+)?';
 const field=(line,label,unit)=>line.match(new RegExp('(?:^|｜)'+label+' *('+n+') *'+unit+'(?=｜|$)'))?.[1];
 const short=(line)=>line.split('\n',1)[0];
