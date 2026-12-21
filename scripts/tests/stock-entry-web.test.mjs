@@ -33,7 +33,7 @@ test('web entry cards keep warnings with their own prices and clear stale values
  assert.match(texts(cards[0],'p')[0],/不宜當成買點/);
  assert.ok(cards[0].children.findIndex(n=>n.tag==='p')<cards[0].children.findIndex(n=>n.tag==='dl'));
  const levels=stockEntryLevels(analysis.evaluate(raw));
- cards.forEach((c,i)=>assert.deepEqual(texts(c,'p'),[levels[i].statusText,levels[i].confirmationText].filter(Boolean)));
+ cards.forEach((c,i)=>assert.deepEqual(texts(c,'p'),[levels[i].statusText,levels[i].actionText,levels[i].confirmationText].filter(Boolean)));
  assert.ok(texts(host,'small')[0].includes(stockEntryNotice));
  assert.match(texts(host,'small')[0],/不會自動下單/);
  render({...raw,close:1});await tick();

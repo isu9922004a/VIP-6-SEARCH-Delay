@@ -100,8 +100,8 @@ function breakoutProgress(close, breakout, date, retestVolumeScopes) {
    wording = '盤中越過 '+at+'，但收盤沒站上這道關卡。';
    break;
   case 'lost':
-   wording = close > point?'前次突破失守，目前收盤已站回 '+at+'。':
-    close === point?'前次突破失守，目前收盤碰到 '+at+'，還沒站回。':'收盤已跌破原突破關卡 '+at+'。';
+   wording = close > point?'前次突破失守，目前收盤已站回 '+at+'；原計畫取消，重新核對新突破。':
+    close === point?'前次突破失守，目前收盤碰到 '+at+'，還沒站回。':'收盤已跌破原突破關卡 '+at+'；原計畫取消。';
    break;
   case 'waiting':
    wording = close === point?'收盤碰到 '+at+'，還不算站上。':'關卡 '+at+'，突破狀態待核對。';
