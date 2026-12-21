@@ -46,3 +46,41 @@ export function evaluateStrategyLiquidity({date, code, market, quote, report, se
     return result('FAIL', ['前五個交易日平均成交量未達 1,000 張'], metrics);
   return result('PASS', [], metrics);
 }
+
+// Browser/Worker artifact reader: authenticate the payload against both the
+// already verified market snapshot and the exact research-manifest bytes.
+export async function verifyLiquidityArtifact(artifact,{market,date,historyManifestHash}={}) {
+  const hex=x=>typeof x==='string'&&/^[a-f0-9]{64}$/.test(x);
+  const {contentSha256,...payload}=artifact??{};
+  if(!iso(date)||market?.tradeDateIso!==date||market?.marketCoverageReady!==true||
+     payload.schema!==LIQUIDITY_V957.version||payload.date!==date||
+     !hex(payload.snapshotHash)||payload.snapshotHash!==market.contentSha256||
+     !hex(historyManifestHash)||payload.historyManifestHash!==historyManifestHash||
+     !hex(contentSha256)||JSON.stringify(payload.policy)!==JSON.stringify(LIQUIDITY_V957)||
+     !Array.isArray(market.rows)||market.rows.length!==market.counts?.totalRows||
+     market.rows.length!==payload.universe||!payload.records||
+     Object.keys(payload.records).length!==payload.universe) return null;
+  const digest=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(JSON.stringify(payload)));
+  if([...new Uint8Array(digest)].map(b=>b.toString(16).padStart(2,'0')).join('')!==contentSha256)return null;
+  const seen=new Set(),counts={swing:{PASS:0,FAIL:0,DATA:0},daytrade:{PASS:0,FAIL:0,DATA:0}};
+  for(const q of market.rows){
+    const r=payload.records[q.code];
+    if(seen.has(q.code)||r?.code!==q.code||r.market!==q.market)return null;
+    seen.add(q.code);
+    for(const kind of ['swing','daytrade']){
+      const g=r[kind],m=g?.metrics;
+      if(!g||!Object.hasOwn(counts[kind],g.status)||g.pass!==(g.status==='PASS')||
+        g.policy!==LIQUIDITY_V957.version||!Array.isArray(g.reasons)||!m)return null;
+      counts[kind][g.status]++;
+      if(g.pass&&(!hex(r.historySha256)||q.volumeUnit!=='shares'||!count(q.volume)||
+        m.todayLots!==q.volume/1000||q.volume<LIQUIDITY_V957.minTodayShares||
+        !Number.isFinite(m.prior5AverageLots)||m.prior5AverageLots<LIQUIDITY_V957.minPrior5AverageShares/1000||
+        (kind==='daytrade'&&(q.tradeValueSource!=='OFFICIAL_REPORTED'||!count(q.officialTradeValue)||
+          m.turnoverNTD!==q.officialTradeValue||q.officialTradeValue<LIQUIDITY_V957.minDaytradeTurnoverNTD))))return null;
+    }
+    if(r.daytrade.pass&&!r.swing.pass)return null;
+  }
+  if(JSON.stringify(counts)!==JSON.stringify(payload.counts))return null;
+  return payload;
+}
+export const liquidityEntry=(verified,code,daytrade=false)=>verified?.records?.[code]?.[daytrade?'daytrade':'swing']??result('DATA',['同日流動性資料未核驗']);
