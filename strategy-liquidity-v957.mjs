@@ -84,3 +84,27 @@ export async function verifyLiquidityArtifact(artifact,{market,date,historyManif
   return payload;
 }
 export const liquidityEntry=(verified,code,daytrade=false)=>verified?.records?.[code]?.[daytrade?'daytrade':'swing']??result('DATA',['同日流動性資料未核驗']);
+
+// Derived view only: verify the original archived bytes first, then restrict
+// the full ordered candidate list. Never recertify the old archive's digest
+// as the derived view. Incomplete original ranks stay incomplete.
+export function filterRankLiquidity(rank,verified,{daytrade=false}={}){
+  if(!verified||verified.date!==rank?.date||!Array.isArray(rank.rows)||
+     !Number.isSafeInteger(rank.formal)||rank.formal!==rank.rows.length||
+     !Number.isSafeInteger(rank.unavailable)||rank.unavailable<0)return null;
+  let excluded=0,pending=0;
+  const rows=rank.rows.filter(row=>{
+    const r=liquidityEntry(verified,row.code,daytrade);
+    if(r.status==='FAIL')excluded++;
+    else if(!r.pass)pending++;
+    return r.pass===true;
+  });
+  const observations=(rank.observations??[]).filter(row=>liquidityEntry(verified,row.code,daytrade).pass===true);
+  const extra={liquidityV957:{policy:LIQUIDITY_V957.version,excluded,pending,originalFormal:rank.formal,sourceSnapshot:verified.snapshotHash},
+    complete:rank.complete===true&&pending===0,formal:rows.length,unavailable:rank.unavailable+pending,rows,top8:rows.slice(0,8),observations};
+  if(rank.coverage)extra.coverage={...rank.coverage,data:(rank.coverage.data??0)+pending,fullDataReady:rank.complete===true&&pending===0};
+  if(rank.funnelStats)extra.funnelStats={...rank.funnelStats,qualified:rows.length,
+    skipped:(rank.funnelStats.skipped??0)+pending,reasons:{...rank.funnelStats.reasons,
+      'V9.57 流動性不足':excluded,'V9.57 流動性待核':pending}};
+  return {...rank,...extra};
+}
