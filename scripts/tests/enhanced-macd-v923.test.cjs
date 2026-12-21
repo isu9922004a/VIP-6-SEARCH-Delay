@@ -176,7 +176,8 @@ test('five-day volume stays in exchange-date order and missing recent closes nev
   row.historyGaps[0].volume = 0;
   assert.equal(C.evaluate(row, days).status, 'QUALIFIED');
   row.historyGaps[0].volume = null;
-  assert.equal(C.evaluate(row, days).status, 'QUALIFIED');
+  assert.equal(C.evaluate(row, days).status, 'DATA');
+  assert.equal(C.evaluate(row, days).qualifiesA, false);
   assert.equal(C.evaluate(row, days).score.volume, 0);
   assert.equal(C.evaluate(row, days).qualifiesB, null);
 });
@@ -190,4 +191,9 @@ test('comparison can calculate the crossover for a rejected stock without admitt
   assert.equal(audit.gates.capital, false);
   assert.equal(audit.status, 'REJECTED');
   assert.equal(C.scan([aboveCapitalLimit], sessions).qualified.length, 0);
+});
+
+test('V9.57 prior-five low absolute volume rejects an otherwise qualified MACD signal',()=>{
+ const row=stock();for(const bar of row.bars.slice(-6,-1))bar.volume=999999;
+ const x=C.evaluate(row,sessions);assert.equal(x.liquidityV957,false);assert.equal(x.qualifiesA,false);assert.equal(x.status,'REJECTED');
 });
