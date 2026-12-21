@@ -40,7 +40,7 @@ document.addEventListener('DOMContentLoaded', () => {
   const format = () => {
     if (verdict.childNodes.length === 1 && verdict.firstChild.nodeType === Node.TEXT_NODE) {
       const match = verdict.textContent.match(/^(.*?)(｜急跌風險：.*)$/);
-      if (match) verdict.replaceChildren(span(match[1].includes('分歧') ? 'mo-badge mo-divergent' : 'mo-verdict-state', match[1]), span('mo-badge mo-risk', match[2]));
+      if (match) verdict.replaceChildren(span(match[1].includes('分歧') ? 'mo-badge mo-divergent' : 'mo-verdict-state', match[1]), span('mo-badge mo-risk', match[2].replace(/^｜/, '')));
     }
     for (const card of scenarios.children) {
       if (card.childNodes.length !== 1 || card.firstChild.nodeType !== Node.TEXT_NODE) continue;

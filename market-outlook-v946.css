@@ -122,7 +122,11 @@ html.mo946 main :is(#market-levels,#market-scenarios) {display:grid;grid-templat
 .mo946 .engulf-range-panel .engulf-range-fields > div {background:var(--bg-elevated)!important;border-color:var(--border-strong)!important;color:var(--text-primary)!important}
 .mo946 #market-evidence {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;counter-reset:reasons}
 .mo946 #market-evidence > p {display:flex;gap:9px;align-items:flex-start}
-.mo946 #market-evidence > p::before {counter-increment:reasons;content:counter(reasons,decimal-leading-zero);color:var(--mo-badge-ink);font-weight:750}
+.mo946 #market-evidence > p::before {counter-increment:reasons;content:counter(reasons,decimal-leading-zero);color:var(--mo-badge-ink);font-weight:750;flex:0 0 auto;white-space:nowrap}
+.mo946 .legend {display:flex;flex-wrap:wrap;gap:4px 14px;align-items:center}
+.mo946 .mo-legend-item {display:inline-flex;align-items:center;gap:5px;white-space:nowrap}
+.mo946 .mo-legend-item i {margin:0}
+.mo946 .muted,.mo946 .mini {color:var(--text-secondary)}
 .mo946 main > footer {background:var(--bg-canvas)!important;color:var(--text-secondary)!important;border-color:var(--border-subtle)!important;text-shadow:none!important}
 .mo946 :focus-visible {outline:2px solid var(--accent-hover);outline-offset:2px}
 @media(max-width:900px){
@@ -142,29 +146,21 @@ html.mo946 main :is(#market-levels,#market-scenarios) {display:grid;grid-templat
 html.mo946 .controls > [data-market-reports-v942],
 html.mo946 .controls > [data-market-reports-v942] > .market-report-buttons-v942 {display:contents!important}
 html.mo946 .controls label:has(> input[data-market-reports-watermark]) {
-  grid-column:1 / 3; order:-2; justify-self:start; min-height:34px; color:var(--text-secondary);
+  grid-column:1 / 2; order:-2; justify-self:start; display:inline-flex; align-items:center; gap:8px; min-height:36px; white-space:nowrap; color:var(--text-secondary); padding-bottom:2px;
 }
-html.mo946 .controls label[data-elliott-toggle-wrap] {grid-column:3 / 5!important; justify-content:flex-start}
+html.mo946 .controls label[data-elliott-toggle-wrap] {grid-column:2 / -1!important; order:-1; justify-self:end; justify-content:flex-end; display:inline-flex; align-items:center; gap:8px; min-height:36px; padding-bottom:2px}
 html.mo946 .controls input[data-market-reports-watermark] {
-  appearance:none; -webkit-appearance:none; position:relative; width:32px; height:18px;
-  flex:0 0 32px; margin:0; border-radius:20px; background:var(--bg-hover); border:1px solid var(--border-strong); cursor:pointer;
+  appearance:none; -webkit-appearance:none; position:relative; width:32px!important; height:18px!important;
+  flex:0 0 32px!important; margin:0; border-radius:20px; background:var(--bg-hover); border:1px solid var(--border-strong); cursor:pointer;
 }
 .mo946 .controls input[data-market-reports-watermark]::after {content:"";position:absolute;top:2px;left:2px;width:12px;height:12px;border-radius:50%;background:var(--text-secondary)}
 .mo946 .controls input[data-market-reports-watermark]:checked {background:var(--accent-primary);border-color:var(--accent-primary)}
 .mo946 .controls input[data-market-reports-watermark]:checked::after {left:16px;background:var(--accent-text)}
 @media(max-width:900px){
   html.mo946 .controls label:has(> input[data-market-reports-watermark]) {grid-column:1}
-  html.mo946 .controls label[data-elliott-toggle-wrap] {grid-column:2!important}
+  html.mo946 .controls label[data-elliott-toggle-wrap] {grid-column:2!important; justify-self:start; justify-content:flex-start}
 }
 html.mo946[data-quant943] {background:var(--bg-canvas)!important}
-@media(min-width:901px){
-  .mo946 .mo-export-disclosure[open] > summary {padding-right:375px;position:relative}
-  .mo946 .mo-export-disclosure[open] > summary .mo-chevron {position:absolute;right:0}
-  html.mo946 .controls label:has(> input[data-market-reports-watermark]),
-  html.mo946 .controls label[data-elliott-toggle-wrap] {position:absolute;top:7px;z-index:1}
-  html.mo946 .controls label:has(> input[data-market-reports-watermark]) {right:316px}
-  html.mo946 .controls label[data-elliott-toggle-wrap] {right:42px}
-}
 
 
 /* WebKit treats the full wave explanation as an intrinsic grid item at 375px.
