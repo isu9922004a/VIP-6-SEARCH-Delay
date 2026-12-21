@@ -10,6 +10,11 @@ const root = path.resolve(__dirname, '../..');
 const out = path.resolve(process.argv[2] || '/tmp/enhanced-macd-v923');
 const origin = 'https://v923.test';
 const sample = replay();
+// Explicit synthetic browser fixture. Do not use this data for real-session acceptance.
+const hash='a'.repeat(64);sample.artifact.snapshotHash=hash;
+const marketFixture={tradeDateIso:date,contentSha256:hash,marketCoverageReady:true,counts:{totalRows:sample.snapshot.rows.length},rows:sample.snapshot.rows.map(q=>({...q,volume:3000000,volumeUnit:'shares',officialTradeValue:300000000,tradeValueSource:'OFFICIAL_REPORTED'}))};
+const manifestText=JSON.stringify({verified:true,date,snapshotContentSha256:hash,universe:marketFixture.rows.length});
+const liquidity=require('../fixtures/liquidity-v957-ui.cjs').makeLiquidityFixture(marketFixture,manifestText,{priorLots:2000});
 const errors = [];
 
 async function main() {
@@ -32,15 +37,16 @@ async function main() {
       if (url.origin === origin) {
         const hash = sample.artifact.snapshotHash;
         if (url.pathname === '/data/market/latest.json') {
-          return reply({ tradeDateIso: date, contentSha256: hash, rows: sample.snapshot.rows });
+          return reply(marketFixture);
         }
         if (url.pathname === '/data/enhanced-macd/latest.json') {
           if (delayInput) await new Promise(resolve => { releaseInputs = resolve; });
           return reply(inputs);
         }
         if (url.pathname === '/data/research/manifest.json') {
-          return reply(delayInput ? {date, snapshotContentSha256: hash} : {date: '2026-11-20'});
+          return route.fulfill({contentType:'application/json',body:manifestText});
         }
+        if(url.pathname==='/data/strategy-liquidity/latest.json')return reply(liquidity);
         if (url.pathname === '/data/market/research-calendar.json') {
           return reply({verified: true, sourceSnapshotHash: hash, dates: sample.artifact.sessions});
         }
@@ -55,7 +61,7 @@ async function main() {
           return route.fulfill({ status: 404 });
         }
         const mime = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8',
-          '.css': 'text/css; charset=utf-8', '.json': 'application/json; charset=utf-8' };
+          '.mjs': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.json': 'application/json; charset=utf-8' };
         return route.fulfill({ contentType: mime[path.extname(file)], path: file });
       }
       return route.abort();

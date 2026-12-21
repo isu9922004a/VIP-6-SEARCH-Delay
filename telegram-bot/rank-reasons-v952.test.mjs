@@ -5,7 +5,7 @@ import {guideReport} from './pattern-guide-v948.mjs';
 test('verified legacy rows, scale and ratio labels are preserved',()=>{
  const row='1. 2221 大甲（電機機械）｜126.50 元｜量比 4.33 倍｜成交金額 16.57 億';
  const out=addRankReason(row+'\n　型態 40 分',5);
- assert.equal(telegramRelease,'V9.56');
+ assert.equal(telegramRelease,'V9.57');
  assert.equal(out,row+'｜入選：收盤站回 20 天均價・為前一日量 4.33 倍・成交 16.57 億元\n　型態 40 分');
  assert.equal(addRankReason(out,5),out);
  assert.match(addRankReason('6667 信紘科 258 元｜B 級 69.05 分｜距生命線 3.2%',4),/距生命線 3.2%・策略 69.05 分/);

@@ -96,7 +96,7 @@ export async function stockOutlook(app,code,date,close,market){
   if(defense)notes.push('下檔防守：'+defense);
  }
  return {...status,summary,notes,entryLevels:stockEntryLevels(stage),swingPullback:verifiedSwingPullbackProgress(history,raw),
-  loadLongContext:()=>{const proof=history.proof?.(raw);return proof?.date===date&&proof.code===raw.stock&&proof.market===raw.market&&/^[a-f0-9]{64}$/.test(proof.sha256)?import('./stock-daytrade-pricecards-ui.mjs?v=V9.56-LONG1').then(m=>m.readStockLongContext(app,raw)):null;},
+  loadLongContext:()=>{const proof=history.proof?.(raw);return proof?.date===date&&proof.code===raw.stock&&proof.market===raw.market&&/^[a-f0-9]{64}$/.test(proof.sha256)?import('./stock-daytrade-pricecards-ui.mjs?v=V9.57-LIQUIDITY1').then(m=>m.readStockLongContext(app,raw)):null;},
   loadProgress:()=>import('./stock-pattern-progress-ui.mjs?v=V9.55-CONTEXT1').then(m=>m.patternProgress(app,raw,p))};
 }
 
@@ -161,7 +161,7 @@ export function mountBreakout(host,app,{progressHost,onProgress,showDaytrade=fal
    daytrade.setAttribute('aria-label','下一個交易日當沖價位');
    daytrade.setAttribute('aria-live','polite');
    daytrade.textContent='當沖價位｜正在核對同日榜單…';
-   void import('./stock-daytrade-pricecards-ui.mjs?v=V9.56-LONG1').then(async m=>{
+   void import('./stock-daytrade-pricecards-ui.mjs?v=V9.57-LIQUIDITY1').then(async m=>{
     const views=await m.readStockDaytradeCards(app,raw);
     if(active===raw)m.renderStockDaytradeCards(daytrade,views,{date:raw.closeDate});
    }).catch(error=>{console.warn('當沖價位元件暫未載入',error?.message);if(active===raw)daytrade.textContent='當沖價位｜同日資料尚未核驗，不沿用舊榜。';});
