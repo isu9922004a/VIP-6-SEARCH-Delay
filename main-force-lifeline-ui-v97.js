@@ -53,7 +53,7 @@ async function cacheFor(input){
   const fingerprints=await Promise.all([digest(input.manifest),digest(input.liquidity),digest(input.calendar)]);
   if(![input.market.contentSha256,...fingerprints].every(x=>/^[a-f0-9]{64}$/.test(x||'')))return null;
   const module=await import(new URL('strategy-scan-cache-v932.mjs?v=V932-1',base).href);
-  return {cache:module.createIndexedStrategyScanCache(root.indexedDB),meta:{date:c.target,strategy:4,ruleVersion:'V97-CORE-V971-cache1',scope:'all',snapshotVersion:[input.market.contentSha256,...fingerprints].join(':'),params:{total:c.rows.length}},context:c};
+  return {cache:module.createIndexedStrategyScanCache(root.indexedDB),meta:{date:c.target,strategy:4,ruleVersion:'V97-CORE-V957-liquidity-cache1',scope:'all',snapshotVersion:[input.market.contentSha256,...fingerprints].join(':'),params:{total:c.rows.length}},context:c};
  }catch(_){return null;}
 }
 function restoreCache(result,c){
@@ -90,6 +90,22 @@ async function run({force=false}={}){
  }
  if(controller.signal.aborted)throw Error('掃描已停止');
  const signal=AbortSignal.any([controller.signal,AbortSignal.timeout(15000)]),[market,manifest,index,liquidity]=await Promise.all([json('data/market/latest.json',signal),json('data/research/manifest.json',signal),json('data/index/TAIEX.json',signal),json('lifeline-liquidity-v97.json',signal).catch(()=>null)]);if(controller.signal.aborted)throw Error('掃描已停止');
+ await import(new URL('strategy-liquidity-browser-v957.js?v=V9.57',base).href);
+ const verifiedLiquidity=await root.ShitouLiquidityV957.ensure({market,date:market.tradeDateIso,signal});
+ if(!verifiedLiquidity)throw Error('同日流動性資料尚未核驗，不顯示正式候選');
+ const gateResult=r=>{
+  if(!r)return r;
+  const records=r.records.map(x=>{
+   if(!x.formalCandidate)return x;
+   const row=verifiedLiquidity.records[x.code]?.swing;
+   if(row?.pass)return x;
+   const missing=row?.status!=='FAIL';
+   return {...x,formalCandidate:false,qualified:false,grade:'C',
+    missing:[...(x.missing||[]),...(missing?['流動性資料尚未核對']:[])],
+    excluded:[...(x.excluded||[]),...(!missing?[...(row.reasons||[])]:[])]};
+  });
+  return {...r,...E.summarize(records,{total:r.counts.total,completed:r.completed,date:r.date,snapshotId:r.snapshotId})};
+ };
  const input={market,manifest,calendar:index.tradingCalendar,liquidity};
  const cached=await cacheFor(input);
  if(controller.signal.aborted)throw Error('掃描已停止');
@@ -97,9 +113,9 @@ async function run({force=false}={}){
   const hit=await cached.cache.read(cached.meta);
   if(controller.signal.aborted)throw Error('掃描已停止');
   const restored=restoreCache(hit?.result,cached.context);
-  if(restored){render(restored);$('cost97Status').textContent='已讀取 '+restored.date+' 同日快取｜'+(restored.fullMarketCertified?'全市場完整':'非完整市場排名');return;}
+  if(restored){render(gateResult(restored));$('cost97Status').textContent='已讀取 '+restored.date+' 同日快取｜'+(restored.fullMarketCertified?'全市場完整':'非完整市場排名');return;}
  }
- const r=await S.scan({...input,onProgress:progress,loadReport:async(item,{signal})=>{const response=await fetch(new URL('data/research/'+item.path+'?revision='+item.sha256,base),{cache:'no-store',signal});if(!response.ok)throw Error('官方歷史檔 HTTP '+response.status);const text=await response.text();if(await root.ShitouOfficialResearchHistory.digest(text)!==item.sha256)throw Error('官方日 K 的 SHA256 不符');return JSON.parse(text);}});if(cached&&!controller.signal.aborted&&r.completed&&!r.stopped&&r.counts.serviceFailed===0&&r.counts.unfinished===0){const payload={date:r.date,snapshotId:r.snapshotId,records:r.records,startedAt:r.startedAt,finishedAt:r.finishedAt};if(restoreCache(payload,cached.context))await cached.cache.write(cached.meta,{verified:true,status:r.fullMarketCertified?'complete':'partial-finalized',result:JSON.parse(JSON.stringify(payload))});}render(r);
+ const r=await S.scan({...input,onProgress:progress,loadReport:async(item,{signal})=>{const response=await fetch(new URL('data/research/'+item.path+'?revision='+item.sha256,base),{cache:'no-store',signal});if(!response.ok)throw Error('官方歷史檔 HTTP '+response.status);const text=await response.text();if(await root.ShitouOfficialResearchHistory.digest(text)!==item.sha256)throw Error('官方日 K 的 SHA256 不符');return JSON.parse(text);}});if(cached&&!controller.signal.aborted&&r.completed&&!r.stopped&&r.counts.serviceFailed===0&&r.counts.unfinished===0){const payload={date:r.date,snapshotId:r.snapshotId,records:r.records,startedAt:r.startedAt,finishedAt:r.finishedAt};if(restoreCache(payload,cached.context))await cached.cache.write(cached.meta,{verified:true,status:r.fullMarketCertified?'complete':'partial-finalized',result:JSON.parse(JSON.stringify(payload))});}render(gateResult(r));
  }catch(e){$('cost97Status').textContent=controller.signal.aborted?'掃描已停止，未完成的範圍不列排名。':'資料尚未齊全，無法完成掃描：'+e.message;}finally{clearTimeout(timer);runController=null;busy(false);}
 }
 function install(){const host=$('mainForceLifelinePanel');if(!host||host.dataset.cost97)return;host.dataset.cost97='ready';host.classList.add('research-inline','cost971-panel');host.replaceChildren();host.append(el('h2','主力生命線成本'),el('p','盤後找出剛形成多方 K0、靠近生命線的股票。','cost971-subtitle'));const actions=el('div',undefined,'cost97-actions'),runButton=button('開始盤後掃描',()=>run(),'cost971-primary');runButton.id='mainForceLifelineRun';const refresh=button('強制重掃',()=>run({force:true}));refresh.id='cost97Refresh';const stop=button('停止掃描',()=>{runController?.abort();S.stop();});stop.id='cost97Stop';stop.disabled=true;stop.hidden=true;const top=button('查看前八強',()=>{$('cost971Top8')?.scrollIntoView({block:'start',behavior:'smooth'});$('cost971Top8')?.focus({preventScroll:true});});top.id='cost971ShowTop';top.hidden=true;top.disabled=true;actions.append(runButton,refresh,stop,top);const date=el('p','尚未開始掃描','cost971-date');date.id='cost971Date';const status=el('p','選擇開始盤後掃描。');status.id='cost97Status';status.setAttribute('role','status');status.setAttribute('aria-live','polite');const counters=el('div');counters.id='cost971Progress';const message=el('p',undefined,'cost97-warning');message.id='cost971Message';message.setAttribute('role','alert');const results=el('div');results.id='cost97Results';host.append(actions,date,status,counters,message,results,el('p','研究參考，非買賣建議。生命線不代表主力真實持股成本，也不是安全價；研究分數不是上漲機率。','cost971-disclaimer'));
