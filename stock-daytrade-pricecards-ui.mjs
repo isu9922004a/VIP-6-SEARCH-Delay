@@ -1,3 +1,4 @@
+import {loadVerifiedLiquidity,liquidityEntry} from './strategy-liquidity-v957.mjs';
 import {describePostCloseDaytrade} from './postclose-pricecard-v1.mjs?v=2';
 import {currentCompletedDate,longDailyContext,longPlanDetails} from './stock-long-context-v956.mjs';
 import {readNextDayResult} from './nextday-daytrade-result-v1.mjs';
@@ -9,13 +10,22 @@ const unknown=side=>describePostCloseDaytrade({side,state:'unverified'});
 export const pendingDaytrade=()=>sides.map(unknown);
 
 // Called after the two official readers validate date, market and archive bytes.
-export function daytradeCardsForStock(raw,market,scans={},current=false){
+export function daytradeCardsForStock(raw,market,scans={},current=false,liquidity=undefined){
  const code=String(raw?.stock||raw?.code||''),date=raw?.closeDate;
  const quote=Array.isArray(market?.rows)?market.rows.find(row=>row?.code===code):null;
  if(!/^\d{4,6}$/.test(code)||!/^\d{4}-\d{2}-\d{2}$/.test(date)||market?.tradeDateIso!==date||
     !quote||quote.market!==raw.market||quote.close!==raw.close||quote.quoteDate!==date.replaceAll('-','')||
     (raw.name&&quote.name!==raw.name))return pendingDaytrade();
  return sides.map(side=>{
+  if(liquidity!==undefined){
+   const gate=liquidityEntry(liquidity,code,true);
+   if(gate.status==='DATA')return unknown(side);
+   if(gate.status==='FAIL'){
+    const view=describePostCloseDaytrade({side,state:'not-listed'});
+    view.detail='流動性硬門檻未通過：'+gate.reasons.join('；')+'。不列入正式候選，不列進場價。';
+    return view;
+   }
+  }
   const scan=scans[side];
   if(!scan||scan.date!==date)return unknown(side);
   const row=scan.candidates.find(row=>row.code===code);
@@ -61,7 +71,8 @@ function readSession(app,date){
    json('data/nextday-daytrade/latest.json').then(release=>readNextDayResult({market,release,verifyMarket,readText})).catch(()=>null),
    json('data/nextday-short/latest.json').then(release=>readNextDayShort({market,release,date,verifyMarket,readText})).catch(()=>null)
   ]);
-  return {market,scans:{long,short},current:currentCompletedDate(index)===date,proof:()=>verifyMarket()};
+  const liquidity=await loadVerifiedLiquidity({date,market,readText});
+  return {market,liquidity,scans:{long,short},current:currentCompletedDate(index)===date,proof:()=>verifyMarket()};
  })().catch(()=>null);
  sessions.set(app,{date,at:Date.now(),task});
  return task;
@@ -69,7 +80,7 @@ function readSession(app,date){
 
 export async function readStockDaytradeCards(app,raw){
  const bundle=await readSession(app,raw?.closeDate);
- return bundle?daytradeCardsForStock(raw,bundle.market,bundle.scans,bundle.current):pendingDaytrade();
+ return bundle?daytradeCardsForStock(raw,bundle.market,bundle.scans,bundle.current,bundle.liquidity):pendingDaytrade();
 }
 
 export async function readStockLongContext(app,raw){
