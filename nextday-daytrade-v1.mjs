@@ -1,7 +1,6 @@
 // Pure post-close candidate evaluator. Inputs: verified ascending daily bars,
 // volume in shares, turnover in TWD; eligibility verified by caller for session.
 // No live quotes, orders or future bars. Thresholds are provisional.
-import {LIQUIDITY_V957} from './strategy-liquidity-v957.mjs';
 export const RULE_VERSION = 'nextday-daytrade-v1';
 // TWSE ordinary stock tick schedule; other instrument types must be excluded upstream.
 export function roundStockPrice(price, direction) {
@@ -20,7 +19,7 @@ export function evaluateNextDay({bars, date, eligible, restricted, feeRate=.0014
   const t=b.at(-1), p=b.at(-2), avg=(a,k)=>a.reduce((s,x)=>s+x[k],0)/a.length;
   if(!Number.isFinite(t.turnover)||t.turnover<=0) return out('INSUFFICIENT_DATA','成交金額不足');
   const v5=avg(b.slice(-6,-1),'volume'), ratio=t.volume/v5;
-  if(t.volume<LIQUIDITY_V957.minTodayShares||v5<LIQUIDITY_V957.minPrior5AverageShares||t.turnover<LIQUIDITY_V957.minDaytradeTurnoverNTD||ratio<1.25) return out('FAIL','流動性或量比不足');
+  if(t.volume<600000||v5<1000000||t.turnover<50000000||ratio<1.25) return out('FAIL','流動性或量比不足');
   const atr=averageRange(b);
   const atrPct=atr/t.close, range=t.high-t.low, pos=range?(t.close-t.low)/range:0, wick=range?(t.high-Math.max(t.open,t.close))/range:0;
   const ma5=avg(b.slice(-5),'close'), ma10=avg(b.slice(-10),'close'), prevMa5=avg(b.slice(-6,-1),'close');
