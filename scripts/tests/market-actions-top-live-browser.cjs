@@ -24,7 +24,7 @@ fs.mkdirSync(out,{recursive:true});
    const dimensions=await img.evaluate(async i=>{await i.decode();return [i.naturalWidth,i.naturalHeight];});
    assert.equal(dimensions[0],1284);
    if(exactHeight)assert.equal(dimensions[1],2778);else assert.ok(dimensions[1]>=2778&&dimensions[1]<=8192,label+' safe height');
-   const [d]=await Promise.all([page.waitForEvent('download',{timeout:60000}),dialog.locator('#imageDownloadLink, a[download]').click()]);
+   const [d]=await Promise.all([page.waitForEvent('download',{timeout:60000}),dialog.locator('a[download$=".png"]').click()]);
    const file=path.join(out,label+'.png');await d.saveAs(file);
    const bytes=fs.readFileSync(file);
    assert.equal(bytes.readUInt32BE(0),0x89504e47);
