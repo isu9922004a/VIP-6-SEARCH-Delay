@@ -1,3 +1,4 @@
+import {loadVerifiedLiquidity,filterDaytradeScanLiquidity} from './strategy-liquidity-v957.mjs';
 import {verifyCurrentArchive} from './verified-current-daytrade-market.mjs';
 import {mountRankingImages} from './strategy-ranking-image-v943.mjs';
 import {readNextDayShort} from './nextday-short-v940.mjs';
@@ -82,7 +83,9 @@ export function mountNextDayShort(document, window){
    ]);
    const date=window.ShitouMainForceLife97.latestSession(index.tradingCalendar,new Date());
    const scan=await readNextDayShort({market,release,date,readText,verifyMarket:(s,d)=>verifyCurrentArchive(s,d,{readText})});
-   if(controller===run&&!run.signal.aborted)display(scan);
+   const admitted=filterDaytradeScanLiquidity(scan,await loadVerifiedLiquidity({date,readText,market}));
+   if(!admitted)throw Error('同日流動性資料尚未核驗，不顯示正式候選');
+   if(controller===run&&!run.signal.aborted)display(admitted);
   }catch(error){if(controller===run&&!run.signal.aborted){status.textContent='暫不顯示：'+error.message+'。不使用舊榜單代替。';}}
   finally{if(controller===run){controller=null;refresh.disabled=false;}}
  }
