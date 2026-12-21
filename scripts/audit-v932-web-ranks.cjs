@@ -25,6 +25,13 @@ async function startCandidate(){
   const source=await fs.readFile(path.join(root,'index.html'),'utf8');
   const staged=build(source);
   const assets=new Map([['index.html',staged.html],...staged.files.map(x=>[x.name,x.content])]);
+  const market=JSON.parse(await fs.readFile(path.join(root,'data/market/latest.json')));
+  const manifestBytes=await fs.readFile(path.join(root,'data/research/manifest.json'));
+  const {buildLiquidity}=await import('./build-strategy-liquidity-v957.mjs');
+  const liquidity=await buildLiquidity({market,manifestBytes,expectedDate:market.tradeDateIso,
+    load:p=>fs.readFile(path.join(root,'data/research',p))});
+  assets.set('data/strategy-liquidity/latest.json',JSON.stringify(liquidity)+'\n');
+
   const mime={'.html':'text/html; charset=utf-8','.js':'application/javascript','.mjs':'application/javascript','.css':'text/css','.json':'application/json','.png':'image/png','.svg':'image/svg+xml'};
   const server=http.createServer(async(req,res)=>{
     try{
