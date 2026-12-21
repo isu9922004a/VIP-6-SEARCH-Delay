@@ -1,8 +1,9 @@
+import {LIQUIDITY_V957} from './strategy-liquidity-v957.mjs';
 import {buildNextDayEligibility,officialEligibilityUrls} from './nextday-daytrade-eligibility-v1.mjs';
 
 export const SHORT_RULE='nextday-short-v940-1';
 export const SHORT_SCHEMA='SHITOU_NEXTDAY_SHORT_ARCHIVE_V1';
-export const SHORT_LIMITS=Object.freeze({todayShares:600000,prior5AverageShares:1000000,turnoverNTD:50000000,volumeRatio:1.2});
+export const SHORT_LIMITS=Object.freeze({todayShares:LIQUIDITY_V957.minTodayShares,prior5AverageShares:LIQUIDITY_V957.minPrior5AverageShares,turnoverNTD:LIQUIDITY_V957.minDaytradeTurnoverNTD,volumeRatio:1.2});
 const statuses=['FAIL','EXCLUDED','PENDING','CANDIDATE'];
 const pendingStatus=statuses.indexOf('PENDING');
 export function improvesSameSessionShortScan(previous,next){
