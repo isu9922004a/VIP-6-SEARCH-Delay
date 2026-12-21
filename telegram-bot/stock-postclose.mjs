@@ -151,13 +151,13 @@ export const researchNotice='※ 僅供盤後研究與風險參考，不是即�
 
 export function stockEntryLines(rows){
  const lines=['🎯 買進與停損參考'];
- for(const {id,label,triggerPrice,stopPrice,statusText,confirmationText} of rows??stockEntryLevels(null)){
+ for(const {id,label,triggerPrice,stopPrice,statusText,confirmationText,actionText} of rows??stockEntryLevels(null)){
   const isRetest=id==='RETEST'||label==='回測';
   if(!positive(triggerPrice)||!positive(stopPrice)){
    const reason=statusText==='盤中一度超過關卡，但收盤沒站穩，先不列買點。'?
     '盤中雖衝過關卡，但收盤沒站穩，先不列入':
     statusText?.replace(/[。！？]$/,'')||'條件還沒確認';
-   lines.push('▸ '+(isRetest?'回測':'突破買點')+'｜目前暫無（'+reason+'）');
+   lines.push('▸ '+(isRetest?'回測':'突破買點')+'｜目前暫無（'+reason+'）'+(actionText?'；'+actionText:''));
    continue;
   }
   // Display only. Fail closed for any status not explicitly marked acceptable by the shared model.
@@ -173,9 +173,11 @@ export function stockEntryLines(rows){
    statusText?.startsWith('只是觀察價：')?
     (statusText.includes('不宜當成買點')?statusText:statusText.replace(/。$/,'，不宜當成買點。')):
     '只是觀察價：風險條件沒過關，不宜當成買點。';
-  lines.push('▸ '+label+'｜買進觸發價：'+trigger+'｜賣出停損參考價：'+stop,
+  const observation=!buySetup;
+  lines.push('▸ '+label+'｜'+(observation?'觀察價':'買進觸發價')+'：'+trigger+'｜'+(observation?'失效參考':'賣出停損參考價')+'：'+stop,
    '  ・狀態：'+status,
-   '  ・成立門檻：'+waiting+'、收盤靠近當日高點（上影線不能太長）'+qualifier+'。',
+   ...(actionText?['  ・執行判斷：'+actionText]:[]),
+   '  ・'+(observation?'觀察條件（不等於進場）':'成立門檻')+'：'+waiting+'、收盤靠近當日高點（上影線不能太長）'+qualifier+'。',
    '  ・失效定義：若收盤跌破 '+stop+'，原本看好的理由就不成立'+invalidation);
  }
  lines.push('※ '+stockEntryNotice);

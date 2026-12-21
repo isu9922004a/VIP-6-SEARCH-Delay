@@ -29,7 +29,7 @@ function entryPanel(el,levels,progress){
    pair.append(el('dt',label),el('dd',price(value)));
    prices.append(pair);
   }
-  card.append(el('strong',track.label),el('p',track.statusText),prices);
+  card.append(el('strong',track.label),el('p',track.statusText),el('p',track.actionText||''),prices);
   if(track.confirmationText)card.append(el('p',track.confirmationText));
   panel.append(card);
  }
@@ -96,7 +96,7 @@ export async function stockOutlook(app,code,date,close,market){
   if(defense)notes.push('下檔防守：'+defense);
  }
  return {...status,summary,notes,entryLevels:stockEntryLevels(stage),swingPullback:verifiedSwingPullbackProgress(history,raw),
-  loadProgress:()=>import('./stock-pattern-progress-ui.mjs?v=V9.54-OBS2').then(m=>m.patternProgress(app,raw,p))};
+  loadProgress:()=>import('./stock-pattern-progress-ui.mjs?v=V9.55-CONTEXT1').then(m=>m.patternProgress(app,raw,p))};
 }
 
 export function mountBreakout(host,app,{progressHost,onProgress,showDaytrade=false}={}){
@@ -137,6 +137,8 @@ export function mountBreakout(host,app,{progressHost,onProgress,showDaytrade=fal
    const list=el('ul','');
    for(const text of view.lines)list.append(el('li',text));
    progressHost.append(list,el('small','型態確認是盤後觀察，不是 N 字目標測算，也不影響評分。'));
+   if(view.context?.lines?.length){const context=el('ul','');for(const line of view.context.lines)context.append(el('li',line));
+    progressHost.append(el('h4','走勢品質、箱型與支撐壓力'),context);}
   }
  }
  return raw=>{

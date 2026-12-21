@@ -47,6 +47,8 @@ function install(){
  const host=by('marketAnalyzeButton')?.parentElement||doc.querySelector('.controls');if(!host)return;
  const button=doc.createElement('button');button.id='marketLifeReportButton';button.type='button';button.className='btn market-btn market-life-button';button.textContent='生命線圖片報告';
  const note=doc.createElement('p');note.id='marketLifeReportStatus';note.className='market-life-status';note.setAttribute('role','status');note.setAttribute('aria-live','polite');const magicButton=doc.createElement('button');magicButton.id='marketMagicKlineReportButton';magicButton.type='button';magicButton.className=button.className;magicButton.textContent='神奇K線圖片報告';host.append(button,magicButton);host.after(note);
+ const contextButton=root.ShitouReleaseV50?.displayCode==='V9.55'?doc.createElement('button'):null;
+ if(contextButton){contextButton.id='marketContextReportButton';contextButton.type='button';contextButton.className=button.className;contextButton.textContent='SNR 走勢品質圖片';host.append(contextButton);}
  if(tech936){
   const b=doc.createElement('button'),panel=doc.createElement('div');b.id='marketTechnicalLabels936';panel.id='marketTechnicalPanel936';
   b.type='button';b.className=button.className;b.textContent='技術標籤設定';b.disabled=true;panel.hidden=true;host.append(b);note.after(panel);
@@ -71,13 +73,28 @@ function install(){
    (versions.some(version=>filename.startsWith('石頭少爺_'+version+'_TAIEX_')) ||
     /^石頭少爺_V9\.26_TAIEX_\d{8}_盤後趨勢研究\.png$/.test(filename));
  };
- function invalidate(message=''){revision++;controller?.abort();controller=null;pending=false;history=null;button.disabled=magicButton.disabled=false;button.removeAttribute('aria-busy');button.textContent='生命線圖片報告';note.textContent=message;if(ownPreview())root.closeInfographicPreviewV3328();}
- async function openReport(magic=false){
-  if(pending)return;invalidate();const token=revision;pending=true;button.disabled=magicButton.disabled=true;button.setAttribute('aria-busy','true');button.textContent='正在建立大盤報告…';note.textContent='正在核對加權指數完成日 K 與資料來源…';controller=new AbortController();
+ function invalidate(message=''){revision++;controller?.abort();controller=null;pending=false;history=null;button.disabled=magicButton.disabled=false;if(contextButton)contextButton.disabled=false;button.removeAttribute('aria-busy');button.textContent='生命線圖片報告';note.textContent=message;if(ownPreview())root.closeInfographicPreviewV3328();}
+ async function openReport(magic=false,contextOnly=false){
+  if(pending)return;invalidate();const token=revision;pending=true;button.disabled=magicButton.disabled=true;if(contextButton)contextButton.disabled=true;button.setAttribute('aria-busy','true');button.textContent='正在建立大盤報告…';note.textContent='正在核對加權指數完成日 K 與資料來源…';controller=new AbortController();
   try{
    if(by('market-type')&&by('market-type').value!=='TAIEX')throw Error('目前僅支援台灣加權指數。');
    const signal=AbortSignal.any([controller.signal,AbortSignal.timeout(20000)]),response=await fetch(new URL('./data/index/TAIEX.json',doc.baseURI),{cache:'no-store',signal});if(!response.ok)throw Error('行情讀取失敗（HTTP '+response.status+'）');const source=await response.json();if(token!==revision)return;
    const study=root.ShitouMarketLife96.evaluate(source);if(!study.sourceVerified)throw Error(study.reason||'大盤資料尚未核對');if(!study.validatedBars?.length)throw Error(study.reason||'完成日 K 不足，暫無法建立報告');
+   let context=null;try{
+    const {postcloseContext}=await import('./postclose-context-v955.mjs');
+    context=postcloseContext(source,{index:true,rangeResearch:root.ShitouStructureContext?.confirmationResearch?.(source)});
+   }catch(error){console.warn('走勢品質輔助觀察暫不可用',error.message);}if(token!==revision)return;
+   if(contextOnly){
+    if(!context)throw Error('走勢品質暫無可用資料');
+    const {makeContextPage}=await import('./postclose-context-page-v955.mjs');
+    const page=makeContextPage(context,{document:doc,code:'TAIEX',name:'台灣加權指數',date:source.closeDate,index:true});
+    await doc.fonts.ready;if(token!==revision)return;
+    if(!page)throw Error('輔助觀察圖片資料待核對');
+    history=source;standalonePreview();root.ShitouImageShareV1.mount();
+    const shown=await root.ShitouLifeViewer94.show([page]);if(token!==revision)return;
+    if(!shown)throw Error('圖片預覽未完成');
+    note.textContent='加權指數｜'+study.dataAsOf+'｜輔助觀察圖片已備妥。';return;
+   }
    await doc.fonts.ready;if(token!==revision)return;await loadMarketVisual(doc);if(token!==revision)return;
    let technical=null;
    if(tech936&&!magic){
@@ -100,12 +117,14 @@ function install(){
     }catch(error){console.warn('盤後趨勢研究頁暫不可用',error.message);}
    }
    if(token!==revision)return;
+   if(token!==revision)return;
    if(!pages.length)throw Error('圖片畫布無法使用');history=source;
    const magicIndex=pages.findIndex(p=>p.dataset?.heikinAshiAudit);if(magicIndex<0)throw Error('完整報告缺少神奇K線頁');standalonePreview();root.ShitouImageShareV1.mount();const shown=await root.ShitouLifeViewer94.show(pages,magic?magicIndex:0);if(token!==revision)return;if(!shown)throw Error('圖片預覽未完成，請重試');root.ShitouHeikinAshi920?.installJump(doc,pages);note.textContent='加權指數｜'+study.dataAsOf+'｜'+pages.length+' 頁；'+(study.sourceVolumeAudit?.uncertain?'成交股數待核對，暫不作量能確認。':'量能為集中市場成交股數。');
+   if(context?.date===study.dataAsOf&&context.lines?.length)note.append(doc.createElement('br'),doc.createTextNode('盤後輔助觀察：'),...context.lines.flatMap(line=>[doc.createElement('br'),doc.createTextNode(line)]));
   }catch(e){if(token!==revision)return;if(ownPreview())root.closeInfographicPreviewV3328();history=null;note.textContent='無法建立大盤生命線報告：'+(e.name==='TimeoutError'?'行情連線逾時，請重試。':e.message);}
-  finally{if(token===revision){pending=false;controller=null;button.disabled=magicButton.disabled=false;button.removeAttribute('aria-busy');button.textContent='生命線圖片報告';}}
+  finally{if(token===revision){pending=false;controller=null;button.disabled=magicButton.disabled=false;if(contextButton)contextButton.disabled=false;button.removeAttribute('aria-busy');button.textContent='生命線圖片報告';}}
  }
- button.addEventListener('click',()=>openReport(false));magicButton.addEventListener('click',()=>openReport(true));
+ button.addEventListener('click',()=>openReport(false));magicButton.addEventListener('click',()=>openReport(true));contextButton?.addEventListener('click',()=>openReport(false,true));
  for(const id of ['marketAnalyzeButton','market-refresh','market-type'])by(id)?.addEventListener(id==='market-type'?'change':'click',()=>invalidate('行情重新載入，請重新產生大盤生命線報告。'),true);
  new MutationObserver(()=>{if(doc.body.dataset.workspaceV831!=='market')invalidate();}).observe(doc.body,{attributes:true,attributeFilter:['data-workspace-v831']});
  if(by('imagePreviewModal'))new MutationObserver(()=>{if(pending&&by('imagePreviewModal')?.classList.contains('show')&&!ownPreview())invalidate('已切換其他報告；需要時請重新產生大盤生命線報告。');}).observe(by('imagePreviewModal'),{attributes:true,attributeFilter:['class']});

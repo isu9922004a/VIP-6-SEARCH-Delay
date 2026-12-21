@@ -1,4 +1,5 @@
-import {buildPatternConfirmationProgress,breakoutEvidence} from './pattern-confirmation-progress-v1.mjs?v=3';
+import {buildPatternConfirmationProgress,breakoutEvidence} from './pattern-confirmation-progress-v1.mjs?v=4';
+import {postcloseContext} from './postclose-context-v955.mjs';
 
 const loaded=new WeakMap();
 async function readBoard(app){
@@ -73,5 +74,6 @@ export async function patternProgress(app,raw,pattern){
  const view=buildPatternConfirmationProgress({dataVerified:true,date:raw.closeDate,close:raw.close,previousClose:tail.at(-2).close,
   dayVolume:tail.at(-1).volume,previousFiveVolumes:tail.slice(0,-1).map(b=>b.volume),volumeScopes,retestVolumeScopes,hook,breakout});
  if(hook)view.lines.push('收盤比對：當天 10 天均價 '+hook.ma10.toLocaleString('zh-TW',{maximumFractionDigits:2})+' 元。');
- return {...view,code:raw.stock,market:raw.market,date:raw.closeDate,close:raw.close};
+ const context=postcloseContext(raw,{rangeResearch:app?.ShitouStructureContext?.confirmationResearch?.(raw)});
+ return {...view,context,code:raw.stock,market:raw.market,date:raw.closeDate,close:raw.close};
 }

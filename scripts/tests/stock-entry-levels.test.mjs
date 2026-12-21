@@ -49,7 +49,7 @@ test('technical levels can be shown for observation without suggesting an entry'
  assert.match(unknown.statusText,/只是觀察價/);
  assert.match(unknown.confirmationText,/用原計畫的失效線/);
  const wideText=stockEntryLines([wide,unknown]).join('\n');
- assert.match(wideText,/買進觸發價：112\.25 元｜賣出停損參考價：96 元\n  ・狀態：只是觀察價：從觸發價到停損參考價太遠，不宜當成買點。/);
+ assert.match(wideText,/觀察價：112\.25 元｜失效參考：96 元\n  ・狀態：只是觀察價：從觸發價到停損參考價太遠，不宜當成買點。/);
  assert.match(wideText,/只是觀察價：上方空間或風險尚未確認，不宜當成買點。/);
  assert.equal(stockEntryLevels({...model(b),stage:'BEAR'})[0].triggerPrice,null);
  assert.equal(stockEntryLevels({...model(b),chart:{basisVerified:false,calendarVerified:true}})[0].triggerPrice,null);

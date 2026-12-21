@@ -6,16 +6,17 @@ export const stockEntryNotice = '盤後研究參考。碰到價位不等於可�
 
 export function stockEntryLevels(research) {
  return tracks.map(([id,label]) => {
-  const none = statusText => ({id,label,triggerPrice:null,stopPrice:null,statusText,confirmationText:''});
+  const none = (statusText,actionState='WAIT_DATA') => ({id,label,triggerPrice:null,stopPrice:null,statusText,confirmationText:'',actionState,
+   actionText:actionState==='CANCELLED'?'原計畫取消，不沿用舊進場價。':actionState==='NO_ENTRY'?'尚未達條件，先不買。':'資料待核對，先不買。'});
   if (research?.state !== 'RESEARCH_ONLY') return none('盤後資料不足，先不提供價位。');
   const s = research.scenarios?.find(row => row.id === id);
-  if (s?.signalStatus === 'INVALIDATED') return none('原本看好的關卡已失守，等新的走勢形成。');
-  if (s?.signalStatus === 'FAILED_BREAKOUT') return none('盤中一度超過關卡，但收盤沒站穩，先不列買點。');
+  if (s?.signalStatus === 'INVALIDATED') return none('原本看好的關卡已失守，等新的走勢形成。','CANCELLED');
+  if (s?.signalStatus === 'FAILED_BREAKOUT') return none('盤中一度超過關卡，但收盤沒站穩，先不列買點。','CANCELLED');
   if (!s?.applicable || !positive(s.triggerPrice)) return none(id === 'RETEST'
    ? '還沒有可用的前次突破，暫時無法規劃回測。'
-   : '沒有可核對的突破關卡，先觀察。');
+   : '沒有可核對的突破關卡，先觀察。','NO_ENTRY');
   if (['BEAR','FAILED'].includes(research.stage) && s.signalStatus !== 'CONFIRMED')
-   return none('整體走勢偏弱，還沒有可用的買進計畫。');
+   return none('整體走勢偏弱，還沒有可用的買進計畫。','NO_ENTRY');
   const planStop = s.riskReward?.status === 'KNOWN' && positive(s.riskReward.stop);
   const stopPrice = planStop ? s.riskReward.stop : s.invalidationPrice;
   const buffer = s.quality?.buffer, volume = research.parameters?.volume;
@@ -38,6 +39,11 @@ export function stockEntryLevels(research) {
   const confirmationText = (id === 'RETEST' ? '先拉回前次突破的關卡附近並守住，收盤要比前一日高，也要高於觸發價' : '收盤要高於觸發價') +
    '，位置要靠近當天高點、不能漲上去又掉太多，成交量至少是前 5 個交易日平均的 '+volume+' 倍。若收盤跌破停損參考價，原先看好的理由就不成立。' +
    (planStop ? '' : '此處停損參考用原計畫的失效線，不是成交保證。');
-  return {id,label,triggerPrice,stopPrice,statusText,confirmationText};
+  const observation=statusText.startsWith('只是觀察價');
+  const actionState=observation?'NO_ENTRY':s.signalStatus==='CONFIRMED'?'CLOSE_CONDITIONS_MET':'WAIT_CLOSE';
+  const actionText=observation?'風險或條件未通過，先不買。':
+   actionState==='CLOSE_CONDITIONS_MET'?'本次收盤條件符合；下一交易日仍需重新核對，不直接追價。':
+   '尚未達收盤條件，先不買；條件都符合才重新評估。';
+  return {id,label,triggerPrice,stopPrice,statusText,confirmationText,actionState,actionText};
  });
 }

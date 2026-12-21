@@ -1,3 +1,5 @@
+import {postcloseContext} from '../postclose-context-v955.mjs';
+import structureContext from '../structure-context-v1.js';
 import {industryLabel} from './industry-label.mjs';
 import {stockEntryLevels} from '../stock-entry-levels.mjs';
 import {stockCards,researchNotice,stockStage,stockPrice,stockMean,missingStockWave,stockEntryLines} from './stock-postclose.mjs';
@@ -161,7 +163,8 @@ export function stockLesson(raw,date,{report,name,site,trident,extra={}}={}){
   daily:'📖 日線資料尚未核驗，暫不評分或判斷假突破風險。',
   risk:'▸ '+status.label+'：\n  '+status.detail,short:'▸ 🔎 短線觀察：資料不足，暫不判斷。'
  };
- const daily=[notes.daily,extra.market].filter(Boolean).join('\n\n');
+ const context=postcloseContext(raw,{rangeResearch:structureContext.confirmationResearch(raw)});
+ const daily=[notes.daily,extra.market,'🧭 走勢品質（僅供觀察）\n'+context.lines.join('\n')].filter(Boolean).join('\n\n');
  const reminder=['⚠️ 風險提醒',notes.risk,'','📋 下一個交易日觀察',notes.short,...(extra.next??[]),stockDownside(raw.close,trident),'',researchNotice].filter(x=>x!==null);
  const footer=['📝 備註：分數不代表勝率，開盤後請自行確認。歷史均價未還原，除權息可能影響數值比較。'];
  if(site)footer.push('🔗 '+site);
