@@ -43,3 +43,23 @@ test('verified, full old rank is narrowed before top8; pending is not a confirme
  assert.equal(rank.formal,12);assert.equal(filterRankLiquidity({...rank,rows:rank.top8},verified),null);
  assert.equal(filterRankLiquidity(rank,{...verified,date:'2026-12-18'}),null);
 });
+import {admitTelegramRank} from '../../telegram-bot/core.mjs';
+import {filterNativeRankLiquidity,filterDaytradeScanLiquidity} from '../../strategy-liquidity-v957.mjs';
+test('native and Telegram new candidate views preserve full original rank, pending and no stale fallback',()=>{
+ const date='2026-12-21',hash='a'.repeat(64),artifact={date,snapshotHash:hash,records:{
+ '1000':{swing:{status:'FAIL',pass:false},daytrade:{status:'FAIL',pass:false}},
+ '1001':{swing:{status:'DATA',pass:false},daytrade:{status:'DATA',pass:false}},
+ '1002':{swing:{status:'PASS',pass:true},daytrade:{status:'PASS',pass:true}}
+ }};
+ const candidates=['1000','1001','1002'].map(code=>({code}));
+ const native={date,complete:true,unavailable:0,counts:{PASS:3,FAIL:5,EXCLUDED:0,DATA_ERROR:0,INSUFFICIENT_DATA:0},candidates,top8:['1000','1001','1002']};
+ const f=filterNativeRankLiquidity(native,artifact);
+ assert.deepEqual(f.top8,['1002']);assert.equal(f.counts.PASS,1);assert.equal(f.counts.FAIL,6);assert.equal(f.complete,false);assert.equal(f.unavailable,1);
+ const scan={date,complete:true,unavailable:0,candidates,auditRows:candidates.map(r=>({...r,status:'CANDIDATE'}))};
+ const s=filterDaytradeScanLiquidity(scan,artifact);assert.equal(s.complete,false);assert.deepEqual(s.candidates,[{code:'1002'}]);
+ assert.deepEqual(s.auditRows.map(x=>x.status),['FAIL','INSUFFICIENT_DATA','CANDIDATE']);
+ const raw={ready:true,liquiditySnapshotHash:hash,dailyRank:{strategy:3,date,verified:true,name:'強勢飆股',complete:true,formal:3,unavailable:0,rows:['1000 A','1001 B','1002 C'],observations:[]}};
+ const t=admitTelegramRank(raw,artifact);assert.equal(t.dailyRank.formal,1);assert.equal(t.dailyRank.unavailable,1);
+ assert.ok(!t.text.includes('1000 A')&&!t.text.includes('1001 B')&&t.text.includes('1002 C'));
+ assert.equal(admitTelegramRank({...raw,liquiditySnapshotHash:'b'.repeat(64)},artifact),null);
+});
