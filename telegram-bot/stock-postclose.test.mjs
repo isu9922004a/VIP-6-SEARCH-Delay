@@ -130,7 +130,7 @@ test('2308 negative gap: mobile cards, one next-session list, tree rows, HTML an
  assert.match(cards[3],/突破狀態（尚未突破）：\n  近 4.*要小心續弱：\n  收盤已跌破生命線 1,085 元，且低於 20 天均價（MA20）11\.55%，力道比昨天弱，留意續跌與回測風險。.*📋 下一個交易日觀察\n▸ 🔎 短線站回：.*轉強：.*回檔觀察：.*上檔：.*下檔：.*※ 僅供盤後研究/s);
  assert.equal(cards[4].match(/^▸ (外資|投信|自營商|合計)（連 \d+ 日賣）\n  ├ .* 張｜估 .* 億元\n  └ 近 5 日 .* 張｜5 日估 .* 億元/gm).length,4);
  assert.match(cards[4],/合計（連 4 日賣）\n  ├ -3,438 張｜估 -32\.83 億元\n  └ 近 5 日 -5,746 張｜5 日估 -57\.05 億元\n\n※ 當日與近 5 日合計都賣超.*\n※ 金額為各日收盤價估算/);
- assert.match(cards[5],/分數不代表勝率.*歷史均價未還原.*\n🔗 https:/);
+ assert.match(cards[5],/分數不代表勝率.*歷史均價未還原.*\n※ SNR：看 K 線走得順不順。\n※ TNR：看收盤價方向是否一致。\n※ 越接近 1 越順暢，上漲、下跌皆可能，不是買進訊號。\n🔗 https:/);
  const special=msg.replace('台達電','台達電 & <b>"特殊"');
  const parts=saraChunks(special,htmlChunks);
  assert.deepEqual(parts,[escapeHtml(special)]);
