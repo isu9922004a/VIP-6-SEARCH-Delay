@@ -15,12 +15,12 @@ const late=[
 function fixture(code='4541',market='TPEX'){
  const names={'4541':'晟田','2330':'測試證券'};
  const bars=[...Array.from({length:48},()=>[43,45,41,44]),...late].map(([open,high,low,close],i)=>
-  ({date:new Date(Date.parse(date)-(65-i)*864e5).toISOString().slice(0,10),open,high,low,close}));
+  ({date:new Date(Date.parse(date)-(65-i)*864e5).toISOString().slice(0,10),open,high,low,close,volume:1_000_000}));
  const last=bars.at(-1);
  const raw={stock:code,name:names[code],market,closeDate:date,marketDate:date,completed:true,isComplete:true,
   dailySeriesMeta:{onlyCompletedBars:true,lastDate:date},officialArchiveEvidence:{schema:'OFFICIAL_RESEARCH_ARCHIVE_V1',stock:code,date,market},
-  priceAdjustment:{basis:'UNADJUSTED_OFFICIAL_OHLC',verified:true},dailySeries:bars,close:last.close};
- const quote={code,name:raw.name,market,quoteDate:compact,open:last.open,high:last.high,low:last.low,close:last.close};
+  priceAdjustment:{basis:'UNADJUSTED_OFFICIAL_OHLC',verified:true},dailySeries:bars,expectedTradingDates:bars.map(b=>b.date),volumeUnit:'shares',close:last.close};
+ const quote={code,name:raw.name,market,quoteDate:compact,open:last.open,high:last.high,low:last.low,close:last.close,volume:last.volume,volumeUnit:'shares'};
  return {raw,quote};
 }
 function replaceToday(f,patch){
@@ -31,7 +31,7 @@ function replaceToday(f,patch){
 function sources(...pairs){
  const market={tradeDateIso:date,tradeDate:compact,marketCoverageReady:true,rows:pairs.map(x=>x.quote)};
  market.contentSha256=sha(JSON.stringify(market));
- const manifest={schema:'OFFICIAL_RESEARCH_MANIFEST_V1',verified:true,date,snapshotContentSha256:market.contentSha256,stocks:{}};
+ const manifest={schema:'OFFICIAL_RESEARCH_MANIFEST_V1',verified:true,date,snapshotContentSha256:market.contentSha256,researchSessions:pairs[0].raw.expectedTradingDates,stocks:{}};
  const files=new Map();
  for(const {raw,quote} of pairs){
   const bytes=Buffer.from(JSON.stringify(raw)),path=date+'/'+quote.code+'.json';
@@ -79,4 +79,10 @@ test('zero valid hits differs from partial coverage; verify stock SHA',async()=>
  const partial=await build(s);
  assert.deepEqual([partial.complete,partial.evaluated,partial.candidates.length],[false,1,0]);
  assert.equal(partial.unavailableReasons.ARCHIVE_DIGEST_MISMATCH,1);
+});
+
+test('N hook rejects thin volume, prior five-day deficiency, and unknown volume provenance',()=>{
+ const f=fixture();replaceToday(f,{volume:999_999});assert.deepEqual(evaluateMa10(f.raw,date,f.quote.code,f.quote),{candidate:null});
+ replaceToday(f,{volume:1_000_000});f.raw.dailySeries.at(-2).volume=999_999;assert.deepEqual(evaluateMa10(f.raw,date,f.quote.code,f.quote),{candidate:null});
+ f.raw.dailySeries.at(-2).volume=1_000_000;f.raw.volumeUnit='lots';assert.equal(evaluateMa10(f.raw,date,f.quote.code,f.quote).reason,'LIQUIDITY_DATA_UNVERIFIED');
 });
