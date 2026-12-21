@@ -179,7 +179,7 @@ async function main(strategy, output) {
     return writeVerifiedArchive({strategy,output,result,date,manifest,macdEvidenceHash:evidence.hash});
   }
   const browser = await chromium.launch({executablePath: process.env.CHROME_BIN || '/usr/bin/chromium'});
-  let page;
+  let page, candidateReplay;
   try {
     page = await browser.newPage();
     // Collect the actual market inputs from the unmodified production scanner.
@@ -196,13 +196,14 @@ async function main(strategy, output) {
     // Production mode uses the actual current clock and deployed assets.
     if(candidate){
       const closeReplay=Date.parse(date+'T11:00:00Z');
-      // The verified daytrade UI checks that recovery evidence exists at the
-      // observer's time. Replay #2 after its real capture, not before it.
+      // A legally recovered snapshot may be captured after the trading day.
+      // Replay all candidate scanners at/after its actual capture, never before it.
       // Both official calendars/receipts and the current snapshot digest
       // still go through the shared verifier, and production clock is untouched.
-      const capturedAt=strategy===2?Date.parse(officialMarket.generatedAt):closeReplay;
+      const capturedAt=Date.parse(officialMarket.generatedAt);
       assert.ok(Number.isFinite(capturedAt)&&capturedAt<=Date.now(),'Invalid official archive capture time');
-      await page.clock.setFixedTime(new Date(Math.max(closeReplay,capturedAt)));
+      candidateReplay=new Date(Math.max(closeReplay,capturedAt));
+      await page.clock.setFixedTime(candidateReplay);
     }
     await page.goto(site, {waitUntil: 'load', timeout: 60000});
     assert.equal(await page.evaluate(() => ShitouReleaseV50.displayCode), version);
@@ -232,11 +233,18 @@ async function main(strategy, output) {
     let daytrade;
     if (strategy === 2) {
       const {loadNextDayRank} = await import('../nextday-daytrade-rank-v932.mjs');
-      daytrade = await loadNextDayRank(date, async file => {
+      // Node and the browser must observe the same archived session. Real
+      // production publication never changes the wall clock.
+      const run=()=>loadNextDayRank(date, async file => {
         const response = await fetch(new URL(file,site), {signal:AbortSignal.timeout(30000)});
         assert.ok(response.ok,file);
         return response.text();
       },{includeFunnel:true});
+      if(candidate){
+        const {mock}=require('node:test');
+        mock.timers.enable({apis:['Date'],now:candidateReplay});
+        try {daytrade=await run();}finally{mock.timers.reset();}
+      } else daytrade=await run();
       assert.equal(await page.locator('#dayTradeError').innerText(),'');
       const meta = await page.locator('#dayTradeMeta').innerText();
       assert.ok(meta.includes(date) && meta.includes('候選 '+daytrade.formal+'｜') && meta.includes('nextday-daytrade-v1'));

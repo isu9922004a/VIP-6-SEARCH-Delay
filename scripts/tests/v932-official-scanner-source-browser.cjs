@@ -5,6 +5,7 @@ const {chromium,webkit}=require('playwright-core');
 const {stampRelease}=require('../build-frontend-v924.cjs');
 const root=path.resolve(__dirname,'../..');
 const compareCore=process.env.V932_COMPARE_DIRECT_CORE==='1';
+const currentReplay=process.env.V932_CURRENT_ARCHIVE_REPLAY==='1';
 // Immutable official blobs from 23f71242a. Use a session with complete
 // classifications; the live comparison (explicit opt-in) continues using live data.
 const knownFiles={
@@ -15,7 +16,7 @@ const knownFiles={
  "data/nextday-daytrade/latest.json": "scripts/fixtures/v932-official-session-20261216/nextday-pointer.json",
  "data/nextday-daytrade/archive/2026-12-16-06de16930c71e987bc997517d5b67a640bfdfcd90beea136087c833201f88b1b.json": "scripts/fixtures/v932-official-session-20261216/nextday-rank.json"
 };
-const readPublished=(name,encoding)=>fs.readFile(path.join(root,(!compareCore&&knownFiles[name])||name),encoding);
+const readPublished=(name,encoding)=>fs.readFile(path.join(root,(!compareCore&&!currentReplay&&knownFiles[name])||name),encoding);
 async function main(){
  const market=JSON.parse(await readPublished('data/market/latest.json','utf8'));
  const expected=new Map(market.rows.map(q=>[q.code,q]));
@@ -48,7 +49,9 @@ async function main(){
    if(u.hostname.endsWith('.workers.dev')&&u.searchParams.get('market')==='ALL_STOCKS')workerCalls++;
    return route.abort();
   });
-  await page.clock.setFixedTime(new Date(market.tradeDateIso+'T11:00:00Z'));
+  const observed=Date.parse(market.generatedAt);
+  assert.ok(Number.isFinite(observed)&&observed<=Date.now(),'archive capture must already exist');
+  await page.clock.setFixedTime(new Date(Math.max(Date.parse(market.tradeDateIso+'T11:00:00Z'),currentReplay?observed:0)));
   await page.goto(origin,{waitUntil:'load',timeout:60000});
   for(const loader of ['loadMomentumMarketBundleV377737','loadDayTradeMarketBundleV377736']){
    const actual=await page.evaluate(async name=>{
@@ -66,6 +69,7 @@ async function main(){
    console.log('PASS official source '+loader+' '+actual.total+' rows '+actual.hash);
   }
   assert.equal(workerCalls,0,'verified official source must not query stale full-market Worker');
+  if(currentReplay){console.log('PASS current official archive replay: '+market.tradeDateIso+' captured '+market.generatedAt+'; no stale Worker fallback');return;}
   const manifestBytes=await readPublished('data/research/manifest.json');
   const manifestHash=createHash('sha256').update(manifestBytes).digest('hex');
   const date=market.tradeDateIso,release=require('../../version-v50.js'),version=release.webRankArchiveVersion||release.displayCode;

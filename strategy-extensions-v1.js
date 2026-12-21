@@ -14,7 +14,9 @@ async function loadBundle({verifiedScan=false,signal,bind=true}={}){
  if(!verifiedScan)return bundle;
  // Use the actual complete official archive, not the Worker hash or a hybrid
  // of corrected and stale rows. Keep the original strategy engines unchanged.
- const verified=await root.ShitouLowBaseLifecycleV929.verifyArchive(market,date);
+ // The same current-session recovery verifier used by the verified daytrade archive.
+ const {verifyCurrentArchive}=await import(new URL('verified-current-daytrade-market.mjs?v=V9.56-SOURCE1',d.baseURI).href);
+ const verified=await verifyCurrentArchive(market,date,{readText:async path=>(await read(path)).text()});
  if(verified.fingerprint!==market.contentSha256||verified.map.size!==rows.length)throw Error('官方市場指紋核驗未通過');
  const policy=root.ShitouScanPolicy5328,D=root.ShitouSelectionDataV2;
  if(!policy||!D)throw Error('選股共用驗證模組尚未載入');
@@ -27,7 +29,7 @@ async function loadBundle({verifiedScan=false,signal,bind=true}={}){
  ]){
   const evidence=market.sourceMeta?.[sourceKey],count=rows.filter(q=>String(q.market).toUpperCase()===marketCode).length;
   const url=new URL(evidence?.finalUrl||'https://invalid.example');
-  quoteSourcesReady[key]=evidence?.status===200&&url.protocol==='https:'&&url.hostname===host&&String(evidence.finalDate||'').replaceAll('-','')===date.replaceAll('-','')&&count>0&&count===market.counts?.[countKey]&&rows.filter(q=>String(q.market).toUpperCase()===marketCode).every(q=>String(q.quoteDate||'').replaceAll('-','')===date.replaceAll('-',''));
+  quoteSourcesReady[key]=evidence?.status===200&&url.protocol==='https:'&&(url.hostname===host||(key==='twse'&&url.hostname==='openapi.twse.com.tw'&&url.pathname==='/v1/exchangeReport/STOCK_DAY_ALL'))&&String(evidence.finalDate||'').replaceAll('-','')===date.replaceAll('-','')&&count>0&&count===market.counts?.[countKey]&&rows.filter(q=>String(q.market).toUpperCase()===marketCode).every(q=>String(q.quoteDate||'').replaceAll('-','')===date.replaceAll('-',''));
  }
  if(!quoteSourcesReady.twse||!quoteSourcesReady.tpex)throw Error('官方上市或上櫃行情來源尚未核驗');
  const enriched=policy.applyStatus(bundle,market.exclusionStatus);
