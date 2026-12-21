@@ -1,4 +1,5 @@
 import {describePostCloseDaytrade} from './postclose-pricecard-v1.mjs?v=2';
+import {currentCompletedDate,longDailyContext,longPlanDetails} from './stock-long-context-v956.mjs';
 import {readNextDayResult} from './nextday-daytrade-result-v1.mjs';
 import {readNextDayShort,verifiedShortAudit} from './nextday-short-v940.mjs?v=V9.53-PRICE2';
 import {verifyCurrentArchive} from './verified-current-daytrade-market.mjs';
@@ -8,7 +9,7 @@ const unknown=side=>describePostCloseDaytrade({side,state:'unverified'});
 export const pendingDaytrade=()=>sides.map(unknown);
 
 // Called after the two official readers validate date, market and archive bytes.
-export function daytradeCardsForStock(raw,market,scans={}){
+export function daytradeCardsForStock(raw,market,scans={},current=false){
  const code=String(raw?.stock||raw?.code||''),date=raw?.closeDate;
  const quote=Array.isArray(market?.rows)?market.rows.find(row=>row?.code===code):null;
  if(!/^\d{4,6}$/.test(code)||!/^\d{4}-\d{2}-\d{2}$/.test(date)||market?.tradeDateIso!==date||
@@ -24,7 +25,9 @@ export function daytradeCardsForStock(raw,market,scans={}){
    // The official short archive does not publish a valid pair. Never substitute
    // the candidate's close, averages, price range or a long plan.
    const candidate=side==='long'?{entry:row.entry,stop:row.stop,noChase:row.noChase}:null;
-   return describePostCloseDaytrade({side,state:'candidate',candidate});
+   const view=describePostCloseDaytrade({side,state:'candidate',candidate});
+   if(side==='long'&&current&&view.entry!==null)view.plan=longPlanDetails(row);
+   return view;
   }
   const audit=side==='long'?scan.auditRows.find(row=>row.code===code):verifiedShortAudit(scan,code);
   const known=audit&&['FAIL','EXCLUDED'].includes(audit.status)&&(side==='short'||audit.name===quote.name);
@@ -32,6 +35,7 @@ export function daytradeCardsForStock(raw,market,scans={}){
   const view=describePostCloseDaytrade({side,state:'not-listed'});
   if(audit?.reason==='無符合成本及停損條件的近端計畫')view.detail='扣掉成本或依止損條件評估，未找到合適計畫。不列價位。';
   if(['當沖資格或交易限制','未列官方當沖或先賣後買暫停'].includes(audit?.reason))view.detail='這個盤後榜單的當沖資格或交易限制未通過。不列價位。';
+  if(side==='long'&&current)view.detail+=' 尚未符合本策略，先不買。';
   return view;
  });
 }
@@ -49,7 +53,7 @@ function readSession(app,date){
  };
  const json=async path=>JSON.parse(await readText(path));
  const task=(async()=>{
-  const market=await json('data/market/latest.json');
+  const [market,index]=await Promise.all([json('data/market/latest.json'),json('data/index/TAIEX.json').catch(()=>null)]);
   if(market.tradeDateIso!==date)return null;
   let proof;
   const verifyMarket=()=>proof??=(verifyCurrentArchive(market,date,{readText}));
@@ -57,7 +61,7 @@ function readSession(app,date){
    json('data/nextday-daytrade/latest.json').then(release=>readNextDayResult({market,release,verifyMarket,readText})).catch(()=>null),
    json('data/nextday-short/latest.json').then(release=>readNextDayShort({market,release,date,verifyMarket,readText})).catch(()=>null)
   ]);
-  return {market,scans:{long,short}};
+  return {market,scans:{long,short},current:currentCompletedDate(index)===date,proof:()=>verifyMarket()};
  })().catch(()=>null);
  sessions.set(app,{date,at:Date.now(),task});
  return task;
@@ -65,7 +69,15 @@ function readSession(app,date){
 
 export async function readStockDaytradeCards(app,raw){
  const bundle=await readSession(app,raw?.closeDate);
- return bundle?daytradeCardsForStock(raw,bundle.market,bundle.scans):pendingDaytrade();
+ return bundle?daytradeCardsForStock(raw,bundle.market,bundle.scans,bundle.current):pendingDaytrade();
+}
+
+export async function readStockLongContext(app,raw){
+ const bundle=await readSession(app,raw?.closeDate);
+ if(!bundle?.current)return null;
+ const proof=await bundle.proof().catch(()=>null);
+ if(!proof||proof.fingerprint!==bundle.market.contentSha256)return null;
+ return longDailyContext(raw,{date:bundle.market.tradeDateIso,quote:proof.map.get(raw.stock)});
 }
 
 export function renderStockDaytradeCards(host,views,{loading=false,date}={}){
@@ -79,6 +91,7 @@ export function renderStockDaytradeCards(host,views,{loading=false,date}={}){
   card.append(el('strong',view.title),el('p',view.status));
   if(view.priceLine)for(const field of view.priceLine.split('｜'))card.append(el('div',field));
   if(view.detail)card.append(el('p',view.detail));
+  for(const line of view.plan?.lines??[])card.append(el('p',line));
   tracks.append(card);
  }
  if(!views)tracks.append(el('p',loading?'正在核對同日當沖榜單…':'同日資料尚未核驗，不沿用舊榜。'));

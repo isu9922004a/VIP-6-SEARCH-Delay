@@ -1,3 +1,7 @@
+import {currentCompletedDate,longDailyContext,longPlanDetails} from '../stock-long-context-v956.mjs';
+import {readNextDayResult} from '../nextday-daytrade-result-v1.mjs';
+import {verifyCurrentArchive} from '../verified-current-daytrade-market.mjs';
+import {describePostCloseDaytrade} from '../postclose-pricecard-v1.mjs';
 import {snrHelp} from './snr-guide-v955.mjs';
 import {loadFundamentalCheck,fundamentalCheckLines} from './fundamental-check.mjs';
 import {officialQuote,institutionalLines,stockPostclose} from './stock-postclose.mjs';
@@ -174,13 +178,34 @@ export async function getStock(code,date,fetcher=runtimeFetch){
  const trident=stockTrident(report.rows,report.close);
  let extra={};
  if(/^[a-f0-9]{64}$/.test(m.snapshotContentSha256)){
-  const [quote,institution]=await Promise.all([
-   supplement(read('data/market/latest.json',fetcher).then(({data:market})=>
-    officialQuote(data,date,market,m.snapshotContentSha256,sha256)).catch(()=>null)),
-   chips()
+  const [market,institution]=await Promise.all([
+   supplement(read('data/market/latest.json',fetcher).then(x=>x.data).catch(()=>null)),chips()
   ]);
+  const quote=await officialQuote(data,date,market,m.snapshotContentSha256,sha256).catch(()=>null);
   try{extra=stockPostclose(data,date,quote,institution,trident);}
   catch{extra={institution,industry:quote?.industryName??quote?.industryCode};} // Optional technical context cannot suppress a verified quote.
+  if(quote){
+   const fresh=await supplement(read('data/index/TAIEX.json',fetcher).then(x=>currentCompletedDate(x.data)===date).catch(()=>false));
+   if(fresh){
+    extra.longContext=longDailyContext(data,{date,quote});
+    extra.longPlan=await supplement((async()=>{
+     const readText=async path=>new TextDecoder().decode((await read(path,fetcher)).bytes);
+     const release=JSON.parse(await readText('data/nextday-daytrade/latest.json'));
+     const scan=await readNextDayResult({market,release,verifyMarket:(s,d)=>verifyCurrentArchive(s,d,{readText}),readText});
+     const row=scan.candidates.find(x=>x.code===code&&x.name===data.name&&x.date===date);
+     if(!row){
+      const audited=scan.auditRows.find(x=>x.code===code&&x.name===data.name&&x.date===date);
+      if(!audited||!['FAIL','EXCLUDED'].includes(audited.status))return null;
+      const view=describePostCloseDaytrade({side:'long',state:'not-listed'});
+      view.detail='不列進場與止損價。尚未符合本策略，先不買。';
+      return view;
+     }
+     const view=describePostCloseDaytrade({side:'long',state:'candidate',candidate:row});
+     const plan=longPlanDetails(row);
+     return view.entry!==null&&plan?{...view,plan}:null;
+    })().catch(()=>null));
+   }
+  }
  }
  return stockLesson(data,date,{report,name,site:SITE,trident,extra:{...extra,fundamental:await fundamental}});
 }

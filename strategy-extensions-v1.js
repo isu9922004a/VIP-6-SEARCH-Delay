@@ -14,7 +14,9 @@ async function loadBundle({verifiedScan=false,signal,bind=true}={}){
  if(!verifiedScan)return bundle;
  // Use the actual complete official archive, not the Worker hash or a hybrid
  // of corrected and stale rows. Keep the original strategy engines unchanged.
- const verified=await root.ShitouLowBaseLifecycleV929.verifyArchive(market,date);
+ // The same current-session recovery verifier used by the verified daytrade archive.
+ const {verifyCurrentArchive}=await import(new URL('verified-current-daytrade-market.mjs?v=V9.56-SOURCE1',d.baseURI).href);
+ const verified=await verifyCurrentArchive(market,date,{readText:async path=>(await read(path)).text()});
  if(verified.fingerprint!==market.contentSha256||verified.map.size!==rows.length)throw Error('官方市場指紋核驗未通過');
  const policy=root.ShitouScanPolicy5328,D=root.ShitouSelectionDataV2;
  if(!policy||!D)throw Error('選股共用驗證模組尚未載入');
@@ -27,7 +29,7 @@ async function loadBundle({verifiedScan=false,signal,bind=true}={}){
  ]){
   const evidence=market.sourceMeta?.[sourceKey],count=rows.filter(q=>String(q.market).toUpperCase()===marketCode).length;
   const url=new URL(evidence?.finalUrl||'https://invalid.example');
-  quoteSourcesReady[key]=evidence?.status===200&&url.protocol==='https:'&&url.hostname===host&&String(evidence.finalDate||'').replaceAll('-','')===date.replaceAll('-','')&&count>0&&count===market.counts?.[countKey]&&rows.filter(q=>String(q.market).toUpperCase()===marketCode).every(q=>String(q.quoteDate||'').replaceAll('-','')===date.replaceAll('-',''));
+  quoteSourcesReady[key]=evidence?.status===200&&url.protocol==='https:'&&(url.hostname===host||(key==='twse'&&url.hostname==='openapi.twse.com.tw'&&url.pathname==='/v1/exchangeReport/STOCK_DAY_ALL'))&&String(evidence.finalDate||'').replaceAll('-','')===date.replaceAll('-','')&&count>0&&count===market.counts?.[countKey]&&rows.filter(q=>String(q.market).toUpperCase()===marketCode).every(q=>String(q.quoteDate||'').replaceAll('-','')===date.replaceAll('-',''));
  }
  if(!quoteSourcesReady.twse||!quoteSourcesReady.tpex)throw Error('官方上市或上櫃行情來源尚未核驗');
  const enriched=policy.applyStatus(bundle,market.exclusionStatus);
@@ -270,7 +272,7 @@ if(shared?.show&&shared?.close){
  root.closeInfographicPreviewV3328=()=>{root.ShitouLifeViewer94?.reset();return shared.close();};
 }
 const loading=new Map(),cacheIdentity=root.ShitouReleaseV50.reportPreviewCacheVersion;
-const tech936=root.ShitouReleaseV50?.displayCode&&['V9.36','V9.37','V9.38','V9.39','V9.40','V9.41','V9.42','V9.43','V9.45','V9.47','V9.49','V9.50','V9.51','V9.53','V9.54','V9.55'].includes(root.ShitouReleaseV50.displayCode);
+const tech936=root.ShitouReleaseV50?.displayCode&&['V9.36','V9.37','V9.38','V9.39','V9.40','V9.41','V9.42','V9.43','V9.45','V9.47','V9.49','V9.50','V9.51','V9.53','V9.54','V9.55','V9.56'].includes(root.ShitouReleaseV50.displayCode);
 function dependency(name,file){
  if(root[name])return Promise.resolve(root[name]);
  if(loading.has(name))return loading.get(name);
@@ -364,7 +366,7 @@ function installReports(){
  if(host&&!by('stockLifeReportButton')){
   const box=d.createElement('div');box.className='stock-image-generator-actions';
   const status=d.createElement('p');status.setAttribute('role','status');status.setAttribute('aria-live','polite');status.id='restoredStockImageStatus';
-  for(const [id,title,kind] of [['stockLifeReportButton','生命線圖片報告','life'],['stockMagicKlineReportButton','神奇K線圖片報告','magic'],...(root.ShitouReleaseV50?.displayCode==='V9.55'?[['stockContextReportButton','SNR 走勢品質圖片','context']]:[])]){
+  for(const [id,title,kind] of [['stockLifeReportButton','生命線圖片報告','life'],['stockMagicKlineReportButton','神奇K線圖片報告','magic'],...(['V9.55','V9.56'].includes(root.ShitouReleaseV50?.displayCode)?[['stockContextReportButton','SNR 走勢品質圖片','context']]:[])]){
    const b=d.createElement('button');b.id=id;b.className='copy-btn image-btn';b.type='button';b.textContent=title;b.onclick=()=>openStock(kind,b,status);box.append(b);
   }
   if(tech936){
@@ -413,12 +415,12 @@ function installReports(){
 function install(){
  installStrategies();installReports();
  const v=root.ShitouReleaseV50?.displayCode;
- if(['V9.43','V9.45','V9.47','V9.49','V9.50','V9.51','V9.53','V9.54','V9.55'].includes(v))import(new URL('./custom-screener-ui.mjs?v=V9.53-PATTERN1',d.baseURI).href).then(m=>m.mountCustomScreener(d)).catch(error=>console.warn('自訂盤後濾網暫未載入',error?.message));
- if(['V9.41','V9.42','V9.43','V9.45','V9.47','V9.49','V9.50','V9.51','V9.53','V9.54','V9.55'].includes(v))import(new URL('./etf-holdings-nav-v941.mjs',d.baseURI).href).then(m=>m.mountEtfHoldingsNav(d)).catch(error=>console.warn('ETF 入口暫未載入',error?.message));
- if(['V9.42','V9.43','V9.45','V9.47','V9.49','V9.50','V9.51','V9.53','V9.54','V9.55'].includes(v))import(new URL('./market-reports-v942.mjs?v=V9.42',d.baseURI).href).catch(error=>console.warn('大盤圖片入口暫未載入',error?.message));
- if(['V9.42','V9.43','V9.45','V9.47','V9.49','V9.50','V9.51','V9.53','V9.54','V9.55'].includes(v))import(new URL('./ai-screen-nav-v942.mjs',d.baseURI).href).then(m=>m.mountAiScreenNav(d)).catch(error=>console.warn('AI 篩選入口暫未載入',error?.message));
- if(['V9.39','V9.40','V9.41','V9.42','V9.43','V9.45','V9.47','V9.49','V9.50','V9.51','V9.53','V9.54','V9.55'].includes(v))import(new URL('./stock-workspace-v939.mjs?v=V9.55-CONTEXT1',d.baseURI).href).catch(error=>console.warn('個股盤後介面暫未載入',error?.message));
- if(['V9.40','V9.41','V9.42','V9.43','V9.45','V9.47','V9.49','V9.50','V9.51','V9.53','V9.54','V9.55'].includes(v)){
+ if(['V9.43','V9.45','V9.47','V9.49','V9.50','V9.51','V9.53','V9.54','V9.55','V9.56'].includes(v))import(new URL('./custom-screener-ui.mjs?v=V9.53-PATTERN1',d.baseURI).href).then(m=>m.mountCustomScreener(d)).catch(error=>console.warn('自訂盤後濾網暫未載入',error?.message));
+ if(['V9.41','V9.42','V9.43','V9.45','V9.47','V9.49','V9.50','V9.51','V9.53','V9.54','V9.55','V9.56'].includes(v))import(new URL('./etf-holdings-nav-v941.mjs',d.baseURI).href).then(m=>m.mountEtfHoldingsNav(d)).catch(error=>console.warn('ETF 入口暫未載入',error?.message));
+ if(['V9.42','V9.43','V9.45','V9.47','V9.49','V9.50','V9.51','V9.53','V9.54','V9.55','V9.56'].includes(v))import(new URL('./market-reports-v942.mjs?v=V9.42',d.baseURI).href).catch(error=>console.warn('大盤圖片入口暫未載入',error?.message));
+ if(['V9.42','V9.43','V9.45','V9.47','V9.49','V9.50','V9.51','V9.53','V9.54','V9.55','V9.56'].includes(v))import(new URL('./ai-screen-nav-v942.mjs',d.baseURI).href).then(m=>m.mountAiScreenNav(d)).catch(error=>console.warn('AI 篩選入口暫未載入',error?.message));
+ if(['V9.39','V9.40','V9.41','V9.42','V9.43','V9.45','V9.47','V9.49','V9.50','V9.51','V9.53','V9.54','V9.55','V9.56'].includes(v))import(new URL('./stock-workspace-v939.mjs?v=V9.56-LONG1',d.baseURI).href).catch(error=>console.warn('個股盤後介面暫未載入',error?.message));
+ if(['V9.40','V9.41','V9.42','V9.43','V9.45','V9.47','V9.49','V9.50','V9.51','V9.53','V9.54','V9.55','V9.56'].includes(v)){
   import(new URL('./stock-jump-v940.mjs?v=V9.43-RANKSHARE1',d.baseURI).href).then(m=>m.installStockJump(d,root)).catch(error=>console.warn('個股跳轉暫未載入',error?.message));
   import(new URL('./stock-selection-funnel-v940.mjs',d.baseURI).href).then(m=>m.installSelectionFunnel(root)).catch(error=>console.warn('選股統計暫未載入',error?.message));
   import(new URL('./nextday-short-v940-ui.mjs?v=V9.53-SCENARIO1',d.baseURI).href).then(m=>m.mountNextDayShort(d,root)).catch(error=>console.warn('盤後當沖空暫未載入',error?.message));
@@ -430,7 +432,7 @@ function install(){
    return result;
   };
  }
- import(new URL('./postclose-dashboard-v933.mjs?v='+(v==='V9.55'?'V9.55-CONTEXT1':v==='V9.54'?'V9.54-OBS1':v==='V9.53'?'V9.53-FUND1':['V9.49','V9.50','V9.51'].includes(v)?'V9.51-MOBILE2':v==='V9.45'?'V9.45-STRATEGY1':v==='V9.43'?'V9.43-RANKSHARE1':v==='V9.42'?'V9.42-AISCREEN1':v==='V9.41'?'V9.41-ETF1':v==='V9.40'?'V9.40-SELECTION1':v==='V9.39'?'V9.39-STOCK1':'V9.38-RISK1'),d.baseURI).href).catch(error=>console.warn('盤後摘要暫未載入',error?.message));
+ import(new URL('./postclose-dashboard-v933.mjs?v='+(['V9.55','V9.56'].includes(v)?'V9.55-CONTEXT1':v==='V9.54'?'V9.54-OBS1':v==='V9.53'?'V9.53-FUND1':['V9.49','V9.50','V9.51'].includes(v)?'V9.51-MOBILE2':v==='V9.45'?'V9.45-STRATEGY1':v==='V9.43'?'V9.43-RANKSHARE1':v==='V9.42'?'V9.42-AISCREEN1':v==='V9.41'?'V9.41-ETF1':v==='V9.40'?'V9.40-SELECTION1':v==='V9.39'?'V9.39-STOCK1':'V9.38-RISK1'),d.baseURI).href).catch(error=>console.warn('盤後摘要暫未載入',error?.message));
 }
 if(d.readyState==='loading')d.addEventListener('DOMContentLoaded',install,{once:true});else install();
 })(globalThis);

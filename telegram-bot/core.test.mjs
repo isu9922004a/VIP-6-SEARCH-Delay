@@ -64,7 +64,11 @@ test('stock name and daily use verified archive only',async t=>{
  const f=async u=>{const p=new URL(u).pathname.replace('/VIP-6-SEARCH-Delay/','');if(p.startsWith('data/web-strategy-ranks/'))return new Response('',{status:404});try{return new Response(await readFile(new URL('../'+p,import.meta.url)));}catch{return new Response('',{status:404});}};
  const ix=JSON.parse(await readFile(new URL('../data/index/TAIEX.json',import.meta.url),'utf8'));const d=ix.closeDate;
  assert.match(await getStockByName('台積電',d,f),/2330/);
- const now=new Date(d+'T09:00:00Z');
+ const market=JSON.parse(await readFile(new URL('../data/market/latest.json',import.meta.url),'utf8'));
+ assert.equal(market.tradeDateIso,d);
+ const capture=Date.parse(market.generatedAt);assert.ok(Number.isFinite(capture)&&capture<=Date.now());
+ const now=new Date(Math.max(Date.parse(d+'T09:00:00Z'),capture));
+ t.mock.timers.enable({apis:['Date'],now});
  const daily=await response(parse('/daily'),f,now);
  const header=daily.match(/^盤後日報｜盤後日期：(\d{4}-\d{2}-\d{2})\n同日正式榜單：([0-6])\/6 套已核驗/);
  assert.equal(header?.[1],d);
@@ -214,12 +218,16 @@ test('V9.32 primary ranks only accept production archive with explicit same-day 
 });
 
 
-test('manual strategy 2 shows verified observations without promoting or pushing them',async()=>{
+test('manual strategy 2 shows verified observations without promoting or pushing them',async t=>{
  const {getWebStrategyRank}=await import('./core.mjs');
  const {readFile}=await import('node:fs/promises');
  const read=path=>readFile(new URL('../'+path,import.meta.url),'utf8');
  const release=JSON.parse(await read('data/nextday-daytrade/latest.json'));
  const raw=JSON.parse(await read(release.path)).scan;
+ const market=JSON.parse(await read('data/market/archive/'+release.date+'.json'));
+ const capture=Date.parse(market.generatedAt);assert.ok(Number.isFinite(capture)&&capture<=Date.now());
+ const now=new Date(Math.max(Date.parse(release.date+'T09:00:00Z'),capture));
+ t.mock.timers.enable({apis:['Date'],now});
  const fetcher=async url=>{
   const path=new URL(url).pathname.replace('/VIP-6-SEARCH-Delay/','');
   return new Response(await read(path==='data/market/latest.json'?'data/market/archive/'+release.date+'.json':path));
