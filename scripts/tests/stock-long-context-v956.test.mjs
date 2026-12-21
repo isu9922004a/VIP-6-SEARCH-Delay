@@ -6,10 +6,14 @@ import {currentCompletedDate,longDailyContext,longPlanDetails} from '../../stock
 import {daytradeCardsForStock} from '../../stock-daytrade-pricecards-ui.mjs';
 const read=p=>fs.readFileSync(new URL('../../'+p,import.meta.url));
 const rawBytes=read('data/research/2026-12-18/2352.json'),raw=JSON.parse(rawBytes);
-const index=JSON.parse(read('data/index/TAIEX.json')),market=JSON.parse(read('data/market/archive/2026-12-18.json'));
-const manifest=JSON.parse(read('data/research/manifest.json')),date=raw.closeDate,q=market.rows.find(x=>x.code===raw.stock);
+// Pin the historical digest recorded by the verified 2026-12-18 manifest
+// (main 3ad2f3a), not the rolling latest manifest. Date-gate fixture
+// uses the actual three exchange session dates around that weekend.
+const pinnedRawSHA='56d79b6ced5a3fff5fd7050967442d2003c1cd765cb580b10533687228b7730c';
+const index={symbol:'TAIEX',completed:true,closeDate:'2026-12-18',tradingCalendar:{verified:true,coverageYear:'2026',dates:['2026-12-17','2026-12-18','2026-12-21']}};
+const market=JSON.parse(read('data/market/archive/2026-12-18.json')),date=raw.closeDate,q=market.rows.find(x=>x.code===raw.stock);
 test('real official daily archive and current-day quote: numeric MA distance, no invented five-point model',()=>{
- assert.equal(createHash('sha256').update(rawBytes).digest('hex'),manifest.stocks[raw.stock].sha256);
+ assert.equal(createHash('sha256').update(rawBytes).digest('hex'),pinnedRawSHA);
  const result=longDailyContext(raw,{date,quote:q});
  assert.ok(result);assert.match(result.lines.join(' '),/收盤距5日均價/);assert.match(result.lines.join(' '),/未還原/);
  assert.ok(!result.lines.join(' ').includes('日K五點位'));
