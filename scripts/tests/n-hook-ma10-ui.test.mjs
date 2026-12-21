@@ -1,16 +1,21 @@
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
-import {runInNewContext} from 'node:vm';
+import {runInNewContext,constants} from 'node:vm';
+import path from 'node:path';
+import {createRequire} from 'node:module';
+const {makeLiquidityFixture}=createRequire(import.meta.url)('../fixtures/liquidity-v957-ui.cjs');
 import {webcrypto} from 'node:crypto';
 const js=readFileSync('n-hook-ma10.html','utf8').split('<script type="module">')[1].split('</script>')[0];
 const day='2026-12-17';
 const data={schema:'N_HOOK_MA10_V1',asOf:day,marketSha256:'a'.repeat(64),universe:2,evaluated:1,complete:false,candidates:[{code:'4541',name:'晟田',market:'TPEX',close:53,ma10:48.52,priorLow:47.3,priorMa10:47.69,priorHigh:52.2}]};
-const market={tradeDateIso:day,contentSha256:'a'.repeat(64),marketCoverageReady:true};
+const market={tradeDateIso:day,contentSha256:'a'.repeat(64),marketCoverageReady:true,rows:[{code:'4541',market:'TPEX',volume:1000000,volumeUnit:'shares'},{code:'2330',market:'TWSE',volume:1000000,volumeUnit:'shares'}],counts:{totalRows:2}};
+const manifest={verified:true,date:day,snapshotContentSha256:market.contentSha256,universe:2};
+const artifact=makeLiquidityFixture(market,JSON.stringify(manifest));
 function element(){return {children:[],toggleAttribute(){},append(...x){this.children.push(...x)},replaceChildren(...x){this.children=x;},addEventListener(t,fn){this.click=fn;}}}
 const els={status:element(),cards:element(),reload:element()};
 const body=(obj)=>({ok:true,json:async()=>structuredClone(obj),text:async()=>JSON.stringify(obj)});
-const context={document:{getElementById:i=>els[i],createElement:element},Intl,AbortSignal,crypto:webcrypto,TextEncoder,fetch:async u=>body(u.includes('/market/')?market:data)};
-await runInNewContext(js,context);
+const context={document:{getElementById:i=>els[i],createElement:element},Intl,AbortSignal,crypto:webcrypto,TextEncoder,fetch:async u=>body(u.includes('/market/')?market:u.includes('/research/manifest')?manifest:u.includes('/strategy-liquidity/')?artifact:data)};
+await runInNewContext(js,context,{filename:path.resolve('n-hook-ma10.html'),importModuleDynamically:constants.USE_MAIN_CONTEXT_DEFAULT_LOADER});
 assert.match(els.status.textContent,/部分核驗.*已核對 1／2 檔/);
 assert.equal(els.cards.children[0].children[0].textContent,'4541 晟田｜上櫃');
 data.candidates=[];await els.reload.click();assert.match(els.status.textContent,/並非全市場零檔/);

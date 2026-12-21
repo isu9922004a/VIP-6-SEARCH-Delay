@@ -382,7 +382,7 @@ export async function getLiquidityRank(n,date,fetcher=runtimeFetch,loader=getAva
  const raw=await loader(n,date,fetcher);
  if(!raw?.ready)return raw;
  const gated=admitTelegramRank(raw,await telegramLiquidity(date,fetcher));
- return gated||{ready:false,complete:false,text:(webStrategyNames[n]||'策略 '+n)+'：同日交易流動性資料尚未核驗，暫不列正式候選。\n'+SITE};
+ return gated||{ready:false,complete:false,text:(webStrategyNames[n]||'策略 '+n)+'｜'+date+'：同日交易流動性資料尚未核驗，暫不列正式候選。\n'+SITE};
 }
 export async function getPrimaryRank(n,date,fetcher=runtimeFetch){
  return getWebStrategyRank(n>=1&&n<=3?n:0,date,fetcher);

@@ -6,9 +6,14 @@ const root=path.resolve(__dirname,'../..');
 const inputs=['data/market/latest.json','data/research/manifest.json','data/index/TAIEX.json','data/low-base-breakout/latest.json'];
 const fixt=process.env.LOWBASE_FIXTURE_DIRECTORY;
 const rank=JSON.parse(fs.readFileSync(path.join(fixt||root,inputs[3]),'utf8'));
+const {makeLiquidityFixture}=require('../fixtures/liquidity-v957-ui.cjs');
+const market=JSON.parse(fs.readFileSync(path.join(fixt||root,inputs[0]),'utf8'));
+const liquidityFixture=makeLiquidityFixture(market,fs.readFileSync(path.join(fixt||root,inputs[1]),'utf8'));
+
 const mime={'.js':'text/javascript','.mjs':'text/javascript','.css':'text/css','.json':'application/json','.html':'text/html'};
 const server=http.createServer((req,res)=>{
  const rel=decodeURIComponent(new URL(req.url,'http://localhost').pathname).slice(1)||'index.html';
+ if(rel==='data/strategy-liquidity/latest.json'){res.setHeader('Content-Type','application/json');return res.end(JSON.stringify(liquidityFixture));}
  const from=fixt&&inputs.includes(rel)?fixt:root,file=path.resolve(from,rel);
  if(!file.startsWith(path.resolve(from)+path.sep)){res.writeHead(403);return res.end();}
  fs.readFile(file,(e,b)=>{
@@ -43,10 +48,11 @@ const server=http.createServer((req,res)=>{
   await run.click();
   await panel.waitFor();
   const elapsedMs=Math.round(perf.now()-t);
-  assert.equal(await panel.getAttribute('data-low-base-quick'),rank.complete?'full':'partial');
+  const {filterNativeRankLiquidity}=await import('../../strategy-liquidity-v957.mjs');const admitted=filterNativeRankLiquidity(rank,liquidityFixture);
+  assert.equal(await panel.getAttribute('data-low-base-quick'),admitted.complete?'full':'partial');
   assert.match(await panel.innerText(),new RegExp(rank.date));
-  if(!rank.complete)assert.match(await panel.innerText(),/非完整市場排名/);
-  if(!rank.complete&&!rank.candidates.length)assert.match(await panel.innerText(),/不代表全市場零入選/);
+  if(!admitted.complete)assert.match(await panel.innerText(),/非完整市場排名/);
+  if(!admitted.complete&&!admitted.candidates.length)assert.match(await panel.innerText(),/不代表全市場零入選/);
   assert.equal(seen.length,0);
   assert.match(await page.locator('#lowBaseMessage').innerText(),/個股深掃請求 0/);
   assert.equal(await force.isEnabled(),true);

@@ -61,11 +61,15 @@ test('subscriptions are opt-in per storage and disabled release remains explicit
 test('stock name and daily use verified archive only',async t=>{
  t.mock.method(globalThis,'fetch',async()=>{throw Error('do not use public network in fixture');});
  const {getStockByName}=await import('./core.mjs');const {readFile}=await import('node:fs/promises');
- const f=async u=>{const p=new URL(u).pathname.replace('/VIP-6-SEARCH-Delay/','');if(p.startsWith('data/web-strategy-ranks/'))return new Response('',{status:404});try{return new Response(await readFile(new URL('../'+p,import.meta.url)));}catch{return new Response('',{status:404});}};
+ let artifact;
+ const f=async u=>{const p=new URL(u).pathname.replace('/VIP-6-SEARCH-Delay/','');if(p==='data/strategy-liquidity/latest.json'&&artifact)return Response.json(artifact);if(p.startsWith('data/web-strategy-ranks/'))return new Response('',{status:404});try{return new Response(await readFile(new URL('../'+p,import.meta.url)));}catch{return new Response('',{status:404});}};
  const ix=JSON.parse(await readFile(new URL('../data/index/TAIEX.json',import.meta.url),'utf8'));const d=ix.closeDate;
  assert.match(await getStockByName('台積電',d,f),/2330/);
  const market=JSON.parse(await readFile(new URL('../data/market/latest.json',import.meta.url),'utf8'));
  assert.equal(market.tradeDateIso,d);
+ const {buildLiquidity}=await import('../scripts/build-strategy-liquidity-v957.mjs');
+ artifact=await buildLiquidity({market,expectedDate:d,manifestBytes:await readFile(new URL('../data/research/manifest.json',import.meta.url)),
+   load:path=>readFile(new URL('../data/research/'+path,import.meta.url))});
  const capture=Date.parse(market.generatedAt);assert.ok(Number.isFinite(capture)&&capture<=Date.now());
  const now=new Date(Math.max(Date.parse(d+'T09:00:00Z'),capture));
  t.mock.timers.enable({apis:['Date'],now});

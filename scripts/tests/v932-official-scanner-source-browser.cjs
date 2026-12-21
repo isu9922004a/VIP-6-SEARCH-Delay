@@ -20,9 +20,14 @@ const readPublished=(name,encoding)=>fs.readFile(path.join(root,(!compareCore&&!
 async function main(){
  const market=JSON.parse(await readPublished('data/market/latest.json','utf8'));
  const expected=new Map(market.rows.map(q=>[q.code,q]));
+ const manifestForGate=await readPublished('data/research/manifest.json','utf8');
+ const {makeLiquidityFixture}=require('../fixtures/liquidity-v957-ui.cjs');
+ const liquidityFixture=makeLiquidityFixture(market,manifestForGate);
+
  const server=http.createServer(async(req,res)=>{
   try{
    const url=new URL(req.url,'http://local'),file=path.resolve(root,'.'+(url.pathname==='/'?'/index.html':url.pathname));
+   if(url.pathname==='/data/strategy-liquidity/latest.json'){res.writeHead(200,{'content-type':'application/json'});return res.end(JSON.stringify(liquidityFixture));}
    if(!file.startsWith(root+path.sep)){res.writeHead(403);return res.end();}
    const ext=path.extname(file),raw=await readPublished(path.relative(root,file)),bytes=file===path.join(root,'index.html')?stampRelease(raw.toString('utf8')):raw;
    res.writeHead(200,{'content-type':({'.html':'text/html','.js':'text/javascript','.mjs':'text/javascript','.css':'text/css','.json':'application/json'})[ext]||'application/octet-stream'});res.end(bytes);
@@ -104,8 +109,9 @@ async function main(){
    if(i===1){
     const {loadNextDayRank}=await import('../../nextday-daytrade-rank-v932.mjs');
     const official=await loadNextDayRank(date,file=>readPublished(file,'utf8'));
-    await detail.getByText('完整市場核驗',{exact:false}).waitFor();
-    assert.deepEqual((await detail.locator('li').allTextContents()).map(x=>x.split(' ')[0]),official.rows.map(r=>r.code));
+    const {filterRankLiquidity}=await import('../../strategy-liquidity-v957.mjs');const admitted=filterRankLiquidity(official,liquidityFixture,{daytrade:true});
+    await detail.getByText(admitted.complete?'完整市場核驗':'部分市場核驗',{exact:false}).waitFor();
+    assert.deepEqual((await detail.locator('li').allTextContents()).map(x=>x.split(' ')[0]),admitted.rows.map(r=>r.code));
     await detail.locator('summary').click();
     continue;
    }
