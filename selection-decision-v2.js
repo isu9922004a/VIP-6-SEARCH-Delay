@@ -16,7 +16,7 @@ function evaluate(kind,e,original={}){
  if(original.dataInvalid===true){reasons.push(...(original.dataReasons?.length?original.dataReasons:['原策略必要資料不足，不提升為條件候選']));return result('DATA');}
  if(!e||e.state==='DATA'){reasons.push(...(e?.reasons||['共用日K或完成狀態未通過']));return result('DATA');}
  const f=e.features||{},below=e.phase==='BELOW_VOLUME_LOW';
- if(original.hardReject===true||(f.weakClimax&&(f.failedVolumeHigh||f.flowDivergence||below))){reasons.push(...(original.hardRejectReasons?.length?original.hardRejectReasons:['多項轉弱證據同時成立，排除正式與條件候選']),...e.reasons);return result('EXCLUDE');}
+ if(original.hardReject===true||(f.weakClimax&&(f.failedVolumeHigh||f.flowDivergence||below))){reasons.push('多項轉弱證據同時成立，排除正式與條件候選',...e.reasons);return result('EXCLUDE');}
  if(original.noChase===true||e.state==='CAUTION'){if(original.noChase===true)reasons.push('原策略已有不追價風險條件，保留觀察並取消正式順位');if(e.state==='CAUTION')reasons.push(...e.reasons);return result('NO_CHASE');}
  if(e.monthlyStatus!=='PASS')reasons.push(e.monthlyStatus==='NOT_PASS'?'月20MA條件未通過，等待重新確認':'月線尚未驗證；等待完整個股月線資料');
  if(original.formal===false)reasons.push('原策略正式資格尚未成立，不由新檢查提升');
