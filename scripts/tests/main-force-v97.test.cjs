@@ -46,3 +46,7 @@ test('official turnover transport retries transient errors, retains exact bytes 
  calls=0;await assert.rejects(fetchOfficial(url,{fetcher:async()=>{calls++;return new Response('missing',{status:404});},delay:async()=>{},log:()=>{}}),/HTTP 404/);assert.equal(calls,1);
  calls=0;await assert.rejects(fetchOfficial(url,{fetcher:async()=>{calls++;return new Response('unavailable',{status:503});},delay:async()=>{},log:()=>{}}),/attempt 2\/2: HTTP 503/);assert.equal(calls,2);
 });
+test('V9.57 newborn technical pattern cannot override absolute or prior-five liquidity floor',()=>{
+ const x=sample({volume:999999}),r=E.classify(x);assert.equal(r.formalCandidate,false);assert.ok(r.excluded.some(z=>z.includes('成交量未達')));
+ const y=sample(),bars=y.raw.sourceBars;bars.at(-2).volume=999999;const p=E.classify(y);assert.equal(p.formalCandidate,false);assert.ok(p.excluded.some(z=>z.includes('前五日均量')));
+});
