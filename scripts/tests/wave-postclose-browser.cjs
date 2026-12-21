@@ -2,7 +2,16 @@
 // Replay actual completed OHLCV and daily snapshots through production canvas renderers.
 const fs=require('node:fs'),path=require('node:path'),assert=require('node:assert/strict'),{chromium}=require('playwright-core');
 const root=path.resolve(__dirname,'../..'),out=path.resolve(process.argv[2]||'/tmp/wave-postclose'),raw=require('../fixtures/postclose-4743-20261106.json'),index=require('../fixtures/taiex-wave-20261106.json');
-const dataDir=process.env.POSTCLOSE_DATA_DIR||path.join(root,'data/market/archive'),snapshots={};for(const d of ['2026-11-04','2026-11-05','2026-11-06'])snapshots[d]=JSON.parse(fs.readFileSync(path.join(dataDir,(process.env.POSTCLOSE_DATA_DIR?'snapshot-':'')+d+'.json'),'utf8'));
+// Historical replay fixtures are pinned from the original V8.8 release commit
+// d4746ed41e5999bafc2e4e1cc7ce8ac5688b73c0. Keep them outside the rolling site archive,
+// which intentionally expires old sessions; never substitute a recent market day.
+const {createHash}=require('node:crypto');
+const dataDir=process.env.POSTCLOSE_DATA_DIR||path.join(root,'scripts/fixtures/wave-postclose-snapshots'),snapshots={};
+const fixtureHashes={'2026-11-04':'920ec9c354f9b64c1970933ca842c1d92702f34786738fe92ad5fee7ab14aa16','2026-11-05':'f5260016cca64b86f01762da35b397aa66ddc61976d3b7edb0e84a296ff6be83','2026-11-06':'701e6bf13de28277df7998ecd97246db37d8440a4a91a869e4e8e58315ee1527'};
+for(const [d,sha] of Object.entries(fixtureHashes)){
+ const bytes=fs.readFileSync(path.join(dataDir,'snapshot-'+d+'.json'));assert.equal(createHash('sha256').update(bytes).digest('hex'),sha,'original historical snapshot bytes must match '+d);
+ snapshots[d]=JSON.parse(bytes);assert.equal(snapshots[d].tradeDateIso,d);
+}
 fs.mkdirSync(out,{recursive:true});
 (async()=>{const browser=await chromium.launch({executablePath:process.env.CHROME_BIN||'/usr/bin/chromium',headless:true,args:['--no-sandbox']});const errors=[],images=[];try{
  const page=await browser.newPage({viewport:{width:428,height:926},isMobile:true,hasTouch:true});page.on('pageerror',e=>errors.push(e.message));await page.clock.setFixedTime(new Date('2026-11-06T14:00:00Z'));
