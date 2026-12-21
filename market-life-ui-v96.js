@@ -47,7 +47,7 @@ function install(){
  const host=by('marketAnalyzeButton')?.parentElement||doc.querySelector('.controls');if(!host)return;
  const button=doc.createElement('button');button.id='marketLifeReportButton';button.type='button';button.className='btn market-btn market-life-button';button.textContent='生命線圖片報告';
  const note=doc.createElement('p');note.id='marketLifeReportStatus';note.className='market-life-status';note.setAttribute('role','status');note.setAttribute('aria-live','polite');const magicButton=doc.createElement('button');magicButton.id='marketMagicKlineReportButton';magicButton.type='button';magicButton.className=button.className;magicButton.textContent='神奇K線圖片報告';host.append(button,magicButton);host.after(note);
- const contextButton=['V9.55','V9.56'].includes(root.ShitouReleaseV50?.displayCode)?doc.createElement('button'):null;
+ const contextButton=['V9.55','V9.56','V9.57'].includes(root.ShitouReleaseV50?.displayCode)?doc.createElement('button'):null;
  if(contextButton){contextButton.id='marketContextReportButton';contextButton.type='button';contextButton.className=button.className;contextButton.textContent='SNR 走勢品質圖片';host.append(contextButton);}
  if(tech936){
   const b=doc.createElement('button'),panel=doc.createElement('div');b.id='marketTechnicalLabels936';panel.id='marketTechnicalPanel936';

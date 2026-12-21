@@ -1,3 +1,5 @@
+import {createRequire} from 'node:module';
+const {makeLiquidityFixture}=createRequire(import.meta.url)('../scripts/fixtures/liquidity-v957-ui.cjs');
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
@@ -38,8 +40,13 @@ test('real archive read with public fetch blocked',async t=>{
  const ix=JSON.parse(await readFile(new URL('../data/index/TAIEX.json',import.meta.url),'utf8'));
  const date=ix.closeDate,now=new Date(date+'T09:00:00Z');
  const external=[];
+ const market=JSON.parse(await readFile(new URL('../data/market/latest.json',import.meta.url)));
+ const {buildLiquidity}=await import('../scripts/build-strategy-liquidity-v957.mjs');
+ const artifact=await buildLiquidity({market,expectedDate:date,manifestBytes:await readFile(new URL('../data/research/manifest.json',import.meta.url)),
+   load:path=>readFile(new URL('../data/research/'+path,import.meta.url))});
  const env={SITE_ASSETS:{fetch:async u=>{try{
   // The daily supplement is generated during Pages packaging, outside the source tree.
+  if(new URL(u).pathname==='/data/strategy-liquidity/latest.json')return Response.json(artifact);
   if(new URL(u).pathname==='/data/pattern-v948.json')return Response.json({version:948,date,rows:{}});
   return new Response(await readFile(new URL('..'+new URL(u).pathname,import.meta.url)));}catch{return new Response('',{status:404});}}}};
  const f=createDataFetcher(env,{externalFetch:async u=>{external.push(new URL(u).pathname);throw Error('external blocked');}});
@@ -64,6 +71,8 @@ test('manual rank aliases retry fresh official data when bound archive is missin
  const date=ix.closeDate,now=new Date(date+'T11:00:00Z'),snapshotHash='a'.repeat(64),universe=10;
  const history=JSON.stringify({schema:'OFFICIAL_RESEARCH_MANIFEST_V1',verified:true,date,snapshotContentSha256:snapshotHash,universe});
  const hash=async s=>sha256(new TextEncoder().encode(s)),historyManifestHash=await hash(history);
+ const market={tradeDateIso:date,marketCoverageReady:true,contentSha256:snapshotHash,rows:Array.from({length:universe},(_,i)=>({code:i===0?'2330':String(3000+i),market:'TWSE',volume:1000000,volumeUnit:'shares'})),counts:{totalRows:universe}};
+ const artifact=makeLiquidityFixture(market,history);
  const archives={},ranks=Object.fromEntries([1,2,3,4,5,6].map(n=>[n,'b'.repeat(64)]));
  for(const n of [1,3,4]){
   const rows=n===1?[]:[{code:'2330',name:'台積電',date,close:100,...(n===4?{grade:'A',score:90,distancePct:2}:{})}];
@@ -75,6 +84,8 @@ test('manual rank aliases retry fresh official data when bound archive is missin
   const path=new URL(u).pathname;
   if(path.endsWith('/research-calendar.json'))return json({verified:true,sourceSnapshotDate:date,sourceSnapshotHash:snapshotHash,dates:[date]});
   if(path.endsWith('/research/manifest.json'))return new Response(history);
+  if(path.endsWith('/data/market/latest.json'))return json(market);
+  if(path.endsWith('/data/strategy-liquidity/latest.json'))return json(artifact);
   if(path.endsWith('/web-strategy-ranks/'+date+'/manifest.json'))return json(manifest);
   const match=path.match(/\/strategy-(\d)\.json$/);
   if(match)return archives[match[1]]?new Response(archives[match[1]]):new Response('',{status:404});

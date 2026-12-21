@@ -31,10 +31,12 @@ test('refuses stale, mismatched or forged fast-path proof and preserves the fall
 });
 test('reads one archive with verified unbound market bundle and does not contact a Worker',async()=>{
  const {bundle,rank}=fixture(),controller=new AbortController(),req=[];
+ bundle.liquidityV957={date:rank.date,snapshotHash:rank.snapshotHash,records:{2330:{swing:{status:'PASS',pass:true}}}};
  const options={base:'https://site.example/path/',signal:controller.signal,loadBundle:async args=>{
   assert.deepEqual(args,{verifiedScan:true,bind:false,signal:controller.signal});return bundle;
  },fetcher:async (url,opts)=>{req.push(url.href);assert.equal(opts.signal,controller.signal);return new Response(JSON.stringify(rank));}};
- assert.deepEqual(await loadLowBaseQuick(options),rank);
+ const admitted=await loadLowBaseQuick(options);assert.deepEqual(admitted.candidates,rank.candidates);assert.deepEqual(admitted.top8,rank.top8);assert.equal(admitted.complete,false);assert.equal(admitted.unavailable,rank.unavailable);
+ delete bundle.liquidityV957;
  assert.deepEqual(req,['https://site.example/path/data/low-base-breakout/latest.json']);
  assert.equal(await loadLowBaseQuick({...options,fetcher:async()=>new Response(null,{status:404})}),null);
 });

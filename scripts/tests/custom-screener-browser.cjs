@@ -7,10 +7,12 @@ const archive=process.argv[2];if(!archive)throw Error('Pass a freshly validated 
 const candidate=JSON.parse(fs.readFileSync(archive,'utf8'));
 const market=JSON.parse(fs.readFileSync(path.join(root,'data/market/latest.json'),'utf8'));
 assert.equal(candidate.date,market.tradeDateIso);
+let liquidity;
 const server=http.createServer((req,res)=>{
  let file;
  try{
   const pathname=decodeURIComponent(new URL(req.url,'http://localhost').pathname);
+  if(pathname==='/data/strategy-liquidity/latest.json'){res.setHeader('Content-Type','application/json');return res.end(JSON.stringify(liquidity));}
   file=pathname==='/data/custom-screener/latest.json'?archive:path.resolve(root,'.'+(pathname==='/'?'/index.html':pathname));
   if(file!==archive&&!file.startsWith(root+path.sep))throw Error('outside');
   res.setHeader('Content-Type',{'.html':'text/html; charset=UTF-8','.js':'text/javascript','.mjs':'text/javascript','.css':'text/css','.json':'application/json'}[path.extname(file)]||'application/octet-stream');
@@ -18,6 +20,7 @@ const server=http.createServer((req,res)=>{
  }catch{res.writeHead(404).end();}
 });
 (async()=>{
+ liquidity=await require('../fixtures/liquidity-v957-ui.cjs').currentLiquidity(root,market);
  await new Promise(resolve=>server.listen(0,'127.0.0.1',resolve));
  const origin='http://127.0.0.1:'+server.address().port;
  const browser=await chromium.launch({headless:true,executablePath:process.env.CHROME_BIN, args:['--no-sandbox']});
@@ -47,7 +50,7 @@ const server=http.createServer((req,res)=>{
   assert.equal(await legacy.isVisible(),false);
   const {evaluateStrategy}=await import('../../custom-screener-strategies.mjs');
   const waitCount=async id=>{
-   const rows=candidate.rows.filter(r=>evaluateStrategy(id,r).matched);
+   const rows=candidate.rows.filter(r=>liquidity.records[r.code]?.swing.pass&&evaluateStrategy(id,r).matched);
    await host.getByText(new RegExp(rows.length+' 檔命中')).waitFor();
    return rows;
   };

@@ -265,16 +265,24 @@
         feeds.length === 6 && new Set(feeds.map(x => x.market+':'+x.dataset)).size === 6 && feeds.every(x => ['TWSE','TPEX'].includes(x.market) && ['quotes','companies','status'].includes(x.dataset) && (x.date === date || (x.dataset === 'companies' && x.date === published.sessions.at(-2))) && x.source.startsWith('https://') && (new URL(x.source).hostname.endsWith('.twse.com.tw') || new URL(x.source).hostname === 'www.tpex.org.tw')) &&
         r?.date === date && r.complete === true && r.errors?.length === 0 && r.incomplete?.length === 0 && r.total >= currentSnapshot.rows.length && rowsValid && new Set(r.qualified.map(x => x.code)).size === r.qualified.length && JSON.stringify(sorted) === JSON.stringify(r.qualified) && JSON.stringify(r.top8) === JSON.stringify(r.qualified.slice(0,8));
       if (publishedReady && !state.abortRequested) {
+        const {loadVerifiedLiquidity,liquidityEntry}=await import('./strategy-liquidity-v957.mjs');
+        const readText=async path=>{const x=await fetch(new URL(path,document.baseURI),{cache:'no-store',signal:AbortSignal.timeout(12000)});if(!x.ok)throw Error(path+' 未核驗');return x.text();};
+        const liq=await loadVerifiedLiquidity({date,market:currentSnapshot,readText});
+        if(!liq)throw Error('同日流動性資料尚未核驗，不顯示正式候選');
+        const gates=r.qualified.map(x=>liquidityEntry(liq,x.code));
+        if(gates.some(x=>x.status==='DATA'))throw Error('候選中有流動性資料待核對，正式全市場榜單暫不發布');
+        const admitted=r.qualified.filter((x,i)=>gates[i].pass);
+
         const identity={date,Engine,total:r.total,published:true};
         const cached=await cacheFor(date,currentSnapshot.contentSha256,[published,currentSnapshot],'published');
         const hit=await readReport(cached,identity,force);
         if(state.abortRequested)return;
         // Compare the cached identities against the just-validated source rows.
-        if(hit&&JSON.stringify(hit.all.map(x=>x.code))===JSON.stringify(r.qualified.map(x=>x.code))){
+        if(hit&&JSON.stringify(hit.all.map(x=>x.code))===JSON.stringify(admitted.map(x=>x.code))){
           state.lastReport=hit;renderResult(hit);setProgress(100,'已讀取 '+date+' 同日完整快取｜符合 '+hit.totalQualified+' 檔');return;
         }
         const industries = new Map(currentSnapshot.rows.map(x => [x.code,x.industryName || x.industry || '']));
-        const all = r.qualified.map(x => Engine.convertEnhancedCandidate(x,industries.get(x.code),published.sessions.at(-2)));
+        const all = admitted.map(x => Engine.convertEnhancedCandidate(x,industries.get(x.code),published.sessions.at(-2)));
         const report = {schema:Engine.SCHEMA,complete:true,published:true,tradeDate:date,marketSnapshotFingerprint:currentSnapshot.contentSha256,prevTradeDate:published.sessions.at(-2),capitalSourceDate:feeds.filter(x=>x.dataset==='companies').map(x=>x.market+' '+x.date).join('／'),totalUniverse:r.total,ordinaryUniverse:r.pool?.TWSE&&r.pool?.TPEX?r.pool.TWSE.common+r.pool.TPEX.common:null,funnelStats:r.funnelStats,preFiltered:'3 項',deepScanned:'完整',totalQualified:all.length,rejectCounts:{},top:all.slice(0,8),all,sources:feeds,comparison:r.comparison};
         await saveReport(cached,report,identity);if(state.abortRequested)return;
         state.lastReport=report;renderResult(report);setProgress(100,'新版完整核驗完成｜全市場 '+r.total+' 檔｜符合 '+all.length+' 檔｜顯示 Top '+report.top.length);return;

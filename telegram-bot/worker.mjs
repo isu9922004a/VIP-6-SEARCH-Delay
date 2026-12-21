@@ -4,11 +4,11 @@ import {supplement,note,loadSara,saraText,saraChunks} from './pattern-guide-v948
 import {privateMarketReceipt} from './private-market-receipt.mjs';
 import {pushMode,pushRecipients} from './owner-push-v935.mjs';
 import release from '../version-v50.js';
-import {allowed,parse,response,getMarket,getWebStrategyRank,taipei,mainKeyboard,keyboardFor,callbackCommand,commands} from './core.mjs';
+import {allowed,parse,response,getMarket,getWebStrategyRank,getLiquidityRank,taipei,mainKeyboard,keyboardFor,callbackCommand,commands} from './core.mjs';
 import {cachedFetcher,constantTimeEqual,htmlChunks} from './transport-v930.mjs';
 import {buildDailyParts,deliverDailyParts} from './daily-delivery-v932.mjs';
 import {loadDailyIndustries,labelStrategyRow} from './daily-industry.mjs';
-const loadPublishedStrategy=(n,date,fetcher)=>getWebStrategyRank(n,date,fetcher,{requireManifest:true});
+const loadPublishedStrategy=(n,date,fetcher)=>getLiquidityRank(n,date,fetcher,(i,d,f)=>getWebStrategyRank(i,d,f,{requireManifest:true}));
 export async function collectDailyPush({date,now,fetcher,loadMarket=getMarket,loadStrategy=loadPublishedStrategy}){
  const session=taipei(now);
  if(session.date!==date||session.minute<18*60)return null;

@@ -12,9 +12,14 @@ async function main() {
   const read = name => fs.readFile(resolve(root, name));
   const release = JSON.parse(await read('data/nextday-daytrade/latest.json'));
   const official = JSON.parse(await read(release.path));
-  const officialCandidates = official.scan.candidates.length;
+  const market=JSON.parse(await read('data/market/latest.json'));
+  const liquidity=await require('../fixtures/liquidity-v957-ui.cjs').currentLiquidity(root,market);
+  const {filterDaytradeScanLiquidity}=await import('../../strategy-liquidity-v957.mjs');
+  const admitted=filterDaytradeScanLiquidity(official.scan,liquidity);
+  const officialCandidates = admitted.candidates.length;
   const built = build(await read('index.html').then(buffer => buffer.toString('utf8')), {deferFuture: true});
   const artifacts = new Map([['index.html', built.html], ...built.files.map(file => [file.name, file.content])]);
+  artifacts.set('data/strategy-liquidity/latest.json',JSON.stringify(liquidity));
   const types = {'.html': 'text/html', '.js': 'text/javascript', '.mjs': 'text/javascript',
     '.json': 'application/json', '.css': 'text/css'};
   const server = createServer(async (req, res) => {
@@ -49,7 +54,6 @@ async function main() {
     const base = process.env.NEXTDAY_LIVE_URL || 'http://127.0.0.1:' + server.address().port + '/';
     const origin = new URL(base).origin;
     await page.route('**/*', route => new URL(route.request().url()).origin === origin ? route.continue() : route.abort());
-    const market=JSON.parse(await read('data/market/latest.json'));
     assert.equal(market.tradeDateIso,release.date);
     assert.equal(market.contentSha256,release.marketSha256);
     // Run the browser after both the official close and the actual recorded
@@ -96,12 +100,12 @@ async function main() {
     }
     await scan();
     assert.equal(archiveRequests, 1);
-    if (!official.scan.candidates.length) {
+    if (!admitted.candidates.length) {
       assert.match(await page.locator('#dayTradeList').innerText(), /全市場沒有符合條件/);
       assert.equal(await page.locator('#generateDayTradeImageButton').isDisabled(), true);
     }
     const observed = official.scan.auditRows.filter(row => row.status === 'FAIL' &&
-      row.reason === '無符合成本及停損條件的近端計畫');
+      row.reason === '無符合成本及停損條件的近端計畫' && liquidity.records[row.code]?.daytrade.pass);
     const watch = page.locator('#dayTradeObservations');
     if (observed.length) {
       assert.match(await watch.locator('summary').innerText(), new RegExp('觀察名單 ' + observed.length + ' 檔'));
@@ -154,7 +158,7 @@ async function main() {
       // The verified real session has zero candidates. Replay one engine-
       // generated candidate to verify both rendered PNG variants and share.
       const {evaluateNextDay} = await import('../../nextday-daytrade-v1.mjs');
-      const point = official.scan.auditRows.find(row => row.status === 'FAIL');
+      const point = official.scan.auditRows.find(row => row.status === 'FAIL'&&liquidity.records[row.code]?.daytrade.pass);
       // Synthetic prices are used only in this intercepted browser fixture.
       // Take dates from the preceding completed trading sessions, not the
       // current month: on December 1 the old fixture created future bars.

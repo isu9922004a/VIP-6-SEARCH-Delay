@@ -11,6 +11,10 @@ function prepare(site){site=path.resolve(site);const repo=path.resolve(__dirname
 if(require.main===module){
  const site=path.resolve(process.argv[2]||'/tmp/verified-site');
  console.log('PAGES_RUNTIME_DATA '+JSON.stringify(prepare(site)));
+ const m=JSON.parse(fs.readFileSync(path.join(site,'data/market/latest.json'),'utf8'));
+ require('node:child_process').execFileSync(process.execPath,[
+   path.join(__dirname,'build-strategy-liquidity-v957.mjs'),m.tradeDateIso,path.join(site,'data'),
+   path.join(site,'data/strategy-liquidity/latest.json')],{stdio:'inherit'});
  require('node:child_process').execFileSync(process.execPath,[
    path.join(__dirname,'build-pattern-v948.mjs'),site,path.join(site,'data/pattern-v948.json')],{stdio:'inherit'});
  const result=require('node:child_process').spawnSync(process.execPath,[

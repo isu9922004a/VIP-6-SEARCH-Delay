@@ -1,3 +1,4 @@
+import {LIQUIDITY_V957} from './strategy-liquidity-v957.mjs';
 // Pure post-close conditions. Missing inputs are distinct from a failed threshold.
 export const MODES=Object.freeze({exact:'exact',proxy:'proxy_institutional',missing:'missing_broker_data'});
 const num=Number.isFinite;
@@ -7,6 +8,7 @@ const up=(k,p,label)=>gate(label,[k,p],s=>s[k]>s[p]);
 const high=n=>gate('近'+n+'日新高',['high','high'+n+'dPrev'],s=>s.high>=s['high'+n+'dPrev']);
 const rank=(k,n,label)=>gate(label,[k],s=>s[k]>=1&&s[k]<=n);
 const cross=gate('收盤由季線下站上季線',['close','ma60','prevClose','prevMa60'],s=>s.close>s.ma60&&s.prevClose<s.prevMa60);
+const floor=gate('最低流動性：當日及前5日均量皆至少1000張',['volumeLots','volMa5'],s=>s.volumeLots>=LIQUIDITY_V957.minTodayShares/1000&&s.volMa5>=LIQUIDITY_V957.minPrior5AverageShares/1000);
 const liquid=gate('成交量逾前5日均量2倍',['volumeLots','volMa5'],s=>s.volMa5>0&&s.volumeLots>2*s.volMa5);
 const trustRank=gate('投信買超前500',['trustTop500Verified'],s=>s.trustTop500Verified===1);
 const foreign=above('foreignConsecutiveBuyDays',0,'外資當日買超');
@@ -23,8 +25,8 @@ const cp=(n)=>above('changePct',n,'漲幅逾'+n+'%');
 const v=(n)=>above('volumeLots',n,'成交量逾'+n+'張');
 const make=(id,name,gates,chip=null)=>Object.freeze({id,name,gates:Object.freeze(gates),chip,dataMode:chip?.broker?MODES.missing:chip?MODES.proxy:MODES.exact});
 export const STRATEGIES=Object.freeze([
- make('breakout_ma20_ma60','突破月季線',[cp(1),high(5),liquid,cross,v(500),ma20]),
- make('tangled_ma_breakout','糾結突破',[high(5),liquid,gate('均線糾結突破',tangledKeys,isMaTangledBreakout),v(1000),up('close','ma60','收盤高於60MA'),ma20]),
+ make('breakout_ma20_ma60','突破月季線',[floor,cp(1),high(5),liquid,cross,v(500),ma20]),
+ make('tangled_ma_breakout','糾結突破',[floor,high(5),liquid,gate('均線糾結突破',tangledKeys,isMaTangledBreakout),v(1000),up('close','ma60','收盤高於60MA'),ma20]),
  make('chip_whale','籌碼大戶選股',[cp(0),foreign,v(2000),up('close','ma10','收盤高於10MA')],{days:1,min:20}),
  make('bull_trust_concentrated','多頭主投集中',[cp(1),high(3),v(1000),trustRank,ma20],{days:1,min:15}),
  make('chip_concentrated_turnover','籌碼集中成交值',[cp(0),v(1000),up('close','ma10','收盤高於10MA'),rank('turnoverRank',250,'成交值前250')],{days:1,min:10}),

@@ -60,11 +60,18 @@ async function load(){
     const market=await marketRes.json(),date=market.tradeDateIso;
     if(market.marketCoverageReady!==true||!/^\d{4}-\d{2}-\d{2}$/.test(date))throw Error('market');
     if(!dataRes.ok){report(date+' 盤後｜榜單尚未核驗，不使用舊榜單。',true);return;}
-    const data=await dataRes.json();
+    let data=await dataRes.json();
     if(!valid(data)||data.asOf!==date){report(date+' 盤後｜榜單尚未核驗，不使用舊榜單。',true);return;}
     if(!/^[0-9a-f]{64}$/.test(data.marketSha256)||data.marketSha256!==market.contentSha256){
       report(date+' 盤後｜行情已變動，榜單待重新核對。',true);return;
     }
+    const {loadVerifiedLiquidity,liquidityEntry}=await import('./strategy-liquidity-v957.mjs');
+    const readText=async path=>{const r=await fetch('./'+path,opts);if(!r.ok)throw Error('流動性資料未核驗');return r.text();};
+    const artifact=await loadVerifiedLiquidity({date,market,readText});
+    if(!artifact){report(date+' 盤後｜流動性資料尚未核驗，不顯示正式候選。',true);return;}
+    let pending=0;
+    const candidates=data.candidates.filter(row=>{const g=liquidityEntry(artifact,row.code);if(g.status==='DATA')pending++;return g.pass;});
+    data={...data,candidates,evaluated:data.evaluated-pending,complete:data.complete&&pending===0};
     const counts='已核對 '+fmt(data.evaluated)+'／'+fmt(data.universe)+' 檔';
     if(!data.complete)report(date+' 盤後｜部分核驗｜'+counts+'｜'+(data.candidates.length?'目前已確認 '+fmt(data.candidates.length)+' 檔':'暫無已確認個股，並非全市場零檔'),true);
     else report(date+' 盤後｜'+counts+'｜'+(data.candidates.length?'符合 '+fmt(data.candidates.length)+' 檔':'沒有符合條件的個股'));

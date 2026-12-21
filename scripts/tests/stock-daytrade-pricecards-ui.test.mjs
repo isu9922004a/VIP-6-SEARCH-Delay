@@ -1,6 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
+import {createRequire} from 'node:module';
+const {makeLiquidityFixture}=createRequire(import.meta.url)('../fixtures/liquidity-v957-ui.cjs');
 import {daytradeCardsForStock,readStockDaytradeCards} from '../../stock-daytrade-pricecards-ui.mjs';
 
 const date='2026-12-18';
@@ -31,7 +33,10 @@ const rankedMarket=parse('scripts/fixtures/official-market-20261218-daytrade-ori
 const longSha='0423ca250ad6ac26b1ddefc8c45549cdd0cc0c0e2187c9d3fb4734d54982f464';
 const shortSha='78b84640599407313617341c9ca763b5a0194f9f73d9465a7d7186a0d93c858f';
 function withArchivedRanks(market=rankedMarket) {
+ const history=JSON.stringify({verified:true,date,snapshotContentSha256:rankedMarket.contentSha256,universe:rankedMarket.rows.length});
  const m={
+  'data/strategy-liquidity/latest.json':JSON.stringify(makeLiquidityFixture(rankedMarket,history)),
+  'data/research/manifest.json':history,
   'data/market/latest.json':JSON.stringify(market),
   'data/nextday-daytrade/latest.json':JSON.stringify({date,rules:'nextday-daytrade-v1',
    marketSha256:rankedMarket.contentSha256,contentSha256:longSha,path:'data/nextday-daytrade/archive/'+date+'-'+longSha+'.json'}),

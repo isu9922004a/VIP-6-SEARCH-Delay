@@ -84,7 +84,7 @@ const strategies=[
    assert.equal(bytes.readUInt32BE(0),0x89504e47);assert.equal(bytes.readUInt32BE(16),1284);assert.equal(bytes.readUInt32BE(20),2778);
    await page.locator('#imagePreviewModal .image-modal-close').click();
    assert.equal(await page.evaluate(()=>ShitouImageShareV1.getState()),null);
-   if(['V9.55','V9.56'].includes(require('../../version-v50.js').displayCode)){
+   if(['V9.55','V9.56','V9.57'].includes(require('../../version-v50.js').displayCode)){
     const contextButton=page.locator('#stockContextReportButton');assert.ok(await contextButton.isVisible());
     await contextButton.click();
     await page.waitForFunction(()=>{const p=ShitouLifeViewer94.getState()?.pages;const i=document.getElementById('imagePreviewImg');return p?.length===1&&!!p[0].dataset.postcloseContextAudit&&i?.complete&&i.naturalWidth===1284&&i.naturalHeight===2778;},null,{timeout:60000});

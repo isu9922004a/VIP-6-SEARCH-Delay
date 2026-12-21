@@ -1,3 +1,4 @@
+import {loadVerifiedLiquidity,liquidityEntry} from './strategy-liquidity-v957.mjs';
 import {evaluateStrategy, MODES, STRATEGIES} from './custom-screener-strategies.mjs';
 import {taipeiLatestScreenDay} from './ai-screen-v942-model.mjs';
 import {mountSara} from './sara-ui-v949.mjs?v=V9.53-PATTERN1';
@@ -34,9 +35,13 @@ export function verifyScreenerInput(data,market,now=new Date()){
  }
  return data;
 }
-export function summarize(rows,definition){
+export function summarize(rows,definition,admission=null){
  const matches=[],missing={};let incomplete=0;
  for(const row of rows){
+  if(admission){
+   const g=liquidityEntry(admission,row.code);
+   if(!g.pass){if(g.status==='DATA'){incomplete++;missing.liquidityV957=(missing.liquidityV957||0)+1;}continue;}
+  }
   const r=evaluateStrategy(definition.id,row);
   if(r.matched)matches.push({row,...r});
   if(r.missingFields.length){
@@ -67,11 +72,11 @@ export function mountCustomScreener(document){
  const retry=e('button','重新載入');retry.hidden=true;retry.type='button';
  controls.append(sort,retry);host.append(title,controls,status,imageTools,list,more,diagnostics);
  const sara=mountSara(host,e);
- let data=null,selected=null,limit=50,loading=false;
+ let data=null,admission=null,selected=null,limit=50,loading=false;
  const results=new Map();
  function paint(updateImages=true){
   if(!data||!selected)return;
-  if(!results.has(selected.id))results.set(selected.id,summarize(data.rows,selected));
+  if(!results.has(selected.id))results.set(selected.id,summarize(data.rows,selected,admission));
   const {matches,incomplete,missing}=results.get(selected.id);
   status.textContent=data.date+' 盤後｜'+count(matches.length)+' 檔命中'+
     (incomplete?'｜'+count(incomplete)+' 檔資料不足，非完整市場結果':'');
@@ -108,6 +113,9 @@ export function mountCustomScreener(document){
   try{
    const [candidate,market]=await Promise.all([read('./data/custom-screener/latest.json'),read('./data/market/latest.json')]);
    data=verifyScreenerInput(candidate,market);
+   const readText=async path=>{const r=await fetch(new URL(path,import.meta.url),{cache:'no-store',signal:AbortSignal.timeout(12000)});if(!r.ok)throw Error('尚未發布');return r.text();};
+   admission=await loadVerifiedLiquidity({date:data.date,readText,market});
+   if(!admission||admission.historyManifestHash!==data.historyManifestHash)throw Error('同日流動性來源尚未核驗');
    sort.disabled=false;
    paint();
   }catch{data=null;status.textContent='最新盤後封存尚未核驗，暫不顯示命中檔數。';retry.hidden=false;}

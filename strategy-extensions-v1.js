@@ -10,7 +10,10 @@ async function loadBundle({verifiedScan=false,signal,bind=true}={}){
  if(market.marketCoverageReady!==true||market.tradeDateIso!==date||manifest.snapshotContentSha256!==market.contentSha256||!Array.isArray(market.rows)||market.rows.length!==manifest.universe||new Set(market.rows.map(x=>x.code)).size!==market.rows.length||market.sourceMeta?.twseCompanies?.status!==200||market.sourceMeta?.tpexCompanies?.status!==200)throw Error('完成日、完整市場或官方來源尚未對齊');
  const rows=market.rows,map=new Map(rows.map(q=>[q.code,{...q,quoteDate:date,volumeUnit:'shares'}])),sectorMap=new Map(rows.map(q=>[q.code,{industryCode:q.industryCode,industryName:q.industryName,industry:q.industry}]));
  const meta={total:rows.length,targetTradeDate:date,completedTradeDate:date,expectedTradeDate:date,twseQuoteDate:date,tpexQuoteDate:date,marketCoverageReady:true,industryCoverageReady:rows.every(q=>!root.ShitouRestaurantCore.ordinary(q.code,q)||q.industryCode&&q.industryName),snapshotTimelinessReady:true,snapshotContentSha256:market.contentSha256,exclusionCoverageReady:market.exclusionStatus?.ready===true,exclusionDate:market.exclusionStatus?.date,marketCalendar:market.marketCalendar};
- const bundle={map,sectorMap,meta,snapshotRows:rows.length,exclusionStatus:market.exclusionStatus,source:'已核驗官方完成日封存'};
+ const bundle={map,sectorMap,meta,snapshotRows:rows.length,marketSnapshot:market,exclusionStatus:market.exclusionStatus,source:'已核驗官方完成日封存'};
+ await import(new URL('strategy-liquidity-browser-v957.js?v=V9.57',d.baseURI).href);
+ root.ShitouLiquidityV957.primary();
+ bundle.liquidityV957=await root.ShitouLiquidityV957.ensure({market,date,manifestText,signal})||null;
  if(!verifiedScan)return bundle;
  // Use the actual complete official archive, not the Worker hash or a hybrid
  // of corrected and stale rows. Keep the original strategy engines unchanged.
@@ -42,15 +45,15 @@ async function loadBundle({verifiedScan=false,signal,bind=true}={}){
  return bind?D.bind(next):next;
 }
 // The first/second/third strategies share these original entrypoints.
- // Never relabel a fallback Worker snapshot as an archive. If the official
- // completed-day archive cannot be verified, the original guarded manual scan
- // stays available, while the official ranking audit still requires its hash.
+ // V9.57 formal candidates require the same-session admission artifact.
+ // Do not fall back to an unverified Worker pool; individual research is separate.
  function installOfficialScannerSource(){
   for(const name of ['loadMomentumMarketBundleV377737','loadDayTradeMarketBundleV377736']){
    const original=root[name];if(typeof original!=='function'||original.__officialV932)return;
    const wrapped=async function(...args){
-    try{return await loadBundle({verifiedScan:true});}
-    catch(e){console.warn('官方封存尚未通過核驗，保留原Worker行情來源',e?.message||e);return original.apply(this,args);}
+    const bundle=await loadBundle({verifiedScan:true});
+    if(!bundle.liquidityV957)throw Error('同日流動性資料尚未核驗，不顯示正式候選');
+    return bundle;
    };
    wrapped.__officialV932=true;root[name]=wrapped;
   }
@@ -59,7 +62,7 @@ async function loadBundle({verifiedScan=false,signal,bind=true}={}){
  // wrapper only persists completed, validated results, never intermediate rows.
  let primaryCacheBusy=false,liveDayTradeCheckpoint=null;
  const primaryDefs=[
-  {strategy:1,run:'runMomentumScanV3769',button:'momentumScanButton',limit:'momentumDeepLimit',result:'momentumResult',message:'momentumImageMessage',rule:'MAIN-V9.31-cache1',
+  {strategy:1,run:'runMomentumScanV3769',button:'momentumScanButton',limit:'momentumDeepLimit',result:'momentumResult',message:'momentumImageMessage',rule:'MAIN-V9.57-liquidity-cache1',
    get:()=>lastMomentumScanDataV3762,restore:scan=>{lastMomentumScanDataV3762=scan;renderMomentumScanResultV3765(scan);},
    running:()=>momentumScanRunningV3762,aborted:()=>momentumScanAbortV3762,
    pool:b=>buildMomentumPoolV377737(b,momentumDeepLimitV377737())}
@@ -68,6 +71,7 @@ async function loadBundle({verifiedScan=false,signal,bind=true}={}){
   try{
    if(!root.indexedDB||!root.crypto?.subtle)return null;
    const b=await loadBundle({verifiedScan:true,bind:false,signal:AbortSignal.timeout(15000)});
+   if(!b.liquidityV957)return null;
    const date=b.meta.completedTradeDate,hash=b.meta.snapshotContentSha256,history=b.meta.historyManifestFingerprint;
    if(![hash,history].every(x=>/^[a-f0-9]{64}$/.test(x||'')))return null;
    const mod=await import(new URL('strategy-scan-cache-v932.mjs?v=V932-1',d.baseURI).href);
@@ -87,7 +91,7 @@ async function loadBundle({verifiedScan=false,signal,bind=true}={}){
   // row must still be in the same verified full-market snapshot.
   if(def.strategy===1&&(scan.total!==ctx.pool.deep.length||scan.deferredCount!==ctx.pool.deferred.length||ctx.pool.deep.some(x=>!seen.has(x.code))))return false;
   const candidates=new Set();
-  return scan.candidates.every(c=>{const code=String(c?.code||c?.report?.stock||c?.report?.code||''),day=String(c?.date||c?.report?.closeDate||'').replaceAll('-','');return seen.has(code)&&!candidates.has(code)&&day===date&&c.report&&(candidates.add(code),true);});
+  return scan.candidates.every(c=>{const code=String(c?.code||c?.report?.stock||c?.report?.code||''),day=String(c?.date||c?.report?.closeDate||'').replaceAll('-','');return ctx.bundle.liquidityV957?.records[code]?.swing.pass===true&&seen.has(code)&&!candidates.has(code)&&day===date&&c.report&&(candidates.add(code),true);});
  }
  function installPrimaryCache(){
   for(const def of primaryDefs){
@@ -233,13 +237,18 @@ async function loadBundle({verifiedScan=false,signal,bind=true}={}){
       const response=await fetch(new URL(archivePath+'strategy-'+strategy+'.json',d.baseURI),{cache:'no-store',signal});
       if(response.ok)raw=await response.text();
      }
-     const rank=sourceRank||websiteRank||(raw?JSON.parse(raw):null);
+     let rank=sourceRank||websiteRank||(raw?JSON.parse(raw):null);
      const valid=Boolean(sourceRank||websiteRank)||Boolean(strategy<=3&&rank?.ruleVersion===undefined&&mod.validateWebStrategyRank(rank,identity));
      if(generation!==request)return;
      if(!valid){body.textContent=date+' 盤後正式榜單尚未核驗。';return;}
+     const {verifyLiquidityArtifact,filterRankLiquidity}=await import('./strategy-liquidity-v957.mjs');
+     const response=await fetch(new URL('data/strategy-liquidity/latest.json',d.baseURI),{cache:'no-store',signal});
+     const liq=response.ok?await verifyLiquidityArtifact(await response.json(),{market:bundle.marketSnapshot,date,historyManifestHash:identity.historyManifestHash}):null;
+     rank=filterRankLiquidity(rank,liq,{daytrade:strategy===2});
+     if(!rank){body.textContent=date+' 同日流動性篩選資料尚未核驗，不顯示正式候選。';return;}
      const status=d.createElement('p');
      const headline=date+'｜已查 '+rank.scanned+'／'+rank.planned+'｜正式候選 '+rank.formal+' 檔｜資料不足 '+rank.unavailable+' 檔｜'+(rank.complete?'完整市場核驗':'部分市場核驗');
-     status.textContent=headline+(cacheHit?'｜已核對同日快取':'');
+     status.textContent=headline+'｜流動性排除 '+rank.liquidityV957.excluded+' 檔'+(cacheHit?'｜已核對同日快取':'');
      body.replaceChildren(status);
      if(rank.generatedAt){const time=d.createElement('p');time.textContent='榜單更新 '+new Date(rank.generatedAt).toLocaleString('zh-TW',{timeZone:'Asia/Taipei'});body.append(time);}
      const picture=d.createElement('button');picture.type='button';picture.className='mini-btn';picture.textContent='榜單圖片與分享';
@@ -272,7 +281,7 @@ if(shared?.show&&shared?.close){
  root.closeInfographicPreviewV3328=()=>{root.ShitouLifeViewer94?.reset();return shared.close();};
 }
 const loading=new Map(),cacheIdentity=root.ShitouReleaseV50.reportPreviewCacheVersion;
-const tech936=root.ShitouReleaseV50?.displayCode&&['V9.36','V9.37','V9.38','V9.39','V9.40','V9.41','V9.42','V9.43','V9.45','V9.47','V9.49','V9.50','V9.51','V9.53','V9.54','V9.55','V9.56'].includes(root.ShitouReleaseV50.displayCode);
+const tech936=root.ShitouReleaseV50?.displayCode&&['V9.36','V9.37','V9.38','V9.39','V9.40','V9.41','V9.42','V9.43','V9.45','V9.47','V9.49','V9.50','V9.51','V9.53','V9.54','V9.55','V9.56','V9.57'].includes(root.ShitouReleaseV50.displayCode);
 function dependency(name,file){
  if(root[name])return Promise.resolve(root[name]);
  if(loading.has(name))return loading.get(name);
@@ -366,7 +375,7 @@ function installReports(){
  if(host&&!by('stockLifeReportButton')){
   const box=d.createElement('div');box.className='stock-image-generator-actions';
   const status=d.createElement('p');status.setAttribute('role','status');status.setAttribute('aria-live','polite');status.id='restoredStockImageStatus';
-  for(const [id,title,kind] of [['stockLifeReportButton','生命線圖片報告','life'],['stockMagicKlineReportButton','神奇K線圖片報告','magic'],...(['V9.55','V9.56'].includes(root.ShitouReleaseV50?.displayCode)?[['stockContextReportButton','SNR 走勢品質圖片','context']]:[])]){
+  for(const [id,title,kind] of [['stockLifeReportButton','生命線圖片報告','life'],['stockMagicKlineReportButton','神奇K線圖片報告','magic'],...(['V9.55','V9.56','V9.57'].includes(root.ShitouReleaseV50?.displayCode)?[['stockContextReportButton','SNR 走勢品質圖片','context']]:[])]){
    const b=d.createElement('button');b.id=id;b.className='copy-btn image-btn';b.type='button';b.textContent=title;b.onclick=()=>openStock(kind,b,status);box.append(b);
   }
   if(tech936){
@@ -415,12 +424,12 @@ function installReports(){
 function install(){
  installStrategies();installReports();
  const v=root.ShitouReleaseV50?.displayCode;
- if(['V9.43','V9.45','V9.47','V9.49','V9.50','V9.51','V9.53','V9.54','V9.55','V9.56'].includes(v))import(new URL('./custom-screener-ui.mjs?v=V9.53-PATTERN1',d.baseURI).href).then(m=>m.mountCustomScreener(d)).catch(error=>console.warn('自訂盤後濾網暫未載入',error?.message));
- if(['V9.41','V9.42','V9.43','V9.45','V9.47','V9.49','V9.50','V9.51','V9.53','V9.54','V9.55','V9.56'].includes(v))import(new URL('./etf-holdings-nav-v941.mjs',d.baseURI).href).then(m=>m.mountEtfHoldingsNav(d)).catch(error=>console.warn('ETF 入口暫未載入',error?.message));
- if(['V9.42','V9.43','V9.45','V9.47','V9.49','V9.50','V9.51','V9.53','V9.54','V9.55','V9.56'].includes(v))import(new URL('./market-reports-v942.mjs?v=V9.42',d.baseURI).href).catch(error=>console.warn('大盤圖片入口暫未載入',error?.message));
- if(['V9.42','V9.43','V9.45','V9.47','V9.49','V9.50','V9.51','V9.53','V9.54','V9.55','V9.56'].includes(v))import(new URL('./ai-screen-nav-v942.mjs',d.baseURI).href).then(m=>m.mountAiScreenNav(d)).catch(error=>console.warn('AI 篩選入口暫未載入',error?.message));
- if(['V9.39','V9.40','V9.41','V9.42','V9.43','V9.45','V9.47','V9.49','V9.50','V9.51','V9.53','V9.54','V9.55','V9.56'].includes(v))import(new URL('./stock-workspace-v939.mjs?v=V9.56-LONG1',d.baseURI).href).catch(error=>console.warn('個股盤後介面暫未載入',error?.message));
- if(['V9.40','V9.41','V9.42','V9.43','V9.45','V9.47','V9.49','V9.50','V9.51','V9.53','V9.54','V9.55','V9.56'].includes(v)){
+ if(['V9.43','V9.45','V9.47','V9.49','V9.50','V9.51','V9.53','V9.54','V9.55','V9.56','V9.57'].includes(v))import(new URL('./custom-screener-ui.mjs?v=V9.57-LIQUIDITY1',d.baseURI).href).then(m=>m.mountCustomScreener(d)).catch(error=>console.warn('自訂盤後濾網暫未載入',error?.message));
+ if(['V9.41','V9.42','V9.43','V9.45','V9.47','V9.49','V9.50','V9.51','V9.53','V9.54','V9.55','V9.56','V9.57'].includes(v))import(new URL('./etf-holdings-nav-v941.mjs',d.baseURI).href).then(m=>m.mountEtfHoldingsNav(d)).catch(error=>console.warn('ETF 入口暫未載入',error?.message));
+ if(['V9.42','V9.43','V9.45','V9.47','V9.49','V9.50','V9.51','V9.53','V9.54','V9.55','V9.56','V9.57'].includes(v))import(new URL('./market-reports-v942.mjs?v=V9.42',d.baseURI).href).catch(error=>console.warn('大盤圖片入口暫未載入',error?.message));
+ if(['V9.42','V9.43','V9.45','V9.47','V9.49','V9.50','V9.51','V9.53','V9.54','V9.55','V9.56','V9.57'].includes(v))import(new URL('./ai-screen-nav-v942.mjs',d.baseURI).href).then(m=>m.mountAiScreenNav(d)).catch(error=>console.warn('AI 篩選入口暫未載入',error?.message));
+ if(['V9.39','V9.40','V9.41','V9.42','V9.43','V9.45','V9.47','V9.49','V9.50','V9.51','V9.53','V9.54','V9.55','V9.56','V9.57'].includes(v))import(new URL('./stock-workspace-v939.mjs?v=V9.57-LONG1',d.baseURI).href).catch(error=>console.warn('個股盤後介面暫未載入',error?.message));
+ if(['V9.40','V9.41','V9.42','V9.43','V9.45','V9.47','V9.49','V9.50','V9.51','V9.53','V9.54','V9.55','V9.56','V9.57'].includes(v)){
   import(new URL('./stock-jump-v940.mjs?v=V9.43-RANKSHARE1',d.baseURI).href).then(m=>m.installStockJump(d,root)).catch(error=>console.warn('個股跳轉暫未載入',error?.message));
   import(new URL('./stock-selection-funnel-v940.mjs',d.baseURI).href).then(m=>m.installSelectionFunnel(root)).catch(error=>console.warn('選股統計暫未載入',error?.message));
   import(new URL('./nextday-short-v940-ui.mjs?v=V9.53-SCENARIO1',d.baseURI).href).then(m=>m.mountNextDayShort(d,root)).catch(error=>console.warn('盤後當沖空暫未載入',error?.message));
@@ -432,7 +441,7 @@ function install(){
    return result;
   };
  }
- import(new URL('./postclose-dashboard-v933.mjs?v='+(['V9.55','V9.56'].includes(v)?'V9.55-CONTEXT1':v==='V9.54'?'V9.54-OBS1':v==='V9.53'?'V9.53-FUND1':['V9.49','V9.50','V9.51'].includes(v)?'V9.51-MOBILE2':v==='V9.45'?'V9.45-STRATEGY1':v==='V9.43'?'V9.43-RANKSHARE1':v==='V9.42'?'V9.42-AISCREEN1':v==='V9.41'?'V9.41-ETF1':v==='V9.40'?'V9.40-SELECTION1':v==='V9.39'?'V9.39-STOCK1':'V9.38-RISK1'),d.baseURI).href).catch(error=>console.warn('盤後摘要暫未載入',error?.message));
+ import(new URL('./postclose-dashboard-v933.mjs?v='+(v==='V9.57'?'V9.57-LIQUIDITY1':['V9.55','V9.56'].includes(v)?'V9.55-CONTEXT1':v==='V9.54'?'V9.54-OBS1':v==='V9.53'?'V9.53-FUND1':['V9.49','V9.50','V9.51'].includes(v)?'V9.51-MOBILE2':v==='V9.45'?'V9.45-STRATEGY1':v==='V9.43'?'V9.43-RANKSHARE1':v==='V9.42'?'V9.42-AISCREEN1':v==='V9.41'?'V9.41-ETF1':v==='V9.40'?'V9.40-SELECTION1':v==='V9.39'?'V9.39-STOCK1':'V9.38-RISK1'),d.baseURI).href).catch(error=>console.warn('盤後摘要暫未載入',error?.message));
 }
 if(d.readyState==='loading')d.addEventListener('DOMContentLoaded',install,{once:true});else install();
 })(globalThis);

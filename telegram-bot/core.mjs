@@ -1,3 +1,4 @@
+import {loadVerifiedLiquidity,liquidityEntry} from '../strategy-liquidity-v957.mjs';
 import {currentCompletedDate,longDailyContext,longPlanDetails} from '../stock-long-context-v956.mjs';
 import {readNextDayResult} from '../nextday-daytrade-result-v1.mjs';
 import {verifyCurrentArchive} from '../verified-current-daytrade-market.mjs';
@@ -24,7 +25,7 @@ export const taipei=now=>{const p=new Intl.DateTimeFormat('en-CA',{timeZone:'Asi
 export function allowed(raw,id){return /^\d+$/.test(String(id))&&String(raw||'').split(',').map(x=>x.trim()).includes(String(id));}
 const aliases={momentum:1,daytrade:2,strong:3,mainforce:4,macd:6};
 export function parse(text){if(isSaraCommand(text))return {type:'strategy',number:9};const s=String(text||'').trim().normalize('NFKC');const refresh=s.match(/^\/refresh (\d{4,6})$/);if(refresh)return {type:'stock',code:refresh[1],bypassCache:true};const code=s.match(/^\/?(\d{4,6})(?:@[a-zA-Z0-9_]+)?$/);if(code)return {type:'stock',code:code[1]};const chinese={'大盤':'/market','盤後日報':'/daily','主升':'/momentum','當沖':'/daytrade','飆股':'/strong','主力生命線':'/mainforce','強化MACD+':'/macd','訂閱':'/subscribe','退訂':'/unsubscribe'};if(chinese[s])return parse(chinese[s]);if(/^(?=.{2,24}$)[\p{Script=Han}A-Za-z0-9-]+$/u.test(s)&&/\p{Script=Han}/u.test(s))return {type:'stock_name',name:s};const m=s.match(/^\/(start|help|market|stock|strategy|status|daily|subscribe|unsubscribe|myid|s[1-6]|momentum|daytrade|strong|mainforce|macd)(?:@[a-zA-Z0-9_]+)?(?:\s+(\S+))?$/i);if(!m)return {type:'help'};const type=m[1].toLowerCase();if(Object.hasOwn(aliases,type))return m[2]?{type:'help'}:{type:'strategy',number:aliases[type]};if(/^s[1-6]$/.test(type))return m[2]?{type:'help'}:{type:'strategy',number:Number(type[1])};if(type==='stock')return codeRx.test(m[2]||'')?{type,code:m[2]}:{type:'help'};if(type==='strategy'&&!m[2])return {type:'strategy_menu'};if(type==='strategy')return /^[1-6]$/.test(m[2]||'')?{type,number:Number(m[2])}:{type:'help'};return m[2]?{type:'help'}:{type};}
-export const help='石頭少爺選股神器｜'+release.displayCode+'\n請點選下方按鈕，或輸入股票代號／完整名稱。\n/market 大盤盤後與模型\n/daily 盤後日報（大盤＋六套同日榜單）\n/strategy 選股策略\n/s9 沙拉型態（S、A、B 各前 20 檔）\n/subscribe 訂閱／/unsubscribe 取消\n/status 資料日期｜/myid 我的 ID\n六套策略僅顯示通過同日核驗的正式封存；尚未核驗時明示，不補舊榜。自動推播預設關閉。\n僅使用完成交易日，不下單；研究參考，非買賣建議。'+snrHelp;
+export const help='石頭少爺選股神器｜'+release.displayCode+'\n請點選下方按鈕，或輸入股票代號／完整名稱。\n/market 大盤盤後與模型\n/daily 盤後日報（大盤＋六套同日榜單）\n/strategy 選股策略\n/s9 沙拉型態（S、A、B 各前 20 檔）\n/subscribe 訂閱／/unsubscribe 取消\n/status 資料日期｜/myid 我的 ID\n六套策略僅顯示通過同日核驗的正式封存；尚未核驗時明示，不補舊榜。自動推播預設關閉。\n僅使用完成交易日，不下單；研究參考，非買賣建議。\n流動性防線：正式候選當日及前五日均量皆須達1,000張；當沖另須當日官方成交金額5,000萬元，原較嚴門檻保留。資料不足不列入正式候選。'+snrHelp;
 export const commands=[['start','主選單'],['market','大盤判讀'],['daily','盤後日報'],['momentum','主升段'],['daytrade','隔日做多現股當沖'],['strong','強勢飆股'],['mainforce','主力生命線成本'],['macd','強化 MACD+'],['s9','沙拉型態'],['strategy','選股策略'],['stock','個股查詢：輸入代號'],['status','資料狀態'],['subscribe','登記每日推播'],['unsubscribe','取消訂閱'],['myid','我的 Chat ID'],['help','使用說明']].map(([command,description])=>({command,description}));
 const btn=(text,callback_data)=>({text,callback_data});
 const rows=[
@@ -232,7 +233,7 @@ export async function getLowBase(date,fetcher=runtimeFetch){
   const result=lowBaseArchive.text(archive,context);
   if(result.ready&&archive.total!==universe)fail('LOW_BASE_UNIVERSE_MISMATCH');
   const dailyRank=result.ready?{strategy:5,date,verified:true,name:'帶量突破20日均線',complete:archive.complete,formal:archive.counts.PASS,unavailable:archive.unavailable,rows:archive.candidates.map(x=>x.code+' '+x.name+' '+fmt(x.close)+'元｜'+fmt(x.volumeRatioPrev)+'倍｜成交金額 '+fmt(x.amount/1e8)+'億｜今日／昨日20MA '+fmt(x.ma20)+'／'+fmt(x.ma20Prev)),observations:[]}:null;
-  return {...result,dailyRank,text:result.text+'\n'+SITE};
+  return {...result,dailyRank,liquiditySnapshotHash:snapshotHash,text:result.text+'\n'+SITE};
  }catch(e){return {ready:false,complete:false,text:'⑤ 帶量突破20日均線：'+date+' 盤後榜單尚未核驗；不使用舊資料，也不宣稱全市場零入選。\n'+SITE};}
 }
 
@@ -270,7 +271,7 @@ export async function getMainForce(date,fetcher=runtimeFetch){
    })&&rank.top8.every((x,i)=>['code','name','close','score','grade','distancePct'].every(k=>x[k]===fullRows[i][k]));
   }
   const dailyRank=fullValid?{strategy:4,date,verified:true,name:'主力生命線成本',complete:rank.complete,formal:rank.formal,unavailable:rank.unavailable,rows:fullRows.map(x=>x.code+' '+x.name+' '+fmt(x.close)+' 元｜'+x.grade+' 級 '+fmt(x.score)+' 分｜距生命線 '+fmt(x.distancePct)+'%'),observations:[]}:null;
-  return {ready:true,complete:rank.complete,dailyRank,text:lines.concat(SITE).join('\n')};
+  return {ready:true,complete:rank.complete,dailyRank,liquiditySnapshotHash:snapshotHash,text:lines.concat(SITE).join('\n')};
  }catch{
   return {ready:false,complete:false,text:'④ 主力生命線成本：'+date+' 盤後榜單尚未核驗。\n'+SITE};
  }
@@ -294,7 +295,7 @@ export async function getWebStrategyRank(n,date,fetcher=runtimeFetch,{requireMan
    ] : [];
    const text = [name+'｜'+date+' 盤後','全市場已核對 '+scan.scanned+' 檔｜正式候選 '+rows.length+' 檔',
      ...(rows.length ? rows.map((row,i)=>(i+1)+'. '+row) : ['本日無符合條件股票。']),...watchLines,SITE].join('\n');
-   return {ready:true,complete:true,dailyRank,text};
+   return {ready:true,complete:true,dailyRank,liquiditySnapshotHash:scan.snapshotHash,manualWatch:watch,text};
   }
   const {universe,snapshotHash,historyManifestHash}=await sameSessionRankSources(date,fetcher);
   const path='data/web-strategy-ranks/'+date+'/';
@@ -313,7 +314,7 @@ export async function getWebStrategyRank(n,date,fetcher=runtimeFetch,{requireMan
   const lines=[name+'｜'+date+' 盤後','策略母體 '+r.total+' 檔｜深入核對 '+r.scanned+' 檔｜正式候選 '+r.formal+' 檔｜資料待核對 '+r.unavailable+' 檔',r.complete?'完整市場核驗':'部分市場核驗，非完整市場排名',...dailyRank.rows.map((x,i)=>(i+1)+'. '+x)];
   if(!r.formal)lines.push(r.complete?'本日無符合條件股票。':'已核對範圍無候選，不代表全市場零入選。');
   if(r.observations.length)lines.push('觀察名單（不列正式候選）',...dailyRank.observations);
-  return {ready:true,complete:r.complete,dailyRank,text:lines.concat(SITE).join('\n')};
+  return {ready:true,complete:r.complete,dailyRank,liquiditySnapshotHash:snapshotHash,text:lines.concat(SITE).join('\n')};
  }catch(_){return unavailableText();}
 }
 export async function getAvailableRank(n,date,fetcher=runtimeFetch){
@@ -345,11 +346,49 @@ export async function getAvailableRank(n,date,fetcher=runtimeFetch){
  } catch {}
  return published;
 }
+// V9.57 formal presentation/dispatch layer; raw archived ranks stay immutable.
+const liquidityReads=new WeakMap();
+function telegramLiquidity(date,fetcher){
+ let byDate=liquidityReads.get(fetcher);if(!byDate){byDate=new Map();liquidityReads.set(fetcher,byDate);}
+ const cached=byDate.get(date);if(cached&&Date.now()-cached.at<30000)return cached.task;
+ const readText=async path=>new TextDecoder().decode((await read(path,fetcher)).bytes);
+ const task=loadVerifiedLiquidity({date,readText});
+ byDate.set(date,{task,at:Date.now()});
+ // Never retain a rolling same-day snapshot across unrelated invocations.
+
+ return task;
+}
+export function admitTelegramRank(raw,artifact){
+ const r=raw?.dailyRank;
+ if(!artifact||raw?.liquiditySnapshotHash!==artifact.snapshotHash||!r||r.verified!==true||r.date!==artifact.date||
+    !Number.isSafeInteger(r.formal)||!Array.isArray(r.rows)||r.rows.length!==r.formal||!Array.isArray(r.observations))return null;
+ const code=row=>typeof row==='string'?row.match(/^(\d{4,6})\s/)?.[1]:null;
+ if([...r.rows,...r.observations].some(x=>!code(x))||new Set(r.rows.map(code)).size!==r.rows.length)return null;
+ let excluded=0,pending=0;
+ const rows=r.rows.filter(row=>{const g=liquidityEntry(artifact,code(row),r.strategy===2);
+  if(g.status==='FAIL')excluded++;else if(!g.pass)pending++;return g.pass;});
+ const observations=r.observations.filter(row=>liquidityEntry(artifact,code(row),r.strategy===2).pass);
+ const dailyRank={...r,rows,observations,formal:rows.length,unavailable:r.unavailable+pending,complete:r.complete===true&&pending===0,
+  liquidityV957:{excluded,pending}};
+ const lines=[r.name+'｜'+r.date+' 盤後','正式候選 '+rows.length+' 檔｜流動性排除 '+excluded+' 檔｜資料待核對 '+dailyRank.unavailable+' 檔',
+  dailyRank.complete?'完整市場核驗':'部分市場核驗，非完整市場排名',
+  ...(rows.length?rows.map((row,i)=>(i+1)+'. '+row):[dailyRank.complete?'本日無符合條件股票。':'已核對範圍無候選，不代表全市場零入選。'])];
+ if(observations.length)lines.push('觀察名單（不列正式候選）',...observations);
+ const watch=(raw.manualWatch||[]).filter(row=>liquidityEntry(artifact,row.code,true).pass);
+ if(watch.length)lines.push('', '觀察名單 '+watch.length+' 檔（不列正式候選）',...watch.slice(0,8).map(row=>row.code+' '+row.name+'｜'+row.reason));
+ return {...raw,ready:true,complete:dailyRank.complete,dailyRank,text:lines.concat(SITE).join('\n')};
+}
+export async function getLiquidityRank(n,date,fetcher=runtimeFetch,loader=getAvailableRank){
+ const raw=await loader(n,date,fetcher);
+ if(!raw?.ready)return raw;
+ const gated=admitTelegramRank(raw,await telegramLiquidity(date,fetcher));
+ return gated||{ready:false,complete:false,text:(webStrategyNames[n]||'策略 '+n)+'｜'+date+'：同日交易流動性資料尚未核驗，暫不列正式候選。\n'+SITE};
+}
 export async function getPrimaryRank(n,date,fetcher=runtimeFetch){
  return getWebStrategyRank(n>=1&&n<=3?n:0,date,fetcher);
 }
 export async function getStrategy(n,date,fetcher=runtimeFetch){if(n===4)return getMainForce(date,fetcher);if(n===5)return getLowBase(date,fetcher);if(n!==6)return getPrimaryRank(n,date,fetcher);const {data:m}=await read('data/enhanced-macd/latest.json',fetcher);const {data:cal}=await read('data/market/research-calendar.json',fetcher);const r=m.result;if(m.schema!=='ENHANCED_MACD_SCAN_V2'||m.version!=='V9.23'||m.date!==date||r?.date!==date||r.complete!==true||cal.verified!==true||cal.sourceSnapshotDate!==date||m.snapshotHash!==cal.sourceSnapshotHash||!Array.isArray(r.top8)||r.top8.length>8||!Array.isArray(r.qualified)||r.top8.length!==Math.min(8,r.qualified.length)||r.top8.some(x=>x.date!==date||!codeRx.test(x.code)||!positive(x.close)||!r.qualified.some(q=>q.code===x.code&&q.score?.total===x.score?.total)))throw Error('第六套正式排名尚未核驗');const ids=new Set();const fullValid=r.qualified.every(x=>{if(x.date!==date||typeof x.code!=='string'||!codeRx.test(x.code)||ids.has(x.code)||typeof x.name!=='string'||!x.name.trim()||!positive(x.close)||!Number.isFinite(x.score?.total)||x.status!=='QUALIFIED')return false;ids.add(x.code);return true;})&&r.top8.every((x,i)=>x.code===r.qualified[i].code&&x.score.total===r.qualified[i].score.total)&&Array.isArray(r.errors)&&r.errors.length===0&&Array.isArray(r.incomplete)&&r.incomplete.length===0&&Number.isSafeInteger(r.total)&&r.total>=r.qualified.length;
-const dailyRank=fullValid?{strategy:6,date,verified:true,name:'強化 MACD+',complete:true,formal:r.qualified.length,unavailable:0,rows:r.qualified.map(x=>x.code+' '+x.name+'｜'+fmt(x.close)+'元｜'+fmt(x.score.total)+'分'+(Number.isFinite(x.volumeRatio)?'｜量比 '+fmt(x.volumeRatio)+'倍':'')+(positive(x.capital)?'｜股本 '+fmt(x.capital/1e8)+'億':'')),observations:[]}:null;return {ready:true,dailyRank,text:'⑥ 強化 MACD+｜'+date+'｜Top '+r.top8.length+'（依原排名）\n'+(r.top8.map((x,i)=>(i+1)+'. '+x.code+' '+x.name+' '+fmt(x.close)).join('\n')||'無符合標的')+'\n'+SITE};}
+const dailyRank=fullValid?{strategy:6,date,verified:true,name:'強化 MACD+',complete:true,formal:r.qualified.length,unavailable:0,rows:r.qualified.map(x=>x.code+' '+x.name+'｜'+fmt(x.close)+'元｜'+fmt(x.score.total)+'分'+(Number.isFinite(x.volumeRatio)?'｜量比 '+fmt(x.volumeRatio)+'倍':'')+(positive(x.capital)?'｜股本 '+fmt(x.capital/1e8)+'億':'')),observations:[]}:null;return {ready:true,dailyRank,liquiditySnapshotHash:m.snapshotHash,text:'⑥ 強化 MACD+｜'+date+'｜Top '+r.top8.length+'（依原排名）\n'+(r.top8.map((x,i)=>(i+1)+'. '+x.code+' '+x.name+' '+fmt(x.close)).join('\n')||'無符合標的')+'\n'+SITE};}
 export const strategyMenu='/s9 沙拉型態（S、A、B 各前 20 檔）\n選股策略｜點選指令查詢\n/s1 主升段（正式封存核驗）\n/s2 隔日做多現股當沖（正式封存核驗）\n/s3 強勢飆股（正式封存核驗）\n/s4 主力生命線成本（同日封存）\n/s5 帶量突破20日均線（同日封存）\n/s6 強化 MACD+（已接線）\n仍可使用 /strategy 加空格及編號。';
 // Manual daily/status must use the same verified same-date rank objects as
 // automated delivery. Missing or partial archives stay explicitly labeled.
@@ -370,7 +409,7 @@ export async function manualDailyRanks(date,fetcher=runtimeFetch){
  const ranks=[];
  for(let n=1;n<=6;n++){
   let r=null;
-  try{r=await getAvailableRank(n,date,rankFetch);}catch(_){}
+  try{r=await getLiquidityRank(n,date,rankFetch);}catch(_){}
   const rank=r?.dailyRank;
   const ready=r?.ready===true&&rank?.verified===true&&rank.strategy===n&&rank.date===date&&typeof rank.complete==='boolean'&&Array.isArray(rank.rows)&&rank.rows.length===rank.formal&&Array.isArray(rank.observations);
   const heading=n+'｜'+names[n]+'｜'+date;
@@ -407,7 +446,7 @@ export async function response(cmd,fetcher=runtimeFetch,now=new Date(),retryFetc
   if(cmd.type==='stock')return await getStock(cmd.code,market.date,fetcher);
   if(cmd.type==='stock_name')return await getStockByName(cmd.name,market.date,fetcher);
   if(cmd.type==='strategy'){
-   const rank=await getAvailableRank(cmd.number,market.date,fetcher);
+   const rank=await getLiquidityRank(cmd.number,market.date,fetcher);
    // A missing or mismatched archive returns a value, not an exception.
    // Retry the entire dated query against the fresh external source.
    if(!rank.ready && retryFetch)return response(cmd,retryFetch,now);

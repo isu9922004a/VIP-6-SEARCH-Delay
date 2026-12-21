@@ -2,6 +2,7 @@ import {createHash} from 'node:crypto';
 import {readFile,writeFile,mkdir,rename} from 'node:fs/promises';
 import {dirname,resolve} from 'node:path';
 import {pathToFileURL} from 'node:url';
+import {evaluateStrategyLiquidity} from '../strategy-liquidity-v957.mjs';
 export const SCHEMA='N_HOOK_MA10_V1';
 const sha=x=>createHash('sha256').update(x).digest('hex');
 const shaRx=/^[a-f0-9]{64}$/;
@@ -11,7 +12,7 @@ const value=x=>typeof x==='number'&&Number.isFinite(x)&&x>0;
 const marketId=x=>x==='TWSE'||x==='TPEX';
 const ohlc=['open','high','low','close'];
 
-export function evaluateMa10(raw,date,code,quote){
+export function evaluateMa10(raw,date,code,quote,sessions=raw?.expectedTradingDates){
  if(raw?.stock!==code||raw.closeDate!==date||raw.marketDate!==date||raw.completed!==true||raw.isComplete!==true||
     raw.dailySeriesMeta?.onlyCompletedBars!==true||raw.dailySeriesMeta.lastDate!==date||
     raw.officialArchiveEvidence?.schema!=='OFFICIAL_RESEARCH_ARCHIVE_V1'||raw.officialArchiveEvidence.stock!==code||
@@ -25,6 +26,9 @@ export function evaluateMa10(raw,date,code,quote){
  const t=b.length-1, now=b[t], prev=b[t-1];
  if(now.date!==date||ohlc.some(k=>now[k]!==quote[k]))return {reason:'QUOTE_MISMATCH'};
  const miss={candidate:null};
+ const liq=evaluateStrategyLiquidity({date,code,market:quote.market,quote,report:raw,sessions,verified:true});
+ if(liq.status==='DATA')return {reason:'LIQUIDITY_DATA_UNVERIFIED'};
+ if(!liq.pass)return miss;
  if(now.close<=now.open||now.close<=prev.high)return miss;
  let p=t-6;
  for(let i=t-5;i<=t-2;i++)if(b[i].high>=b[p].high)p=i;
@@ -71,7 +75,7 @@ export async function build({market,manifest,load,concurrency=24}){
    let raw;
    try{raw=JSON.parse(bytes);}catch{pending('INVALID_ARCHIVE_JSON');continue;}
    if(raw?.name!==e.name){pending('ARCHIVE_MISMATCH');continue;}
-   const result=evaluateMa10(raw,date,code,q);
+   const result=evaluateMa10(raw,date,code,q,manifest.researchSessions);
    if(result.reason){pending(result.reason);continue;}
    evaluated++;
    if(result.candidate)candidates.push(result.candidate);
