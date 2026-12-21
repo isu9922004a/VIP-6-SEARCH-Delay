@@ -198,3 +198,7 @@ test('V9.31.1 fifth ranking uses turnover and code for exact volume ties, no qua
  assert.deepEqual(x.candidates.map(r=>r.code),['1010','1009','1001','1002','1003','1004','1005','1006','1007','1008']);
  assert.deepEqual(x.top8.map(r=>r.code),['1010','1009','1001','1002','1003','1004','1005','1006']);
 });
+test('V9.57 low-base breakout cannot use strong relative volume to bypass minimum liquidity',()=>{
+ const b=fixture();for(const x of b.slice(-6,-1))x.volume=200000;b.at(-1).volume=900000;
+ const r=C.compute(b,620000000);assert.ok(r.checks.every(x=>x.pass));assert.equal(r.eligible,false);assert.equal(r.liquidity.pass,false);assert.ok(r.reasons.includes('LIQUIDITY_FLOOR_V957'));
+});
