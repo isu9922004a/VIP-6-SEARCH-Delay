@@ -108,3 +108,46 @@ export function filterRankLiquidity(rank,verified,{daytrade=false}={}){
       'V9.57 流動性不足':excluded,'V9.57 流動性待核':pending}};
   return {...rank,...extra};
 }
+
+// Shared browser/Worker reader; caller supplies same-origin, bounded readText.
+export async function loadVerifiedLiquidity({date,readText,market=null}={}){
+  try{
+    if(!market)market=JSON.parse(await readText('data/market/latest.json'));
+    const [manifestText,artifactText]=await Promise.all([readText('data/research/manifest.json'),readText('data/strategy-liquidity/latest.json')]);
+    const m=JSON.parse(manifestText);
+    if(m.verified!==true||m.date!==date||m.snapshotContentSha256!==market.contentSha256||m.universe!==market.rows?.length)return null;
+    const sha=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(manifestText));
+    return verifyLiquidityArtifact(JSON.parse(artifactText),{market,date,historyManifestHash:[...new Uint8Array(sha)].map(x=>x.toString(16).padStart(2,'0')).join('')});
+  }catch{return null;}
+}
+export function filterNativeRankLiquidity(rank,artifact,options={}){
+ const formal=rank?.formal??rank?.counts?.PASS;
+ if(!rank||!Array.isArray(rank.candidates)||rank.candidates.length!==formal)return null;
+ const r=filterRankLiquidity({...rank,formal,rows:rank.candidates,observations:rank.observations||[]},artifact,options);
+ if(!r)return null;
+ const out={...r,candidates:r.rows};
+ if(rank.counts?.PASS!==undefined){
+  out.counts={...rank.counts,PASS:r.formal,FAIL:rank.counts.FAIL+r.liquidityV957.excluded,
+    INSUFFICIENT_DATA:rank.counts.INSUFFICIENT_DATA+r.liquidityV957.pending};
+  out.top8=r.top8.map(x=>x.code);
+  out.zeroConfirmed=r.complete&&r.formal===0;
+ }
+ return out;
+}
+export function filterDaytradeScanLiquidity(scan,artifact){
+ if(!scan||!artifact||scan.date!==artifact.date||!Array.isArray(scan.candidates))return null;
+ let excluded=0,pending=0;
+ const candidates=scan.candidates.filter(row=>{
+  const gate=liquidityEntry(artifact,row.code,true);
+  if(gate.status==='FAIL')excluded++;else if(!gate.pass)pending++;
+  return gate.pass===true;
+ });
+ const observations=(scan.observations??[]).filter(row=>liquidityEntry(artifact,row.code,true).pass===true);
+ const auditRows=Array.isArray(scan.auditRows)?scan.auditRows.map(row=>{
+  if(row.status!=='CANDIDATE')return row;
+  const g=liquidityEntry(artifact,row.code,true);if(g.pass)return row;
+  return {...row,status:g.status==='FAIL'?'FAIL':'INSUFFICIENT_DATA',reason:g.reasons?.join('；')||'流動性資料尚未核驗'};
+ }):scan.auditRows;
+ return {...scan,candidates,observations,auditRows,complete:scan.complete===true&&pending===0,
+  unavailable:(scan.unavailable??0)+pending,liquidityV957:{excluded,pending,originalFormal:scan.candidates.length}};
+}
