@@ -10,7 +10,7 @@ async function loadBundle({verifiedScan=false,signal,bind=true}={}){
  if(market.marketCoverageReady!==true||market.tradeDateIso!==date||manifest.snapshotContentSha256!==market.contentSha256||!Array.isArray(market.rows)||market.rows.length!==manifest.universe||new Set(market.rows.map(x=>x.code)).size!==market.rows.length||market.sourceMeta?.twseCompanies?.status!==200||market.sourceMeta?.tpexCompanies?.status!==200)throw Error('完成日、完整市場或官方來源尚未對齊');
  const rows=market.rows,map=new Map(rows.map(q=>[q.code,{...q,quoteDate:date,volumeUnit:'shares'}])),sectorMap=new Map(rows.map(q=>[q.code,{industryCode:q.industryCode,industryName:q.industryName,industry:q.industry}]));
  const meta={total:rows.length,targetTradeDate:date,completedTradeDate:date,expectedTradeDate:date,twseQuoteDate:date,tpexQuoteDate:date,marketCoverageReady:true,industryCoverageReady:rows.every(q=>!root.ShitouRestaurantCore.ordinary(q.code,q)||q.industryCode&&q.industryName),snapshotTimelinessReady:true,snapshotContentSha256:market.contentSha256,exclusionCoverageReady:market.exclusionStatus?.ready===true,exclusionDate:market.exclusionStatus?.date,marketCalendar:market.marketCalendar};
- const bundle={map,sectorMap,meta,snapshotRows:rows.length,exclusionStatus:market.exclusionStatus,source:'已核驗官方完成日封存'};
+ const bundle={map,sectorMap,meta,snapshotRows:rows.length,marketSnapshot:market,exclusionStatus:market.exclusionStatus,source:'已核驗官方完成日封存'};
  if(!verifiedScan)return bundle;
  // Use the actual complete official archive, not the Worker hash or a hybrid
  // of corrected and stale rows. Keep the original strategy engines unchanged.
@@ -233,13 +233,18 @@ async function loadBundle({verifiedScan=false,signal,bind=true}={}){
       const response=await fetch(new URL(archivePath+'strategy-'+strategy+'.json',d.baseURI),{cache:'no-store',signal});
       if(response.ok)raw=await response.text();
      }
-     const rank=sourceRank||websiteRank||(raw?JSON.parse(raw):null);
+     let rank=sourceRank||websiteRank||(raw?JSON.parse(raw):null);
      const valid=Boolean(sourceRank||websiteRank)||Boolean(strategy<=3&&rank?.ruleVersion===undefined&&mod.validateWebStrategyRank(rank,identity));
      if(generation!==request)return;
      if(!valid){body.textContent=date+' 盤後正式榜單尚未核驗。';return;}
+     const {verifyLiquidityArtifact,filterRankLiquidity}=await import('./strategy-liquidity-v957.mjs');
+     const response=await fetch(new URL('data/strategy-liquidity/latest.json',d.baseURI),{cache:'no-store',signal});
+     const liq=response.ok?await verifyLiquidityArtifact(await response.json(),{market:bundle.marketSnapshot,date,historyManifestHash:identity.historyManifestHash}):null;
+     rank=filterRankLiquidity(rank,liq,{daytrade:strategy===2});
+     if(!rank){body.textContent=date+' 同日流動性篩選資料尚未核驗，不顯示正式候選。';return;}
      const status=d.createElement('p');
      const headline=date+'｜已查 '+rank.scanned+'／'+rank.planned+'｜正式候選 '+rank.formal+' 檔｜資料不足 '+rank.unavailable+' 檔｜'+(rank.complete?'完整市場核驗':'部分市場核驗');
-     status.textContent=headline+(cacheHit?'｜已核對同日快取':'');
+     status.textContent=headline+'｜流動性排除 '+rank.liquidityV957.excluded+' 檔'+(cacheHit?'｜已核對同日快取':'');
      body.replaceChildren(status);
      if(rank.generatedAt){const time=d.createElement('p');time.textContent='榜單更新 '+new Date(rank.generatedAt).toLocaleString('zh-TW',{timeZone:'Asia/Taipei'});body.append(time);}
      const picture=d.createElement('button');picture.type='button';picture.className='mini-btn';picture.textContent='榜單圖片與分享';
