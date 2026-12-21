@@ -11,6 +11,9 @@ async function loadBundle({verifiedScan=false,signal,bind=true}={}){
  const rows=market.rows,map=new Map(rows.map(q=>[q.code,{...q,quoteDate:date,volumeUnit:'shares'}])),sectorMap=new Map(rows.map(q=>[q.code,{industryCode:q.industryCode,industryName:q.industryName,industry:q.industry}]));
  const meta={total:rows.length,targetTradeDate:date,completedTradeDate:date,expectedTradeDate:date,twseQuoteDate:date,tpexQuoteDate:date,marketCoverageReady:true,industryCoverageReady:rows.every(q=>!root.ShitouRestaurantCore.ordinary(q.code,q)||q.industryCode&&q.industryName),snapshotTimelinessReady:true,snapshotContentSha256:market.contentSha256,exclusionCoverageReady:market.exclusionStatus?.ready===true,exclusionDate:market.exclusionStatus?.date,marketCalendar:market.marketCalendar};
  const bundle={map,sectorMap,meta,snapshotRows:rows.length,marketSnapshot:market,exclusionStatus:market.exclusionStatus,source:'已核驗官方完成日封存'};
+ await import(new URL('strategy-liquidity-browser-v957.js?v=V9.57',d.baseURI).href);
+ root.ShitouLiquidityV957.primary();
+ bundle.liquidityV957=await root.ShitouLiquidityV957.ensure({market,date,manifestText,signal})||null;
  if(!verifiedScan)return bundle;
  // Use the actual complete official archive, not the Worker hash or a hybrid
  // of corrected and stale rows. Keep the original strategy engines unchanged.
@@ -59,7 +62,7 @@ async function loadBundle({verifiedScan=false,signal,bind=true}={}){
  // wrapper only persists completed, validated results, never intermediate rows.
  let primaryCacheBusy=false,liveDayTradeCheckpoint=null;
  const primaryDefs=[
-  {strategy:1,run:'runMomentumScanV3769',button:'momentumScanButton',limit:'momentumDeepLimit',result:'momentumResult',message:'momentumImageMessage',rule:'MAIN-V9.31-cache1',
+  {strategy:1,run:'runMomentumScanV3769',button:'momentumScanButton',limit:'momentumDeepLimit',result:'momentumResult',message:'momentumImageMessage',rule:'MAIN-V9.57-liquidity-cache1',
    get:()=>lastMomentumScanDataV3762,restore:scan=>{lastMomentumScanDataV3762=scan;renderMomentumScanResultV3765(scan);},
    running:()=>momentumScanRunningV3762,aborted:()=>momentumScanAbortV3762,
    pool:b=>buildMomentumPoolV377737(b,momentumDeepLimitV377737())}
