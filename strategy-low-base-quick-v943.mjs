@@ -1,3 +1,4 @@
+import {filterNativeRankLiquidity} from './strategy-liquidity-v957.mjs';
 // Browse the same-day published fifth-strategy archive without re-running the
 // historical per-stock scan. This never computes or changes strategy signals.
 import {mountRankingImages} from './strategy-ranking-image-v943.mjs';
@@ -23,7 +24,7 @@ export async function loadLowBaseQuick({base,loadBundle,signal,fetcher=fetch}){
    fetcher(new URL('data/low-base-breakout/latest.json',base),{cache:'no-store',signal})
  ]);
  if(!response.ok)return null;
- return validateLowBaseQuick(await response.json(),bundle);
+ return filterNativeRankLiquidity(validateLowBaseQuick(await response.json(),bundle),bundle.liquidityV957);
 }
 
 const format=new Intl.NumberFormat('zh-TW',{maximumFractionDigits:2});
