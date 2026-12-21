@@ -27,9 +27,9 @@ function layout(result,data) {
     const node=el('li');node.append(el('span',stepNames[i]),el('strong',number(value)));return node;
   }));
   const t=data.coverage?.TWSE,o=data.coverage?.TPEX, coverage=[
-    '本次核對 '+number(result.funnel[2])+'／'+number(result.funnel[0])+' 檔；通過型態且達 65 分 '+number(result.highScores)+' 檔。'
+    '本次掃描 '+number(result.funnel[0])+' 檔；完成評分 '+number(result.funnel[2])+' 檔；通過型態且達 65 分 '+number(result.highScores)+' 檔。'
   ];
-  if(t&&o) coverage.push('上市 '+number(t.scored)+'／'+number(t.universe)+'、上櫃 '+number(o.scored)+'／'+number(o.universe)+' 檔完成核對。');
+  if(t&&o) coverage.push('上市 '+number(t.scored)+'／'+number(t.universe)+'、上櫃 '+number(o.scored)+'／'+number(o.universe)+' 檔完成評分。');
   if(o?.trade>0) coverage.push('上櫃 '+number(o.trade)+' 檔缺近 5 日正式成交值，不用估算值補入排行。');
   $('ai-coverage').textContent=coverage.join(' ');
   const terms={...SOURCE_REASONS,...DIAG_REASONS};
@@ -39,22 +39,23 @@ function layout(result,data) {
   $('ai-diagnostics').hidden=false;$('ai-results').hidden=false;
   const expected=taipeiLatestScreenDay(data.calendar);
   const stale=expected&&expected>result.date;
+  const calendarUnknown=!expected;
   if(result.signal!=='unknown') {
     const [model]=rankingModels('ai',result);
     if(model?.rows.length) {
-      if(stale) {
+      if(stale||calendarUnknown) {
         model.label='AI 篩選｜前次封存';
-        model.scope='此圖為 '+result.date+' 盤後封存；'+expected+' 最新資料尚待核驗。';
+        model.scope='此圖為 '+result.date+' 盤後封存；'+(calendarUnknown?'最新官方交易日未核驗。':expected+' 最新資料尚待核驗。');
       }
       topModel=model;
       topImage.disabled=false;
     }
-    if(!stale)mountRankingImages(cards,'ai',result);
+    if(!stale&&!calendarUnknown)mountRankingImages(cards,'ai',result);
   }
   const partial=result.reasons.trade+result.reasons.ohlcv+result.reasons.chips;
   setStatus(result.date+' 盤後｜'+QUOTAS[result.signal].name+
-    (stale?'｜'+expected+' 最新資料待核驗，目前顯示前次封存':'')+
-    (partial?'｜'+number(partial)+' 檔資料未齊':''),stale||partial?'warning':'ready');
+    (calendarUnknown?'｜最新官方交易日未核驗，目前顯示有日期的封存':stale?'｜'+expected+' 最新資料待核驗，目前顯示前次封存':'')+
+    (partial?'｜'+number(partial)+' 檔資料未齊':''),stale||calendarUnknown||partial?'warning':'ready');
 }
 function card(r){
   const article=el('article','','card'), top=el('div','','heading');

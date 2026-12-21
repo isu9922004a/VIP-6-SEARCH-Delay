@@ -89,3 +89,44 @@ test('same-session AI mask binding replay is deterministic and rejects wrong or 
  await assert.rejects(verifyAiRankSource({...later,historyBytes:historyBytes+' '}));
  await assert.rejects(verifyAiRankSource({...later,snapshotHash:'b'.repeat(64)}));
 });
+
+test('verified index session calendar survives annual API rollover and holidays',async()=>{
+ const {verifiedAiSessionCalendar}=await import('../../ai-screen-v942-model.mjs');
+ const index=JSON.parse(await readFile(new URL('../../data/index/TAIEX.json',import.meta.url)));
+ const official={verified:true,coverageYear:'2026',sourceSha256:'a'.repeat(64),dates:['2026-12-24','2026-12-28','2026-12-29','2026-12-30','2026-12-31','2027-01-04']};
+ const cal={verifiedSessions:verifiedAiSessionCalendar(official)};
+ const legacy={ready:true,closures:[{date:'20270101'}],specialTradingDates:[]};
+ for(const moment of ['2026-12-25T07:00Z','2026-12-27T07:00Z','2026-12-28T06:59Z']){
+  assert.equal(taipeiLatestScreenDay(legacy,new Date(moment)),'2026-12-24');
+  assert.equal(taipeiLatestScreenDay(cal,new Date(moment)),'2026-12-24');
+ }
+ assert.equal(taipeiLatestScreenDay(cal,new Date('2026-12-28T07:00Z')),'2026-12-28');
+ assert.equal(taipeiLatestScreenDay(cal,new Date('2027-01-01T07:00Z')),'2026-12-31');
+ assert.equal(taipeiLatestScreenDay(cal,new Date('2027-01-05T07:00Z')),null);
+ assert.equal(verifiedAiSessionCalendar({...official,sourceSha256:'bad'}),null);
+ assert.equal(verifiedAiSessionCalendar({...official,dates:['2026-12-31','2026-12-24']}),null);
+ if(String(index.tradingCalendar.coverageYear)==='2026'){
+  const verified=verifiedAiSessionCalendar(index.tradingCalendar);
+  assert.ok(verified);
+  assert.equal(taipeiLatestScreenDay({verifiedSessions:verified},new Date('2026-12-25T07:00Z')),'2026-12-24');
+ }
+});
+
+test('AI supplement refresh is idempotent on the exact committed release',async()=>{
+ const {tpexSupplementPlan}=await import('../collect-ai-screen-tpex-v942.mjs');
+ const root=new URL('../../',import.meta.url);
+ const read=async p=>JSON.parse(await readFile(new URL(p,root)));
+ const market=await read('data/market/latest.json'),index=await read('data/index/TAIEX.json'),screen=await read('data/ai-screen/latest.json');
+ if(market.tradeDateIso!=='2026-12-18'||index.closeDate!==market.tradeDateIso||screen.date!==market.tradeDateIso)return;
+ const args={root:(await import('node:url')).fileURLToPath(root),market,index,screen};
+ const receipt=await read('data/ai-screen/tpex/2026-12-15.json');
+ assert.equal(receipt.entries.length,848);
+ assert.equal(receipt.sourceSha256,'34f579dd36a8b88c7b3335a2336ddc11d7268d0f23e355582c9b1c69e128f537');
+ assert.equal(screen.coverage.TPEX.scored,122);
+ const current=await tpexSupplementPlan(args);
+ assert.deepEqual(current.pending,[]);
+ assert.equal(current.refreshAI,false);
+ const unbound=await tpexSupplementPlan({...args,screen:{...screen,tpexReceipts:[]}});
+ assert.ok(unbound.unincorporated.includes('2026-12-15'));
+ assert.equal(unbound.refreshAI,true);
+});

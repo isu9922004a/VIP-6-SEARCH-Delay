@@ -30,13 +30,45 @@ const formatScore=(n,max)=>Math.round(clamp(n)*max);
 const numeric = Number.isFinite;
 const joinDate = d=>new Date(d+'T00:00:00Z');
 const shift = (date,days)=>{const x=joinDate(date);x.setUTCDate(x.getUTCDate()+days);return x.toISOString().slice(0,10);};
+// Preserve the independently verified 2026 scheduled closures for already
+// published screens whose annual holiday API rolled to 2027. Source: TWSE
+// 2026 official calendar, also used by update-market-snapshot.mjs.
+const FALLBACK_TWSE_CLOSED_2026 = Object.freeze({
+  '20260101':'中華民國開國紀念日','20260212':'市場無交易','20260213':'市場無交易',
+  '20260216':'農曆春節','20260217':'農曆春節','20260218':'農曆春節','20260219':'農曆春節','20260220':'農曆春節',
+  '20260227':'和平紀念日補假','20260403':'兒童節補假','20260406':'清明節補假','20260501':'勞動節',
+  '20260619':'端午節','20260925':'中秋節','20260928':'教師節','20261009':'國慶日補假',
+  '20261026':'臺灣光復暨金門古寧頭大捷紀念日補假','20261225':'行憲紀念日'
+});
+const calendarHash = /^[a-f0-9]{64}$/;
+const actualDate = d=>validDate(d)&&joinDate(d).toISOString().slice(0,10)===d;
+export function verifiedAiSessionCalendar(indexCalendar){
+  if(indexCalendar?.verified!==true||!calendarHash.test(indexCalendar.sourceSha256||'')||
+     !/^20\d\d$/.test(String(indexCalendar.coverageYear))||
+     !Array.isArray(indexCalendar.dates)||!indexCalendar.dates.length||
+     !indexCalendar.dates.every((d,i,a)=>actualDate(d)&&(!i||a[i-1]<d)))return null;
+  return {verified:true,source:indexCalendar.source,sourceSha256:indexCalendar.sourceSha256,
+    coverageYear:String(indexCalendar.coverageYear),dates:indexCalendar.dates};
+}
 export function taipeiLatestScreenDay(calendar,now=new Date()){
-  if(calendar?.ready!==true||!Array.isArray(calendar.closures)||!Array.isArray(calendar.specialTradingDates)||!Number.isFinite(+now))return null;
+  if(!Number.isFinite(+now))return null;
   const day=now.toLocaleDateString('sv-SE',{timeZone:'Asia/Taipei'});
   const cut=Date.parse(day+'T15:00:00+08:00');
-  const closed=new Set(calendar.closures.map(d=>d.date)), additions=new Set(calendar.specialTradingDates.map(d=>d.date));
+  // New screens and the compiler use the same exchange session dates as the
+  // independently verified index, including verified next-year extensions.
+  if(calendar?.verifiedSessions){
+    const v=verifiedAiSessionCalendar(calendar.verifiedSessions);
+    if(!v||v.dates[0]>day||v.dates.at(-1)<day)return null;
+    return v.dates.filter(d=>d<day||(d===day&&+now>=cut)).at(-1)??null;
+  }
+  // Legacy already-published screens: keep the explicit known 2026 holidays.
+  if(calendar?.ready!==true||!Array.isArray(calendar.closures)||!Array.isArray(calendar.specialTradingDates))return null;
+  const closed=new Set([...Object.keys(FALLBACK_TWSE_CLOSED_2026),...calendar.closures.map(d=>d.date)]);
+  const additions=new Set(calendar.specialTradingDates.map(d=>d.date));
+  const covered=new Set(['2026',...calendar.closures.map(d=>String(d.date).slice(0,4))]);
   for(let i=+now>=cut?0:1;i<15;i++){
     const d=shift(day,-i),k=d.replaceAll('-',''),weekday=joinDate(d).getUTCDay();
+    if(!covered.has(d.slice(0,4)))return null;
     if(!closed.has(k)&&(additions.has(k)||(weekday>0&&weekday<6)))return d;
   }
   return null;

@@ -82,6 +82,7 @@ jobs:
           import {createHash} from 'node:crypto';
           import {validateCreditAsset} from './chips-margin-v935.mjs';
           import {selectChipsPublicationSession, selectChipsRefreshWork} from './scripts/v935-chips-session.mjs';
+          import {tpexSupplementPlan} from './scripts/collect-ai-screen-tpex-v942.mjs';
           const read=path=>JSON.parse(readFileSync(path,'utf8'));
           const initial=process.env.INITIAL_PUBLISH==='true';
           if(initial){
@@ -112,8 +113,14 @@ jobs:
             const doc=JSON.parse(bytes);
             creditReady=Boolean(validateCreditAsset(doc,{latest:result.date,chipsDate:result.date}));
           }
-          const work=selectChipsRefreshWork({session:result,market,creditReady,
-            stocks:result.eligible&&maybe('data/chips/stocks-latest.json'),screen:result.eligible&&maybe('data/ai-screen/latest.json')});
+          const screen=result.eligible&&maybe('data/ai-screen/latest.json');
+          let tpexPending=false;
+          if(result.eligible){
+            try {tpexPending=(await tpexSupplementPlan({index:read('data/index/TAIEX.json'),market,screen})).refreshAI;}
+            catch(e){console.warn('AI supplement plan pending',e.message);tpexPending=true;}
+          }
+          const work=selectChipsRefreshWork({session:result,market,creditReady,tpexPending,
+            stocks:result.eligible&&maybe('data/chips/stocks-latest.json'),screen});
           appendFileSync(process.env.GITHUB_OUTPUT,'ready='+result.eligible+'\n');
           console.log(JSON.stringify({...result,...work}));
           for(const [key,value] of Object.entries(work))appendFileSync(process.env.GITHUB_OUTPUT,key+'='+value+'\n');
@@ -173,7 +180,11 @@ jobs:
         name: Save same-session AI screen with its verified inputs
         # If the screen sources are late, preserve the dated fallback and let
         # the next scheduled attempt retry; this must not block a verified chips release.
-        run: node scripts/build-ai-screen-v942.mjs --keep-fallback
+        run: |
+          node scripts/collect-ai-screen-tpex-v942.mjs || echo 'AI TPEx supplement deferred; preserving valid sources.'
+          if ! node scripts/build-ai-screen-v942.mjs --bind-rank-source data/ai-screen/rank-source.json; then
+            node scripts/build-ai-screen-v942.mjs --keep-fallback
+          fi
       - id: commit
         if: steps.session.outputs.rebuild_chips == 'true' || steps.session.outputs.refresh_ai == 'true'
         name: Publish verified chips and AI data atomically where available
@@ -181,7 +192,8 @@ jobs:
           set -euo pipefail
           git config user.name 'github-actions[bot]'
           git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
-          git add data/chips data/ai-screen/latest.json
+          git add data/chips data/ai-screen/latest.json data/ai-screen/tpex/
+          if [[ -f data/ai-screen/rank-source.json ]]; then git add data/ai-screen/rank-source.json; fi
           if git diff --cached --quiet; then echo 'updated=false' >> "$GITHUB_OUTPUT"; exit 0; fi
           git commit -m 'data: verified institutional flows and current post-close screen'
           git pull --rebase origin main
