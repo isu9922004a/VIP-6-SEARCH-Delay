@@ -245,7 +245,7 @@ function archivedBreadth(ctx,breadth) {
         !datasets.every(name=>sources.some(row=>row?.dataset===name)) || !sources.every(row=>{
           if (row.market!==market || !cutoffOk(row.retrievedAt,ctx) || Date.parse(row.retrievedAt)<Date.parse(ctx.analysisDate+'T15:00:00+08:00') ||
               !/^[a-f0-9]{64}$/.test(row.sha256 ?? '') ||
-              (row.date!==ctx.analysisDate && !(row.dataset==='companies' && row.date===ctx.bars.at(-2)?.date))) return false;
+              (row.date!==ctx.analysisDate && !(row.dataset==='companies' && /^\d{4}-\d{2}-\d{2}$/.test(row.date ?? '') && row.date>=ctx.bars.at(-2)?.date && row.date<ctx.analysisDate))) return false;
           try {
             const url=new URL(row.source);
             return url.protocol==='https:' && sourceHosts[market].includes(url.hostname);

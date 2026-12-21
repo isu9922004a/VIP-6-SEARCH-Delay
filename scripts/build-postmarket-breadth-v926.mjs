@@ -41,7 +41,7 @@ export function buildPostmarketBreadth({date,snapshotHash,sessions,receipts,univ
     const sources=receipts.filter(row=>row.market===market && datasets.includes(row.dataset));
     if (sources.length!==datasets.length || new Set(sources.map(row=>row.dataset)).size!==datasets.length ||
         !sources.every(row=>digest.test(row.sha256 ?? '')&&sameSession(row.retrievedAt,date)&&
-          (row.date===date || row.dataset==='companies' && row.date===sessions.at(-2)))) continue;
+          (row.date===date || row.dataset==='companies' && /^\d{4}-\d{2}-\d{2}$/.test(row.date ?? '') && row.date>=sessions.at(-2) && row.date<date))) continue;
     const all=universe.filter(row=>row.market===market);
     if (all.some(row=>!['COMMON','OTHER'].includes(row.product)) || new Set(all.map(row=>row.code)).size!==all.length) continue;
     const stocks=all.filter(row=>row.product==='COMMON');
