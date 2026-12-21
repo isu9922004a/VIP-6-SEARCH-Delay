@@ -1,26 +1,14 @@
 {
   "schema": "N_HOOK_MA10_V1",
-  "asOf": "2026-12-18",
-  "marketSha256": "572d4bcdfcc42781ea60ab856ac5ba6469d83a6cd15da723e92190ca5b851275",
-  "universe": 1970,
-  "evaluated": 1674,
+  "asOf": "2026-12-21",
+  "marketSha256": "bd911d0d067df6dd7e086e7a2927ed1982660117c4a9a699de733b28591683ec",
+  "universe": 1966,
+  "evaluated": 1676,
   "complete": false,
   "unavailableReasons": {
-    "DAILY_ARCHIVE_NOT_READY": 289,
-    "INSUFFICIENT_DAILY_BARS": 7
+    "DAILY_ARCHIVE_NOT_READY": 284,
+    "INSUFFICIENT_DAILY_BARS": 6
   },
-  "candidates": [
-    {
-      "code": "6887",
-      "name": "寶綠特-KY",
-      "market": "TWSE",
-      "close": 25.9,
-      "ma10": 24.83,
-      "priorLow": 24.55,
-      "priorMa10": 24.63,
-      "priorHigh": 25.2,
-      "peakHigh": 26
-    }
-  ],
+  "candidates": [],
   "note": "僅供盤後研究，非買賣建議；此濾網不是沙拉官方公式，未經績效回測。"
 }
