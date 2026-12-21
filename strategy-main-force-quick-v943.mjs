@@ -1,3 +1,4 @@
+import {filterNativeRankLiquidity} from './strategy-liquidity-v957.mjs';
 // Presentation only: use the published fourth-strategy archive, never rescore.
 import {mountRankingImages} from './strategy-ranking-image-v943.mjs';
 import {createStockDetailLink,validStockCode} from './stock-jump-v940.mjs';
@@ -27,7 +28,7 @@ export function verifyMainForceQuick(rank,bundle){
 export async function loadMainForceQuick({base,loadBundle,signal,fetcher=fetch}){
  const [bundle,res]=await Promise.all([loadBundle({verifiedScan:true,bind:false,signal}),
   fetcher(new URL('data/main-force-lifeline/latest.json',base),{cache:'no-store',signal})]);
- return res.ok?verifyMainForceQuick(await res.json(),bundle):null;
+ return res.ok?filterNativeRankLiquidity(verifyMainForceQuick(await res.json(),bundle),bundle.liquidityV957):null;
 }
 const fmt=new Intl.NumberFormat('zh-TW',{maximumFractionDigits:2});
 export function paintMainForceQuick(doc,host,rank){
