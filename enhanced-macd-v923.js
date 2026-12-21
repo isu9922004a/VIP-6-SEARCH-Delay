@@ -106,7 +106,7 @@
     const prior = series.at(-2);
     // Compare share counts as integers. This preserves strict equality at the
     // five-day mean without introducing an intermediate rounding step.
-    const priorVolumeTotal = precedingVolumes.every(volume => Number.isSafeInteger(volume) && volume >= 0) ?
+    const priorVolumeTotal = precedingVolumes.length===5 && precedingVolumes.every(volume => Number.isSafeInteger(volume) && volume >= 0) ?
       precedingVolumes.reduce((total, volume) => total + BigInt(volume), 0n) : null;
     const averageVolume = priorVolumeTotal === null ? null : Number(priorVolumeTotal) / 5;
     const ma20Ticks = sum(closes.slice(-20).map(ticks));
@@ -226,7 +226,9 @@
     });
     const metrics = analyze(valid.reverse(), precedingVolumes);
     const gates = { ...metrics.gates, capital: capitalOk };
-    const qualifiesA = gates.cross && gates.volume && gates.capital;
+    const originalQualifiesA = gates.cross && gates.volume && gates.capital;
+    const liquidity = metrics.averageVolume === null ? null : metrics.averageVolume >= 1_000_000;
+    const qualifiesA = originalQualifiesA && liquidity === true;
     // Keep the former five-condition comparison for the historical backtest.
     const verifiedMa20 = sessions.slice(-20).every((day, offset) => {
       const bar = stock.bars[sessions.length - 20 + offset];
@@ -234,11 +236,12 @@
     });
     const failsFormerGate = gates.strongerVolume === false || (verifiedMa20 && !gates.aboveMa20);
     const formerGatesKnown = verifiedMa20 && gates.strongerVolume !== null;
-    const qualifiesB = !qualifiesA || failsFormerGate ? false : formerGatesKnown ? true : null;
+    const qualifiesB = !originalQualifiesA || failsFormerGate ? false : formerGatesKnown ? true : null;
     return {
-      ...base, ...metrics, gates, qualifiesA, qualifiesB, industry: stock.industry,
+      ...base, ...metrics, gates, liquidityV957:liquidity, qualifiesA, qualifiesB, industry: stock.industry,
       capital: stock.capital, companyDate: stock.companyDate, historyBars: valid.length,
-      status: qualifiesA ? 'QUALIFIED' : 'REJECTED'
+      status: originalQualifiesA&&liquidity===null ? 'DATA' : qualifiesA ? 'QUALIFIED' : 'REJECTED',
+      ...(originalQualifiesA&&liquidity!==true ? {reason:liquidity===null?'前五個交易日官方平均成交量尚未核對':'前五個交易日平均成交量未達1,000張'} : {})
     };
   }
 
