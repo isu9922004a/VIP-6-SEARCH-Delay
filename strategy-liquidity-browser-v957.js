@@ -49,7 +49,7 @@
   if(P&&!P.liquidityPolicyV957)root.ShitouScanPolicy5328=Object.freeze({...P,liquidityPolicyV957:true,
     classify(code,q,sector,meta){
       const prior=P.classify(code,q,sector,meta);if(prior.excluded)return prior;
-      const g=entry(code,meta?.targetTradeDate||meta?.completedTradeDate,false,q);
+      const g=meta?.snapshotContentSha256===current?.artifact?.snapshotHash?entry(code,meta?.targetTradeDate||meta?.completedTradeDate,false,q):unavailable();
       return g.pass?prior:{...prior,excluded:true,key:g.status==='FAIL'?'ILLIQUID':'UNKNOWN',reason:g.reasons.join('；')};
     }});
  }
@@ -60,7 +60,8 @@
     const c=original.apply(this,args);if(!c||!c.eligible)return c;
     const r=c.report||args[0],code=String(c.code||r?.stock||r?.code||''),d=root.ShitouSelectionDataV2?.getSnapshot?.()?.date||r?.marketDate||r?.closeDate;
     let q=null;try{q=root.ShitouSelectionDataV2?.context(code)?.q;}catch{}
-    const g=entry(code,d,name==='dayTradeCandidateV1',q);
+    const snapshot=root.ShitouSelectionDataV2?.getSnapshot?.();
+    const g=snapshot?.meta?.snapshotContentSha256===current?.artifact?.snapshotHash&&q?entry(code,d,name==='dayTradeCandidateV1',q):unavailable();
     if(g.pass)return c;
     return {...c,liquidityV957:g,eligible:false,waitingC:false,formalLaunchEligible:false,
       safeEligible:false,top3Eligible:false,hardGateFail:g.status==='FAIL',reason:g.status==='DATA'?'DATA_INVALID':'V957_LIQUIDITY',

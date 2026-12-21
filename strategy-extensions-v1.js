@@ -45,15 +45,15 @@ async function loadBundle({verifiedScan=false,signal,bind=true}={}){
  return bind?D.bind(next):next;
 }
 // The first/second/third strategies share these original entrypoints.
- // Never relabel a fallback Worker snapshot as an archive. If the official
- // completed-day archive cannot be verified, the original guarded manual scan
- // stays available, while the official ranking audit still requires its hash.
+ // V9.57 formal candidates require the same-session admission artifact.
+ // Do not fall back to an unverified Worker pool; individual research is separate.
  function installOfficialScannerSource(){
   for(const name of ['loadMomentumMarketBundleV377737','loadDayTradeMarketBundleV377736']){
    const original=root[name];if(typeof original!=='function'||original.__officialV932)return;
    const wrapped=async function(...args){
-    try{return await loadBundle({verifiedScan:true});}
-    catch(e){console.warn('官方封存尚未通過核驗，保留原Worker行情來源',e?.message||e);return original.apply(this,args);}
+    const bundle=await loadBundle({verifiedScan:true});
+    if(!bundle.liquidityV957)throw Error('同日流動性資料尚未核驗，不顯示正式候選');
+    return bundle;
    };
    wrapped.__officialV932=true;root[name]=wrapped;
   }
@@ -71,6 +71,7 @@ async function loadBundle({verifiedScan=false,signal,bind=true}={}){
   try{
    if(!root.indexedDB||!root.crypto?.subtle)return null;
    const b=await loadBundle({verifiedScan:true,bind:false,signal:AbortSignal.timeout(15000)});
+   if(!b.liquidityV957)return null;
    const date=b.meta.completedTradeDate,hash=b.meta.snapshotContentSha256,history=b.meta.historyManifestFingerprint;
    if(![hash,history].every(x=>/^[a-f0-9]{64}$/.test(x||'')))return null;
    const mod=await import(new URL('strategy-scan-cache-v932.mjs?v=V932-1',d.baseURI).href);
@@ -90,7 +91,7 @@ async function loadBundle({verifiedScan=false,signal,bind=true}={}){
   // row must still be in the same verified full-market snapshot.
   if(def.strategy===1&&(scan.total!==ctx.pool.deep.length||scan.deferredCount!==ctx.pool.deferred.length||ctx.pool.deep.some(x=>!seen.has(x.code))))return false;
   const candidates=new Set();
-  return scan.candidates.every(c=>{const code=String(c?.code||c?.report?.stock||c?.report?.code||''),day=String(c?.date||c?.report?.closeDate||'').replaceAll('-','');return seen.has(code)&&!candidates.has(code)&&day===date&&c.report&&(candidates.add(code),true);});
+  return scan.candidates.every(c=>{const code=String(c?.code||c?.report?.stock||c?.report?.code||''),day=String(c?.date||c?.report?.closeDate||'').replaceAll('-','');return ctx.bundle.liquidityV957?.records[code]?.swing.pass===true&&seen.has(code)&&!candidates.has(code)&&day===date&&c.report&&(candidates.add(code),true);});
  }
  function installPrimaryCache(){
   for(const def of primaryDefs){
