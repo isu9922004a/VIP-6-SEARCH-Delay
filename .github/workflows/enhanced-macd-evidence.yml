@@ -3,9 +3,9 @@ on:
   workflow_dispatch:
   push:
     branches: [main]
-    paths: ['.github/workflows/enhanced-macd-evidence.yml', 'enhanced-macd-v923.js', 'scripts/collect-enhanced-macd-v923.mjs', 'scripts/enhanced-macd-company-replay-v1.mjs', 'scripts/tests/enhanced-macd-company-replay-v1.test.mjs', 'scripts/tests/macd-company-point-in-time.test.mjs', 'scripts/tests/macd-verified-history-shortfall.test.cjs']
+    paths: ['.github/workflows/enhanced-macd-evidence.yml', 'enhanced-macd-v923.js', 'scripts/collect-enhanced-macd-v923.mjs', 'scripts/enhanced-macd-company-replay-v1.mjs', 'scripts/tests/enhanced-macd-company-replay-v1.test.mjs', 'scripts/tests/macd-company-point-in-time.test.mjs', 'scripts/tests/macd-verified-history-shortfall.test.cjs', 'scripts/tests/macd-reviewed-suspension.test.mjs', 'config/verified-stock-trading-suspensions.json']
   pull_request:
-    paths: ['.github/workflows/enhanced-macd-evidence.yml', 'enhanced-macd-v923.js', 'scripts/collect-enhanced-macd-v923.mjs', 'scripts/enhanced-macd-company-replay-v1.mjs', 'scripts/tests/enhanced-macd-company-replay-v1.test.mjs', 'scripts/tests/macd-company-point-in-time.test.mjs', 'scripts/tests/macd-verified-history-shortfall.test.cjs']
+    paths: ['.github/workflows/enhanced-macd-evidence.yml', 'enhanced-macd-v923.js', 'scripts/collect-enhanced-macd-v923.mjs', 'scripts/enhanced-macd-company-replay-v1.mjs', 'scripts/tests/enhanced-macd-company-replay-v1.test.mjs', 'scripts/tests/macd-company-point-in-time.test.mjs', 'scripts/tests/macd-verified-history-shortfall.test.cjs', 'scripts/tests/macd-reviewed-suspension.test.mjs', 'config/verified-stock-trading-suspensions.json']
   workflow_run:
     workflows: ['Update TWSE TPEx market snapshot', 'Recover current post-close stock and index reports']
     branches: [main]
@@ -73,7 +73,7 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '24'
-      - run: node --test scripts/tests/macd-verified-history-shortfall.test.cjs
+      - run: node --test scripts/tests/macd-verified-history-shortfall.test.cjs scripts/tests/macd-reviewed-suspension.test.mjs
       - name: Check the official collection window for automatic recovery
         id: plan
         env:
@@ -217,7 +217,7 @@ jobs:
       - uses: actions/setup-node@v4
         with: {node-version: '24'}
       - name: Verify the safety checks
-        run: node --test scripts/tests/macd-verified-history-shortfall.test.cjs scripts/tests/enhanced-macd-company-replay-v1.test.mjs scripts/tests/macd-company-point-in-time.test.mjs
+        run: node --test scripts/tests/macd-verified-history-shortfall.test.cjs scripts/tests/enhanced-macd-company-replay-v1.test.mjs scripts/tests/macd-company-point-in-time.test.mjs scripts/tests/macd-reviewed-suspension.test.mjs
       - name: Retry the real scan on the recovered closed-session scope without publishing
         env:
           GH_TOKEN: ${{ github.token }}

@@ -33,6 +33,17 @@
       "source": "https://www.twse.com.tw/IIH2/zh/announce/",
       "transcript": "https://newjust.masterlink.com.tw/z/zf/zfz/zfz_66B44E5B-6B89-453D-88FC-53EBF69F95D9.djhtm",
       "reason": "減資換發股票停止買賣"
+    },
+    {
+      "kind": "DELISTED",
+      "market": "TWSE",
+      "code": "2314",
+      "effective": "2026-12-21",
+      "announced": "2026-11-10",
+      "notice": "臺證上一字第1151804609號",
+      "source": "https://www.twse.com.tw/zh/announcement/announcement/detail.html?1DC3E89BDCF211F19A80005056BE3760=",
+      "reason": "終止上市",
+      "companyName": "台揚"
     }
   ]
 }

@@ -354,6 +354,20 @@ export function reviewedSuspension(notices,{market,code,date,officialQuote,archi
   return rows.length===1?rows[0]:null;
 }
 
+// A stale official company roster may still list a security whose termination
+// has already taken effect. Never infer a delisting from a missing quote alone.
+export function reviewedDelisting(notices,{market,code,date,officialQuote,archivedBar,snapshotHasQuote,company}){
+  if(officialQuote!=null||archivedBar!=null||snapshotHasQuote!==false||!Core.validDate(date)||
+     !Core.validDate(company?.listingDate))return null;
+  const rows=notices.filter(row=>row.kind==='DELISTED'&&row.market==='TWSE'&&row.market===market&&row.code===code&&
+    row.companyName===company.name&&/^[1-9]\d{3}$/.test(code)&&
+    /^https:\/\/www\.twse\.com\.tw\/zh\/announcement\/announcement\/detail\.html\?[a-fA-F0-9]+=$/.test(row.source||'')&&
+    /^臺證[\p{Script=Han}]+字第\d+號$/u.test(row.notice||'')&&row.reason==='終止上市'&&
+    Core.validDate(row.announced)&&Core.validDate(row.effective)&&row.announced<row.effective&&
+    company.listingDate<row.effective&&row.effective<=date);
+  return rows.length===1?rows[0]:null;
+}
+
 export function validateCompanyPointInTime(archive,{date,snapshot=null,marketCalendar=null}={}) {
   if(!Core.validDate(date)||archive?.schema!=='MACD_COMPANY_POINT_IN_TIME_V1'||archive.date!==date||
      !Array.isArray(archive.feeds)||archive.feeds.length!==markets.length||
@@ -486,6 +500,7 @@ export async function collect(root, fetcher = fetch, now = new Date(), {
   const universe = [];
   const volumeRevisions = [];
   const suspensionNoticesUsed = [];
+  const quoteIdentities=new Set(snapshot.rows.map(q=>q.market+':'+q.code));
   const reviewed = suspensionEvidence?.schema==='VERIFIED_STOCK_TRADING_SUSPENSIONS_V1'&&Array.isArray(suspensionEvidence.notices)?suspensionEvidence.notices:[];
   const quoteStates = captureBreadth ? new Map() : null;
   for (const market of markets) {
@@ -549,7 +564,7 @@ export async function collect(root, fetcher = fetch, now = new Date(), {
               archivedSourceSha256:histories[market].get(date).sha256});
           }
         }
-        const notice=reviewedSuspension(reviewed,{market,code,date,officialQuote:raw,archivedBar:sameDay});
+        const notice=reviewedSuspension(reviewed,{market,code,date,officialQuote:raw,archivedBar:sameDay})||reviewedDelisting(reviewed,{market,code,date,officialQuote:raw,archivedBar:sameDay,snapshotHasQuote:quoteIdentities.has(market+':'+code),company});
         if (notice) suspensionNoticesUsed.push(notice);
         const suspended=halted.has(code) || volume === 0 || !!notice;
         const firstSessionVerified = company?.product === 'COMMON' && company.companyDate === date &&

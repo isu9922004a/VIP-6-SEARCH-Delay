@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
-import {reviewedSuspension} from '../collect-enhanced-macd-v923.mjs';
+import {reviewedSuspension,reviewedDelisting} from '../collect-enhanced-macd-v923.mjs';
 const {notices}=JSON.parse(await readFile(new URL('../../config/verified-stock-trading-suspensions.json',import.meta.url)));
 test('reviewed exchange suspension only applies to the matching market, stock and dates and cannot override a published quote',()=>{
  const x={market:'TWSE',code:'2431',date:'2026-12-03'};
@@ -24,4 +24,12 @@ test('December capital-reduction suspensions preserve date and quote guards',()=
     assert.equal(reviewedSuspension([row,row],ctx),null);
     assert.equal(reviewedSuspension([{...row,notice:'unverified'}],ctx),null);
   }
+});
+
+test('delisting only excludes exact officially verified retired security without a current quote',()=>{
+  const x={market:'TWSE',code:'2314',date:'2026-12-21',snapshotHasQuote:false,company:{name:'台揚',listingDate:'2001-01-01'}};
+  assert.equal(reviewedDelisting(notices,x)?.notice,'臺證上一字第1151804609號');
+  for(const patch of [{date:'2026-12-18'},{code:'2315'},{market:'TPEX'},{officialQuote:{}},{archivedBar:{}},{snapshotHasQuote:true},{snapshotHasQuote:undefined},{company:{name:'台揚',listingDate:'2026-12-21'}},{company:{name:'不同公司',listingDate:'2001-01-01'}}])assert.equal(reviewedDelisting(notices,{...x,...patch}),null);
+  assert.equal(reviewedDelisting([...notices,...notices],x),null);
+  const row=notices.find(r=>r.kind==='DELISTED');assert.equal(reviewedDelisting([{...row,source:'https://example.com/notice'}],x),null);
 });
