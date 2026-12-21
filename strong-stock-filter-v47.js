@@ -79,8 +79,10 @@ function executionQuality(found,volumeAudit){
 function evaluate(report,marketDate,quote){
  const verified=normalize(report,marketDate,quote);if(verified.status!=='OK')return verified;
  report={...report,dailySeries:verified.rows,canonicalBars:verified.rows,marketDate:verified.date,volumeAudit:verified.volumeAudit};
- const P=globalThis.ShitouScanPolicy5328||(typeof require==='function'?require('./scan-exclusions-rsi-v5328.js'):null),liquid=P?.liquidity(report);
- if(liquid?.known&&!liquid.ok)return {status:'REJECT',eligible:false,reason:liquid.reason,volumeAudit:verified.volumeAudit};
+ const P=globalThis.ShitouScanPolicy5328||(typeof require==='function'?require('./scan-exclusions-rsi-v5328.js'):null),liquid=P?.liquidity(report,quote);
+ if(verified.volumeAudit.sourceVolume!==verified.volumeAudit.officialVolume)return {...invalid('同日市場與日K成交股數口徑不同，流動性待核驗'),volumeAudit:verified.volumeAudit};
+ if(!liquid?.known)return {...invalid(liquid?.reason||'流動性未核驗'),volumeAudit:verified.volumeAudit};
+ if(!liquid.ok)return {status:'REJECT',eligible:false,reason:liquid.reason,volumeAudit:verified.volumeAudit};
  const found=detect(verified.rows);if(!found.eligible)return {...found,volumeAudit:verified.volumeAudit||null};
  const selectionEvidence=E.evaluate(report,{asOf:verified.date,bars:verified.rows,quote,completed:true}),selectionDecision=G.evaluate('STRONG',selectionEvidence,{formal:true});
  const eq=executionQuality(found,verified.volumeAudit),course=X?.analyze?X.analyze(report,found.wave):null;
