@@ -47,8 +47,6 @@ function classify({raw,quote,targetDate,sessions,exclusions,liquidity,proof}){
  const volumeVerified=priceMatch&&facts.verified===true&&facts.volume===z.volume&&quote?.volume===z.volume;
  const volumeRatio=volumeVerified&&averageVolume5>0?z.volume/averageVolume5:null;t.volumeRatio=volumeRatio;
  if(!volumeVerified)missing.push('成交量待核對，暫不作量能確認');
- if(volumeVerified&&z.volume<1000000)excluded.push('當日成交量未達1,000張');
- if(averageVolume5===null||!finite(averageVolume5))missing.push('前五日均量尚未核對');else if(averageVolume5<1000000)excluded.push('前五日均量未達1,000張');
  const technicalComplete=['ma5','ma10','ma20','rsi5','rsi14','atr14'].every(k=>finite(t[k]))&&finite(volumeRatio);
  if(!technicalComplete)missing.push('均線、漲勢急緩、平均波動或量能資料不足');
  if(distancePct<0)excluded.push('收盤已跌破 K3 生命線');
