@@ -19,7 +19,7 @@ for(const name of ['risk-desk-v938.mjs','risk-desk-entry-v938.mjs','risk-nav-v93
 }
 const riskHtml=fs.readFileSync('risk-outlook.html','utf8');assert.ok(riskHtml.includes(release.displayCode)&&riskHtml.includes('risk-desk-entry-v938.mjs'));
 const etfHtml=fs.readFileSync('etf-holdings.html','utf8');
-assert.match(etfHtml,/<title>[^<]*V9[.]56<\/title>/);
+assert.match(etfHtml,/<title>[^<]*V9[.]57<\/title>/);
 for(const asset of ['etf-holdings-v941.mjs','etf-holdings-v941.css'])assert.ok(etfHtml.includes('./'+asset)&&fs.existsSync(asset),asset);
 const etfCatalog=require('../etf-holdings-catalog-v941.json'),etfLatest=require('../data/etf-holdings/latest.json');
 assert.equal(etfLatest.schema,'ETF_HOLDINGS_DIFF_V941');
