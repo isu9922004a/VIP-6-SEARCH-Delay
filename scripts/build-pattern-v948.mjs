@@ -1,3 +1,4 @@
+import {LIQUIDITY_V957,evaluateStrategyLiquidity} from '../strategy-liquidity-v957.mjs';
 import {volumeFromHistory} from '../daily-volume-v949.mjs';
 import {readFileSync,writeFileSync} from 'node:fs';
 import {join} from 'node:path';
@@ -9,7 +10,7 @@ const digest=buf=>createHash('sha256').update(buf).digest('hex');
 export function build(root){
  const read=file=>JSON.parse(readFileSync(join(root,'data',file)));
  const m=read('research/manifest.json'),market=read('market/latest.json'),date=m.date;
- const result={version:948,revision:2,date,rows:{},blocked:{}};
+ const result={version:948,revision:2,date,liquidityPolicy:LIQUIDITY_V957.version,rows:{},blocked:{}};
  if(!m.verified||date!==market.tradeDateIso||m.snapshotContentSha256!==market.contentSha256||
     m.researchSessions.at(-1)!==date||!market.marketCoverageReady)return result;
  result.snapshotHash=market.contentSha256;
@@ -37,7 +38,7 @@ export function build(root){
      b.some((x,i)=>x.date!==m.researchSessions.at(i-b.length)))continue;
   if(audit.has(code)&&b.length>=21)result.blocked[code]=explainPlan(b);
   const detail=ref.ready===true&&pattern(b,date,bench);
-  if(detail)result.rows[code]={...detail,volumeShares:volumeFromHistory(h,date,q)};
+  if(detail)result.rows[code]={...detail,volumeShares:volumeFromHistory(h,date,q),liquidityV957:evaluateStrategyLiquidity({date,code,market:q.market,quote:q,report:h,sessions:m.researchSessions,verified:true})};
  }
  return result;
 }
