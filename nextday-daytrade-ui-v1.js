@@ -41,7 +41,7 @@
     return card;
   }
 
-  let controller, result, identity;
+  let controller, result, rawResult, identity;
   const exports = [...by('dayTradeResult').querySelectorAll('button[data-nextday-export]')];
 
   function show(scan) {
@@ -143,16 +143,21 @@
       if (!expected || market.tradeDateIso !== expected) throw Error('最近完成交易日行情尚未對齊');
       const release = JSON.parse(await readText('data/nextday-daytrade/latest.json'));
       const current = release.date + '/' + release.rules + '/' + release.contentSha256;
-      if (force || current !== identity) result = null;
+      if (force || current !== identity) {result = null;rawResult=null;}
       const scan = await readBrowserDayTrade({
         market, release, verifyMarket: (s,d)=>verifyCurrentArchive(s,d,{readText}),
-        readText, force, signal, cached: result,
+        readText, force, signal, cached: rawResult,
       });
       signal.throwIfAborted();
-      result = scan.complete ? scan : null;
-      identity = result ? current : null;
+      rawResult = scan.complete ? scan : null;
+      identity = rawResult ? current : null;
+      const {loadVerifiedLiquidity,filterDaytradeScanLiquidity}=await import('./strategy-liquidity-v957.mjs');
+      const verifiedLiquidity=await loadVerifiedLiquidity({date:expected,readText,market});
+      const admitted=filterDaytradeScanLiquidity(scan,verifiedLiquidity);
+      if(!admitted)throw Error('同日流動性資料尚未核驗，不顯示正式候選');
+      result=admitted;
       const closes=new Map(market.rows.map(q=>[q.code,q.close]));
-      show({...scan,candidates:scan.candidates.map(r=>({...r,close:closes.get(r.code)}))});
+      show({...admitted,candidates:admitted.candidates.map(r=>({...r,close:closes.get(r.code)}))});
       progress('已完成 ' + scan.done + '/' + scan.total + ' 檔核對', 100);
       by('dayTradeResult').scrollIntoView({block: 'start'});
     } catch (error) {
