@@ -1,0 +1,31 @@
+name: V9.57 verified liquidity admission
+on:
+  pull_request:
+    paths:
+      - 'strategy-liquidity*'
+      - 'scripts/build-strategy-liquidity-v957.mjs'
+      - 'scripts/audit-v957-liquidity.mjs'
+      - 'scripts/tests/*liquidity-v957.test.*'
+      - '.github/workflows/v957-liquidity-gate.yml'
+permissions:
+  contents: read
+jobs:
+  verified-gate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Test no stale evidence, absolute volume and candidate rank integrity
+        run: node --test scripts/tests/strategy-liquidity-v957.test.mjs scripts/tests/selection-liquidity-v957.test.cjs
+      - name: Build and verify actual same-session dual-market admission receipt
+        run: |
+          DATE=$(node -p "require('./data/market/latest.json').tradeDateIso")
+          node scripts/build-strategy-liquidity-v957.mjs "$DATE"
+          node scripts/audit-v957-liquidity.mjs | tee -a "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: candidate-v957-liquidity-receipt
+          path: data/strategy-liquidity/latest.json
