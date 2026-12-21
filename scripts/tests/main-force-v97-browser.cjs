@@ -4,12 +4,13 @@ const root=path.resolve(__dirname,'../..'),out=path.resolve(process.argv[2]||'/t
 fs.mkdirSync(out,{recursive:true});
 function png(b){assert.equal(b.readUInt32BE(16),1284);assert.equal(b.readUInt32BE(20),2778);}
 (async()=>{const browser=await chromium.launch({executablePath:process.env.CHROME_BIN||'/usr/bin/chromium',headless:true,args:['--no-sandbox']});const checks=[],errors=[];try{
- const page=await browser.newPage({viewport:{width:428,height:926},isMobile:true,hasTouch:true,acceptDownloads:true});page.on('pageerror',e=>errors.push(e.message));if(!live){
+ const page=await browser.newPage({viewport:{width:428,height:926},isMobile:true,hasTouch:true,acceptDownloads:true});page.on('pageerror',e=>errors.push(e.message));let liquidityFixture=null;if(!live){
   // The published market snapshot is authoritative for the completed session under test.
   // A fixed 11/15 clock with a newer 11/17 snapshot would incorrectly make every row future-dated.
   const snapshot=JSON.parse(fs.readFileSync(path.join(root,'data/market/archive/2026-11-16.json'),'utf8'));
   // Freeze this browser end-to-end scan to a real day whose full turnover audit is signed.
   const asOf=snapshot.tradeDateIso;
+  liquidityFixture=require('../fixtures/liquidity-v957-ui.cjs').makeLiquidityFixture(snapshot,fs.readFileSync(path.join(root,'scripts/fixtures/official-research-manifest-2026-11-16.json'),'utf8'));
   assert.match(asOf,/^\d{4}-\d{2}-\d{2}$/,'completed market snapshot date required');
   // The scanner accepts today's official completed archive only after 17:35 Asia/Taipei.
   await page.clock.setFixedTime(new Date(asOf+'T18:00:00+08:00'));
@@ -17,6 +18,7 @@ function png(b){assert.equal(b.readUInt32BE(16),1284);assert.equal(b.readUInt32B
  await page.addInitScript(()=>{window.costShareCalls=[];window.costShareMode='success';Object.defineProperty(navigator,'canShare',{configurable:true,value:()=>true});Object.defineProperty(navigator,'share',{configurable:true,value:async request=>{costShareCalls.push({files:request.files.length,name:request.files[0].name,type:request.files[0].type,active:navigator.userActivation.isActive});if(costShareMode==='cancel')throw new DOMException('cancel','AbortError');if(costShareMode==='fail')throw Error('share unavailable');}});});
  let hold=false,held=[],requests=0;
  if(!live)await page.route('**/*',async route=>{const u=new URL(route.request().url());if(u.origin!==origin)return route.abort();const requested=u.pathname==='/'?'/index.html':u.pathname;
+  if(requested==='/data/strategy-liquidity/latest.json')return route.fulfill({contentType:'application/json',body:JSON.stringify(liquidityFixture)});
   const rel=!live&&requested==='/data/market/latest.json'?'/data/market/archive/2026-11-16.json':!live&&requested==='/data/research/manifest.json'?'/scripts/fixtures/official-research-manifest-2026-11-16.json':!live&&requested==='/lifeline-liquidity-v97.json'?'/scripts/fixtures/official-liquidity-2026-11-16.json':requested;
   const f=path.resolve(root,'.'+rel);if(!f.startsWith(root+path.sep)||!fs.existsSync(f))return route.fulfill({status:404,body:''});const send=()=>route.fulfill({contentType:/\.m?js$/.test(f)?'text/javascript':f.endsWith('.css')?'text/css':f.endsWith('.html')?'text/html':f.endsWith('.jpg')?'image/jpeg':f.endsWith('.png')?'image/png':'application/json',body:fs.readFileSync(f)}).catch(()=>{});if(/\/data\/research\/\d{4}-\d\d-\d\d\//.test(u.pathname)){requests++;if(hold)return new Promise(resolve=>held.push(async()=>{await send();resolve();}));}return send();});
  await page.goto(new URL('index.html',base).href,{waitUntil:'load'});await page.waitForFunction(()=>document.getElementById('mainForceLifelinePanel')?.dataset.cost97==='ready'&&!!document.getElementById('mobileBottomDockV90'));

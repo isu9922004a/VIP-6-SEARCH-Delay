@@ -144,7 +144,8 @@ async function run({force=false}={}){
   }
   const fundamentals={state:'DEFERRED_V930',companies:0,reason:'V9.29核心版不使用未完整驗證基本面',get:()=>({})};
   note('低位階帶量突破｜正在核對 '+plan.items.length+' 檔');
-  const result=await S.scan({plan,archive,fundamentals,admit:(code,date,quote)=>root.ShitouLiquidityV957.entry(code,date,false,quote),reviewFollowup:archive?(report,opts)=>L.replay(report,{...opts,C:root.ShitouLowBaseBreakoutV929,K}):null,fetchBatch:items=>fetchBatch(items,market.date),shouldStop:()=>stopped,batchSize:4,onProgress:s=>{progress(s.processed,s.planned);note('處理 '+s.processed+'/'+s.planned+'｜候選 '+s.candidates.length+'｜資料待核對 '+s.errors+'｜服務請求 '+requests);}});
+  const gateResult=s=>{const quotes=new Map(plan.items.map(x=>[x.code,x.q]));const rows=s.results.map(r=>{if(!r.eligible)return r;const g=root.ShitouLiquidityV957.entry(r.code,plan.date,false,quotes.get(r.code));return g.pass?r:{...r,eligible:false,status:g.status==='FAIL'?'FAIL':'INSUFFICIENT_DATA',reasons:g.reasons,liquidityV957:g};});return {...s,...S.finish(plan,rows,s.stopped,archive)};};
+  const result=gateResult(await S.scan({plan,archive,fundamentals,reviewFollowup:archive?(report,opts)=>L.replay(report,{...opts,C:root.ShitouLowBaseBreakoutV929,K}):null,fetchBatch:items=>fetchBatch(items,market.date),shouldStop:()=>stopped,batchSize:4,onProgress:raw=>{const s=gateResult(raw);progress(s.processed,s.planned);note('處理 '+s.processed+'/'+s.planned+'｜候選 '+s.candidates.length+'｜資料待核對 '+s.errors+'｜服務請求 '+requests);}}));
   if(cached&&!stopped&&requests===0&&cacheResultValid(result,plan)){
    try{if(await cached.manifestVersion()===cached.version&&!stopped)await cached.cache.write(cached.meta,{status:result.fullMarketCertified?'complete':'partial-finalized',verified:true,result:JSON.parse(JSON.stringify(result))});}catch(_){}
   }

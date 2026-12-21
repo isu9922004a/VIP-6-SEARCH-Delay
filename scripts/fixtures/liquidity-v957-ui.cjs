@@ -18,3 +18,11 @@ function makeLiquidityFixture(market,historyText,{priorLots=1000}={}){
  return {...payload,contentSha256:sha(JSON.stringify(payload))};
 }
 module.exports={makeLiquidityFixture};
+// For rolling current-session browser acceptance, build from actual official files.
+async function currentLiquidity(root,market){
+ const fs=require('node:fs/promises'),path=require('node:path');
+ const {buildLiquidity}=await import('../build-strategy-liquidity-v957.mjs');
+ const manifestBytes=await fs.readFile(path.join(root,'data/research/manifest.json'));
+ return buildLiquidity({market,manifestBytes,load:p=>fs.readFile(path.join(root,'data/research',p)),expectedDate:market.tradeDateIso});
+}
+module.exports.currentLiquidity=currentLiquidity;

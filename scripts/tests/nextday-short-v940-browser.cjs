@@ -20,6 +20,8 @@ const revisedProof={
 const verifiedMarket=JSON.parse(marketForRelease);
 assert.equal(verifiedMarket.tradeDateIso,data.date);
 assert.equal(verifiedMarket.contentSha256,data.marketSha256);
+const originalManifest=JSON.stringify({verified:true,date:data.date,snapshotContentSha256:verifiedMarket.contentSha256,universe:verifiedMarket.rows.length});
+const liquidity=require('../fixtures/liquidity-v957-ui.cjs').makeLiquidityFixture(verifiedMarket,originalManifest);
 (async()=>{
  const browser=await chromium.launch({executablePath:process.env.CHROME_BIN||'/usr/bin/google-chrome',headless:true,args:['--no-sandbox']});
  try{
@@ -29,6 +31,8 @@ assert.equal(verifiedMarket.contentSha256,data.marketSha256);
   await page.route('**/*',route=>{
    const u=new URL(route.request().url());requests.push(u.href);if(u.origin!==base)return route.abort();
    if(u.pathname==='/data/market/latest.json')return route.fulfill({contentType:'application/json',body:revised?marketAfterCorrection:marketForRelease});
+   if(!revised&&u.pathname==='/data/research/manifest.json')return route.fulfill({contentType:'application/json',body:originalManifest});
+   if(!revised&&u.pathname==='/data/strategy-liquidity/latest.json')return route.fulfill({contentType:'application/json',body:JSON.stringify(liquidity)});
    if(revised&&Object.hasOwn(revisedProof,u.pathname))return route.fulfill({contentType:'application/json',body:JSON.stringify(revisedProof[u.pathname])});
    const p=path.resolve(root,'.'+(u.pathname==='/'?'/index.html':u.pathname));
    if(u.pathname==='/data/nextday-short/latest.json')return route.fulfill({contentType:'application/json',body:stale?JSON.stringify({...data,date:'2000-01-01'}):receipt});
@@ -47,7 +51,8 @@ assert.equal(verifiedMarket.contentSha256,data.marketSha256);
   assert.equal(await short.getAttribute('aria-pressed'),'true');assert.equal(await longButton.isVisible(),false);
   const status=await results.locator('[role=status]').first().innerText();
   assert.match(status,/候選 \d+ 檔/);
-  const scan=JSON.parse(fs.readFileSync(path.join(root,data.path))).scan;
+  const {filterDaytradeScanLiquidity}=await import('../../strategy-liquidity-v957.mjs');
+  const scan=filterDaytradeScanLiquidity(JSON.parse(fs.readFileSync(path.join(root,data.path))).scan,liquidity);
   assert.equal(await results.locator('article').count(),scan.candidates.length);
   if(scan.candidates.length){
    const code=scan.candidates[0].code;
