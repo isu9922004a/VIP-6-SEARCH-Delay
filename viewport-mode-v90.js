@@ -178,6 +178,10 @@
         <button type="button" data-msheet-filter="custom-breakout-ma"><strong>突破月季線</strong></button>
         <button type="button" data-msheet-filter="custom-tangled-ma"><strong>糾結突破</strong></button>
         <button type="button" data-msheet-filter="custom-sara" style="grid-column:1/-1"><strong>沙拉型態</strong></button>
+        <a class="mobile-sheet-link" href="./n-hook-ma10.html"><strong>📈 10｜10 天均線 N 字勾</strong><small>拉回守住 10MA 轉強</small></a>
+        <a class="mobile-sheet-link" href="./quant-strategies.html?tab=squeeze"><strong>🔬 11｜布林壓縮</strong><small>起漲前窒息量蓄勢</small></a>
+        <a class="mobile-sheet-link" href="./quant-strategies.html?tab=flag"><strong>🚩 12｜高檔旗形</strong><small>強勢股量縮二次上車</small></a>
+        <a class="mobile-sheet-link" href="./quant-strategies.html?tab=perf"><strong>🏆 5日績效</strong><small>各策略真實 5 日統計</small></a>
       </div>
     `;
     sheet.querySelector('.mobile-sheet-close')?.addEventListener('click', closeStrategySheet);

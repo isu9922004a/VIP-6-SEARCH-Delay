@@ -47,12 +47,14 @@ const targets=['index.html','market-outlook.html','risk-outlook.html','etf-holdi
    assert.ok((await page.title()).includes(currentRelease),file+' title should show '+currentRelease);
    assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),file+' horizontal overflow '+width);
    if(file==='index.html'){
-    const nHook=page.getByRole('link',{name:'📈 10｜10 天均線 N 字勾',exact:true});
+    await page.locator('[data-mdock="strategies"]').click();
+    const nHook=page.locator('#mobileStrategySheetV90 a[href="./n-hook-ma10.html"]');
     await nHook.waitFor();
     assert.equal(await nHook.count(),1);
     assert.ok((await nHook.boundingBox()).height>=44,'10th strategy should have a 44 px touch target');
-    assert.equal(await nHook.getAttribute('href'),'./n-hook-ma10.html');
-    assert.ok(await nHook.isVisible(),'10th strategy entry should be visible');
+    assert.ok(await nHook.isVisible(),'10th strategy entry should be visible inside strategy sheet');
+    for(const tab of ['squeeze','flag','perf'])assert.ok(await page.locator('#mobileStrategySheetV90 a[href="./quant-strategies.html?tab='+tab+'"]').isVisible(),tab);
+    await page.keyboard.press('Escape');
     await page.locator('.quant-disclosures > summary').click();
     assert.match(await page.locator('.quant-disclosures').innerText(),/尚無可驗證/);
     assert.ok(await page.locator('#stockInput').count());

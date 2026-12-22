@@ -240,13 +240,14 @@ html[data-quant943]:has(#mobileStrategySheetV90:not([hidden])) {
   background-color: inherit;
 }
 #mobileStrategySheetV90 .mobile-sheet-close { width: 44px; height: 44px; }
-#mobileStrategySheetV90 .mobile-sheet-grid button { min-height: 52px; justify-content: center; }
-#mobileStrategySheetV90 .mobile-sheet-grid small { font-size: 12px; line-height: 1.45; }
+#mobileStrategySheetV90 .mobile-sheet-grid :is(button,a) { min-height: 52px; justify-content: center; display: flex; flex-direction: column; align-items: flex-start; gap: 3px; padding: 12px; border-radius: 12px; border: 1px solid var(--border-strong); text-align: left; text-decoration: none; color: var(--text-primary); }
+#mobileStrategySheetV90 .mobile-sheet-grid a strong { font-size: 13.5px; color: var(--text-primary); }
+#mobileStrategySheetV90 .mobile-sheet-grid small { font-size: 12px; line-height: 1.45; color: var(--text-secondary); }
 html[data-quant943]:not([data-site-theme=mario]) #mobileStrategySheetV90 {
   background: var(--bg-surface);
   border-color: var(--border-strong);
 }
-html[data-quant943]:not([data-site-theme=mario]) #mobileStrategySheetV90 button {
+html[data-quant943]:not([data-site-theme=mario]) #mobileStrategySheetV90 :is(button,a) {
   background: var(--bg-elevated);
   border-color: var(--border-strong);
   color: var(--text-primary);
