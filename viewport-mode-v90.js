@@ -35,7 +35,7 @@
 
   function resolveMode() {
     if (manualPref === 'mobile' || manualPref === 'desktop') return manualPref;
-    return detectMobileDevice() ? 'mobile' : 'desktop';
+    return 'mobile';
   }
 
   function updateToggleButton(mode) {

@@ -6,6 +6,7 @@ on:
       - 'index.html'
       - 'market-outlook.html'
       - 'version-v50.js'
+      - 'viewport-mode-v90.js'
       - 'nextday-daytrade-*'
       - 'verified-current-daytrade-market.mjs'
       - 'scripts/tests/nextday-scenario-ui.test.mjs'
