@@ -21,10 +21,12 @@
       "atr14": 15.86,
       "stopLoss": 376.32,
       "tag": "BLUE_SKY",
-      "label": "Blue-Sky 無套牢壓",
+      "label": "創 3 個月新高，上方套牢少",
       "high60": 405.5,
       "rr": 2.36,
-      "lowRrWarning": false
+      "lowRrWarning": false,
+      "redFlag": false,
+      "safetyLabel": "✅ 目前無官方異常警示"
     },
     {
       "code": "2603",
@@ -41,12 +43,14 @@
       "atr14": 8.82,
       "stopLoss": 250.71,
       "tag": "NORMAL",
-      "label": "區間空間正常",
+      "label": "上方還有漲幅空間",
       "high60": 274.5,
       "rr": 1.71,
-      "lowRrWarning": false
+      "lowRrWarning": false,
+      "redFlag": false,
+      "safetyLabel": "✅ 目前無官方異常警示"
     }
   ],
   "totalQualified": 2,
-  "note": "新策略 11：60日布林帶寬百分位≤35%、5日均量≤20日均量0.8x、站穩20MA、距60日高≤8%、5日均額≥1億、通過V9.57流動性。"
+  "note": "找出股價橫盤壓縮、成交量變小、還站穩月線且離前高不遠的股票，常出現在起漲前夕。"
 }

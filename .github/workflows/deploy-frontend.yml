@@ -19,6 +19,7 @@ on:
       - 'quant-strategies.html'
       - 'data/bollinger-squeeze/**'
       - 'data/high-flag/**'
+      - 'data/consensus/**'
       - 'data/perf-5d/**'
       - 'stock-pattern-progress-ui.mjs'
       - 'stock-daytrade-pricecards-ui.mjs'

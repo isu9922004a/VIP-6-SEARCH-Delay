@@ -1,0 +1,47 @@
+{
+  "schema": "STRATEGY_CONSENSUS_V1",
+  "asOf": "2026-12-22",
+  "marketSha256": "0e43d8a9b3ddf7f4a0694168de5a4c555dbf9935ddb8597bf7fb5d704e89b420",
+  "activeStrategies": [
+    {
+      "name": "1｜主升段",
+      "count": 0
+    },
+    {
+      "name": "2｜隔日當沖",
+      "count": 0
+    },
+    {
+      "name": "3｜強勢飆股",
+      "count": 8
+    },
+    {
+      "name": "4｜主力生命線",
+      "count": 1
+    },
+    {
+      "name": "5｜帶量突破月線",
+      "count": 2
+    },
+    {
+      "name": "6｜強化 MACD+",
+      "count": 3
+    },
+    {
+      "name": "10｜10天均線N字勾",
+      "count": 0
+    },
+    {
+      "name": "11｜布林壓縮",
+      "count": 2
+    },
+    {
+      "name": "12｜高檔旗形",
+      "count": 20
+    }
+  ],
+  "redFlagCheckReady": true,
+  "totalMatches": 0,
+  "candidates": [],
+  "note": "這裡列出今天「同時被 2 種以上選股方法挑中」的股票，並自動幫你檢查有沒有官方注意／處置紅燈。"
+}

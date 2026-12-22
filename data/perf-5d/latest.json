@@ -2,29 +2,82 @@
   "schema": "STRATEGY_PERF_5D_V1",
   "asOf": "2026-12-22",
   "marketSha256": "0e43d8a9b3ddf7f4a0694168de5a4c555dbf9935ddb8597bf7fb5d704e89b420",
-  "window": "近 20 交易日（滿 5 個後續交易日樣本）",
+  "entryBasis": "NEXT_OPEN",
+  "window": "隔天開盤價買進（跳過買不到的漲停開盤），統計 1 週／2 週／1 個月成績",
   "strategies": [
     {
       "id": "squeeze11",
-      "name": "11｜布林極致壓縮蓄勢",
+      "name": "11｜布林壓縮蓄勢",
       "source": "replay",
-      "samples": 26,
-      "hit5PctRate": 7.69,
-      "winRate": 61.54,
-      "avgMaxGainPct": 3.05,
-      "avgCloseReturnPct": 0.36,
-      "avgMaePct": -2.53
+      "samples": 29,
+      "hit5PctRate": 10.34,
+      "winRate": 51.72,
+      "avgMaxGainPct": 3.5,
+      "avgCloseReturnPct": -0.22,
+      "avgMaePct": -2.94,
+      "horizons": {
+        "t5": {
+          "samples": 29,
+          "hit5PctRate": 10.34,
+          "winRate": 51.72,
+          "avgMaxGainPct": 3.5,
+          "avgCloseReturnPct": -0.22,
+          "avgMaePct": -2.94
+        },
+        "t10": {
+          "samples": 9,
+          "hit5PctRate": 44.44,
+          "winRate": 44.44,
+          "avgMaxGainPct": 5,
+          "avgCloseReturnPct": -3.69,
+          "avgMaePct": -8.84
+        },
+        "t20": {
+          "samples": 4,
+          "hit5PctRate": 25,
+          "winRate": 0,
+          "avgMaxGainPct": 4.97,
+          "avgCloseReturnPct": -11.73,
+          "avgMaePct": -15.78
+        }
+      }
     },
     {
       "id": "flag12",
-      "name": "12｜高檔縮量旗形接力",
+      "name": "12｜高檔縮量旗形",
       "source": "replay",
-      "samples": 167,
-      "hit5PctRate": 43.71,
-      "winRate": 58.68,
-      "avgMaxGainPct": 6.62,
-      "avgCloseReturnPct": 2.12,
-      "avgMaePct": -4.61
+      "samples": 252,
+      "hit5PctRate": 40.08,
+      "winRate": 46.83,
+      "avgMaxGainPct": 5.96,
+      "avgCloseReturnPct": -0.08,
+      "avgMaePct": -5.8,
+      "horizons": {
+        "t5": {
+          "samples": 252,
+          "hit5PctRate": 40.08,
+          "winRate": 46.83,
+          "avgMaxGainPct": 5.96,
+          "avgCloseReturnPct": -0.08,
+          "avgMaePct": -5.8
+        },
+        "t10": {
+          "samples": 173,
+          "hit5PctRate": 49.13,
+          "winRate": 39.31,
+          "avgMaxGainPct": 7.13,
+          "avgCloseReturnPct": -2.75,
+          "avgMaePct": -10.3
+        },
+        "t20": {
+          "samples": 95,
+          "hit5PctRate": 41.05,
+          "winRate": 27.37,
+          "avgMaxGainPct": 7.4,
+          "avgCloseReturnPct": -5.53,
+          "avgMaePct": -14.81
+        }
+      }
     },
     {
       "id": "momentum1",
@@ -35,63 +88,219 @@
       "winRate": null,
       "avgMaxGainPct": null,
       "avgCloseReturnPct": null,
-      "avgMaePct": null
+      "avgMaePct": null,
+      "horizons": {
+        "t5": {
+          "samples": 0,
+          "hit5PctRate": null,
+          "winRate": null,
+          "avgMaxGainPct": null,
+          "avgCloseReturnPct": null,
+          "avgMaePct": null
+        },
+        "t10": {
+          "samples": 0,
+          "hit5PctRate": null,
+          "winRate": null,
+          "avgMaxGainPct": null,
+          "avgCloseReturnPct": null,
+          "avgMaePct": null
+        },
+        "t20": {
+          "samples": 0,
+          "hit5PctRate": null,
+          "winRate": null,
+          "avgMaxGainPct": null,
+          "avgCloseReturnPct": null,
+          "avgMaePct": null
+        }
+      }
     },
     {
       "id": "daytrade2",
-      "name": "2｜隔日做多現股當沖",
+      "name": "2｜隔日做多當沖",
       "source": "archive",
       "samples": 0,
       "hit5PctRate": null,
       "winRate": null,
       "avgMaxGainPct": null,
       "avgCloseReturnPct": null,
-      "avgMaePct": null
+      "avgMaePct": null,
+      "horizons": {
+        "t5": {
+          "samples": 0,
+          "hit5PctRate": null,
+          "winRate": null,
+          "avgMaxGainPct": null,
+          "avgCloseReturnPct": null,
+          "avgMaePct": null
+        },
+        "t10": {
+          "samples": 0,
+          "hit5PctRate": null,
+          "winRate": null,
+          "avgMaxGainPct": null,
+          "avgCloseReturnPct": null,
+          "avgMaePct": null
+        },
+        "t20": {
+          "samples": 0,
+          "hit5PctRate": null,
+          "winRate": null,
+          "avgMaxGainPct": null,
+          "avgCloseReturnPct": null,
+          "avgMaePct": null
+        }
+      }
     },
     {
       "id": "strong3",
       "name": "3｜強勢飆股",
       "source": "archive",
       "samples": 52,
-      "hit5PctRate": 76.92,
-      "winRate": 61.54,
-      "avgMaxGainPct": 16.59,
-      "avgCloseReturnPct": 9.3,
-      "avgMaePct": -7.66
+      "hit5PctRate": 75,
+      "winRate": 65.38,
+      "avgMaxGainPct": 16.75,
+      "avgCloseReturnPct": 9.53,
+      "avgMaePct": -7.48,
+      "horizons": {
+        "t5": {
+          "samples": 52,
+          "hit5PctRate": 75,
+          "winRate": 65.38,
+          "avgMaxGainPct": 16.75,
+          "avgCloseReturnPct": 9.53,
+          "avgMaePct": -7.48
+        },
+        "t10": {
+          "samples": 33,
+          "hit5PctRate": 81.82,
+          "winRate": 66.67,
+          "avgMaxGainPct": 26.18,
+          "avgCloseReturnPct": 15.32,
+          "avgMaePct": -10.76
+        },
+        "t20": {
+          "samples": 0,
+          "hit5PctRate": null,
+          "winRate": null,
+          "avgMaxGainPct": null,
+          "avgCloseReturnPct": null,
+          "avgMaePct": null
+        }
+      }
     },
     {
       "id": "mainforce4",
-      "name": "4｜主力生命線成本",
+      "name": "4｜主力生命線",
       "source": "archive",
       "samples": 19,
-      "hit5PctRate": 47.37,
-      "winRate": 57.89,
-      "avgMaxGainPct": 7.36,
-      "avgCloseReturnPct": 2.91,
-      "avgMaePct": -5.51
+      "hit5PctRate": 42.11,
+      "winRate": 42.11,
+      "avgMaxGainPct": 6.34,
+      "avgCloseReturnPct": 1.92,
+      "avgMaePct": -6.42,
+      "horizons": {
+        "t5": {
+          "samples": 19,
+          "hit5PctRate": 42.11,
+          "winRate": 42.11,
+          "avgMaxGainPct": 6.34,
+          "avgCloseReturnPct": 1.92,
+          "avgMaePct": -6.42
+        },
+        "t10": {
+          "samples": 9,
+          "hit5PctRate": 22.22,
+          "winRate": 33.33,
+          "avgMaxGainPct": 4.06,
+          "avgCloseReturnPct": -1.1,
+          "avgMaePct": -10.62
+        },
+        "t20": {
+          "samples": 0,
+          "hit5PctRate": null,
+          "winRate": null,
+          "avgMaxGainPct": null,
+          "avgCloseReturnPct": null,
+          "avgMaePct": null
+        }
+      }
     },
     {
       "id": "lowbase5",
-      "name": "5｜帶量突破20日均線",
+      "name": "5｜帶量突破月線",
       "source": "archive",
       "samples": 16,
-      "hit5PctRate": 50,
-      "winRate": 25,
-      "avgMaxGainPct": 5.53,
-      "avgCloseReturnPct": -2.6,
-      "avgMaePct": -10.82
+      "hit5PctRate": 43.75,
+      "winRate": 31.25,
+      "avgMaxGainPct": 6.7,
+      "avgCloseReturnPct": -1.42,
+      "avgMaePct": -9.9,
+      "horizons": {
+        "t5": {
+          "samples": 16,
+          "hit5PctRate": 43.75,
+          "winRate": 31.25,
+          "avgMaxGainPct": 6.7,
+          "avgCloseReturnPct": -1.42,
+          "avgMaePct": -9.9
+        },
+        "t10": {
+          "samples": 5,
+          "hit5PctRate": 40,
+          "winRate": 0,
+          "avgMaxGainPct": 5.64,
+          "avgCloseReturnPct": -5.42,
+          "avgMaePct": -13.8
+        },
+        "t20": {
+          "samples": 0,
+          "hit5PctRate": null,
+          "winRate": null,
+          "avgMaxGainPct": null,
+          "avgCloseReturnPct": null,
+          "avgMaePct": null
+        }
+      }
     },
     {
       "id": "macd6",
       "name": "6｜強化 MACD+",
       "source": "archive",
       "samples": 26,
-      "hit5PctRate": 53.85,
-      "winRate": 11.54,
-      "avgMaxGainPct": 5.25,
+      "hit5PctRate": 42.31,
+      "winRate": 15.38,
+      "avgMaxGainPct": 5.26,
       "avgCloseReturnPct": -7.52,
-      "avgMaePct": -11.62
+      "avgMaePct": -11.61,
+      "horizons": {
+        "t5": {
+          "samples": 26,
+          "hit5PctRate": 42.31,
+          "winRate": 15.38,
+          "avgMaxGainPct": 5.26,
+          "avgCloseReturnPct": -7.52,
+          "avgMaePct": -11.61
+        },
+        "t10": {
+          "samples": 24,
+          "hit5PctRate": 45.83,
+          "winRate": 12.5,
+          "avgMaxGainPct": 7.19,
+          "avgCloseReturnPct": -8.43,
+          "avgMaePct": -22.5
+        },
+        "t20": {
+          "samples": 0,
+          "hit5PctRate": null,
+          "winRate": null,
+          "avgMaxGainPct": null,
+          "avgCloseReturnPct": null,
+          "avgMaePct": null
+        }
+      }
     }
   ],
-  "note": "以封存日收盤價進場、統計其後 5 個完整交易日表現；未計手續費與證交稅，僅供策略健檢參考。"
+  "note": "用「隔天開盤價」當買價，比收盤價更接近真實買得到的情況；未扣手續費與證交稅，僅供參考。"
 }

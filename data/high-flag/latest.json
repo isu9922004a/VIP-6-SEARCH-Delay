@@ -23,10 +23,12 @@
       "atr14": 6.71,
       "stopLoss": 79.06,
       "tag": "NEAR_RESISTANCE",
-      "label": "上方壓力過近（RR<1.4）",
+      "label": "離前高壓力太近，小心遇壓",
       "high60": 89.7,
       "rr": 1.4,
-      "lowRrWarning": true
+      "lowRrWarning": true,
+      "redFlag": false,
+      "safetyLabel": "✅ 目前無官方異常警示"
     },
     {
       "code": "3564",
@@ -44,10 +46,12 @@
       "atr14": 5.16,
       "stopLoss": 65.42,
       "tag": "NEAR_RESISTANCE",
-      "label": "上方壓力過近（RR<1.4）",
+      "label": "離前高壓力太近，小心遇壓",
       "high60": 75.3,
       "rr": 1.26,
-      "lowRrWarning": true
+      "lowRrWarning": true,
+      "redFlag": false,
+      "safetyLabel": "✅ 目前無官方異常警示"
     },
     {
       "code": "1477",
@@ -65,10 +69,12 @@
       "atr14": 14.46,
       "stopLoss": 288.31,
       "tag": "NEAR_RESISTANCE",
-      "label": "上方壓力過近（RR<1.4）",
+      "label": "離前高壓力太近，小心遇壓",
       "high60": 300,
       "rr": 0.21,
-      "lowRrWarning": true
+      "lowRrWarning": true,
+      "redFlag": false,
+      "safetyLabel": "✅ 目前無官方異常警示"
     },
     {
       "code": "8415",
@@ -86,10 +92,12 @@
       "atr14": 2.41,
       "stopLoss": 51.71,
       "tag": "NORMAL",
-      "label": "區間空間正常",
+      "label": "上方還有漲幅空間",
       "high60": 54.9,
       "rr": 1.47,
-      "lowRrWarning": false
+      "lowRrWarning": false,
+      "redFlag": false,
+      "safetyLabel": "✅ 目前無官方異常警示"
     },
     {
       "code": "6919",
@@ -107,10 +115,12 @@
       "atr14": 6.22,
       "stopLoss": 80.55,
       "tag": "NORMAL",
-      "label": "區間空間正常",
+      "label": "上方還有漲幅空間",
       "high60": 88.8,
       "rr": 3.02,
-      "lowRrWarning": false
+      "lowRrWarning": false,
+      "redFlag": false,
+      "safetyLabel": "✅ 目前無官方異常警示"
     },
     {
       "code": "6811",
@@ -128,10 +138,12 @@
       "atr14": 22.86,
       "stopLoss": 268.02,
       "tag": "NORMAL",
-      "label": "區間空間正常",
+      "label": "上方還有漲幅空間",
       "high60": 293,
       "rr": 2.85,
-      "lowRrWarning": false
+      "lowRrWarning": false,
+      "redFlag": false,
+      "safetyLabel": "✅ 目前無官方異常警示"
     },
     {
       "code": "6277",
@@ -149,10 +161,12 @@
       "atr14": 3.96,
       "stopLoss": 80.14,
       "tag": "NORMAL",
-      "label": "區間空間正常",
+      "label": "上方還有漲幅空間",
       "high60": 103.5,
       "rr": 3.91,
-      "lowRrWarning": false
+      "lowRrWarning": false,
+      "redFlag": false,
+      "safetyLabel": "✅ 目前無官方異常警示"
     },
     {
       "code": "3661",
@@ -170,10 +184,12 @@
       "atr14": 335,
       "stopLoss": 4515.24,
       "tag": "NEAR_RESISTANCE",
-      "label": "上方壓力過近（RR<1.4）",
+      "label": "離前高壓力太近，小心遇壓",
       "high60": 4820,
       "rr": 1.03,
-      "lowRrWarning": true
+      "lowRrWarning": true,
+      "redFlag": false,
+      "safetyLabel": "✅ 目前無官方異常警示"
     },
     {
       "code": "6834",
@@ -191,10 +207,12 @@
       "atr14": 7.64,
       "stopLoss": 97.91,
       "tag": "NORMAL",
-      "label": "區間空間正常",
+      "label": "上方還有漲幅空間",
       "high60": 168,
       "rr": 16.14,
-      "lowRrWarning": false
+      "lowRrWarning": false,
+      "redFlag": false,
+      "safetyLabel": "✅ 目前無官方異常警示"
     },
     {
       "code": "6290",
@@ -212,10 +230,12 @@
       "atr14": 12.21,
       "stopLoss": 171.19,
       "tag": "NORMAL",
-      "label": "區間空間正常",
+      "label": "上方還有漲幅空間",
       "high60": 292.5,
       "rr": 51.52,
-      "lowRrWarning": false
+      "lowRrWarning": false,
+      "redFlag": false,
+      "safetyLabel": "✅ 目前無官方異常警示"
     },
     {
       "code": "3605",
@@ -233,10 +253,12 @@
       "atr14": 11.28,
       "stopLoss": 108.35,
       "tag": "NORMAL",
-      "label": "區間空間正常",
+      "label": "上方還有漲幅空間",
       "high60": 194,
       "rr": 31.32,
-      "lowRrWarning": false
+      "lowRrWarning": false,
+      "redFlag": false,
+      "safetyLabel": "✅ 目前無官方異常警示"
     },
     {
       "code": "8069",
@@ -254,10 +276,12 @@
       "atr14": 8.14,
       "stopLoss": 138.23,
       "tag": "NORMAL",
-      "label": "區間空間正常",
+      "label": "上方還有漲幅空間",
       "high60": 162,
       "rr": 1.43,
-      "lowRrWarning": false
+      "lowRrWarning": false,
+      "redFlag": false,
+      "safetyLabel": "✅ 目前無官方異常警示"
     },
     {
       "code": "6282",
@@ -275,10 +299,12 @@
       "atr14": 1.9,
       "stopLoss": 33.08,
       "tag": "NORMAL",
-      "label": "區間空間正常",
+      "label": "上方還有漲幅空間",
       "high60": 46.7,
       "rr": 9.32,
-      "lowRrWarning": false
+      "lowRrWarning": false,
+      "redFlag": false,
+      "safetyLabel": "✅ 目前無官方異常警示"
     },
     {
       "code": "3035",
@@ -296,10 +322,12 @@
       "atr14": 13.36,
       "stopLoss": 191.09,
       "tag": "NORMAL",
-      "label": "區間空間正常",
+      "label": "上方還有漲幅空間",
       "high60": 231.5,
       "rr": 3.8,
-      "lowRrWarning": false
+      "lowRrWarning": false,
+      "redFlag": false,
+      "safetyLabel": "✅ 目前無官方異常警示"
     },
     {
       "code": "6533",
@@ -317,10 +345,12 @@
       "atr14": 19.54,
       "stopLoss": 234.53,
       "tag": "NORMAL",
-      "label": "區間空間正常",
+      "label": "上方還有漲幅空間",
       "high60": 366.5,
       "rr": 8.45,
-      "lowRrWarning": false
+      "lowRrWarning": false,
+      "redFlag": false,
+      "safetyLabel": "✅ 目前無官方異常警示"
     },
     {
       "code": "3036",
@@ -338,10 +368,12 @@
       "atr14": 8.21,
       "stopLoss": 184.69,
       "tag": "NORMAL",
-      "label": "區間空間正常",
+      "label": "上方還有漲幅空間",
       "high60": 223.5,
       "rr": 4.7,
-      "lowRrWarning": false
+      "lowRrWarning": false,
+      "redFlag": false,
+      "safetyLabel": "✅ 目前無官方異常警示"
     },
     {
       "code": "2367",
@@ -359,10 +391,12 @@
       "atr14": 2.93,
       "stopLoss": 35.65,
       "tag": "NORMAL",
-      "label": "區間空間正常",
+      "label": "上方還有漲幅空間",
       "high60": 49.65,
       "rr": 11.17,
-      "lowRrWarning": false
+      "lowRrWarning": false,
+      "redFlag": false,
+      "safetyLabel": "✅ 目前無官方異常警示"
     },
     {
       "code": "3090",
@@ -380,10 +414,12 @@
       "atr14": 8.49,
       "stopLoss": 114.36,
       "tag": "NORMAL",
-      "label": "區間空間正常",
+      "label": "上方還有漲幅空間",
       "high60": 192.5,
       "rr": 15.84,
-      "lowRrWarning": false
+      "lowRrWarning": false,
+      "redFlag": false,
+      "safetyLabel": "✅ 目前無官方異常警示"
     },
     {
       "code": "9933",
@@ -401,10 +437,12 @@
       "atr14": 3.4,
       "stopLoss": 55.91,
       "tag": "NORMAL",
-      "label": "區間空間正常",
+      "label": "上方還有漲幅空間",
       "high60": 64.2,
       "rr": 1.87,
-      "lowRrWarning": false
+      "lowRrWarning": false,
+      "redFlag": false,
+      "safetyLabel": "✅ 目前無官方異常警示"
     },
     {
       "code": "2615",
@@ -422,12 +460,14 @@
       "atr14": 4.76,
       "stopLoss": 99.28,
       "tag": "NORMAL",
-      "label": "區間空間正常",
+      "label": "上方還有漲幅空間",
       "high60": 129.5,
       "rr": 4.28,
-      "lowRrWarning": false
+      "lowRrWarning": false,
+      "redFlag": false,
+      "safetyLabel": "✅ 目前無官方異常警示"
     }
   ],
   "totalQualified": 23,
-  "note": "新策略 12：20日超額報酬RS≥10%、量縮（中位量比≤0.75x或20日均量比≤0.85x）、守住5MA、當日漲跌-2.5%～+2.5%、5日均額≥1億、通過V9.57流動性。"
+  "note": "找出過去一個月比大盤強很多、最近休息量縮但守住 5 日線的股票，適合不敢追高時等二次上車。"
 }
