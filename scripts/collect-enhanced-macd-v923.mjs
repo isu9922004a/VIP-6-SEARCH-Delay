@@ -468,6 +468,17 @@ export async function collect(root, fetcher = fetch, now = new Date(), {
         return;
       }
       feeds[market][key] = await readOfficial(typeof source === 'function' ? source(date) : source, fetcher,{retainBody:key==='companies'&&(!!companyCacheRead||!!companyCacheWrite)});
+      if (market === 'TWSE' && key === 'companies' && SOURCES.twsePublicCompanies) {
+        try {
+          const pub = await readOfficial(SOURCES.twsePublicCompanies, fetcher);
+          const seen = new Set((feeds[market][key].rows || []).map(r => String(r?.公司代號 || '').trim()).filter(Boolean));
+          const extra = (pub.rows || []).filter(r => {
+            const code = String(r?.公司代號 || '').trim();
+            return code && !seen.has(code);
+          });
+          if (extra.length) feeds[market][key].rows = [...feeds[market][key].rows, ...extra];
+        } catch (_) {}
+      }
       receipts.push({ market, dataset: key, ...feeds[market][key].receipt });
     } catch (error) {
       errors.push(market + ' ' + key + '：' + error.message);
