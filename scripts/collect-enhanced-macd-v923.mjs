@@ -471,10 +471,11 @@ export async function collect(root, fetcher = fetch, now = new Date(), {
       if (market === 'TWSE' && key === 'companies' && SOURCES.twsePublicCompanies) {
         try {
           const pub = await readOfficial(SOURCES.twsePublicCompanies, fetcher);
+          const snapshotCodes = new Set(snapshot.rows.filter(r => r.market === 'TWSE').map(r => String(r.code)));
           const seen = new Set((feeds[market][key].rows || []).map(r => String(r?.公司代號 || '').trim()).filter(Boolean));
           const extra = (pub.rows || []).filter(r => {
             const code = String(r?.公司代號 || '').trim();
-            return code && !seen.has(code);
+            return code && snapshotCodes.has(code) && !seen.has(code);
           });
           if (extra.length) feeds[market][key].rows = [...feeds[market][key].rows, ...extra];
         } catch (_) {}
