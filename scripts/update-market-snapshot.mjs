@@ -52,6 +52,7 @@ export const SOURCES = Object.freeze({
   tpexQuotesByDateBase: 'https://www.tpex.org.tw/www/zh-tw/afterTrading/otc',
   tpexQuotesByDateLegacyBase: 'https://www.tpex.org.tw/www/zh-tw/afterTrading/dailyQuotes',
   twseCompanies: 'https://openapi.twse.com.tw/v1/opendata/t187ap03_L',
+  twsePublicCompanies: 'https://openapi.twse.com.tw/v1/opendata/t187ap03_P',
   tpexCompanies: 'https://www.tpex.org.tw/openapi/v1/mopsfin_t187ap03_O',
   twseHolidaySchedule: 'https://openapi.twse.com.tw/v1/holidaySchedule/holidaySchedule'
 });
@@ -749,9 +750,25 @@ export async function main() {
     console.warn(`TWSE market calendar unavailable; 2026 fallback only｜${error?.message||error}`);
   }
 
+  const fetchTwseCompanies = async (attempts = 3) => {
+    const listed = await fetchJsonArray(SOURCES.twseCompanies, 'TWSE company list', attempts);
+    try {
+      const pub = await fetchJsonArray(SOURCES.twsePublicCompanies, 'TWSE public/TIB company list', 2);
+      const seen = new Set(listed.rows.map(r => String(r?.公司代號 || '').trim()).filter(Boolean));
+      const extra = pub.rows.filter(r => {
+        const code = String(r?.公司代號 || '').trim();
+        return code && !seen.has(code);
+      });
+      if (extra.length) return { ...listed, rows: [...listed.rows, ...extra] };
+    } catch (error) {
+      console.warn(`TWSE public/TIB company list unavailable; using t187ap03_L only｜${error?.message || error}`);
+    }
+    return listed;
+  };
+
   const [{twse:twseLatest,tpex:tpexQuotes},twseCompanies,tpexCompanies] = await Promise.all([
     loadOfficialQuotePair({calendar:marketCalendar,now}),
-    fetchJsonArray(SOURCES.twseCompanies,'TWSE company list'),
+    fetchTwseCompanies(),
     fetchJsonArray(SOURCES.tpexCompanies,'TPEx company list')
   ]);
   const initialTwseDate = latestMarketQuoteDate(twseLatest.rows);
@@ -805,7 +822,7 @@ export async function main() {
       reconciliation: reconciled.events
     }
   },{reloadCompany: market=>market==='TWSE'
-    ?fetchJsonArray(SOURCES.twseCompanies,'TWSE company list',2)
+    ?fetchTwseCompanies(2)
     :fetchJsonArray(SOURCES.tpexCompanies,'TPEx company list',2)});
 
   const previous = await readJsonIfExists(LATEST_PATH);
