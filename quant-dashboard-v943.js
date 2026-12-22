@@ -13,7 +13,21 @@
       link.className = 'mini-btn n-hook-ma10-entry';
       link.href = './n-hook-ma10.html';
       link.textContent = '📈 10｜10 天均線 N 字勾';
-      shortcuts.prepend(link);
+      const mk = (id, href, text) => {
+        const a = document.createElement('a');
+        a.id = id;
+        a.className = 'mini-btn n-hook-ma10-entry';
+        a.href = href;
+        a.textContent = text;
+        if (a.style) a.style.marginInlineStart = '6px';
+        return a;
+      };
+      shortcuts.prepend(
+        link,
+        mk('squeeze11Link', './quant-strategies.html?tab=squeeze', '🔬 11｜布林壓縮'),
+        mk('flag12Link', './quant-strategies.html?tab=flag', '🚩 12｜高檔旗形'),
+        mk('perf5dLink', './quant-strategies.html?tab=perf', '🏆 5日績效')
+      );
     }
     const footer = document.querySelector('body.ui-polish-v1 > footer.footer');
     const notes = [...document.querySelectorAll('main .macdplus-disclaimer')];

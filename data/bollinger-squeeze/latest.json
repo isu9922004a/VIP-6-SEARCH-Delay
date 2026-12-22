@@ -1,0 +1,52 @@
+{
+  "schema": "BOLLINGER_SQUEEZE_V1",
+  "asOf": "2026-12-22",
+  "marketSha256": "0e43d8a9b3ddf7f4a0694168de5a4c555dbf9935ddb8597bf7fb5d704e89b420",
+  "universe": 1946,
+  "evaluated": 1678,
+  "complete": false,
+  "candidates": [
+    {
+      "code": "1476",
+      "name": "儒鴻",
+      "market": "TWSE",
+      "industry": "紡織纖維",
+      "close": 396.5,
+      "ma20": 384,
+      "bbWidthPct": 11,
+      "bbPercentile": 1.67,
+      "volRatio5v20": 0.74,
+      "distHigh60Pct": 2.22,
+      "avgTurnover5Yi": 5.52,
+      "atr14": 15.86,
+      "stopLoss": 376.32,
+      "tag": "BLUE_SKY",
+      "label": "Blue-Sky 無套牢壓",
+      "high60": 405.5,
+      "rr": 2.36,
+      "lowRrWarning": false
+    },
+    {
+      "code": "2603",
+      "name": "長榮",
+      "market": "TWSE",
+      "industry": "航運業",
+      "close": 259.5,
+      "ma20": 255.83,
+      "bbWidthPct": 9.98,
+      "bbPercentile": 21.67,
+      "volRatio5v20": 0.61,
+      "distHigh60Pct": 5.46,
+      "avgTurnover5Yi": 25.05,
+      "atr14": 8.82,
+      "stopLoss": 250.71,
+      "tag": "NORMAL",
+      "label": "區間空間正常",
+      "high60": 274.5,
+      "rr": 1.71,
+      "lowRrWarning": false
+    }
+  ],
+  "totalQualified": 2,
+  "note": "新策略 11：60日布林帶寬百分位≤35%、5日均量≤20日均量0.8x、站穩20MA、距60日高≤8%、5日均額≥1億、通過V9.57流動性。"
+}

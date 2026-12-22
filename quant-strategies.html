@@ -1,0 +1,235 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>11・12 量化新策略與 5 日績效｜石頭少爺 Agent</title>
+<link rel="icon" href="data:,">
+<style>
+:root{color-scheme:light dark;--bg:#f1f5fa;--card:#fff;--elevated:#e8eff7;--ink:#172235;--sub:#41546d;--line:#cfdae8;--accent:#1c4c86;--bull:#c81e1e;--bear:#15803d;--warn:#92400e;--warn-bg:#fef3c7;--sky:#0369a1;--sky-bg:#e0f2fe}
+@media(prefers-color-scheme:dark){:root{--bg:#0b111e;--card:#111927;--elevated:#172235;--ink:#f1f5f9;--sub:#a6b4c8;--line:rgba(148,163,184,.2);--accent:#60a5fa;--bull:#f87171;--bear:#4ade80;--warn:#fcd34d;--warn-bg:rgba(245,158,11,.18);--sky:#7dd3fc;--sky-bg:rgba(56,189,248,.16)}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 system-ui,-apple-system,sans-serif;font-variant-numeric:tabular-nums}
+main{max-width:56rem;margin:auto;padding:1rem max(1rem,env(safe-area-inset-right)) 3rem}
+a{color:var(--accent);font-weight:700;text-decoration:none}
+a:hover{text-decoration:underline}
+h1{font-size:clamp(1.45rem,5vw,2rem);margin:.5rem 0 .25rem;line-height:1.25}
+.sub{color:var(--sub);margin:0 0 1rem;font-size:.94rem}
+.tabs{display:flex;gap:.5rem;flex-wrap:wrap;margin:1rem 0}
+.tab{flex:1 1 auto;min-height:44px;padding:.5rem .75rem;border:1px solid var(--line);border-radius:.7rem;background:var(--card);color:var(--ink);font:inherit;font-weight:700;cursor:pointer}
+.tab[aria-selected="true"]{background:var(--accent);color:#fff;border-color:var(--accent)}
+.status{background:var(--card);border:1px solid var(--line);border-inline-start:.32rem solid var(--accent);border-radius:.75rem;padding:.75rem 1rem;margin:.75rem 0;font-size:.95rem}
+.cards{list-style:none;padding:0;margin:0;display:grid;gap:.75rem}
+.card{background:var(--card);border:1px solid var(--line);border-radius:.85rem;padding:.95rem 1rem}
+.card-head{display:flex;justify-content:space-between;align-items:flex-start;gap:.5rem;flex-wrap:wrap}
+.card h2{font-size:1.1rem;margin:0}
+.badges{display:flex;gap:.35rem;flex-wrap:wrap;margin-top:.35rem}
+.badge{font-size:.78rem;font-weight:700;padding:.15rem .55rem;border-radius:999px;background:var(--elevated);color:var(--sub)}
+.badge.sky{background:var(--sky-bg);color:var(--sky)}
+.badge.warn{background:var(--warn-bg);color:var(--warn)}
+.metrics{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:.45rem;margin:.65rem 0 .4rem;padding:.6rem;background:var(--elevated);border-radius:.6rem;font-size:.88rem}
+.metrics div span{display:block;color:var(--sub);font-size:.78rem}
+.metrics div strong{font-size:.98rem}
+.up{color:var(--bull)}.dn{color:var(--bear)}
+.table-wrap{overflow-x:auto;background:var(--card);border:1px solid var(--line);border-radius:.85rem}
+table{width:100%;border-collapse:collapse;font-size:.9rem;min-width:520px}
+th,td{padding:.65rem .75rem;border-bottom:1px solid var(--line);text-align:right;white-space:nowrap}
+th:first-child,td:first-child{text-align:left;position:sticky;left:0;background:var(--card)}
+th{color:var(--sub);font-weight:700;font-size:.82rem}
+tr:last-child td{border-bottom:0}
+details{background:var(--card);border:1px solid var(--line);border-radius:.75rem;padding:.75rem 1rem;margin:1rem 0;font-size:.92rem}
+summary{cursor:pointer;font-weight:700}
+footer{margin-top:1.5rem;font-size:.85rem;color:var(--sub)}
+code{background:var(--elevated);padding:.1rem .35rem;border-radius:.3rem;font-size:.86em}
+[hidden]{display:none!important}
+</style>
+</head>
+<body>
+<main>
+<header>
+  <a href="./">← 返回石頭少爺總覽</a>
+  <h1>量化新策略與 5 日績效</h1>
+  <p class="sub">借鏡市場強勢濾網優化｜整合布林壓縮、高檔縮量旗形、Blue-Sky / 賺賠比警示與真實 5 日回測。</p>
+</header>
+
+<div class="tabs" role="tablist" aria-label="策略分頁">
+  <button class="tab" type="button" role="tab" data-tab="squeeze" aria-selected="true">11｜布林壓縮蓄勢</button>
+  <button class="tab" type="button" role="tab" data-tab="flag" aria-selected="false">12｜高檔縮量旗形</button>
+  <button class="tab" type="button" role="tab" data-tab="perf" aria-selected="false">🏆 5 日績效</button>
+</div>
+
+<p id="status" class="status" role="status" aria-live="polite">正在載入最新盤後資料…</p>
+
+<section id="panel-squeeze" role="tabpanel">
+  <ol id="list-squeeze" class="cards"></ol>
+  <details>
+    <summary>策略 11 篩選條件（布林極致壓縮蓄勢）</summary>
+    <p>60 日布林帶寬百分位 ≤ 35%、5 日均量 ≤ 20 日均量 0.8x、收盤站穩 20MA、距 60 日高 ≤ 8%、5 日均成交額 ≥ 1 億、通過 V9.57 流動性核驗。</p>
+    <p>Telegram 可輸入 <code>/bb</code> 或 <code>/s11</code> 查詢同一份榜單。</p>
+  </details>
+</section>
+
+<section id="panel-flag" role="tabpanel" hidden>
+  <ol id="list-flag" class="cards"></ol>
+  <details>
+    <summary>策略 12 篩選條件（高檔縮量旗形接力）</summary>
+    <p>20 日相對加權指數超額報酬 RS ≥ 10%、量縮回測（5 日中位量比 ≤ 0.75x 或 20 日均量比 ≤ 0.85x）、守住 5MA、當日漲跌收斂在 -2.5%～+2.5%、5 日均成交額 ≥ 1 億、通過 V9.57 流動性核驗。</p>
+    <p>Telegram 可輸入 <code>/flag</code> 或 <code>/s12</code> 查詢同一份榜單。</p>
+  </details>
+</section>
+
+<section id="panel-perf" role="tabpanel" hidden>
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th>策略</th>
+          <th>樣本數</th>
+          <th>5日收紅勝率</th>
+          <th>5日內漲≥5%</th>
+          <th>平均最高漲幅</th>
+          <th>平均收盤報酬</th>
+          <th>平均最大回撤</th>
+        </tr>
+      </thead>
+      <tbody id="perf-body"></tbody>
+    </table>
+  </div>
+  <details>
+    <summary>績效計算口徑說明</summary>
+    <p>以封存日收盤價進場，統計其後 5 個完整交易日表現；未計手續費與證交稅。策略 11/12 採近 20 個交易日歷史回放，策略 1–6 採 <code>data/web-strategy-ranks/</code> 既有封存榜單。</p>
+    <p>Telegram 可輸入 <code>/perf</code> 查詢最新統計。</p>
+  </details>
+</section>
+
+<footer>僅供盤後研究與風險參考，不構成投資建議。</footer>
+</main>
+<script type="module">
+const statusEl = document.getElementById('status');
+const fmt = (n, d = 2) => Number.isFinite(n) ? Number(n).toLocaleString('zh-TW', {maximumFractionDigits: d}) : '—';
+const signed = n => Number.isFinite(n) ? `${n > 0 ? '+' : ''}${fmt(n)}%` : '—';
+
+const cache = {};
+let active = 'squeeze';
+
+function spaceBadge(r) {
+  const b = document.createElement('span');
+  if (r.tag === 'BLUE_SKY') {
+    b.className = 'badge sky';
+    b.textContent = 'Blue-Sky 無套牢壓';
+  } else if (r.lowRrWarning) {
+    b.className = 'badge warn';
+    b.textContent = `⚠️ 上方壓力過近 RR ${fmt(r.rr)}`;
+  } else {
+    b.className = 'badge';
+    b.textContent = `RR ${fmt(r.rr)}`;
+  }
+  return b;
+}
+
+function renderCard(r, mode) {
+  const li = document.createElement('li');
+  li.className = 'card';
+  const head = document.createElement('div');
+  head.className = 'card-head';
+  const title = document.createElement('h2');
+  title.textContent = `${r.code} ${r.name}｜${r.market === 'TWSE' ? '上市' : '上櫃'}`;
+  const price = document.createElement('strong');
+  price.textContent = `${fmt(r.close)} 元`;
+  head.append(title, price);
+
+  const badges = document.createElement('div');
+  badges.className = 'badges';
+  if (r.industry) {
+    const ind = document.createElement('span');
+    ind.className = 'badge';
+    ind.textContent = r.industry;
+    badges.append(ind);
+  }
+  badges.append(spaceBadge(r));
+
+  const grid = document.createElement('div');
+  grid.className = 'metrics';
+  const items = mode === 'squeeze'
+    ? [
+        ['布林帶寬百分位', `${fmt(r.bbPercentile, 0)}%`],
+        ['5/20 日均量比', `${fmt(r.volRatio5v20)}x`],
+        ['距 60 日高', `${fmt(r.distHigh60Pct)}%`],
+        ['ATR 參考停損', `${fmt(r.stopLoss)} 元`],
+      ]
+    : [
+        ['20日 RS 超額報酬', `+${fmt(r.rs20Pct)}%`],
+        ['當日漲跌', signed(r.pct)],
+        ['5日中位量比', `${fmt(r.medVolRatio)}x`],
+        ['ATR 參考停損', `${fmt(r.stopLoss)} 元`],
+      ];
+  for (const [k, v] of items) {
+    const box = document.createElement('div');
+    const s = document.createElement('span'); s.textContent = k;
+    const st = document.createElement('strong'); st.textContent = v;
+    box.append(s, st);
+    grid.append(box);
+  }
+  const link = document.createElement('a');
+  link.href = `./?stock=${encodeURIComponent(r.code)}`;
+  link.textContent = '查看個股完整分析 →';
+  li.append(head, badges, grid, link);
+  return li;
+}
+
+async function fetchJson(path) {
+  if (cache[path]) return cache[path];
+  const res = await fetch(path, {cache: 'no-store'});
+  if (!res.ok) throw Error(path);
+  return (cache[path] = await res.json());
+}
+
+async function renderTab(tab) {
+  active = tab;
+  document.querySelectorAll('.tab').forEach(btn => btn.setAttribute('aria-selected', String(btn.dataset.tab === tab)));
+  ['squeeze', 'flag', 'perf'].forEach(t => document.getElementById('panel-' + t).hidden = t !== tab);
+  try {
+    if (tab === 'squeeze') {
+      const d = await fetchJson('./data/bollinger-squeeze/latest.json');
+      statusEl.textContent = `${d.asOf} 盤後｜已核對 ${d.evaluated}/${d.universe} 檔｜符合 ${d.totalQualified} 檔（顯示前 ${d.candidates.length} 檔）`;
+      document.getElementById('list-squeeze').replaceChildren(...d.candidates.map(r => renderCard(r, 'squeeze')));
+    } else if (tab === 'flag') {
+      const d = await fetchJson('./data/high-flag/latest.json');
+      statusEl.textContent = `${d.asOf} 盤後｜已核對 ${d.evaluated}/${d.universe} 檔｜符合 ${d.totalQualified} 檔（顯示前 ${d.candidates.length} 檔）`;
+      document.getElementById('list-flag').replaceChildren(...d.candidates.map(r => renderCard(r, 'flag')));
+    } else {
+      const d = await fetchJson('./data/perf-5d/latest.json');
+      statusEl.textContent = `${d.asOf} 盤後｜${d.window}`;
+      const body = document.getElementById('perf-body');
+      body.replaceChildren(...d.strategies.map(s => {
+        const tr = document.createElement('tr');
+        const cls = n => !Number.isFinite(n) ? '' : n > 0 ? 'up' : n < 0 ? 'dn' : '';
+        const cells = [
+          [s.name, ''],
+          [s.samples > 0 ? `${s.samples} 筆` : '尚無樣本', ''],
+          [s.winRate !== null ? `${fmt(s.winRate)}%` : '—', ''],
+          [s.hit5PctRate !== null ? `${fmt(s.hit5PctRate)}%` : '—', ''],
+          [signed(s.avgMaxGainPct), cls(s.avgMaxGainPct)],
+          [signed(s.avgCloseReturnPct), cls(s.avgCloseReturnPct)],
+          [signed(s.avgMaePct), cls(s.avgMaePct)],
+        ];
+        for (const [text, c] of cells) {
+          const td = document.createElement('td');
+          td.textContent = text;
+          if (c) td.className = c;
+          tr.append(td);
+        }
+        return tr;
+      }));
+    }
+  } catch {
+    statusEl.textContent = '暫時無法載入盤後資料，請稍後重試。';
+  }
+}
+
+document.querySelectorAll('.tab').forEach(btn => btn.addEventListener('click', () => renderTab(btn.dataset.tab)));
+const initial = new URLSearchParams(location.search).get('tab');
+renderTab(['squeeze', 'flag', 'perf'].includes(initial) ? initial : 'squeeze');
+</script>
+</body>
+</html>
