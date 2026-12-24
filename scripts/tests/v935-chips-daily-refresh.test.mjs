@@ -60,3 +60,13 @@ test('fourth-board index completion skips only verified closed-window outcomes',
  assert.equal(shouldSkipFourthIndexReplay({...opts,index:{...opts.index,tradingCalendar:{...opts.index.tradingCalendar,sourceSha256:'bad'}},now:new Date('2026-12-25T09:00Z')}),false);
  assert.deepEqual(work({tpexPending:true}),{rebuild_chips:false,refresh_ai:true});
 });
+
+
+test('publish a missing AI screen from current chips and verified rankings before retrying optional credit',()=>{
+  assert.deepEqual(work({screen:null,creditReady:false,rankReady:true}),{rebuild_chips:false,refresh_ai:true});
+  assert.deepEqual(work({screen:null,creditReady:false,rankReady:false}),{rebuild_chips:true,refresh_ai:true});
+  assert.deepEqual(work({screen:null,creditReady:false,rankReady:true,stocks:{...stocks,tradeDate:prior}}),{rebuild_chips:true,refresh_ai:true});
+  assert.deepEqual(work({screen:null,creditReady:false,rankReady:true,stocks:{...stocks,productionReady:false}}),{rebuild_chips:true,refresh_ai:true});
+  assert.deepEqual(work({screen:null,creditReady:false,rankReady:true,stocks:{...stocks,sourceSnapshotHash:'b'.repeat(64)}}),{rebuild_chips:true,refresh_ai:true});
+  assert.deepEqual(work({creditReady:false,rankReady:true}),{rebuild_chips:true,refresh_ai:false});
+});

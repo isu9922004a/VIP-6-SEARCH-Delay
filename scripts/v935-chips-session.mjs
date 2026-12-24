@@ -34,7 +34,7 @@ export function selectChipsSession({index, calendar, market, now = new Date(), m
 
 // Separate institutional verification from AI publication so a late AI input
 // can be retried without rebuilding an already verified institutional release.
-export function selectChipsRefreshWork({session, market, stocks, screen, creditReady = true, tpexPending = false}) {
+export function selectChipsRefreshWork({session, market, stocks, screen, creditReady = true, tpexPending = false, rankReady = false}) {
   if (!session?.eligible) return {rebuild_chips:false, refresh_ai:false};
   const date = session.date;
   const snapshotHash = market?.contentSha256;
@@ -44,6 +44,13 @@ export function selectChipsRefreshWork({session, market, stocks, screen, creditR
     stocks.sourceSnapshotHash === snapshotHash;
   const screenCurrent = bound && screen?.schema === 'SHITOU_AI_SCREEN_V942' &&
     screen.date === date && screen.snapshotHash === snapshotHash;
+  // Once the exact-session institutional release and all six rank receipts
+  // are verified, publish a missing AI screen before retrying optional credit.
+  // The next run still retries credit; a stale/unverified chips release can
+  // never take this path. Rebuilding chips always rebuilds the AI downstream.
+  if (chipsCurrent && !screenCurrent && rankReady === true) {
+    return {rebuild_chips:false, refresh_ai:true};
+  }
   return {rebuild_chips:!chipsCurrent || !creditReady, refresh_ai:!chipsCurrent || !screenCurrent || tpexPending};
 }
 
