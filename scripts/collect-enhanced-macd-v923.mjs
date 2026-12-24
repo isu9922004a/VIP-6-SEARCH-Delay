@@ -384,7 +384,8 @@ export function reviewedSuspension(notices,{market,code,date,officialQuote,archi
 }
 
 // A stale official company roster may still list a security whose termination
-// has already taken effect. Never infer a delisting from a missing quote alone.
+// has already taken effect or whose official pre-delisting suspension has
+// begun. Never infer either status from a missing quote alone.
 export function reviewedDelisting(notices,{market,code,date,officialQuote,archivedBar,snapshotHasQuote,company}){
   if(officialQuote!=null||archivedBar!=null||snapshotHasQuote!==false||!Core.validDate(date)||
      !Core.validDate(company?.listingDate))return null;
@@ -393,7 +394,11 @@ export function reviewedDelisting(notices,{market,code,date,officialQuote,archiv
     /^https:\/\/www\.twse\.com\.tw\/zh\/announcement\/announcement\/detail\.html\?[a-fA-F0-9]+=$/.test(row.source||'')&&
     /^臺證[\p{Script=Han}]+字第\d+號$/u.test(row.notice||'')&&row.reason==='終止上市'&&
     Core.validDate(row.announced)&&Core.validDate(row.effective)&&row.announced<row.effective&&
-    company.listingDate<row.effective&&row.effective<=date);
+    company.listingDate<row.effective&&
+    (row.suspendStart===undefined
+      ? row.effective<=date
+      : Core.validDate(row.suspendStart)&&row.announced<row.suspendStart&&
+        company.listingDate<row.suspendStart&&row.suspendStart<row.effective&&row.suspendStart<=date));
   return rows.length===1?rows[0]:null;
 }
 

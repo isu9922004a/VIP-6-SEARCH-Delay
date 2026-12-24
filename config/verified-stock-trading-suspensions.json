@@ -44,6 +44,18 @@
       "source": "https://www.twse.com.tw/zh/announcement/announcement/detail.html?1DC3E89BDCF211F19A80005056BE3760=",
       "reason": "終止上市",
       "companyName": "台揚"
+    },
+    {
+      "kind": "DELISTED",
+      "market": "TWSE",
+      "code": "6674",
+      "effective": "2026-12-31",
+      "suspendStart": "2026-12-23",
+      "announced": "2026-11-30",
+      "notice": "臺證上一字第1151804703號",
+      "source": "https://www.twse.com.tw/zh/announcement/announcement/detail.html?CE1581EEEC6D11F19A80005056BE3760=",
+      "reason": "終止上市",
+      "companyName": "鋐寶科技"
     }
   ]
 }
