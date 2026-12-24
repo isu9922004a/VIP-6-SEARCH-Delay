@@ -1,31 +1,19 @@
 {
   "schema": "STRATEGY_CONSENSUS_V1",
-  "asOf": "2026-12-22",
-  "marketSha256": "0e43d8a9b3ddf7f4a0694168de5a4c555dbf9935ddb8597bf7fb5d704e89b420",
+  "asOf": "2026-12-24",
+  "marketSha256": "9329b2a21fc77ef6f4265d76e5c108d318359c466b40017c2c11d47470eb9bde",
   "activeStrategies": [
     {
-      "name": "1｜主升段",
-      "count": 0
-    },
-    {
-      "name": "2｜隔日當沖",
-      "count": 0
-    },
-    {
-      "name": "3｜強勢飆股",
-      "count": 8
-    },
-    {
       "name": "4｜主力生命線",
-      "count": 1
+      "count": 0
     },
     {
       "name": "5｜帶量突破月線",
-      "count": 2
+      "count": 0
     },
     {
       "name": "6｜強化 MACD+",
-      "count": 3
+      "count": 0
     },
     {
       "name": "10｜10天均線N字勾",
@@ -33,11 +21,11 @@
     },
     {
       "name": "11｜布林壓縮",
-      "count": 2
+      "count": 1
     },
     {
       "name": "12｜高檔旗形",
-      "count": 20
+      "count": 16
     }
   ],
   "redFlagCheckReady": true,

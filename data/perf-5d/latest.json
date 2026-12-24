@@ -1,7 +1,7 @@
 {
   "schema": "STRATEGY_PERF_5D_V1",
-  "asOf": "2026-12-22",
-  "marketSha256": "0e43d8a9b3ddf7f4a0694168de5a4c555dbf9935ddb8597bf7fb5d704e89b420",
+  "asOf": "2026-12-24",
+  "marketSha256": "9329b2a21fc77ef6f4265d76e5c108d318359c466b40017c2c11d47470eb9bde",
   "entryBasis": "NEXT_OPEN",
   "window": "隔天開盤價買進（跳過買不到的漲停開盤），統計 1 週／2 週／1 個月成績",
   "strategies": [
@@ -9,28 +9,28 @@
       "id": "squeeze11",
       "name": "11｜布林壓縮蓄勢",
       "source": "replay",
-      "samples": 29,
-      "hit5PctRate": 10.34,
-      "winRate": 51.72,
-      "avgMaxGainPct": 3.5,
-      "avgCloseReturnPct": -0.22,
-      "avgMaePct": -2.94,
+      "samples": 35,
+      "hit5PctRate": 8.57,
+      "winRate": 48.57,
+      "avgMaxGainPct": 3.31,
+      "avgCloseReturnPct": -0.34,
+      "avgMaePct": -2.95,
       "horizons": {
         "t5": {
-          "samples": 29,
-          "hit5PctRate": 10.34,
-          "winRate": 51.72,
-          "avgMaxGainPct": 3.5,
-          "avgCloseReturnPct": -0.22,
-          "avgMaePct": -2.94
+          "samples": 35,
+          "hit5PctRate": 8.57,
+          "winRate": 48.57,
+          "avgMaxGainPct": 3.31,
+          "avgCloseReturnPct": -0.34,
+          "avgMaePct": -2.95
         },
         "t10": {
-          "samples": 9,
-          "hit5PctRate": 44.44,
-          "winRate": 44.44,
-          "avgMaxGainPct": 5,
-          "avgCloseReturnPct": -3.69,
-          "avgMaePct": -8.84
+          "samples": 16,
+          "hit5PctRate": 37.5,
+          "winRate": 50,
+          "avgMaxGainPct": 4.73,
+          "avgCloseReturnPct": -2.24,
+          "avgMaePct": -6.11
         },
         "t20": {
           "samples": 4,
@@ -46,36 +46,36 @@
       "id": "flag12",
       "name": "12｜高檔縮量旗形",
       "source": "replay",
-      "samples": 252,
-      "hit5PctRate": 40.08,
-      "winRate": 46.83,
-      "avgMaxGainPct": 5.96,
-      "avgCloseReturnPct": -0.08,
-      "avgMaePct": -5.8,
+      "samples": 256,
+      "hit5PctRate": 42.19,
+      "winRate": 48.05,
+      "avgMaxGainPct": 6.15,
+      "avgCloseReturnPct": 0.07,
+      "avgMaePct": -5.66,
       "horizons": {
         "t5": {
-          "samples": 252,
-          "hit5PctRate": 40.08,
-          "winRate": 46.83,
-          "avgMaxGainPct": 5.96,
-          "avgCloseReturnPct": -0.08,
-          "avgMaePct": -5.8
+          "samples": 256,
+          "hit5PctRate": 42.19,
+          "winRate": 48.05,
+          "avgMaxGainPct": 6.15,
+          "avgCloseReturnPct": 0.07,
+          "avgMaePct": -5.66
         },
         "t10": {
-          "samples": 173,
-          "hit5PctRate": 49.13,
-          "winRate": 39.31,
-          "avgMaxGainPct": 7.13,
-          "avgCloseReturnPct": -2.75,
-          "avgMaePct": -10.3
+          "samples": 203,
+          "hit5PctRate": 52.22,
+          "winRate": 45.81,
+          "avgMaxGainPct": 7.81,
+          "avgCloseReturnPct": -1.25,
+          "avgMaePct": -9.44
         },
         "t20": {
-          "samples": 95,
-          "hit5PctRate": 41.05,
-          "winRate": 27.37,
-          "avgMaxGainPct": 7.4,
-          "avgCloseReturnPct": -5.53,
-          "avgMaePct": -14.81
+          "samples": 113,
+          "hit5PctRate": 50.44,
+          "winRate": 38.94,
+          "avgMaxGainPct": 9.41,
+          "avgCloseReturnPct": -1.98,
+          "avgMaePct": -12.33
         }
       }
     },
@@ -157,28 +157,28 @@
       "id": "strong3",
       "name": "3｜強勢飆股",
       "source": "archive",
-      "samples": 52,
+      "samples": 60,
       "hit5PctRate": 75,
-      "winRate": 65.38,
-      "avgMaxGainPct": 16.75,
-      "avgCloseReturnPct": 9.53,
-      "avgMaePct": -7.48,
+      "winRate": 66.67,
+      "avgMaxGainPct": 17.1,
+      "avgCloseReturnPct": 9.81,
+      "avgMaePct": -7.33,
       "horizons": {
         "t5": {
-          "samples": 52,
+          "samples": 60,
           "hit5PctRate": 75,
-          "winRate": 65.38,
-          "avgMaxGainPct": 16.75,
-          "avgCloseReturnPct": 9.53,
-          "avgMaePct": -7.48
+          "winRate": 66.67,
+          "avgMaxGainPct": 17.1,
+          "avgCloseReturnPct": 9.81,
+          "avgMaePct": -7.33
         },
         "t10": {
-          "samples": 33,
-          "hit5PctRate": 81.82,
-          "winRate": 66.67,
-          "avgMaxGainPct": 26.18,
-          "avgCloseReturnPct": 15.32,
-          "avgMaePct": -10.76
+          "samples": 40,
+          "hit5PctRate": 82.5,
+          "winRate": 72.5,
+          "avgMaxGainPct": 29.95,
+          "avgCloseReturnPct": 18.62,
+          "avgMaePct": -9.55
         },
         "t20": {
           "samples": 0,
@@ -194,28 +194,28 @@
       "id": "mainforce4",
       "name": "4｜主力生命線",
       "source": "archive",
-      "samples": 19,
-      "hit5PctRate": 42.11,
-      "winRate": 42.11,
-      "avgMaxGainPct": 6.34,
-      "avgCloseReturnPct": 1.92,
-      "avgMaePct": -6.42,
+      "samples": 20,
+      "hit5PctRate": 40,
+      "winRate": 40,
+      "avgMaxGainPct": 6.04,
+      "avgCloseReturnPct": 1.67,
+      "avgMaePct": -6.25,
       "horizons": {
         "t5": {
-          "samples": 19,
-          "hit5PctRate": 42.11,
-          "winRate": 42.11,
-          "avgMaxGainPct": 6.34,
-          "avgCloseReturnPct": 1.92,
-          "avgMaePct": -6.42
+          "samples": 20,
+          "hit5PctRate": 40,
+          "winRate": 40,
+          "avgMaxGainPct": 6.04,
+          "avgCloseReturnPct": 1.67,
+          "avgMaePct": -6.25
         },
         "t10": {
-          "samples": 9,
-          "hit5PctRate": 22.22,
-          "winRate": 33.33,
-          "avgMaxGainPct": 4.06,
-          "avgCloseReturnPct": -1.1,
-          "avgMaePct": -10.62
+          "samples": 10,
+          "hit5PctRate": 30,
+          "winRate": 40,
+          "avgMaxGainPct": 6.39,
+          "avgCloseReturnPct": 1.2,
+          "avgMaePct": -10.64
         },
         "t20": {
           "samples": 0,
@@ -231,28 +231,28 @@
       "id": "lowbase5",
       "name": "5｜帶量突破月線",
       "source": "archive",
-      "samples": 16,
-      "hit5PctRate": 43.75,
-      "winRate": 31.25,
-      "avgMaxGainPct": 6.7,
-      "avgCloseReturnPct": -1.42,
-      "avgMaePct": -9.9,
+      "samples": 24,
+      "hit5PctRate": 54.17,
+      "winRate": 41.67,
+      "avgMaxGainPct": 7.88,
+      "avgCloseReturnPct": 0.58,
+      "avgMaePct": -7.23,
       "horizons": {
         "t5": {
-          "samples": 16,
-          "hit5PctRate": 43.75,
-          "winRate": 31.25,
-          "avgMaxGainPct": 6.7,
-          "avgCloseReturnPct": -1.42,
-          "avgMaePct": -9.9
+          "samples": 24,
+          "hit5PctRate": 54.17,
+          "winRate": 41.67,
+          "avgMaxGainPct": 7.88,
+          "avgCloseReturnPct": 0.58,
+          "avgMaePct": -7.23
         },
         "t10": {
-          "samples": 5,
-          "hit5PctRate": 40,
-          "winRate": 0,
-          "avgMaxGainPct": 5.64,
-          "avgCloseReturnPct": -5.42,
-          "avgMaePct": -13.8
+          "samples": 9,
+          "hit5PctRate": 44.44,
+          "winRate": 11.11,
+          "avgMaxGainPct": 6.77,
+          "avgCloseReturnPct": -5.53,
+          "avgMaePct": -14.58
         },
         "t20": {
           "samples": 0,
@@ -268,20 +268,20 @@
       "id": "macd6",
       "name": "6｜強化 MACD+",
       "source": "archive",
-      "samples": 26,
-      "hit5PctRate": 42.31,
-      "winRate": 15.38,
-      "avgMaxGainPct": 5.26,
-      "avgCloseReturnPct": -7.52,
-      "avgMaePct": -11.61,
+      "samples": 32,
+      "hit5PctRate": 46.88,
+      "winRate": 25,
+      "avgMaxGainPct": 6.12,
+      "avgCloseReturnPct": -5.82,
+      "avgMaePct": -9.9,
       "horizons": {
         "t5": {
-          "samples": 26,
-          "hit5PctRate": 42.31,
-          "winRate": 15.38,
-          "avgMaxGainPct": 5.26,
-          "avgCloseReturnPct": -7.52,
-          "avgMaePct": -11.61
+          "samples": 32,
+          "hit5PctRate": 46.88,
+          "winRate": 25,
+          "avgMaxGainPct": 6.12,
+          "avgCloseReturnPct": -5.82,
+          "avgMaePct": -9.9
         },
         "t10": {
           "samples": 24,
