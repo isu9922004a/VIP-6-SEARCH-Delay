@@ -4,12 +4,24 @@
   "marketSha256": "9329b2a21fc77ef6f4265d76e5c108d318359c466b40017c2c11d47470eb9bde",
   "activeStrategies": [
     {
+      "name": "1｜主升段",
+      "count": 0
+    },
+    {
+      "name": "2｜隔日當沖",
+      "count": 0
+    },
+    {
+      "name": "3｜強勢飆股",
+      "count": 6
+    },
+    {
       "name": "4｜主力生命線",
       "count": 0
     },
     {
       "name": "5｜帶量突破月線",
-      "count": 0
+      "count": 2
     },
     {
       "name": "6｜強化 MACD+",
@@ -29,7 +41,30 @@
     }
   ],
   "redFlagCheckReady": true,
-  "totalMatches": 0,
-  "candidates": [],
+  "totalMatches": 1,
+  "candidates": [
+    {
+      "code": "6285",
+      "name": "啟碁",
+      "market": "TWSE",
+      "industry": "通信網路業",
+      "close": 278.5,
+      "pct": -1.24,
+      "hitCount": 2,
+      "strategies": [
+        "3｜強勢飆股",
+        "12｜高檔旗形"
+      ],
+      "stopLoss": 248.77,
+      "tag": "NEAR_RESISTANCE",
+      "label": "離前高壓力太近，小心遇壓",
+      "high60": 301,
+      "rr": 0.76,
+      "lowRrWarning": true,
+      "redFlag": false,
+      "safetyLabel": "✅ 目前無官方異常警示",
+      "plainSummary": "同時被 2 種選股方法看中（3｜強勢飆股、12｜高檔旗形）"
+    }
+  ],
   "note": "這裡列出今天「同時被 2 種以上選股方法挑中」的股票，並自動幫你檢查有沒有官方注意／處置紅燈。"
 }
