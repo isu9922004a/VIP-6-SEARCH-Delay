@@ -9,7 +9,7 @@ import {sourceUrl} from './build-official-research-history.mjs';
 import {normalize} from './normalize-v930-chips.mjs';
 import {assembleRelativeCandidate,sameResponsePair} from './v935-chips-relative-candidate.mjs';
 import {fetchInstitutionReceipt} from './v935-chips-source-retry.mjs';
-import {loadTurnoverReceipt} from './official-turnover-receipts.mjs';
+import {loadTurnoverReceipt,stashTurnoverReceipt} from './official-turnover-receipts.mjs';
 const {parse}=createRequire(import.meta.url)('./update-lifeline-liquidity-v97.cjs');
 const sha=bytes=>createHash('sha256').update(bytes).digest('hex');
 const iso=/^\d{4}-\d\d-\d\d$/;
@@ -124,6 +124,9 @@ async function main(dir){
         if(!source){
           bytes=await fetchDatedTurnoverBytes(market,date);
           source=extractDatedTurnover(bytes,market,date);
+          const expected=expectedReceipts.get(market+':'+date);
+          if(source.sha256===expected)await stashTurnoverReceipt(process.env.V935_TURNOVER_RECEIPT_CACHE,
+            {market,date,sha:expected,bytes});
         }else console.log('V935_TURNOVER_RECEIPT_CACHE_HIT '+market+' '+date);
         await fs.writeFile(path.join(auditDir,date+'-'+market+'.raw'),bytes);
         sources.set(market,source);

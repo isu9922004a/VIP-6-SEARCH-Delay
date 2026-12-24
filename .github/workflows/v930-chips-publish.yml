@@ -30,7 +30,7 @@ jobs:
       - uses: actions/setup-node@v4
         with: {node-version: '24'}
       - run: npm ci
-      - run: node --test scripts/tests/v935-chips-daily-refresh.test.mjs
+      - run: node --test scripts/tests/v935-chips-daily-refresh.test.mjs scripts/tests/v935-chips-turnover-artifact.test.mjs scripts/tests/v935-chips-turnover-cache.test.mjs
       - run: node --test scripts/tests/v935-chips-p0.test.cjs scripts/tests/v935-chips-rank-health.test.mjs scripts/tests/v935-chips-archive.test.mjs scripts/tests/v935-chips-relative-flow.test.mjs scripts/tests/v935-chips-war-room.test.mjs scripts/tests/v935-chips-periodic.test.mjs scripts/tests/v935-chips-movement.test.mjs scripts/tests/v935-chips-heatmap.test.mjs scripts/tests/v935-chips-relative-release.test.mjs scripts/tests/v935-chips-concentration.test.mjs scripts/tests/v935-chips-sector-cap.test.mjs scripts/tests/v935-chips-institutions.test.mjs scripts/tests/v935-chips-sentiment.test.mjs scripts/tests/v935-chips-sentiment-history.test.mjs scripts/tests/v935-chips-sector-ranks.test.mjs scripts/tests/v935-chips-sector-relative-price.test.mjs scripts/tests/v935-chips-risk.test.mjs scripts/tests/v935-chips-watchlist.test.mjs scripts/tests/v935-chips-quality.test.mjs scripts/tests/v935-chips-reports.test.mjs scripts/tests/v935-chips-margin.test.mjs scripts/tests/v935-chips-borrow.test.mjs scripts/tests/v935-chips-breakout-evidence.test.mjs scripts/tests/v935-chips-refresh.test.mjs scripts/tests/v935-chips-turnover-cache.test.mjs scripts/tests/v935-chips-holders.test.mjs scripts/tests/v935-chips-holders-history.test.mjs scripts/tests/v935-chips-false-breakout.test.mjs scripts/tests/v935-chips-ex-rights.test.mjs scripts/tests/v935-chips-price-reference.test.mjs scripts/tests/v935-chips-false-breakout-board.test.mjs
       - run: node scripts/validate-v930.cjs
       - name: Build the same artifact as the production Pages deployment
@@ -59,7 +59,7 @@ jobs:
         github.event.workflow_run.head_repository.full_name == github.repository))
     runs-on: ubuntu-latest
     timeout-minutes: 45
-    permissions: {contents: write}
+    permissions: {contents: write, actions: read}
     outputs:
       deploy: ${{ steps.live.outputs.deploy }}
     steps:
@@ -154,6 +154,52 @@ jobs:
           key: v935-turnover-receipts-audit-v1-${{ runner.os }}-${{ github.run_id }}
           restore-keys: v935-turnover-receipts-v1-${{ runner.os }}-
       - if: steps.session.outputs.rebuild_chips == 'true'
+        name: Restore prior exact audit receipts without replacing current market cache
+        continue-on-error: true
+        uses: actions/cache/restore@v4
+        with:
+          path: /tmp/v935-prior-turnover-cache
+          key: v935-turnover-receipts-audit-v1-${{ runner.os }}-${{ github.run_id }}-${{ github.run_attempt }}
+          restore-keys: v935-turnover-receipts-audit-v1-${{ runner.os }}-
+      - id: turnover-cache
+        if: steps.session.outputs.rebuild_chips == 'true'
+        continue-on-error: true
+        name: Check for missing exact turnover receipts
+        env:
+          V935_TURNOVER_RECEIPT_CACHE: /tmp/v935-turnover-receipts
+          V935_PRIOR_TURNOVER_CACHE: /tmp/v935-prior-turnover-cache
+        run: node scripts/v935-chips-turnover-artifact.mjs
+      - id: prior-turnover
+        if: steps.session.outputs.rebuild_chips == 'true' && steps.turnover-cache.outputs.missing != '0'
+        continue-on-error: true
+        name: Find a recent successful official turnover evidence artifact
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          for run in $(gh api "repos/$GITHUB_REPOSITORY/actions/artifacts?name=v930-chips-refresh-evidence&per_page=100" | jq -r '.artifacts[] | select(.expired == false and .workflow_run.head_branch == "main") | .workflow_run.id' | awk '!seen[$0]++' | head -20); do
+            [[ "$run" != "$GITHUB_RUN_ID" ]] || continue
+            if gh api "repos/$GITHUB_REPOSITORY/actions/runs/$run" | jq -e '.conclusion == "success" and .path == ".github/workflows/v930-chips-publish.yml" and .head_branch == "main"' >/dev/null; then
+              echo "run=$run" >> "$GITHUB_OUTPUT"
+              break
+            fi
+          done
+      - if: steps.prior-turnover.outputs.run != ''
+        name: Restore prior exact official response artifacts
+        continue-on-error: true
+        uses: actions/download-artifact@v4
+        with:
+          name: v930-chips-refresh-evidence
+          path: /tmp/v935-prior-turnover
+          run-id: ${{ steps.prior-turnover.outputs.run }}
+          github-token: ${{ github.token }}
+      - if: steps.prior-turnover.outputs.run != ''
+        name: Accept only bytes matching current official archive fingerprints
+        continue-on-error: true
+        env:
+          V935_TURNOVER_RECEIPT_CACHE: /tmp/v935-turnover-receipts
+        run: node scripts/v935-chips-turnover-artifact.mjs /tmp/v935-prior-turnover
+      - if: steps.session.outputs.rebuild_chips == 'true'
         name: Rebuild from official receipts and validate the full twenty-session cohort
         env:
           CHROME_BIN: /usr/bin/google-chrome
@@ -181,6 +227,13 @@ jobs:
           node --test scripts/tests/chips-flow-publication-v930.test.mjs scripts/tests/v935-chips-archive.test.mjs
           export V935_REQUIRE_CREDIT="$(node -e 'const fs=require("node:fs");const m=JSON.parse(fs.readFileSync("data/chips/manifest.json"));const d=JSON.parse(fs.readFileSync("data/chips/"+m.files.institution.path));process.stdout.write(d.credit ? "1" : "0");')"
           node scripts/tests/v930-chips-production-browser.cjs . /tmp/v930-chips-history/production
+      - if: always() && steps.session.outputs.rebuild_chips == 'true'
+        name: Preserve exact verified turnover receipts for later sessions
+        continue-on-error: true
+        uses: actions/cache/save@v4
+        with:
+          path: /tmp/v935-turnover-receipts
+          key: v935-turnover-receipts-audit-v1-${{ runner.os }}-${{ github.run_id }}-${{ github.run_attempt }}
       - if: always() && steps.session.outputs.rebuild_chips == 'true'
         uses: actions/cache/save@v4
         with:
