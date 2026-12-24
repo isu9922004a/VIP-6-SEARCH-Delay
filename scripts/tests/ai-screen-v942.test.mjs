@@ -130,3 +130,34 @@ test('AI supplement refresh is idempotent on the exact committed release',async(
  assert.ok(unbound.unincorporated.includes('2026-12-15'));
  assert.equal(unbound.refreshAI,true);
 });
+
+test('same-session chips audit supplies only exact official TPEx bytes, never a stale or incomplete audit',async()=>{
+ const {readAuditedTpexAmount}=await import('../collect-ai-screen-tpex-v942.mjs');
+ const {sourceUrl}=await import('../build-official-research-history.mjs');
+ const {createHash}=await import('node:crypto');
+ const {mkdtemp,mkdir,writeFile,rm}=await import('node:fs/promises');
+ const {tmpdir}=await import('node:os');
+ const {join}=await import('node:path');
+ const root=await mkdtemp(join(tmpdir(),'ai-audit-'));
+ try{
+   const dir=join(root,'turnover-audit');await mkdir(dir);
+   const days=Array.from({length:20},(_,i)=>'2026-12-'+String(i+1).padStart(2,'0'));
+   const date=days.at(-1),day=days.at(-2);
+   const snapshot={tradeDateIso:day,contentSha256:'a'.repeat(64),rows:[{code:'8046',market:'TPEX',quoteDate:day.replaceAll('-',''),open:51,close:51,low:50,high:52}]};
+   const body=JSON.stringify({stat:'ok',date:day.replaceAll('-',''),tables:[{fields:['代號','名稱','收盤','漲跌','開盤','最高','最低','均價','成交股數','成交金額(元)'],data:[['8046','南電','51','0','51','52','50','51','1,002','51,102']]}]});
+   const sha=v=>createHash('sha256').update(v).digest('hex');
+   const report={schema:'V935_TURNOVER_MATCH_AUDIT_V1',tradeDate:date,dates:days,expectedReceipts:40,verifiedReceipts:40,counts:{missingArchive:0,missingQuote:0,missingSource:0},
+     summaries:days.map(d=>({date:d,sources:['TWSE','TPEX'].map(m=>({date:d,market:m,verified:true,url:sourceUrl(m,d),sha256:d===day&&m==='TPEX'?sha(body):'b'.repeat(64)}))}))};
+   const rawFile=join(dir,day+'-TPEX.raw'),summary=join(dir,'summary.json');
+   await writeFile(rawFile,body);await writeFile(summary,JSON.stringify(report));
+   assert.deepEqual((await readAuditedTpexAmount(root,day,date,snapshot)).entries,[['8046',1002,51102]]);
+   assert.equal(await readAuditedTpexAmount(root,day,'2026-12-21',snapshot),null);
+   assert.equal(await readAuditedTpexAmount(root,day,date,{...snapshot,tradeDateIso:date}),null);
+   for(const change of [{verifiedReceipts:39},{counts:{...report.counts,missingSource:1}},{summaries:report.summaries.slice(1)}]){
+     await writeFile(summary,JSON.stringify({...report,...change}));
+     assert.equal(await readAuditedTpexAmount(root,day,date,snapshot),null);
+   }
+   await writeFile(summary,JSON.stringify(report));await writeFile(rawFile,body+' ');
+   assert.equal(await readAuditedTpexAmount(root,day,date,snapshot),null);
+ }finally{await rm(root,{recursive:true,force:true});}
+});
