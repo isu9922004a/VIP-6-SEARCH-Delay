@@ -1,14 +1,13 @@
 {
   "schema": "N_HOOK_MA10_V1",
-  "asOf": "2026-12-22",
-  "marketSha256": "0e43d8a9b3ddf7f4a0694168de5a4c555dbf9935ddb8597bf7fb5d704e89b420",
-  "universe": 1946,
-  "evaluated": 1658,
+  "asOf": "2026-12-23",
+  "marketSha256": "7c05602a139fa2e152212a7938ac1e22d3121ae5c3724ce2baea2d38bc56a79a",
+  "universe": 1945,
+  "evaluated": 1671,
   "complete": false,
   "unavailableReasons": {
     "DAILY_ARCHIVE_NOT_READY": 268,
-    "INSUFFICIENT_DAILY_BARS": 3,
-    "LIQUIDITY_DATA_UNVERIFIED": 17
+    "INSUFFICIENT_DAILY_BARS": 6
   },
   "candidates": [],
   "note": "僅供盤後研究，非買賣建議；此濾網不是沙拉官方公式，未經績效回測。"
