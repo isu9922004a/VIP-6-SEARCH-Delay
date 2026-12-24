@@ -9,7 +9,7 @@ import {sourceUrl} from './build-official-research-history.mjs';
 import {normalize} from './normalize-v930-chips.mjs';
 import {assembleRelativeCandidate,sameResponsePair} from './v935-chips-relative-candidate.mjs';
 import {fetchInstitutionReceipt} from './v935-chips-source-retry.mjs';
-import {loadTurnoverReceipt,stashTurnoverReceipt} from './official-turnover-receipts.mjs';
+import {MAX_TURNOVER_RECEIPT_BYTES,loadTurnoverReceipt,stashTurnoverReceipt} from './official-turnover-receipts.mjs';
 const {parse}=createRequire(import.meta.url)('./update-lifeline-liquidity-v97.cjs');
 const sha=bytes=>createHash('sha256').update(bytes).digest('hex');
 const iso=/^\d{4}-\d\d-\d\d$/;
@@ -60,6 +60,59 @@ export function fetchDatedTurnoverBytes(market,date,{fetcher,sleep,log=console.e
       return Buffer.from(await response.arrayBuffer());
     }});
 }
+// Only an independently audited historical response from the previous successful
+// main workflow can fill a transient transport failure. It is never treated as
+// the original archive hash; the existing same-response quote/flow checks and
+// publication audit still run on these unmodified bytes.
+export async function loadHistoricalAuditReceipt(dir,market,date,tradeDate,runId){
+  if(!dir||!markets.includes(market)||!iso.test(date)||!iso.test(tradeDate)||
+     date>=tradeDate||!/^\d+$/.test(String(runId||'')))return null;
+  try{
+    const root=path.join(dir,'turnover-audit'),summaryFile=path.join(root,'summary.json');
+    const bounded=async file=>{
+      const stats=await fs.lstat(file);
+      if(!stats.isFile()||stats.size<1||stats.size>MAX_TURNOVER_RECEIPT_BYTES)throw Error('Invalid historical receipt size');
+      return fs.readFile(file);
+    };
+    const summaryBytes=await bounded(summaryFile),report=JSON.parse(summaryBytes);
+    const ds=report.dates;
+    if(report.schema!=='V935_TURNOVER_MATCH_AUDIT_V1'||!iso.test(report.tradeDate)||
+       report.tradeDate>=tradeDate||!Array.isArray(ds)||ds.length!==20||
+       ds.some((d,i)=>!iso.test(d)||(i>0&&d<=ds[i-1]))||ds.at(-1)!==report.tradeDate||
+       !ds.includes(date)||report.expectedReceipts!==40||report.verifiedReceipts!==40||
+       !Array.isArray(report.summaries)||report.summaries.length!==20)return null;
+    for(let i=0;i<ds.length;i++){
+      const day=report.summaries[i];
+      if(day?.date!==ds[i]||day.sources?.length!==2||
+        !markets.every(m=>day.sources.filter(q=>q.market===m&&q.date===ds[i]&&
+          q.verified===true&&q.url===sourceUrl(m,ds[i])&&/^[0-9a-f]{64}$/.test(q.sha256||'')).length===1))return null;
+    }
+    const receipt=report.summaries[ds.indexOf(date)].sources.find(q=>q.market===market);
+    const bytes=await bounded(path.join(root,date+'-'+market+'.raw'));
+    if(sha(bytes)!==receipt.sha256)return null;
+    const source=extractDatedTurnover(bytes,market,date);
+    if(source.sha256!==receipt.sha256||source.url!==receipt.url||source.count!==receipt.count)return null;
+    return {bytes,source,provenance:{date,market,sha256:source.sha256,url:source.url,
+      auditTradeDate:report.tradeDate,auditSha256:sha(summaryBytes),runId:String(runId)}};
+  }catch{return null;}
+}
+export async function retrieveDatedTurnover(market,date,tradeDate,{
+  fetchBytes=fetchDatedTurnoverBytes,priorDir,priorRunId
+}={}){
+  let bytes;
+  try{bytes=await fetchBytes(market,date);}
+  catch(error){
+    // No replacement for an explicitly unavailable/invalid official report
+    // (e.g. 404), and no historical fallback for the active session.
+    const transient=['TimeoutError','AbortError','TypeError'].includes(error?.name)||
+      /成交額 HTTP (408|429|500|502|503|504|520|521|522|523|524|525|526)$/.test(error?.message||'');
+    if(!transient)throw error;
+    const prior=await loadHistoricalAuditReceipt(priorDir,market,date,tradeDate,priorRunId);
+    if(!prior)throw error;
+    return prior;
+  }
+  return {bytes,source:extractDatedTurnover(bytes,market,date)};
+}
 async function main(dir){
   const base=path.join(dir,'candidate','data','chips');
   const stock=await read(path.join(base,'stocks-latest.json')), sec=await read(path.join(base,'sector-flow.json'));
@@ -92,7 +145,7 @@ async function main(dir){
   await fs.mkdir(auditDir,{recursive:true});
   const capture=await read(path.join(dir,'manifest.json'));
   assert.equal(capture.complete,true);assert.equal(capture.calendarDate,stock.tradeDate);
-  const summaries=[], entries=[], receipts=[],bySector=new Map(sec.sectors.map(s=>[s.name,{sector:s.name,...empty()}]));
+  const summaries=[], entries=[], receipts=[],reusedHistoricalReceipts=[],bySector=new Map(sec.sectors.map(s=>[s.name,{sector:s.name,...empty()}]));
   for(const date of dates){
     const priced=await read(path.join(dir,date+'-priced-candidate.json'));
     assert.equal(priced.schema,'V930_CHIPS_PRICED_CANDIDATE_V1');assert.equal(priced.date,date);
@@ -122,8 +175,14 @@ async function main(dir){
           try{source=extractDatedTurnover(bytes,market,date);}catch{/* Malformed cache entry; fall back to the official URL. */}
         }
         if(!source){
-          bytes=await fetchDatedTurnoverBytes(market,date);
-          source=extractDatedTurnover(bytes,market,date);
+          const retrieved=await retrieveDatedTurnover(market,date,stock.tradeDate,{
+            priorDir:process.env.V935_PRIOR_TURNOVER_ARTIFACT,priorRunId:process.env.V935_PRIOR_TURNOVER_RUN
+          });
+          ({bytes,source}=retrieved);
+          if(retrieved.provenance){
+            reusedHistoricalReceipts.push(retrieved.provenance);
+            console.log('V935_TURNOVER_HISTORICAL_RECEIPT '+JSON.stringify(retrieved.provenance));
+          }
           const expected=expectedReceipts.get(market+':'+date);
           if(source.sha256===expected)await stashTurnoverReceipt(process.env.V935_TURNOVER_RECEIPT_CACHE,
             {market,date,sha:expected,bytes});
@@ -159,7 +218,7 @@ async function main(dir){
     verifiedReceipts:summaries.flatMap(d=>d.sources).filter(s=>s.verified).length,
     qualification:'Only exact original response hash and exact verified OHLCV are eligible. Other categories cannot supply a denominator.',
     warnings:['Not a publication. No ratio is output. A different response hash may reflect a correction or other changes; the audit does not infer its cause.'],
-    summaries,sectors:[...bySector.values()]};
+    reusedHistoricalReceipts,summaries,sectors:[...bySector.values()]};
   await fs.writeFile(path.join(auditDir,'summary.json'),JSON.stringify(report,null,2));
   const {summaries:_a,sectors:_b,...summary}=report;
   console.log('V935_TURNOVER_AUDIT '+JSON.stringify(summary));

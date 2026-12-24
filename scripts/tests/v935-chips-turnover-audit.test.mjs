@@ -49,3 +49,47 @@ test('a terminal official HTTP failure cannot substitute a turnover receipt',asy
   }),/HTTP 404/);
   assert.equal(attempts,1);
 });
+
+test('a prior successful historical audit supplies exact dated bytes only on transient transport failure',async()=>{
+  const {mkdtemp,mkdir,writeFile,rm}=await import('node:fs/promises');
+  const {tmpdir}=await import('node:os');
+  const {join}=await import('node:path');
+  const {sourceUrl}=await import('../build-official-research-history.mjs');
+  const {loadHistoricalAuditReceipt,retrieveDatedTurnover}=await import('../v935-chips-turnover-audit.mjs');
+  const dir=await mkdtemp(join(tmpdir(),'turnover-historical-'));
+  try{
+    const root=join(dir,'turnover-audit'),market='TPEX',current='2026-11-23',prior='2026-11-20';
+    await mkdir(root);
+    const bytes=gunzipSync(fs.readFileSync(new URL('../fixtures/v932-source-'+date+'-'+market+'.json.gz',import.meta.url)));
+    const {records,...receipt}=extractDatedTurnover(bytes,market,date);
+    const dates=Array.from({length:20},(_,i)=>'2026-11-'+String(i+1).padStart(2,'0'));
+    const summary={schema:'V935_TURNOVER_MATCH_AUDIT_V1',tradeDate:prior,dates,expectedReceipts:40,verifiedReceipts:40,
+      summaries:dates.map(d=>({date:d,sources:['TWSE','TPEX'].map(m=>d===date&&m===market?
+        {...receipt,verified:true}:{date:d,market:m,verified:true,url:sourceUrl(m,d),sha256:'a'.repeat(64)})}))};
+    const rawPath=join(root,date+'-'+market+'.raw'),summaryPath=join(root,'summary.json');
+    await writeFile(rawPath,bytes);await writeFile(summaryPath,JSON.stringify(summary));
+    const priorDir=dir,priorRunId='1234';
+    const timeout=async()=>{throw new DOMException('timeout','TimeoutError');};
+    const got=await retrieveDatedTurnover(market,date,current,{fetchBytes:timeout,priorDir,priorRunId});
+    assert.deepEqual(got.bytes,bytes);
+    assert.equal(got.source.sha256,receipt.sha256);
+    assert.equal(got.provenance.auditTradeDate,prior);
+    assert.equal(got.provenance.runId,priorRunId);
+    const live=await retrieveDatedTurnover(market,date,current,{fetchBytes:async()=>bytes,priorDir,priorRunId});
+    assert.equal(live.provenance,undefined);
+    assert.equal(live.source.sha256,receipt.sha256);
+    await assert.rejects(retrieveDatedTurnover(market,date,current,{fetchBytes:async()=>{throw Error('TPEX 成交額 HTTP 404');},priorDir,priorRunId}),/404/);
+    await assert.rejects(retrieveDatedTurnover(market,date,current,{fetchBytes:async()=>Buffer.from('malformed'),priorDir,priorRunId}));
+    assert.equal(await loadHistoricalAuditReceipt(dir,market,date,date,priorRunId),null);
+    assert.equal(await loadHistoricalAuditReceipt(dir,market,date,prior,priorRunId),null);
+    assert.equal(await loadHistoricalAuditReceipt(dir,market,date,current,''),null);
+    assert.equal(await loadHistoricalAuditReceipt(dir,'TWSE',date,current,priorRunId),null);
+    await writeFile(rawPath,Buffer.concat([bytes,Buffer.from(' ')]));
+    assert.equal(await loadHistoricalAuditReceipt(dir,market,date,current,priorRunId),null);
+    await writeFile(rawPath,bytes);
+    const partial={...summary,verifiedReceipts:39};
+    await writeFile(summaryPath,JSON.stringify(partial));
+    assert.equal(await loadHistoricalAuditReceipt(dir,market,date,current,priorRunId),null);
+    await assert.rejects(retrieveDatedTurnover(market,date,current,{fetchBytes:timeout,priorDir,priorRunId}),/timeout/);
+  }finally{await rm(dir,{recursive:true,force:true});}
+});
