@@ -96,3 +96,24 @@ test('a persistent network timeout fails closed after three attempts', async () 
   }), /request timed out/);
   assert.equal(attempts, 3);
 });
+
+test('MACD supplements only verified snapshot industry; no invented capital or listing date',async()=>{
+ const {supplementSnapshotCompanies}=await import('../collect-enhanced-macd-v923.mjs');
+ const original=[{公司代號:'2330',公司簡稱:'台積電',產業別:'24',出表日期:'1151223'}];
+ const snapshot={tradeDateIso:'2026-12-23',marketCoverageReady:true,contentSha256:'a'.repeat(64),rows:[
+  {code:'7874',market:'TWSE',name:'禾碩康-KY',industryCode:'20',industryName:'其他',quoteDate:'20261223'},
+  {code:'2330',market:'TWSE',name:'台積電',industryCode:'24',industryName:'半導體業',quoteDate:'20261223'},
+  {code:'3000',market:'TPEX',name:'其他市場',industryCode:'24',industryName:'半導體業',quoteDate:'20261223'},
+  {code:'3001',market:'TWSE',name:'不明',industryCode:'',industryName:'',quoteDate:'20261223'}
+ ]};
+ const got=supplementSnapshotCompanies(original,snapshot,'TWSE');
+ assert.equal(original.length,1);
+ assert.equal(got.added.length,1);
+ assert.equal(got.rows.at(-1).公司代號,'7874');
+ assert.equal(got.rows.at(-1).實收資本額,null);assert.equal(got.rows.at(-1).上市日期,null);
+ assert.equal(got.added[0].snapshotSha256,snapshot.contentSha256);
+ const stock={code:'7874',market:'TWSE',name:'禾碩康-KY',product:'COMMON',industry:'20',capital:null,snapshotIndustryFallback:got.added[0],quoteVolume:111552};
+ assert.equal(Core.evaluate(stock,['2026-12-22','2026-12-23']).status,'REJECTED');
+ assert.equal(Core.evaluate({...stock,quoteVolume:2500000},['2026-12-22','2026-12-23']).status,'DATA');
+ assert.equal(Core.evaluate({...stock,snapshotIndustryFallback:null},['2026-12-22','2026-12-23']).status,'DATA');
+});

@@ -38,8 +38,17 @@ jobs:
           test "$(find /tmp/verified-site -maxdepth 1 -name 'index-inline-v924-*' | wc -l)" -eq 15
           node scripts/prepare-pages-runtime-data.cjs /tmp/verified-site
           if [[ -f scripts/build-ai-screen-v942.mjs ]]; then
-            node scripts/build-ai-screen-v942.mjs --keep-fallback --output /tmp/verified-site/data/ai-screen/latest.json
-            test -s /tmp/verified-site/data/ai-screen/latest.json
+            ai_stage=$(mktemp -d)
+            if node scripts/build-ai-screen-v942.mjs --output "$ai_stage/latest.json" --bind-rank-source "$ai_stage/rank-source.json"; then
+              mv "$ai_stage/latest.json" /tmp/verified-site/data/ai-screen/latest.json
+              mv "$ai_stage/rank-source.json" /tmp/verified-site/data/ai-screen/rank-source.json
+            fi
+            rm -rf "$ai_stage"
+            # Do not publish a changed AI body against a stale verification receipt.
+            if ! node --input-type=module -e 'import fs from "node:fs"; import {createHash} from "node:crypto"; const base="/tmp/verified-site/data/ai-screen/"; const body=fs.readFileSync(base+"latest.json"); const receipt=JSON.parse(fs.readFileSync(base+"rank-source.json")); const data=JSON.parse(body); if(receipt.date!==data.date||receipt.snapshotHash!==data.snapshotHash||receipt.screenSha256!==createHash("sha256").update(body).digest("hex"))process.exit(1);'; then
+              echo 'AI verification pending; withhold mismatched payload and receipt only.'
+              rm -f /tmp/verified-site/data/ai-screen/latest.json /tmp/verified-site/data/ai-screen/rank-source.json
+            fi
           fi
           test -s /tmp/verified-site/data/kronos/manifest.json
           test -s /tmp/verified-site/data/index/TAIEX.json

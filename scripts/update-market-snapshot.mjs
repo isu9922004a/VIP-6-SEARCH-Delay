@@ -53,6 +53,7 @@ export const SOURCES = Object.freeze({
   tpexQuotesByDateLegacyBase: 'https://www.tpex.org.tw/www/zh-tw/afterTrading/dailyQuotes',
   twseCompanies: 'https://openapi.twse.com.tw/v1/opendata/t187ap03_L',
   twsePublicCompanies: 'https://openapi.twse.com.tw/v1/opendata/t187ap03_P',
+  twseIsinByCodeBase: 'https://isin.twse.com.tw/isin/single_main.jsp',
   tpexCompanies: 'https://www.tpex.org.tw/openapi/v1/mopsfin_t187ap03_O',
   twseHolidaySchedule: 'https://openapi.twse.com.tw/v1/holidaySchedule/holidaySchedule'
 });
@@ -126,7 +127,7 @@ function normalizeIndustry(raw) {
   const m = text.match(/(?:^|\D)(\d{2})(?:\D|$)/);
   if (m && TAIWAN_INDUSTRY_NAME_MAP[m[1]]) code = m[1];
   if (!code) {
-    for (const [k, name] of Object.entries(TAIWAN_INDUSTRY_NAME_MAP)) {
+    for (const [k, name] of Object.entries(TAIWAN_INDUSTRY_NAME_MAP).sort((a,b)=>b[1].length-a[1].length)) {
       if (text.includes(name)) { code = k; break; }
     }
   }
@@ -137,6 +138,62 @@ function normalizeIndustry(raw) {
   };
 }
 
+// Official ISIN single-security result uses ten table cells. Match the
+// actual code, market and ordinary-stock product, never a nearby/partial name.
+function isinCellText(value) {
+  return value.replace(/<[^>]*>/g,'').replace(/&(?:nbsp|#160);/gi,' ')
+    .replace(/&amp;/gi,'&').replace(/&#(x[0-9a-f]+|[0-9]+);/gi,(_,v)=>{
+      const n=v[0].toLowerCase()==='x'?parseInt(v.slice(1),16):Number(v);
+      return n>0&&n<=0x10ffff?String.fromCodePoint(n):'';
+    }).trim();
+}
+export function parseTwseIsinIndustryHtml(html,code,expectedMarket) {
+  const marketName={TWSE:'上市',TPEX:'上櫃'}[expectedMarket];
+  if (!marketName||!isOrdinaryCode(code)||typeof html!=='string') return null;
+  const matches=[];
+  for(const row of html.matchAll(/<tr\b[^>]*>([\s\S]*?)<\/tr\s*>/gi)){
+    const cells=[...row[1].matchAll(/<td\b[^>]*>([\s\S]*?)<\/td\s*>/gi)].map(m=>isinCellText(m[1]));
+    if(cells.length!==10||cells[2]!==String(code)||cells[4]!==marketName||cells[5]!=='股票'||!cells[3])continue;
+    const raw=cells[6];
+    const match=Object.entries(TAIWAN_INDUSTRY_NAME_MAP).sort((a,b)=>b[1].length-a[1].length)
+      .find(([,name])=>raw===name||raw===name+'業');
+    if(!match)continue;
+    const listingDate=normalizeMarketDate(cells[7]);
+    matches.push({code:String(code),name:cells[3],market:expectedMarket,industryCode:match[0],
+      industryName:match[1],industryRaw:raw,listingDate:isoDate(listingDate),isin:cells[1]});
+  }
+  return matches.length===1?matches[0]:null;
+}
+export async function fetchOfficialIsinIndustry(code,market,fetcher=fetch) {
+  const url=new URL(SOURCES.twseIsinByCodeBase);
+  url.searchParams.set('owncode',String(code));url.searchParams.set('stockname','');
+  const response=await fetcher(url.href,{redirect:'manual',signal:AbortSignal.timeout(15000),
+    headers:{accept:'text/html'}});
+  if(!response.ok)throw Error('TWSE ISIN HTTP '+response.status);
+  const bytes=await response.arrayBuffer();
+  const type=response.headers.get('content-type')||'';
+  const html=new TextDecoder(/(?:ms950|big5)/i.test(type)?'big5':'utf-8').decode(bytes);
+  const found=parseTwseIsinIndustryHtml(html,code,market);
+  return found?{...found,source:url.href,sourceSha256:crypto.createHash('sha256').update(Buffer.from(bytes)).digest('hex')}:null;
+}
+
+function verifiedPreviousIndustry(prior,code,market,targetDate) {
+  try {
+    const {tradeDate}=verifyMarketSnapshotCoverage(prior);
+    if(tradeDate>=targetDate||new Set(prior.rows.map(q=>q.market+':'+q.code)).size!==prior.rows.length)return null;
+    const {contentSha256,generatedAt,note,exclusionStatus,...core}=prior;
+    if(sha256Json(core)!==contentSha256)return null;
+    const row=prior.rows.find(q=>q.market===market&&q.code===code);
+    if(!validIndustryEvidence(row,code,market))return null;
+    return {code,market,name:row.name,industryCode:row.industryCode,industryName:row.industryName,
+      source:'data/market/latest.json',sourceDate:prior.tradeDateIso,sourceSha256:contentSha256};
+  } catch {return null;}
+}
+function validIndustryEvidence(value,code,market) {
+  return value?.code===code&&value.market===market&&/^\d{2}$/.test(value.industryCode||'')&&
+    typeof value.industryName==='string'&&value.industryName.trim()&&
+    TAIWAN_INDUSTRY_NAME_MAP[value.industryCode]===value.industryName;
+}
 export function buildIndustryMap(rows, market) {
   const map = new Map();
   for (const row of Array.isArray(rows) ? rows : []) {
@@ -664,6 +721,7 @@ export async function buildSnapshot({twseQuoteRows,tpexQuoteRows,twseCompanyRows
       tpexQuotesByDateBase: SOURCES.tpexQuotesByDateBase,
       tpexQuotesByDateLegacyBase: SOURCES.tpexQuotesByDateLegacyBase,
       twseCompanies: SOURCES.twseCompanies,
+      twseIsinByCodeBase: SOURCES.twseIsinByCodeBase,
       tpexCompanies: SOURCES.tpexCompanies,
       twseHolidaySchedule: SOURCES.twseHolidaySchedule
     },
@@ -698,22 +756,40 @@ export async function loadOfficialQuotePair({calendar=null,now=new Date(),fetchL
 }
 
 // Retry only the affected official company feed; keep the verified quote pair pinned.
-export async function buildSnapshotWithIndustryRecovery(input,{reloadCompany,wait=ms=>new Promise(r=>setTimeout(r,ms)),retryDelay=[6000,12000]}={}){
+export async function buildSnapshotWithIndustryRecovery(input,{reloadCompany,resolveMissingIndustry,wait=ms=>new Promise(r=>setTimeout(r,ms)),retryDelay=[6000,12000]}={}){
  const current={...input,sourceMeta:{...input.sourceMeta}};
  for(let attempt=0;;attempt++){
   try{return await buildSnapshot(current);}
   catch(error){
-   if(error?.code!=='OFFICIAL_INDUSTRY_PENDING'||typeof reloadCompany!=='function'||!error.missing?.length||attempt>=retryDelay.length)throw error;
-   console.warn(error.message+'; refetching affected official company feed');
-   await wait(retryDelay[attempt]);
+   if(error?.code!=='OFFICIAL_INDUSTRY_PENDING'||!error.missing?.length)throw error;
    const markets=[...new Set(error.missing.map(q=>q.market))];
    if(markets.some(m=>m!=='TWSE'&&m!=='TPEX'))throw error;
-   await Promise.all(markets.map(async market=>{
-    const fresh=await reloadCompany(market),key=market==='TWSE'?'twse':'tpex';
-    if(fresh?.status!==200||!Array.isArray(fresh.rows))throw error;
-    current[key+'CompanyRows']=fresh.rows;
-    current.sourceMeta[key+'Companies']={status:fresh.status,finalUrl:fresh.finalUrl,attempt:fresh.attempt};
-   }));
+   if(typeof reloadCompany==='function'&&attempt<retryDelay.length){
+    console.warn(error.message+'; refetching affected official company feed');
+    await wait(retryDelay[attempt]);
+    await Promise.all(markets.map(async market=>{
+      try {
+        const fresh=await reloadCompany(market),key=market==='TWSE'?'twse':'tpex';
+        if(fresh?.status!==200||!Array.isArray(fresh.rows))return;
+        current[key+'CompanyRows']=fresh.rows;
+        current.sourceMeta[key+'Companies']={status:fresh.status,finalUrl:fresh.finalUrl,attempt:fresh.attempt};
+      } catch(e){console.warn('Official company retry failed: '+e.message);}
+    }));
+    continue;
+   }
+   if(typeof resolveMissingIndustry!=='function')throw error;
+   const fallbacks=[];
+   for(const {market,code} of error.missing){
+    const found=await resolveMissingIndustry(code,market);
+    if(!validIndustryEvidence(found,code,market)||typeof found.source!=='string'||!found.source)throw error;
+    const key=market==='TWSE'?'twse':'tpex',companyRows=key+'CompanyRows';
+    // Replace only the unresolved row; never override an already known sector.
+    const filtered=current[companyRows].filter(row=>String(firstAny(row,['公司代號','CompanyCode','SecuritiesCompanyCode','SecuritiesCode','Code','股票代號','證券代號'])||'').trim()!==code);
+    current[companyRows]=[...filtered,{公司代號:code,產業別:found.industryCode}];
+    fallbacks.push({...found});
+   }
+   current.sourceMeta.industryFallbacks=fallbacks;
+   return await buildSnapshot(current); // rerun every original same-day/coverage guard
   }
  }
 }
@@ -823,7 +899,14 @@ export async function main() {
     }
   },{reloadCompany: market=>market==='TWSE'
     ?fetchTwseCompanies(2)
-    :fetchJsonArray(SOURCES.tpexCompanies,'TPEx company list',2)});
+    :fetchJsonArray(SOURCES.tpexCompanies,'TPEx company list',2),
+    resolveMissingIndustry:async(code,market)=>{
+      try {
+        const found=await fetchOfficialIsinIndustry(code,market);
+        if(found&&(!found.listingDate||normalizeMarketDate(found.listingDate)<=finalTwseDate))return found;
+      } catch(error){console.warn('Official ISIN fallback failed '+market+'/'+code+': '+error.message);}
+      return verifiedPreviousIndustry(prior,code,market,finalTwseDate);
+    }});
 
   const previous = await readJsonIfExists(LATEST_PATH);
   verifySnapshotAdvancement(snapshot, previous);

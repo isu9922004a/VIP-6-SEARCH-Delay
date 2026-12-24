@@ -114,6 +114,34 @@ export async function readOfficial(source, fetcher, {timeoutMs = 30_000, retainB
   }
 }
 
+// Supplemental identity/industry only. Keep missing capital and listing date
+// unknown, and keep the original exchange response/receipt byte-for-byte.
+export function supplementSnapshotCompanies(rows,snapshot,market) {
+  if(!Array.isArray(rows)||!rows.length||snapshot?.marketCoverageReady!==true||
+     !Core.validDate(snapshot.tradeDateIso)||!hash.test(snapshot.contentSha256||'')||
+     !Array.isArray(snapshot.rows)||!markets.includes(market))return {rows,added:[]};
+  const listed=market==='TWSE',key=listed?'公司代號':'SecuritiesCompanyCode';
+  const dateKey=listed?'出表日期':'Date',dates=new Set(rows.map(row=>row[dateKey]));
+  if(dates.size!==1||!Core.validDate(iso(rows[0][dateKey])))return {rows,added:[]};
+  const seen=new Set(rows.map(row=>stockCode(row[key]))), added=[],extra=[];
+  for(const row of snapshot.rows){
+    const code=stockCode(row.code);
+    if(row.market!==market||!equityCode.test(code)||tdrCode.test(code)||seen.has(code)||
+       !/^\d{2}$/.test(row.industryCode||'')||typeof row.industryName!=='string'||!row.industryName.trim()||
+       typeof row.name!=='string'||!row.name.trim()||iso(row.quoteDate)!==snapshot.tradeDateIso)continue;
+    const proof=snapshot.sourceMeta?.industryFallbacks?.find(f=>f.market===market&&f.code===code&&f.industryCode===row.industryCode);
+    const listing=Core.validDate(proof?.listingDate)&&proof.listingDate<=snapshot.tradeDateIso?proof.listingDate:null;
+    const source={code,market,industryCode:row.industryCode,industryName:row.industryName,
+      snapshotDate:snapshot.tradeDateIso,snapshotSha256:snapshot.contentSha256};
+    added.push(source);seen.add(code);
+    extra.push(listed?{公司代號:code,公司簡稱:row.name,產業別:row.industryCode,出表日期:rows[0][dateKey],
+      上市日期:listing,實收資本額:null,snapshotIndustryFallback:source}:
+      {SecuritiesCompanyCode:code,CompanyAbbreviation:row.name,SecuritiesIndustryCode:row.industryCode,
+        Date:rows[0][dateKey],DateOfListing:listing,'Paidin.Capital.NTDollars':null,snapshotIndustryFallback:source});
+  }
+  return {rows:[...rows,...extra],added};
+}
+
 function parseCompanies(rows, market, sessions) {
   if (!Array.isArray(rows) || rows.length < (market === 'TWSE' ? 800 : 600)) throw Error('官方公司清單筆數不足');
   const listed = market === 'TWSE';
@@ -134,7 +162,8 @@ function parseCompanies(rows, market, sessions) {
     companies.set(code, {
       code, name, market, product, companyDate: reportDate, listingDate,
       capital: Core.wholeNumber(listed ? row.實收資本額 : row['Paidin.Capital.NTDollars']),
-      industry: String((listed ? row.產業別 : row.SecuritiesIndustryCode) ?? '').trim()
+      industry: String((listed ? row.產業別 : row.SecuritiesIndustryCode) ?? '').trim(),
+      ...(row.snapshotIndustryFallback?{snapshotIndustryFallback:row.snapshotIndustryFallback}: {})
     });
   }
   return { companies, reportDate };
@@ -479,6 +508,12 @@ export async function collect(root, fetcher = fetch, now = new Date(), {
           });
           if (extra.length) feeds[market][key].rows = [...feeds[market][key].rows, ...extra];
         } catch (_) {}
+      }
+      if(key==='companies'){
+        const supplemented=supplementSnapshotCompanies(feeds[market][key].rows,snapshot,market);
+        feeds[market][key].rows=supplemented.rows;
+        if(supplemented.added.length)feeds[market][key].receipt={...feeds[market][key].receipt,
+          snapshotIndustryFallbacks:supplemented.added};
       }
       receipts.push({ market, dataset: key, ...feeds[market][key].receipt });
     } catch (error) {

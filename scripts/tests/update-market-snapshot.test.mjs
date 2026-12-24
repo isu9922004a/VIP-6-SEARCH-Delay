@@ -157,3 +157,41 @@ test('late company feed is refetched in isolation, then permits the same pinned 
   {retryDelay:[0],wait:async()=>{},reloadCompany:async market=>{assert.equal(market,'TPEX');return {status:200,rows:company(tpex.slice(1))};}}),
   /OFFICIAL_INDUSTRY_PENDING: TPEX\/3000/);
 });
+
+test('official ISIN ten-cell industry parsing is exact and market-bound',async()=>{
+ const {parseTwseIsinIndustryHtml,fetchOfficialIsinIndustry}=await import('../update-market-snapshot.mjs');
+ const tr=(code,name,market,industry)=>'<tr>'+['1','KYG6S85T1040',code,name,market,'股票',industry,'2026/12/22','ESVUFR',''].map(x=>'<td>'+x+'</td>').join('')+'</tr>';
+ const body='<table>'+tr('7874','禾碩康-KY','上市','其他業')+tr('2317','鴻海','上市','其他電子業')+'</table>';
+ assert.equal(parseTwseIsinIndustryHtml(body,'7874','TWSE').industryCode,'20');
+ assert.equal(parseTwseIsinIndustryHtml(body,'2317','TWSE').industryCode,'31');
+ assert.equal(parseTwseIsinIndustryHtml(body,'7874','TPEX'),null);
+ assert.equal(parseTwseIsinIndustryHtml(body,'7875','TWSE'),null);
+ assert.equal(parseTwseIsinIndustryHtml(tr('7874','禾碩康-KY','上市','不明產業'),'7874','TWSE'),null);
+ assert.equal(parseTwseIsinIndustryHtml(body+tr('7874','禾碩康-KY','上市','其他業'),'7874','TWSE'),null);
+ const got=await fetchOfficialIsinIndustry('7874','TWSE',async url=>{
+   assert.equal(new URL(url).searchParams.get('owncode'),'7874');
+   assert.equal(new URL(url).searchParams.get('stockname'),'');
+   return new Response(body,{headers:{'content-type':'text/html; charset=utf-8'}});
+ });
+ assert.equal(got.industryCode,'20');assert.match(got.sourceSha256,/^[a-f0-9]{64}$/);
+});
+
+test('industry retry resolves only missing same-market rows via verified evidence',async()=>{
+ const {buildSnapshotWithIndustryRecovery}=await import('../update-market-snapshot.mjs');
+ const quotes=(first,n)=>Array.from({length:n},(_,i)=>({Date:'20261223',Code:String(first+i),Name:'測試',Open:10,High:11,Low:9,Close:10}));
+ const company=quotes=>quotes.map(q=>({公司代號:q.Code,產業別:'24'}));
+ const twse=quotes(1000,800),tpex=quotes(3000,600);
+ const input={twseQuoteRows:twse,tpexQuoteRows:tpex,twseCompanyRows:company(twse.slice(1)),tpexCompanyRows:company(tpex)};
+ const calls=[];
+ const fallback={code:'1000',market:'TWSE',industryCode:'20',industryName:'其他',source:'https://isin.twse.com.tw/isin/single_main.jsp?owncode=1000&stockname='};
+ const options={retryDelay:[0,0],wait:async()=>{},reloadCompany:async market=>{
+   calls.push('reload:'+market);return {status:200,rows:company(twse.slice(1))};
+ },resolveMissingIndustry:async(code,market)=>{calls.push('resolve:'+market+'/'+code);return fallback;}};
+ const result=await buildSnapshotWithIndustryRecovery(input,options);
+ assert.deepEqual(calls,['reload:TWSE','reload:TWSE','resolve:TWSE/1000']);
+ assert.equal(result.rows.length,1400);
+ assert.equal(result.rows.find(q=>q.code==='1000').industryCode,'20');
+ assert.equal(result.rows.find(q=>q.code==='1001').industryCode,'24');
+ assert.deepEqual(result.sourceMeta.industryFallbacks,[fallback]);
+ await assert.rejects(buildSnapshotWithIndustryRecovery(input,{...options,retryDelay:[],resolveMissingIndustry:async()=>({...fallback,market:'TPEX'})}),/OFFICIAL_INDUSTRY_PENDING/);
+});

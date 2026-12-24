@@ -113,7 +113,17 @@ jobs:
             const doc=JSON.parse(bytes);
             creditReady=Boolean(validateCreditAsset(doc,{latest:result.date,chipsDate:result.date}));
           }
-          const screen=result.eligible&&maybe('data/ai-screen/latest.json');
+          let screen=result.eligible&&maybe('data/ai-screen/latest.json');
+          if(screen){
+            try {
+              const proof=read('data/ai-screen/rank-source.json');
+              const hash=path=>createHash('sha256').update(readFileSync(path)).digest('hex');
+              if(proof.schema!=='AI_SCREEN_RANK_SOURCE_V1'||proof.date!==result.date||
+                 proof.snapshotHash!==market.contentSha256||proof.screenSha256!==hash('data/ai-screen/latest.json')||
+                 proof.historyManifestSha256!==hash('data/research/manifest.json')||
+                 proof.rankManifestSha256!==hash('data/web-strategy-ranks/'+result.date+'/manifest.json'))screen=null;
+            } catch(e){screen=null;}
+          }
           let tpexPending=false;
           if(result.eligible){
             try {tpexPending=(await tpexSupplementPlan({index:read('data/index/TAIEX.json'),market,screen})).refreshAI;}
@@ -176,14 +186,19 @@ jobs:
         with:
           path: /tmp/v935-official-receipt-cache
           key: v935-institution-v2-${{ runner.os }}-${{ github.run_id }}-${{ github.run_attempt }}
-      - if: steps.session.outputs.refresh_ai == 'true'
+      - if: steps.session.outputs.rebuild_chips == 'true' || steps.session.outputs.refresh_ai == 'true'
         name: Save same-session AI screen with its verified inputs
         # If the screen sources are late, preserve the dated fallback and let
         # the next scheduled attempt retry; this must not block a verified chips release.
         run: |
           node scripts/collect-ai-screen-tpex-v942.mjs || echo 'AI TPEx supplement deferred; preserving valid sources.'
-          if ! node scripts/build-ai-screen-v942.mjs --bind-rank-source data/ai-screen/rank-source.json; then
-            node scripts/build-ai-screen-v942.mjs --keep-fallback
+          ai_stage=$(mktemp -d)
+          trap 'rm -rf "$ai_stage"' EXIT
+          if node scripts/build-ai-screen-v942.mjs --output "$ai_stage/latest.json" --bind-rank-source "$ai_stage/rank-source.json"; then
+            mv "$ai_stage/latest.json" data/ai-screen/latest.json
+            mv "$ai_stage/rank-source.json" data/ai-screen/rank-source.json
+          else
+            echo 'AI screen deferred; preserve existing payload and verification receipt together.'
           fi
       - id: commit
         if: steps.session.outputs.rebuild_chips == 'true' || steps.session.outputs.refresh_ai == 'true'
@@ -213,17 +228,9 @@ jobs:
           base='https://isu9922004a.github.io/VIP-6-SEARCH-Delay'
           tmp=$(mktemp)
           trap 'rm -f "$tmp"' EXIT
-          for file in data/chips/manifest.json data/chips/stocks-latest.json data/ai-screen/latest.json; do
+          for file in data/chips/manifest.json data/chips/stocks-latest.json data/ai-screen/latest.json data/ai-screen/rank-source.json; do
             if ! curl --fail --silent --show-error --max-time 20 "$base/$file?publication_check=${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}" -o "$tmp" ||
-               ! {
-                 if [[ "$file" == 'data/ai-screen/latest.json' ]]; then
-                   node --input-type=module -e '
-                     import {readFileSync} from "node:fs";
-                     const [expected, live] = process.argv.slice(1).map(p=>JSON.parse(readFileSync(p,"utf8")));
-                     if(expected.schema!==live.schema || expected.date!==live.date || expected.snapshotHash!==live.snapshotHash) process.exit(1);
-                   ' "$file" "$tmp"
-                 else cmp -s "$file" "$tmp"; fi
-               }; then
+               ! cmp -s "$file" "$tmp"; then
               echo "Pages needs publication: $file"
               echo 'deploy=true' >> "$GITHUB_OUTPUT"
               exit 0

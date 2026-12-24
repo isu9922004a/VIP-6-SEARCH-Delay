@@ -164,6 +164,14 @@
     if (!INDUSTRIES.has(stock.industry)) return result('DATA', '官方產業不明');
     if (EXCLUDED.has(stock.industry)) return result('EXCLUDED', EXCLUDED.get(stock.industry));
     if (stock.suspended === true) return result('NO_TRADE', '官方資料顯示停牌或當日無交易');
+    // A verified official same-day volume outside the mandatory range is
+    // sufficient to reject a snapshot-supplemented company, without inventing
+    // its missing capital. An in-range volume still requires verified capital.
+    if(stock.snapshotIndustryFallback && Number.isSafeInteger(stock.quoteVolume) &&
+       stock.quoteVolume>=0 && (stock.quoteVolume<MIN_VOLUME||stock.quoteVolume>MAX_VOLUME) && !inspectRejected){
+      return {...result('REJECTED','官方成交量未達門檻；實收資本額尚未核驗'),
+        volume:stock.quoteVolume,gates:{volume:false,capital:null}};
+    }
     if (!Number.isSafeInteger(stock.capital) || stock.capital <= 0 ||
         !validDate(stock.companyDate) || stock.companyDate < sessions.at(-2) || stock.companyDate > date) {
       return result('DATA', '實收資本額或官方公司資料日期未核對');
