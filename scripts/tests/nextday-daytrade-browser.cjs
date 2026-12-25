@@ -116,7 +116,14 @@ async function main() {
     } else {
       assert.equal(await watch.count(), 0);
     }
-    await page.locator('#copyDayTradeReportButton').click();
+    // The scan scrolls to the results header. Bring the export control into
+    // view after the observation list and fonts have settled, as on a phone.
+    const copyReport = page.locator('#copyDayTradeReportButton');
+    await copyReport.evaluate(async button => {
+      await document.fonts.ready;
+      button.scrollIntoView({block:'center', behavior:'instant'});
+    });
+    await copyReport.tap();
     await page.waitForFunction(() => document.querySelector('#dayTradeImageMessage').textContent, null, {timeout: 8_000});
     assert.match(await page.locator('#dayTradeImageMessage').textContent(), /已複製/);
     const text = await page.evaluate(() => navigator.clipboard.readText());

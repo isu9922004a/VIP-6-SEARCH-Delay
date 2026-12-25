@@ -11,6 +11,7 @@ on:
       - 'viewport-mode-v90.js'
       - 'nextday-daytrade-*'
       - 'verified-current-daytrade-market.mjs'
+      - 'scripts/tests/nextday-daytrade-browser.cjs'
       - 'scripts/tests/nextday-scenario-ui.test.mjs'
       - 'life-line-visual-v913.js'
       - 'market-life-visual-v913.js'
