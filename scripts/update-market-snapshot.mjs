@@ -180,7 +180,7 @@ export async function fetchOfficialIsinIndustry(code,market,fetcher=fetch) {
 function verifiedPreviousIndustry(prior,code,market,targetDate) {
   try {
     const {tradeDate}=verifyMarketSnapshotCoverage(prior);
-    if(tradeDate>=targetDate||new Set(prior.rows.map(q=>q.market+':'+q.code)).size!==prior.rows.length)return null;
+    if(tradeDate>=targetDate)return null;
     const {contentSha256,generatedAt,note,exclusionStatus,...core}=prior;
     if(sha256Json(core)!==contentSha256)return null;
     const row=prior.rows.find(q=>q.market===market&&q.code===code);
@@ -273,36 +273,15 @@ export function normalizeQuote(row, market, tradeDate, industryMap) {
 }
 
 export async function fetchJsonArray(url, label, retries = 5) {
-  let lastError = null;
-  for (let attempt = 1; attempt <= retries; attempt++) {
-    const controller = new AbortController();
-    const timer = setTimeout(() => controller.abort(), 45000);
-    try {
-      // Timeout covers both connection and response-body download.
-      const freshUrl = new URL(url); freshUrl.searchParams.set('_shitou_update', `${Date.now()}_${attempt}`);
-      const res = await fetch(freshUrl.toString(), { method:'GET', signal: controller.signal, redirect:'follow', cache:'no-store', headers:{Accept:'application/json','Cache-Control':'no-cache'} });
-      const finalUrl = res.url || url;
-      const contentType = String(res.headers.get('content-type') || '');
-      const text = await res.text();
-      if (!res.ok) throw new Error(`${label} HTTP ${res.status}｜${finalUrl}`);
-      if (/\/errors(?:[/?#]|$)/i.test(finalUrl)) throw new Error(`${label} 被導向 /errors｜${finalUrl}`);
-      if (/text\/html|application\/xhtml/i.test(contentType) || text.trim().startsWith('<')) {
-        throw new Error(`${label} 回傳 HTML 而非 JSON｜${finalUrl}`);
-      }
-      const data = JSON.parse(text);
-      if (!Array.isArray(data)) throw new Error(`${label} JSON 非陣列`);
-      return { rows:data, finalUrl, status:res.status, contentType, attempt };
-    } catch (error) {
-      lastError = error;
-      if (attempt < retries) await new Promise(r => setTimeout(r, 2000 * attempt));
-    } finally {
-      clearTimeout(timer);
-    }
-  }
-  throw lastError || new Error(`${label} 取得失敗`);
+  const {data:rows, ...meta} = await fetchOfficialJson(url, label, retries, true);
+  return {rows, ...meta};
 }
 
 export async function fetchJsonValue(url, label, retries = 5) {
+  return fetchOfficialJson(url, label, retries, false);
+}
+
+async function fetchOfficialJson(url, label, retries, requireArray) {
   let lastError = null;
   for (let attempt = 1; attempt <= retries; attempt++) {
     const controller = new AbortController();
@@ -311,7 +290,10 @@ export async function fetchJsonValue(url, label, retries = 5) {
       // Timeout covers both connection and response-body download.
       const freshUrl = new URL(url); freshUrl.searchParams.set('_shitou_update', `${Date.now()}_${attempt}`);
       const res = await fetch(freshUrl.toString(), { method:'GET', signal: controller.signal, redirect:'follow', cache:'no-store', headers:{Accept:'application/json','Cache-Control':'no-cache'} });
-      const finalUrl = res.url || url;
+      // Keep the nonce on the wire only. Persisted URLs feed the snapshot digest.
+      const resolved = new URL(res.url || url);
+      resolved.searchParams.delete('_shitou_update');
+      const finalUrl = resolved.href;
       const contentType = String(res.headers.get('content-type') || '');
       const text = await res.text();
       if (!res.ok) throw new Error(`${label} HTTP ${res.status}｜${finalUrl}`);
@@ -320,7 +302,7 @@ export async function fetchJsonValue(url, label, retries = 5) {
         throw new Error(`${label} 回傳 HTML 而非 JSON｜${finalUrl}`);
       }
       const data = JSON.parse(text);
-
+      if (requireArray && !Array.isArray(data)) throw new Error(`${label} JSON 非陣列`);
       return { data, finalUrl, status:res.status, contentType, attempt };
     } catch (error) {
       lastError = error;
@@ -531,50 +513,27 @@ export function expectedCompletedDate(calendar=null, now=new Date()) {
 }
 
 export async function reconcileLatestTradeDate(twseQuotes, tpexQuotes, options = {}) {
-  let twse = twseQuotes;
-  let tpex = tpexQuotes;
-  let twseDate = latestMarketQuoteDate(twse.rows);
-  let tpexDate = latestMarketQuoteDate(tpex.rows);
+  const {now = new Date(), calendar = null, fetchTwseByDate = fetchTwseQuotesByDate,
+    fetchTpexByDate = fetchTpexQuotesByDate} = options;
+  const clock = taipeiMarketClock(now, calendar);
+  const expected = expectedCompletedDate(calendar, now);
   const events = [];
-  const fetchTwseByDate = options.fetchTwseByDate || fetchTwseQuotesByDate;
-  const fetchTpexByDate = options.fetchTpexByDate || fetchTpexQuotesByDate;
-  const clock = taipeiMarketClock(options.now || new Date(), options.calendar || null);
-  if (!twseDate || !tpexDate) return { twse, tpex, twseDate, tpexDate, events, clock };
 
-  // 先處理兩市場 latest 來源彼此不同日。
-  if (twseDate < tpexDate) {
-    events.push(`TWSE latest ${twseDate} 落後 TPEx ${tpexDate}，改查 TWSE 指定日 ${tpexDate}`);
-    const upgraded = await fetchTwseByDate(tpexDate);
-    const upgradedDate = latestMarketQuoteDate(upgraded.rows);
-    if (upgradedDate === tpexDate) { twse = upgraded; twseDate = upgradedDate; events.push(`TWSE 指定日校正成功：${twseDate}`); }
-    else events.push(`TWSE 指定日校正未對齊：${upgradedDate || '未知'}`);
-  } else if (tpexDate < twseDate) {
-    events.push(`TPEx latest ${tpexDate} 落後 TWSE ${twseDate}，改查 TPEx 指定日 ${twseDate}`);
-    const upgraded = await fetchTpexByDate(twseDate);
-    const upgradedDate = latestMarketQuoteDate(upgraded.rows);
-    if (upgradedDate === twseDate) { tpex = upgraded; tpexDate = upgradedDate; events.push(`TPEx 指定日校正成功：${tpexDate}`); }
-    else events.push(`TPEx 指定日校正未對齊：${upgradedDate || '未知'}`);
+  // Target the completed session directly, even when both feeds lag by different days.
+  async function align(market, quotes, fetchByDate) {
+    const date = latestMarketQuoteDate(quotes.rows);
+    if (date === expected) return quotes;
+    events.push(`${market} latest ${date || '未知'}，改查指定日 ${expected}`);
+    const dated = await fetchByDate(expected);
+    const actual = latestMarketQuoteDate(dated.rows);
+    if (actual !== expected) throw new Error(`${market} 指定日補抓未對齊｜來源 ${actual || '未知'}｜目標 ${expected}`);
+    return dated;
   }
-
-  // R4.7 核心：兩邊 latest 可能「一起」停在昨天。平日盤後不可因為兩邊相等就誤認完整。
-  // 主動查今天的官方指定日資料；只有 TWSE + TPEx 都完整且同日，才一起升級。
-  const expected=expectedCompletedDate(options.calendar||null,options.now||new Date());
-  if (twseDate === tpexDate && twseDate < expected) {
-    events.push(`兩市場 latest 同停 ${twseDate}，台灣 ${clock.today} 已達盤後核對門檻；主動補查 TWSE＋TPEx 指定日行情`);
-    const [twseToday, tpexToday] = await Promise.all([fetchTwseByDate(expected), fetchTpexByDate(expected)]);
-    const twseTodayDate = latestMarketQuoteDate(twseToday.rows);
-    const tpexTodayDate = latestMarketQuoteDate(tpexToday.rows);
-    if (twseTodayDate !== expected || tpexTodayDate !== expected) {
-      throw new Error(`今天指定日補抓未對齊｜TWSE ${twseTodayDate || '未知'}｜TPEx ${tpexTodayDate || '未知'}｜目標 ${clock.today}`);
-    }
-    twse = twseToday;
-    tpex = tpexToday;
-    twseDate = twseTodayDate;
-    tpexDate = tpexTodayDate;
-    events.push(`雙市場今天指定日補抓成功：${clock.today}`);
-  }
-
-  return { twse, tpex, twseDate, tpexDate, events, clock };
+  const [twse, tpex] = await Promise.all([
+    align('TWSE', twseQuotes, fetchTwseByDate),
+    align('TPEx', tpexQuotes, fetchTpexByDate)
+  ]);
+  return {twse, tpex, twseDate:expected, tpexDate:expected, events, clock};
 }
 
 function sha256Json(value) {
@@ -602,11 +561,15 @@ export function verifyMarketSnapshotCoverage(snapshot) {
       counts.totalRows!==counts.twseRows+counts.tpexRows) {
     throw new Error('Snapshot market coverage incomplete; cannot reuse or publish');
   }
+  const codes = new Set();
   let twseCount=0, tpexCount=0;
   for (const quote of snapshot.rows) {
     if (!isOrdinaryCode(quote?.code) || normalizeMarketDate(quote?.quoteDate)!==tradeDate) {
       throw new Error(`Persisted stock quote date/code invalid: ${quote?.code||'unknown'}`);
     }
+    const code = String(quote.code).trim();
+    if (codes.has(code)) throw new Error('Duplicated persisted stock code: '+code);
+    codes.add(code);
     if (quote.market==='TWSE') twseCount++;
     else if (quote.market==='TPEX') tpexCount++;
     else throw new Error(`Unknown quote market: ${quote?.market}`);
@@ -615,6 +578,15 @@ export function verifyMarketSnapshotCoverage(snapshot) {
     throw new Error('Persisted market counts do not agree with stock rows');
   }
   return {tradeDate,twseRows:twseCount,tpexRows:tpexCount};
+}
+
+export function verifyPublishableSnapshot(snapshot) {
+  const coverage = verifyMarketSnapshotCoverage(snapshot);
+  if (snapshot.tradeDateIso !== isoDate(coverage.tradeDate)) throw new Error('Snapshot ISO date mismatch');
+  assertOfficialIndustryCoverage(snapshot.rows);
+  const {contentSha256, generatedAt, note, exclusionStatus, ...core} = snapshot;
+  if (sha256Json(core) !== contentSha256) throw new Error('Snapshot content digest mismatch');
+  return coverage;
 }
 
 // 防止 GitHub Actions「執行成功」卻只把上週五資料重新標為今天產出的檔案。
@@ -803,9 +775,7 @@ export async function main() {
   const prior=await readJsonIfExists(LATEST_PATH);
   if (clock.marketClosed && prior) {
     try {
-      verifyMarketSnapshotCoverage(prior);
-      assertOfficialIndustryCoverage(prior.rows);
-      if(new Set(prior.rows.map(q=>q.code)).size!==prior.rows.length)throw Error('Duplicated persisted stock codes; cannot publish');
+      verifyPublishableSnapshot(prior);
       const audit=verifySnapshotAdvancement(prior,null,now);
       console.log(`CONFIRMED_MARKET_CLOSED: ${clock.today}｜${clock.officialClosure?.name || '週末'}｜保留已驗證 ${audit.tradeDate} 行情，不覆蓋也不補造`);
       return;
@@ -910,9 +880,7 @@ export async function main() {
 
   const previous = await readJsonIfExists(LATEST_PATH);
   verifySnapshotAdvancement(snapshot, previous);
-  verifyMarketSnapshotCoverage(snapshot);
-  assertOfficialIndustryCoverage(snapshot.rows);
-  if(new Set(snapshot.rows.map(q=>q.code)).size!==snapshot.rows.length)throw Error('Duplicated persisted stock codes; cannot publish');
+  verifyPublishableSnapshot(snapshot);
   try {
     snapshot.exclusionStatus = await updateScanExclusions(snapshot.tradeDate,ROOT);
   } catch (error) {
@@ -922,8 +890,13 @@ export async function main() {
   }
   const exclusionIdentity = value => value ? JSON.stringify([value.date,value.twseCodes,value.tpexCodes,value.specialCodes]) : null;
   if (previous?.contentSha256 === snapshot.contentSha256 && exclusionIdentity(previous?.exclusionStatus) === exclusionIdentity(snapshot.exclusionStatus)) {
-    console.log(`No content change. Current complete trade date remains ${snapshot.tradeDate}.`);
-    return;
+    try {
+      verifyPublishableSnapshot(previous);
+      console.log(`No content change. Current complete trade date remains ${snapshot.tradeDate}.`);
+      return;
+    } catch (error) {
+      console.warn('Replacing invalid persisted snapshot: '+error.message);
+    }
   }
 
   await fs.mkdir(path.dirname(LATEST_PATH), { recursive:true });

@@ -18,6 +18,7 @@ function stampRelease(html){
   const template=['V9.38','V9.39','V9.40','V9.41','V9.42','V9.43','V9.45','V9.47','V9.49','V9.50','V9.51','V9.53','V9.54','V9.55','V9.56','V9.57'].includes(v)?'V9.37':'V9.34';
   stamp('<title>石頭少爺Agent '+template+'</title>','<title>石頭少爺Agent '+v+'</title>');
   stamp('<span class="ui-release-short">'+template+'</span>','<span class="ui-release-short">'+v+'</span>');
+  stamp('ux-enhance-v1.js?v=9.1LX','ux-enhance-v1.js?v='+v+'-SESSION1');
   stamp('version-v50.js?v='+template+'-RELEASE1','version-v50.js?v='+v+'-RELEASE1');
   stamp('chips-health-panel-v935.js?v=V9.35-P2I','chips-health-panel-v935.js?v=V9.35-RELEASE1');
   if(v==='V9.42'||quant){

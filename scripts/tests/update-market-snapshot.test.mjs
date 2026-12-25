@@ -195,3 +195,42 @@ test('industry retry resolves only missing same-market rows via verified evidenc
  assert.deepEqual(result.sourceMeta.industryFallbacks,[fallback]);
  await assert.rejects(buildSnapshotWithIndustryRecovery(input,{...options,retryDelay:[],resolveMissingIndustry:async()=>({...fallback,market:'TPEX'})}),/OFFICIAL_INDUSTRY_PENDING/);
 });
+
+test('different stale sessions request each market once for the actual target', async () => {
+  const calls = [];
+  const options = {
+    calendar, now:twTime('2026-10-27'),
+    fetchTwseByDate:async date => { calls.push('twse:'+date); return latest(date); },
+    fetchTpexByDate:async date => { calls.push('tpex:'+date); return latest(date); }
+  };
+  await reconcileLatestTradeDate(latest('20261021'), latest('20261022'), options);
+  assert.deepEqual(calls, ['twse:20261027','tpex:20261027']);
+  calls.length = 0;
+  await reconcileLatestTradeDate(latest('20261027'), latest('20261022'), options);
+  assert.deepEqual(calls, ['tpex:20261027']);
+});
+
+test('cache nonce stays in requests and out of snapshot evidence', async t => {
+  const {fetchJsonArray, fetchJsonValue} = await import('../update-market-snapshot.mjs');
+  const base = 'https://example.test/quotes?date=20261224&type=ALL';
+  t.mock.method(globalThis, 'fetch', async url => {
+    assert.ok(new URL(url).searchParams.has('_shitou_update'));
+    return {ok:true, status:200, headers:new Headers(), url, text:async ()=>'[]'};
+  });
+  for (const fetcher of [fetchJsonArray,fetchJsonValue]) {
+    const result = await fetcher(base, 'test', 1);
+    assert.equal(result.finalUrl, base);
+  }
+});
+
+test('publish gate checks actual content, ISO date and unique codes', async () => {
+  const {verifyPublishableSnapshot} = await import('../update-market-snapshot.mjs');
+  const {readFile} = await import('node:fs/promises');
+  const market = JSON.parse(await readFile(new URL('../../data/market/latest.json',import.meta.url)));
+  assert.equal(verifyPublishableSnapshot(market).tradeDate, market.tradeDate);
+  assert.throws(() => verifyPublishableSnapshot({...market, tradeDateIso:'2000-01-01'}), /ISO date/);
+  market.rows[0].close = -1;
+  assert.throws(() => verifyPublishableSnapshot(market), /digest mismatch/);
+  market.rows[0].code = market.rows[1].code;
+  assert.throws(() => verifyPublishableSnapshot(market), /Duplicated/);
+});

@@ -7,12 +7,6 @@
   if (typeof document === 'undefined' || !root.ShitouStrategyEnhanceV1) return;
 
   const S = root.ShitouStrategyEnhanceV1;
-  const state = {
-    marketDoc: null,
-    taiexDoc: null,
-    regime: null,
-  };
-
   const esc = (s) =>
     String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
@@ -69,8 +63,7 @@
     main.insertBefore(shell, main.firstChild);
   }
 
-  function renderRegimeBanner() {
-    const r = state.regime;
+  function renderRegimeBanner(r) {
     if (!r) return;
     const regimeCard = document.getElementById('uxKpiRegimeCard');
     const badge = document.getElementById('uxRegimeBadge');
@@ -166,19 +159,41 @@
     }
   }
 
+  function sameCompletedSession(market, index) {
+    const date = market?.tradeDateIso;
+    const series = index?.dailySeries;
+    const rows = market?.rows;
+    return /^\d{4}-\d{2}-\d{2}$/.test(date) && market.tradeDate === date.replaceAll('-', '') &&
+      market.marketCoverageReady === true && Array.isArray(rows) && rows.length === market.counts?.totalRows &&
+      rows.every(row => row?.quoteDate === market.tradeDate) && rows.some(row => Number.isFinite(row.pct)) &&
+      index?.completed === true && index.closeDate === date && Number.isFinite(index.close) && index.close > 0 &&
+      Array.isArray(series) && series.length >= 60 && series.at(-1)?.date === date &&
+      series.at(-1).close === index.close && series.slice(-60).every(bar => Number.isFinite(bar?.close) && bar.close > 0);
+  }
+
   async function initData() {
+    const controller = new AbortController();
+    const timeout = setTimeout(() => controller.abort(), 15000);
+    async function load(path) {
+      const response = await fetch(path, { cache: 'no-store', signal: controller.signal });
+      if (!response.ok) throw new Error('HTTP ' + response.status);
+      return response.json();
+    }
     try {
-      const [mktRes, taiexRes] = await Promise.all([
-        fetch('./data/market/latest.json?v=' + Date.now(), { cache: 'no-store' }),
-        fetch('./data/index/TAIEX.json?v=' + Date.now(), { cache: 'no-store' }).catch(() => null),
+      const [market, index] = await Promise.all([
+        load('./data/market/latest.json'),
+        load('./data/index/TAIEX.json'),
       ]);
-      if (mktRes && mktRes.ok) state.marketDoc = await mktRes.json();
-      if (taiexRes && taiexRes.ok) state.taiexDoc = await taiexRes.json();
-      state.regime = S.evaluateMarketRegime(state.taiexDoc, state.marketDoc);
-      renderRegimeBanner();
+      if (!sameCompletedSession(market, index)) throw new Error('Incomplete market session');
+      renderRegimeBanner(S.evaluateMarketRegime(index, market));
     } catch (_) {
+      controller.abort();
       const badge = document.getElementById('uxRegimeBadge');
-      if (badge) badge.textContent = '⚠️ 行情快照載入中（可直接使用下方查詢）';
+      const hint = document.getElementById('uxRegimeHint');
+      if (badge) badge.textContent = '暫無判讀';
+      if (hint) hint.textContent = '尚未取得同一交易日的完整行情與指數，請稍後重新整理。';
+    } finally {
+      clearTimeout(timeout);
     }
   }
 
