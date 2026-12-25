@@ -1,3 +1,15 @@
+# 正式版 Telegram 選單維護
+
+正式 Worker 的 Dashboard 版本另外包含 AI、大盤圖片、情緒風險、策略 7、8、10 與當沖空功能。直接用下方舊版候選設定整包部署會覆蓋這些功能和正式排程。更新手動選單時，先下載目前正式版本的所有模組到獨立目錄，保留入口名稱 `worker.js`。
+
+1. 在專案根目錄執行 `node scripts/extend-telegram-worker.mjs <模組目錄>`。工具會複製 `telegram-bot/quant-menu.mjs` 並更新入口，保留其餘正式模組。變更指令時遞增 `menuRevision`，讓既有聊天室在下一次查詢時更新 Telegram 指令。
+2. 執行 `node --test telegram-bot/*.test.mjs scripts/tests/v935-telegram-published-dry-run.test.mjs`。以模擬 Telegram 傳輸驗證完整模組的按鈕、指令及權限。
+3. 透過 Cloudflare Versions 上傳所有模組，核對現有綁定、密鑰名稱與執行環境，再切換流量。保留原本排程和 webhook。不要提交匯出的正式程式或帳戶資料。
+
+`/start` 會更新聊天室選單。`/bb`、`/flag`、`/consensus` 和 `/perf` 都會比對已完成交易日與行情快照雜湊。策略 10 至 12 提供獨立手動查詢，日報仍按原來的九套策略核驗。
+
+以下是歷史候選版說明。
+
 # V9.28 Telegram Bot 候選
 獨立 Cloudflare Worker；既有 V9.27 Pages、行情 Worker、六策略公式、資料契約均不改。未部署、未綁定 webhook、未實際傳送。Bot 不下單、不要求券商帳密。
 - /market 與 /stock 使用既有已核對的盤後資料；Kronos 沿用原 forecast-engine 的輸入/執行收據檢查，未核驗不顯示。

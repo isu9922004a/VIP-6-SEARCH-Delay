@@ -68,7 +68,8 @@ const normalize=s=>String(s).replace(/[\s｜]/g,'');
    // initial technical result and the asynchronous card update.
    await page.waitForFunction(code=>{
     const a=ShitouResearchIntegration.getCurrentStock()?.analysis;
-    return a?.code===code&&ShitouKronosData?.statusFor(a).status!=='LOADING';
+    const status=globalThis.ShitouKronosData?.statusFor(a)?.status;
+    return a?.code===code&&!!status&&status!=='LOADING';
    },record.code,{timeout:40000});
    const result=await page.evaluate(()=>{
     const a=ShitouResearchIntegration.getCurrentStock().analysis,R=ShitouResearchReport,v=R.view(a),raw=shitouGetLastReportV82(),before=JSON.stringify(a),entries=[];
