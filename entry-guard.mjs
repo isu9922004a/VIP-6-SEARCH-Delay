@@ -1,4 +1,5 @@
 // Shared, completed-session evidence. Never infer the following open from the last close.
+import {atrSummary} from './atr-risk.mjs';
 import {breakoutWatch} from './breakout-watch-v949.mjs';
 
 const positive = v => Number.isFinite(v) && v > 0;
@@ -19,7 +20,13 @@ export function evaluateEntry({close, high, priorHigh, hot=false, wick, volumeRa
   return {watch:reasons.length>0,reasons,breakout,priorHigh,close,high,hot,wick,position,volumeRatio,redFlag,failedDefense};
 }
 
+const round=v=>Math.round(v*10000)/10000;
+export function atrFields(bars){
+  const atr=atrSummary(bars.slice(-26));
+  return {atr14:atr?round(atr.atr14):null,atrPct:atr?round(atr.atrPct):null};
+}
 export function entryFromBars(bars,options={}) {
+  // Only volatility uses 26 sessions. The original entry rules still see 24.
   const rows = Array.isArray(bars) ? bars.slice(-24) : [];
   if (rows.length<6 || !rows.every((b,i)=>b && [b.open,b.high,b.low,b.close].every(positive) &&
     b.high>=Math.max(b.close,b.open) && b.low<=Math.min(b.close,b.open) &&
@@ -39,14 +46,13 @@ export function entryFromBars(bars,options={}) {
     wide=band>0 && close>=ma20+band && band/ma20>width(closes.slice(-21,-1))/mean(closes.slice(-21,-1));
   }
   const hot=close/ma5>=1.07 || (rows.length>=20 && Math.round((close/ma20-1)*10000)>=1000) || wide;
-  const round=v=>Math.round(v*10000)/10000;
   const entry=evaluateEntry({...options,close,high,priorHigh:Math.max(...prior.map(b=>b.high)),hot,
     wick:high>low?(high-Math.max(close,open))/(high-low):0,
     position:high>low?(close-low)/(high-low):0,volumeRatio:volume/avgVol,
     failedDefense:Boolean(breakoutWatch(rows)?.failed)});
   for(const key of ['wick','position','volumeRatio']) entry[key]=round(entry[key]);
   if (rows.length>=12) entry.previousBreak10=rows.at(-2).close>Math.max(...rows.slice(-12,-2).map(b=>b.high));
-  return entry;
+  return {...entry,...atrFields(options.skipAtr?[]:bars)};
 }
 
 export function openingCheck(entry,open) {

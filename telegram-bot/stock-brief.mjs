@@ -1,5 +1,6 @@
 // Presentation only. The five labels never change a strategy, score or candidate.
 import {verifiedPriceRelease,stockConclusion,pendingConclusion} from '../price-window.mjs';
+import {verifiedWindowAtr} from '../atr-risk.mjs';
 import {breakoutWatch} from '../breakout-watch-v949.mjs';
 import {formatSummary,verdict,gapThreshold,disclaimer} from './stock-summary.mjs';
 import {advancedFlow} from './stock-brief-flow.mjs';
@@ -77,6 +78,7 @@ export async function stockBrief({cmd,body='',raw={},proof={},report,trident={},
   return [title,'⚪ 資料不足｜暫不判斷進場',note,prices,'可另查法人籌碼與本業資料。'].filter(Boolean).join('\n');
  }
  const receipt=release.records[code],bars=raw.canonicalBars.slice(-26),last=bars.at(-1);
+ const atr=verifiedWindowAtr(bars,receipt);
  const close=last.close,high=Math.max(...bars.slice(-6,-1).map(b=>b.high));
  const mean=n=>bars.slice(-n).reduce((sum,b)=>sum+b.close,0)/n;
  const ma5=mean(5),ma20=mean(20),previous=breakoutWatch(bars);
@@ -102,7 +104,7 @@ export async function stockBrief({cmd,body='',raw={},proof={},report,trident={},
  const hot=extra.display?.rsiTone==='偏熱／注意過熱'||guardOK&&g.hot;
  const watch=guardOK&&g.watch||review?.status==='WAIT';
  const wick=guardOK&&g.reasons.includes('放量長上影');
- const model={...base,...extra.display,verified:true,ready,blocked:restricted||swing?.status==='FAIL',
+ const model={...base,...extra.display,atr,verified:true,ready,blocked:restricted||swing?.status==='FAIL',
   rating,score:rating?.score,grade:rating?.grade,stage:extra.stage,lifeBroken:life.broken,
   previous,ma5,ma20,close,ratio,volume:shares?last.volume:null,high:last.high,low:last.low,priorHigh:high,
   levels:extra.entryLevels,dayCards,pressure:trident.pressure,supports,hot,watch,wick,rejected,
@@ -127,8 +129,13 @@ export async function stockBrief({cmd,body='',raw={},proof={},report,trident={},
  if(cmd.tab==='plan'){
   const plan=section(body,'📋 當沖',/\n🏢|\n━|\n🧭/)||
    section(body,'🎯 ',/\n🏢|\n━|\n🧭/);
+  const volatility=atr?['ATR(14) 約 '+money(atr.atr14)+' 元',
+   valid(atr.stop2x)&&'2×ATR 波段參考 '+money(atr.stop2x)+' 元',
+   valid(atr.stop3x)&&'3×ATR 移動防守參考 '+money(atr.stop3x)+' 元'
+  ].filter(Boolean).join('｜')+'（僅作波動參照，不取代原結構防守）':'';
   return [title,headline,'短線前高 '+key+'。下方波段價位另按原策略計算。',warning,gap,
-   shares&&swing?.pass?plan||'波段計畫待核對。':'成交量或流動性未通過核對，暫不列進場價。'].filter(Boolean).join('\n\n');
+   shares&&swing?.pass?plan||'波段計畫待核對。':'成交量或流動性未通過核對，暫不列進場價。',volatility,
+   '👉 試算買幾股：/size '+code+' '+close+' <停損價> <願賠金額>'].filter(Boolean).join('\n\n');
  }
  if(cmd.tab==='tech'){
   const levelsText=section(body,'🧭 關鍵價位',/\n━|\n📖/);
@@ -136,6 +143,7 @@ export async function stockBrief({cmd,body='',raw={},proof={},report,trident={},
   const quality=body.match(/^(?:▸ )?SNR [\d.]+／TNR [\d.]+/m)?.[0];
   const metrics=(extra.market||'').split('\n').filter(x=>!x.includes('走勢階段')&&(!x.includes('量比')||shares));
   return [title,headline,grade,'5 日均價 '+money(ma5)+' 元｜20 日均價 '+money(ma20)+' 元',test,volume,
+   atr&&'ATR(14) 日均波動：'+money(atr.atr14)+' 元（'+atr.atrPct.toFixed(1)+'%・'+atr.label+'），只量波動，不猜漲跌。',
    shares?levelsText:'成交股數待核對，暫不列量價支撐。',metrics.join('\n'),quality,
    '近 26 日已核對價格。更長週期沿用未還原日線，除權息仍可能影響比較。'].filter(Boolean).join('\n\n');
  }

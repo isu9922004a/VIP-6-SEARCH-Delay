@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import {createHash} from 'node:crypto';
 import {indicatorLine,institutionalLines,stockPostclose} from './stock-postclose.mjs';
 import {stockLesson,keyLevels} from './stock-reply-v949.mjs';
+import {formatSummary} from './stock-summary.mjs';
 import {verifiedPattern} from '../stock-breakout-v951.mjs';
 
 test('RSI5 thresholds include 30 and 70 in neutral; short history has no invented status',()=>{
@@ -132,4 +133,19 @@ test('estimates choose units on the raw amount, including signed sub-wan, zero a
  assert.deepEqual(parts,[escapeHtml(text)]);
  assert.match(parts[0],/\+&lt; 1 萬元.*-&lt; 1 萬元/s);
  assert.doesNotMatch(parts[0],/&amp;lt;|</);
+});
+
+test('only structural support strictly closer than one ATR gets the close-only reminder',()=>{
+ const model={verified:true,ready:true,code:'2385',close:100,high:101,low:99,priorHigh:98,
+  ma5:99,ma20:98,grade:'A',score:85,atr:{atr14:1,label:'平穩'},
+  levels:[{id:'BREAKOUT',actionState:'CLOSE_CONDITIONS_MET',triggerPrice:98,stopPrice:94}]};
+ const close=formatSummary({...model,supports:[99,99.2]});
+ assert.match(close,/🟢 條件成熟｜85 分/);
+ assert.match(close,/• 趨勢：.*日均波動 1\.00 元（平穩）/);
+ assert.match(close,/已持有｜短線先守 99\.00～99\.20.*小於 1 日正常波幅，盤中易震盪洗出，務必看收盤.*月線 98\.00/);
+ for(const supports of [[],[99],[98.5],[101]])assert.doesNotMatch(formatSummary({...model,supports}),/洗出/);
+ assert.doesNotMatch(formatSummary({...model,close:97,supports:[96.4],atr:{atr14:.6,label:'平穩'}}),/洗出/);
+ for(const atr of [null,undefined,{atr14:NaN},{atr14:0}]){
+  assert.doesNotMatch(formatSummary({...model,supports:[99.2],atr}),/洗出|日均波動|undefined|NaN/);
+ }
 });

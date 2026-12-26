@@ -32,6 +32,8 @@ on:
       - 'data/high-flag/**'
       - 'data/consensus/**'
       - 'data/perf-5d/**'
+      - 'scripts/build-price-check.mjs'
+      - 'atr-risk.mjs'
       - 'entry-check.*'
       - 'entry-board.mjs'
       - 'entry-guard.mjs'
@@ -109,7 +111,7 @@ jobs:
           node --test scripts/tests/strategy-breakout-review-v958.test.mjs scripts/tests/course-filters-v960.test.mjs scripts/tests/research-market-fallback-v828.test.cjs
           node scripts/validate-v930.cjs
           node scripts/tests/n-hook-ma10-ui.test.mjs
-          node --test scripts/tests/price-window.test.mjs scripts/tests/entry-guard.test.mjs scripts/tests/stock-education-v961.test.mjs scripts/tests/stock-pattern-progress-ui.test.mjs scripts/tests/stock-chart-v939.test.mjs scripts/tests/stock-daytrade-pricecards-ui.test.mjs scripts/tests/postclose-pricecard-v1.test.mjs scripts/tests/stock-entry-web.test.mjs scripts/tests/swing-pullback-progress-v1.test.mjs scripts/tests/stock-swing-pullback-web.test.mjs
+          node --test atr-risk.test.mjs scripts/tests/v935-chips-ex-rights.test.mjs scripts/tests/price-window.test.mjs scripts/tests/entry-guard.test.mjs scripts/tests/stock-education-v961.test.mjs scripts/tests/stock-pattern-progress-ui.test.mjs scripts/tests/stock-chart-v939.test.mjs scripts/tests/stock-daytrade-pricecards-ui.test.mjs scripts/tests/postclose-pricecard-v1.test.mjs scripts/tests/stock-entry-web.test.mjs scripts/tests/swing-pullback-progress-v1.test.mjs scripts/tests/stock-swing-pullback-web.test.mjs
           node scripts/tests/nextday-scenario-ui.test.mjs
           node scripts/verify-nextday-daytrade-v1.mjs
           node scripts/publish-nextday-short-v940.mjs --verify
@@ -148,6 +150,7 @@ jobs:
           files+=(scan-report-rsi-v5328.js ux-enhance-v1.js strategy-breakout-review-v958.mjs strategy-liquidity-v957.mjs strategy-liquidity-browser-v957.js sara-ranking-v949.mjs)
           files+=(fundamental-card-v953.mjs data/fundamental-check/latest.json)
           files+=(stock-education-v961.mjs swing-pullback-progress-v1.mjs stock-daytrade-pricecards-ui.mjs postclose-pricecard-v1.mjs stock-pattern-progress-ui.mjs pattern-confirmation-progress-v1.mjs stock-entry-levels.mjs stock-breakout-v951.mjs stock-breakout-ui-v951.mjs stock-pattern-v951.mjs sara-ui-v949.mjs)
+          files+=(atr-risk.mjs entry-guard.mjs entry-board.mjs entry-check.html entry-check.css entry-check.mjs price-window.mjs)
           files+=(stock-workspace-v939.mjs stock-workspace-v939.css stock-chart-v939.mjs stock-chart-v939.css stock-tools-v939.mjs stock-tools-v939.css stock-position-v939.mjs stock-position-v939.css stock-signals-v939.mjs)
           files+=(stock-jump-v940.mjs stock-jump-v940.css stock-selection-funnel-v940.mjs stock-selection-funnel-v940.css nextday-short-v940-ui.mjs nextday-short-v940.mjs nextday-short-v940.css data/nextday-short/latest.json)
           files+=("$(node -p "require('./data/nextday-short/latest.json').path")")

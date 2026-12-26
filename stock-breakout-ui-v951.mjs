@@ -1,5 +1,5 @@
 import {latestRiskSession} from './market-risk-snapshot-v934.mjs';
-import {readConclusion,pendingConclusion} from './price-window.mjs';
+import {verifiedPriceRelease,stockConclusion,pendingConclusion} from './price-window.mjs';
 import {stockBreakout,verifiedPattern,verifiedStage,averageRisk,downside} from './stock-breakout-v951.mjs';
 import {describe} from './pattern-guide-v948.mjs';
 
@@ -109,14 +109,21 @@ export async function stockOutlook(app,code,date,close,market){
   if(index.symbol!=='TAIEX'||index.completed!==true||index.closeDate!==date||index.tradingCalendar?.verified!==true||
      latestRiskSession(index.tradingCalendar)!==date)return pendingConclusion();
   if(!cal.verified||cal.sourceSnapshotDate!==date||cal.dates.at(-1)!==date||!/^[a-f0-9]{64}$/.test(cal.sourceSnapshotHash))return pendingConclusion();
-  return readConclusion(raw,proof,readText,cal.sourceSnapshotHash);
+  const release=await verifiedPriceRelease(readText,{date,snapshotHash:cal.sourceSnapshotHash});
+  const view=stockConclusion(raw,proof,release);
+  // Share only this stock's verified 26 sessions. Never fetch a second release
+  // for the chart or infer adjustment coverage from the full unadjusted archive.
+  if(view.state==='RESEARCH_ONLY')view.priceWindow={
+   code,date,record:release.records[code],bars:raw.canonicalBars.slice(-26)
+  };
+  return view;
  };
  return {...status,summary,notes,loadConclusion,entryLevels:stockEntryLevels(stage),swingPullback:verifiedSwingPullbackProgress(history,raw),
   loadLongContext:()=>{const proof=history.proof?.(raw);return proof?.date===date&&proof.code===raw.stock&&proof.market===raw.market&&/^[a-f0-9]{64}$/.test(proof.sha256)?import('./stock-daytrade-pricecards-ui.mjs?v=V9.57-LIQUIDITY1').then(m=>m.readStockLongContext(app,raw)):null;},
   loadProgress:()=>import('./stock-pattern-progress-ui.mjs?v=V9.55-CONTEXT1').then(m=>m.patternProgress(app,raw,p))};
 }
 
-export function mountBreakout(host,app,{progressHost,onProgress,showDaytrade=false}={}){
+export function mountBreakout(host,app,{progressHost,onProgress,onPriceWindow,showDaytrade=false}={}){
  let active;
  function show(status,daytrade){
   const doc=host.ownerDocument;
@@ -156,6 +163,7 @@ export function mountBreakout(host,app,{progressHost,onProgress,showDaytrade=fal
     link.href='./entry-check.html?code='+encodeURIComponent(current.stock||current.code);
     educational.append(link);
    }
+   onPriceWindow?.(education.priceWindow??null);
   });
   host.append(educational);
  }
@@ -180,11 +188,11 @@ export function mountBreakout(host,app,{progressHost,onProgress,showDaytrade=fal
   if(!raw){
    active=null;host.hidden=true;host.replaceChildren();
    if(progressHost){progressHost.hidden=true;progressHost.replaceChildren();}
-   onProgress?.(null);return;
+   onProgress?.(null);onPriceWindow?.(null);return;
   }
   if(active===raw)return;
   active=raw;
-  renderProgress(null,true);onProgress?.(null);
+  renderProgress(null,true);onProgress?.(null);onPriceWindow?.(null);
   const code=String(raw.stock||raw.code);
   host.hidden=false;
   host.textContent='正在核對盤後突破狀態…';

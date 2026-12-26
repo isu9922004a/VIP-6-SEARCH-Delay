@@ -1,5 +1,6 @@
-import {loadEntryBoard,price,gapLabel} from './entry-board.mjs';
+import {loadEntryBoard,price,gapLabel} from './entry-board.mjs?v=ATR1';
 import {openingCheck} from './entry-guard.mjs';
+import {atrFromValue,positionSize} from './atr-risk.mjs';
 
 const el=id=>document.getElementById(id);
 const node=(tag,text='')=>Object.assign(document.createElement(tag),{textContent:text});
@@ -7,6 +8,74 @@ function metric(label,value){
   const box=node('div');
   box.append(node('small',label),node('b',value));
   return box;
+}
+const amount=n=>n.toLocaleString('zh-TW',{maximumFractionDigits:2});
+function showSize(answer,result){
+  if(!result.ok){answer.textContent=result.error;return;}
+  const {maxShares,lots,oddShares,riskPerShare,riskPctOfEntry,stopInAtr,atrHint}=result;
+  answer.replaceChildren(node('b',`最多約 ${amount(maxShares)} 股（${amount(lots)} 張 ${oddShares} 股）`));
+  if(result.cappedByCapital)answer.append(node('strong','股數已受本金上限限制'));
+  const totals=node('div');
+  totals.className='size-totals';
+  totals.append(node('span',`預估投入 ${amount(result.estimatedCost)} 元`),
+    node('span',`預估最大虧損 ${amount(result.estimatedMaxLoss)} 元`));
+  answer.append(node('div',`每股風險 ${riskPerShare.toFixed(2)} 元（-${riskPctOfEntry.toFixed(1)}%）`),totals);
+  if(atrHint){
+    const hint=node('small',atrHint.replaceAll('×ATR',' 倍 ATR'));
+    if(stopInAtr<1||stopInAtr>3)hint.className='warning';
+    answer.append(hint);
+  }
+}
+function setupSizing(){
+  const entryField=el('entryPrice'),stopField=el('stopPrice'),capitalField=el('capital'),budgetField=el('riskBudget');
+  const answer=el('sizeAnswer'),riskButtons=document.querySelectorAll('[data-risk]');
+  const stopButtons=el('atrStops').children;
+  let atr14=null,riskPercent=null,distances=null;
+  function calculate(){
+    const entry=entryField.valueAsNumber,stop=stopField.valueAsNumber;
+    distances=atrFromValue(entry,atr14);
+    for(const b of stopButtons)b.disabled=!(distances?.['stop'+b.dataset.atr+'x']>0);
+    const capital=Number((capitalField.valueAsNumber*10000).toFixed(2));
+    const hasCapital=capitalField.value!==''||capitalField.validity.badInput;
+    if(riskPercent)budgetField.value=capital>0?Number((capital*riskPercent/100).toFixed(4)):'';
+    for(const b of riskButtons)b.setAttribute('aria-pressed',String(Number(b.dataset.risk)===riskPercent));
+    const budget=budgetField.value.trim();
+    const riskBudget=/^(?:\d+|\d{1,3}(?:,\d{3})+)(?:\.\d+)?$/.test(budget)?Number(budget.replaceAll(',','')):0;
+    if(!(entry>0))answer.textContent='請輸入大於零的進場價。';
+    else if((hasCapital||riskPercent)&&!(capital>0))answer.textContent='請輸入大於零的本金，或留空並直接填寫單筆最多賠的金額。';
+    else if(!stopField.value&&!stopField.validity.badInput)answer.textContent='填入停損價與單筆最多賠的金額，即可算出股數上限。';
+    else if(!(riskBudget>0))answer.textContent='請填入單筆最多賠的金額，或選擇本金比例。';
+    else showSize(answer,positionSize({entry,stop,riskBudget,capital:hasCapital?capital:undefined,atr14}));
+  }
+  entryField.oninput=stopField.oninput=capitalField.oninput=calculate;
+  budgetField.oninput=()=>{riskPercent=null;calculate();};
+  for(const b of stopButtons)b.onclick=()=>{
+    stopField.value=Number(distances['stop'+b.dataset.atr+'x'].toFixed(4));
+    calculate();
+  };
+  for(const b of document.querySelectorAll('[data-capital]'))b.onclick=()=>{
+    capitalField.value=b.dataset.capital;
+    calculate();
+  };
+  for(const b of riskButtons)b.onclick=()=>{
+    riskPercent=Number(b.dataset.risk);
+    calculate();
+    if(!(capitalField.valueAsNumber>0))capitalField.focus();
+  };
+  return {
+    reset(close,atr){
+      el('sizing').hidden=!(Number.isFinite(close)&&close>0);
+      atr14=atr?.atr14??null;
+      entryField.value=close??'';
+      stopField.value='';
+      calculate();
+    },
+    setOpening(value){
+      if(entryField.value===String(value))return;
+      entryField.value=value;
+      calculate();
+    }
+  };
 }
 const tabs=[
   ['突破待驗',r=>r.clean],['轉觀察',r=>r.guard?.watch],
@@ -21,11 +90,13 @@ function mount({date,rows,groups,totals:t,restrictionReady}){
   for(const g of groups)el('sector').add(new Option(g.sector+' · 待驗 '+g.clean+'/'+g.checked,g.sector));
   let active=0, selected;
   const query=el('query'),sector=el('sector'),opening=el('opening');
+  const sizing=setupSizing();
   const code=new URL(location.href).searchParams.get('code');
   const requested=rows.find(r=>r.code===code);
   if(requested){active=3;query.value=requested.code;}
   function simulate(){
     const input=opening.valueAsNumber;
+    sizing.setOpening(opening.validity.badInput?'':opening.value||selected.close);
     const result=openingCheck(selected.guard,input);
     const answer=el('answer');
     answer.classList.toggle('warning',!!result?.watch);
@@ -41,6 +112,7 @@ function mount({date,rows,groups,totals:t,restrictionReady}){
     el('details').hidden=!row;
     if(!row)return;
     const g=row.guard;
+    const atr=g?.atr14>0?atrFromValue(row.close,g.atr14):null;
     el('stock').textContent=row.code+' '+row.name;
     el('name').textContent=(row.market==='TWSE'?'上市':'上櫃')+' · '+row.sector;
     el('stockPage').href='./?stock='+row.code;
@@ -48,11 +120,13 @@ function mount({date,rows,groups,totals:t,restrictionReady}){
       metric('量比',g?price(g.volumeRatio)+' 倍':'—'),
       metric('收盤位置',g?Math.round(g.position*100)+'%':'—'),
       metric('上影占比',g?Math.round(g.wick*100)+'%':'—'),
-      metric('當日漲跌',Number.isFinite(row.pct)?gapLabel(row.pct):'—'));
+      metric('當日漲跌',Number.isFinite(row.pct)?gapLabel(row.pct):'—'),
+      metric('日均波動 ATR(14)',atr?`${atr.atr14.toFixed(2)} 元（${atr.atrPct.toFixed(1)}%・${atr.label}）`:'—'));
     el('reason').textContent=(g?.watch?'先觀察｜':!g?'暫不評估｜':'')+row.reason;
     el('reason').classList.toggle('warning',!g||g.watch);
     el('scenario').hidden=!g;
     opening.value='';
+    sizing.reset(row.close,atr);
     if(g)simulate();
     for(const b of el('results').children)b.setAttribute('aria-pressed',String(b.dataset.code===row.code));
     if(focus&&matchMedia('(max-width:800px)').matches)el('details').focus();

@@ -21,16 +21,30 @@ export async function loadEntryBoard(readText,now=new Date()){
 
 export function buildEntryBoard(market,admission,release){
   const sectors=new Map(), totals={checked:0,breakout:0,clean:0,watch:0,rejected:0};
+  const exRights=new Set();
+  for(const [board,receipts] of Object.entries(release.sources||{}))
+    for(const receipt of receipts)for(const [,code] of receipt.rows)exRights.add(board+':'+code);
   const rows=market.rows.map(q=>{
     const r=admission.records[q.code], e=release.records[q.code];
     const g=e?.market===q.market&&e.state==='ALIGNED'&&e.sha256===r.historySha256&&e.sameVolume===true?e.entryGuard:null;
     const sector=q.industryName||q.industry||'未分類';
     const item={code:q.code,name:q.name,close:q.close,pct:q.pct,sector,market:q.market,
       turnover:q.officialTradeValue,guard:null,reason:r.swing.reasons.join('、')||'價格或成交股數待核對'};
+    // Some liquidity records have no individual history hash. Both releases
+    // are already tied to the same manifest; reject any conflicting evidence.
+    const atr=e?.atr14??e?.entryGuard?.atr14;
+    if(e?.state==='ALIGNED'&&e.market===q.market&&(!r.historySha256||e.sha256===r.historySha256)&&
+       !exRights.has(q.market+':'+q.code)&&Number.isFinite(atr)&&atr>0&&
+       (e.entryGuard?.atr14==null||atr===e.entryGuard.atr14))item.atr14=atr;
     if(!r.swing.pass||!g||g.close!==q.close||g.high!==q.high||!(g.priorHigh>0)||
        g.breakout!==(q.close>g.priorHigh)||typeof g.watch!=='boolean'||!Array.isArray(g.reasons)||
        g.watch!==(g.reasons.length>0)||![g.wick,g.position,g.volumeRatio].every(Number.isFinite))return item;
-    item.guard=g;
+    const {atr14,atrPct,...guard}=g;
+    item.guard=guard;
+    if(item.atr14){
+      guard.atr14=item.atr14;
+      guard.atrPct=Number.isFinite(atrPct)&&atrPct>0?atrPct:Math.round(item.atr14/q.close*1e6)/1e4;
+    }
     item.rejected=!g.breakout && q.high>=g.priorHigh;
     item.clean=g.breakout&&!g.watch;
     item.reason=g.reasons.join('、')||(g.breakout?'收盤突破，等回測':'尚未突破前高');

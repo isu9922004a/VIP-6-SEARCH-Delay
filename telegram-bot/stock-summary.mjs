@@ -107,7 +107,8 @@ function trend(m){
  const rsi=listed(rsi5)?'（RSI5 '+rsi5.toFixed(1)+'）':'';
  const range=valid(low)&&valid(high)?'今日 '+money(low)+'～'+money(high):'';
  const result=close>priorHigh?'收盤突破前高':high>=priorHigh?'收盤沒站上前高':'收盤仍低於前高';
- return [side&&side+' 日均線，'+bias+heat+rsi,[range,valid(priorHigh)&&result].filter(Boolean).join('，')].filter(Boolean).join('；');
+ const volatility=valid(m.atr?.atr14)?'日均波動 '+money(m.atr.atr14)+' 元（'+m.atr.label+'）':'';
+ return [side&&side+' 日均線，'+bias+heat+rsi,[range,valid(priorHigh)&&result].filter(Boolean).join('，'),volatility].filter(Boolean).join('；');
 }
 function risk(m){
  const w=m.previous;
@@ -132,8 +133,12 @@ function nextSession(m){
   '等帶量「收盤」過 '+resistance+'再觀察，不追盤中';
  const open=gapThreshold(close);
  const values=(m.supports||[]).filter(n=>valid(n)&&n<close);
- const support=values.length?levelZone(Math.max(...values),values,close):'';
- const short=support?'短線先守 '+support+'，收盤跌破轉弱':'短線尚無明確防守區';
+ const nearest=values.length?Math.max(...values):null;
+ const support=levelZone(nearest,values,close);
+ // Allow for decimal roundoff at exactly one ATR.
+ const tight=support&&valid(m.atr?.atr14)&&m.atr.atr14-(close-nearest)>Number.EPSILON*close;
+ const caution=tight?'（小於 1 日正常波幅，盤中易震盪洗出，務必看收盤）':'';
+ const short=support?'短線先守 '+support+'，收盤跌破轉弱'+caution:'短線尚無明確防守區';
  const mid=valid(ma20)?(close<ma20?'已低於月線，留意能否站回 ':'中期底線看月線 ')+marked(ma20,close):'';
  return ['• 還沒買｜'+(resistance?confirm:'等收盤確認強度')+'；開高 '+money(open)+' 以上（+3% 警戒）先等拉回。',
   '• 已持有｜'+[short,mid].filter(Boolean).join('；')+'。'];

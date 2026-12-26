@@ -48,7 +48,7 @@ test('preserve prices with unavailable or inconsistent volume; do not treat null
   const withoutVolume = buildStockChartModel(noUnit);
   assert.equal(withoutVolume.ok, true);
   assert.ok(withoutVolume.rows.every(x => x.volume === null && x.vma5 === null));
-  assert.deepEqual(withoutVolume.stats, {today:null, yesterday:null, prior5:null, vsPrevious:null, vsPrior5:null});
+  assert.deepEqual(withoutVolume.stats, {today:null, yesterday:null, prior5:null, vsPrevious:null, vsPrior5:null, atr:null});
 
   const mixed = real();
   mixed.canonicalBars.at(-1).volume /= 10;
@@ -84,4 +84,44 @@ test('shared verified daily-only report stays usable without a standalone dataCo
   assert.equal(buildStockChartModel(r).stats.today, 4_430_322);
   r.dailyBasisV2.sourceVolumeWarning = true;
   assert.equal(buildStockChartModel(r).stats.today, null);
+});
+
+const priceWindow = () => ({
+  code:fixture.stock, date:fixture.closeDate, bars:structuredClone(fixture.canonicalBars.slice(-26)),
+  record:{market:fixture.market,state:'ALIGNED',atr14:3.9124},
+});
+
+test('ATR uses exactly the matching 26-session price window and never warms up from older candles', () => {
+  const m = buildStockChartModel(real(), priceWindow());
+  assert.equal(m.stats.atr.atr14.toFixed(4), '3.9124');
+  assert.equal(m.stats.atr.label, '波動較大');
+  assert.equal(m.stats.atr.atrPct.toFixed(1), '6.5');
+  assert.ok(m.rows.slice(0,-12).every(row => row.atr14 === null));
+  assert.ok(m.rows.slice(-12).every(row => row.atr14 > 0));
+  assert.equal(m.rows.at(-1).atr14, m.stats.atr.atr14);
+  const older = real();
+  older.canonicalBars.at(-27).high += 100;
+  older.dailySeries.at(-27).high += 100;
+  assert.deepEqual(buildStockChartModel(older,priceWindow()).stats.atr, m.stats.atr);
+});
+
+test('old releases, other stocks, ex-rights, calendar gaps and mismatched quotes hide only ATR', () => {
+  assert.equal(buildStockChartModel(real()).stats.atr, null);
+  for (const corrupt of [
+    p => { delete p.record.atr14; },
+    p => { p.code = '2330'; },
+    p => { p.record.state = 'EX_RIGHTS'; },
+    p => { p.record.atr14 = 3.9125; },
+    p => { p.bars[0].high += 1; },
+    p => { p.bars.shift(); },
+    (p, r) => { r.corporateActions = [{date:p.bars[0].date}]; },
+    (p, r) => { r.tradingCalendar.dates.splice(r.tradingCalendar.dates.indexOf(p.bars[2].date),1); },
+  ]) {
+    const r = real(), evidence = priceWindow();
+    corrupt(evidence,r);
+    const m = buildStockChartModel(r,evidence);
+    assert.equal(m.ok, true);
+    assert.equal(m.stats.atr, null);
+    assert.ok(m.rows.every(row => row.atr14 === null));
+  }
 });

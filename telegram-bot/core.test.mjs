@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {parse,allowed,taipei,expectedSession,summarize,getStrategy,response,forecastText} from './core.mjs';
+import {parse,commands,help,keyboardFor,callbackCommand,allowed,taipei,expectedSession,summarize,getStrategy,response,forecastText} from './core.mjs';
 import worker from './worker.mjs';
 const now=new Date('2026-11-28T02:00:00Z'),date='2026-11-27';
 const index={tradingCalendar:{verified:true,coverageYear:'2026',dates:['2026-11-27','2026-11-30']}};
@@ -268,4 +268,26 @@ test('17:15 Taipei market-only brief names nine rankings without sending or rela
   '這則是大盤快報；九套完整榜單核驗後另發。'
  ].join('\n'));
  assert.equal(await marketBrief({...inputs,breadthFetcher:missing}),null);
+});
+
+test('size is reachable from the menu and runs locally without a stock code',async()=>{
+ assert.ok(commands.some(c=>c.command==='size'));
+ assert.match(help,/\/size 2385 97 95\.1 10000/);
+ assert.ok(keyboardFor(parse('/start')).inline_keyboard.flat().some(b=>b.callback_data==='/size'));
+ assert.equal(callbackCommand('/size'),'/size');
+ assert.equal(callbackCommand('/size 100 94 10000'),null);
+ let reads=0;
+ const local=text=>response(parse(text),async()=>{reads++;throw Error('unexpected request');},now);
+ const result=await local('/size 100 94 10000');
+ assert.match(result,/最多約 1,666 股（1 張 666 股）/);
+ assert.match(result,/每股風險 6\.00 元（-6\.0%）/);
+ assert.match(result,/預估投入 166,600 元.*9,996 元/);
+ assert.doesNotMatch(result,/ATR/);
+ for(const bad of ['/size','部位試算','/size 100 94','/size 100 100 1000','/size 100 101 1000',
+   '/size 123 100 94 1000','/size -10 9 500','/size 100 94 0','/size 100 94 Infinity','/size 100 1e2 1000']){
+   const msg=await local(bad);
+   assert.match(msg,/停損價須低於進場價/);
+   assert.match(msg,/\/size 100 94 10000/);
+ }
+ assert.equal(reads,0);
 });

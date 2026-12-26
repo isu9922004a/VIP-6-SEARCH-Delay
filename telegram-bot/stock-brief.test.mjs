@@ -1,7 +1,9 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import {createHash} from 'node:crypto';
 import {readFile} from 'node:fs/promises';
 import {parse,keyboardFor,response,callbackCommand} from './core.mjs';
+import {atrSummary} from '../atr-risk.mjs';
 import {gapThreshold} from './stock-brief.mjs';
 import {formatSummary,levelZone,disclaimer} from './stock-summary.mjs';
 import {htmlChunks} from './transport-v930.mjs';
@@ -75,10 +77,11 @@ test('A: 2385 stock and name summaries share keyboard and refuse missing price e
  const m=JSON.parse(await read('market/latest.json'));
  const fixture=JSON.parse(await read('price-check/latest.json'));
  if(m.tradeDateIso!=='2026-12-24'||fixture.snapshotHash!==m.contentSha256)return t.skip('historical snapshot has rolled forward');
- const query=async(text,noReceipt=false)=>{
+ const query=async(text,receipt)=>{
   const cmd=parse(text),fetcher=async u=>{
    const key=new URL(u).pathname.split('/data/')[1];
-   if(!key||noReceipt&&key==='price-check/latest.json')return new Response(null,{status:404});
+   if(!key||receipt===null&&key==='price-check/latest.json')return new Response(null,{status:404});
+   if(receipt&&key==='price-check/latest.json')return new Response(receipt);
    try{return new Response(await read(key));}catch{return new Response(null,{status:404});}
   };
   const out=await response(cmd,fetcher,new Date(m.tradeDateIso+'T12:00Z'));
@@ -86,7 +89,7 @@ test('A: 2385 stock and name summaries share keyboard and refuse missing price e
  };
  const a=await query('群光');
  assert.equal(a.out,(await query('2385')).out);
- assert.ok(a.out.length<700);assert.equal(htmlChunks(a.out).length,1);
+ assert.ok(a.out.length<750);assert.equal(htmlChunks(a.out).length,1);
  assert.match(a.out,/2385 群光（電子-零組件）/);
  assert.match(a.out,/收盤 97\.00 元（\+1\.15%）｜量約 2,133 張（5 日均量 1\.03 倍）/);
  assert.match(a.out,/🟠 暫不追價｜50 分（D 級）｜前次突破失守/);
@@ -111,9 +114,46 @@ test('A: 2385 stock and name summaries share keyboard and refuse missing price e
  const r=await query('/detail 2385 risk');
  assert.match(r.out,/近 10 日缺口｜沒有/);
  assert.ok(r.buttons.some(b=>b.callback_data==='/stock 2385'));
- const pending=await query('2385',true);
+ const pending=await query('2385',null);
  assert.match(pending.out,/⚪ 資料不足/);
- assert.doesNotMatch(pending.out,/97\.90|開高|條件符合/);
+ assert.doesNotMatch(pending.out,/97\.90|開高|條件符合|日均波動/);
+
+ // Re-seal an in-memory release only. No checked-in market or strategy data is changed.
+ const raw=JSON.parse(await read('research/'+fixture.date+'/2385.json'));
+ const {contentSha256,...release}=fixture;
+ const receipt=release.records['2385'];
+ const sealed=()=>JSON.stringify({...release,contentSha256:createHash('sha256').update(JSON.stringify(release)).digest('hex')});
+ delete receipt.atr14;
+ delete receipt.entryGuard.atr14;
+ const legacy=(await query('2385',sealed())).out;
+ assert.ok(legacy.length<700);
+ assert.doesNotMatch(legacy,/日均波動|洗出/);
+ const atr=atrSummary(raw.canonicalBars.slice(-26));
+ receipt.entryGuard.atr14=Number(atr.atr14.toFixed(4));
+ const verified=sealed();
+ const summary=(await query('2385',verified)).out;
+ assert.ok(summary.length<750);
+ assert.equal(htmlChunks(summary).length,1);
+ assert.equal(summary.split('\n').length,legacy.split('\n').length);
+ assert.equal(summary.split('\n')[2],legacy.split('\n')[2]);
+ assert.match(summary,/• 趨勢：.*日均波動 3\.01 元（適中）/);
+ assert.match(summary,/已持有｜短線先守 96\.30～96\.50.*小於 1 日正常波幅.*務必看收盤.*月線 95\.10/);
+ assert.doesNotMatch(summary,/×ATR|延伸參考價|\/size/);
+ const advanced=(await query('/detail 2385 tech',verified)).out;
+ assert.match(advanced,/ATR\(14\) 日均波動：3\.01 元（3\.1%・適中），只量波動，不猜漲跌/);
+ const plan=(await query('/detail 2385 plan',verified)).out;
+ assert.match(plan,/ATR\(14\) 約 3\.01 元｜2×ATR 波段參考 90\.98 元｜3×ATR 移動防守參考 87\.97 元.*不取代原結構防守/);
+ assert.match(htmlChunks(plan)[0],/\/size 2385 97 &lt;停損價&gt; &lt;願賠金額&gt;/);
+ receipt.entryGuard.atr14+=1;
+ assert.equal((await query('2385',sealed())).out,legacy);
+ receipt.entryGuard.atr14=Number(atr.atr14.toFixed(4));
+ receipt.state='EX_RIGHTS';
+ const adjusted=sealed();
+ for(const action of ['2385','/detail 2385 tech','/detail 2385 plan']){
+  const {out}=await query(action,adjusted);
+  assert.match(out,/近 26 日有除權息/);
+  assert.doesNotMatch(out,/ATR|日均波動|洗出/);
+ }
 });
 
 test('unverified partial reports stop at a plain notice and simulations return to the stock',async()=>{

@@ -1,7 +1,7 @@
 import {COURSE_SCHEMA,verifyCourseFilters,courseText,labelNumber} from '../course-filters-v960.mjs';
 // Shared by the source Worker and the production dashboard bundle.
 const site = 'https://isu9922004a.github.io/VIP-6-SEARCH-Delay/';
-export const menuRevision = 'quant-2-course';
+export const menuRevision = 'quant-5-atr-size';
 export const stockPrompt = '請直接輸入股票代號或完整名稱，例如 2330、台積電。也可輸入 /stock 2330。';
 export const quantButtons = [
   [['🤝 多策略共振','/consensus'],['🏆 歷史績效','/perf']],

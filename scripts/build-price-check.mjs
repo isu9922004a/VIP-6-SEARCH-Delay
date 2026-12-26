@@ -10,7 +10,7 @@ import {fetchExRights,queryExRightsWindow} from './v935-chips-ex-rights.mjs';
 import {marketArchiveDigest,loadReferenceSnapshots} from './v935-chips-price-reference.mjs';
 import {verifyMarketSnapshotCoverage} from './update-market-snapshot.mjs';
 import {overlayTpexAmount} from './ai-screen-tpex-v942.mjs';
-import {entryFromBars} from '../entry-guard.mjs';
+import {atrFields,entryFromBars} from '../entry-guard.mjs';
 import {verifiedEducationBars} from '../stock-education-v961.mjs';
 
 const sha=b=>createHash('sha256').update(b).digest('hex');
@@ -127,6 +127,9 @@ export async function build(root='data',getReceipt=fetchExRights){
       const bars=verifiedEducationBars(raw);
       record.state=checkWindow({bars,dates,code,market:board,quotes,receipts:sources[board]});
       if(record.state==='ALIGNED'){
+        // Price comparability is independent of volume admission. Even a stock
+        // without an entryGuard can have a verified ATR for the chart and /size.
+        const skipAtr=raw.corporateActions?.some(e=>!e?.date||e.date>=dates[0]&&e.date<=date);
         // Cross-check the exact share counts, without assuming an unverified
         // inclusion/exclusion of block trades. Never compare mixed feeds.
         record.sameVolume=sameShareCounts(bars,raw,quotes,supplements);
@@ -134,7 +137,11 @@ export async function build(root='data',getReceipt=fetchExRights){
         // Supplemental volume can restore support, never override admission.
         if(record.sameVolume && quotes.get(date).get(code).volume===bars.at(-1).volume &&
            bars.at(-1).volume>=1e6 && bars.slice(-6,-1).reduce((a,b)=>a+b.volume,0)>=5e6)
-          record.entryGuard=entryFromBars(bars,{redFlag:blocked.has(code)});
+          record.entryGuard=entryFromBars(bars,{redFlag:blocked.has(code),skipAtr});
+        if(!skipAtr){
+          const {atr14,atrPct}=record.entryGuard??atrFields(bars);
+          if(atr14>0)Object.assign(record,{atr14,atrPct});
+        }
       }
     }
     records[code]=record;

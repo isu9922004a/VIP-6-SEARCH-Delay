@@ -5,8 +5,8 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>隔日防追高｜石頭少爺 Agent</title>
 <link rel="icon" href="data:,">
-<link rel="stylesheet" href="./entry-check.css">
-<script type="module" src="./entry-check.mjs"></script>
+<link rel="stylesheet" href="./entry-check.css?v=ATR1">
+<script type="module" src="./entry-check.mjs?v=ATR1"></script>
 </head>
 <body>
 <header><nav><a href="./">← 石頭少爺</a><a href="./quant-strategies.html?tab=consensus">多策略共振 ↗</a></nav></header>
@@ -39,6 +39,27 @@
 <div id="answer" role="status"></div>
 <p>開高達 3% 先等拉回。已收盤突破的股票若開盤跌破前高，先等站回。試算未使用即時報價，除權息或價格調整日不適用。</p>
 </div>
+<section id="sizing" aria-labelledby="sizeTitle" hidden>
+<h2 id="sizeTitle">停損與部位試算<span>一次能買幾股？</span></h2>
+<p>進場價預帶試算開盤價，未填則用收盤價。停損先看生命線、支撐或月線，再用 ATR 比較距離。</p>
+<div class="size-fields">
+<label>預計進場價（元）<input id="entryPrice" type="number" min="0.01" step="any" inputmode="decimal"></label>
+<label>停損價（元）<input id="stopPrice" type="number" min="0.01" step="any" inputmode="decimal" placeholder="輸入防守價"></label>
+<div id="atrStops" class="presets" role="group" aria-label="依進場價快速填入停損價">
+<button data-atr="2" disabled>2×ATR（波段）</button><button data-atr="3" disabled>3×ATR（寬鬆）</button>
+</div>
+<div>
+<label>投入本金（萬元）<input id="capital" type="number" min="0" step="any" inputmode="decimal" placeholder="選填"></label>
+<div class="presets"><button data-capital="10">10萬</button><button data-capital="50">50萬</button><button data-capital="100">100萬</button></div>
+</div>
+<div>
+<label>單筆最多賠（元）<input id="riskBudget" type="text" inputmode="decimal" placeholder="例如 10,000"></label>
+<div class="presets"><button data-risk="1" aria-pressed="false">本金 1%</button><button data-risk="2" aria-pressed="false">本金 2%</button></div>
+</div>
+</div>
+<div id="sizeAnswer" role="status" aria-atomic="true"></div>
+<p>ATR 只量波動、不猜漲跌；停損線只能往上移、不能快跌到就往下放。試算未計手續費、證交稅與跳空滑價。</p>
+</section>
 <button id="back">↑ 回到清單</button>
 </section>
 </div>

@@ -3,7 +3,9 @@ on:
   workflow_dispatch:
   push:
     branches: [main]
-    paths: ['data/ai-screen/tpex/**','scripts/ai-screen-tpex-v942.mjs','scripts/build-price-check.mjs','entry-guard.mjs','.github/workflows/price-window.yml']
+    # Code-only releases are tested by deploy-frontend without rewriting
+    # the published snapshot. Keep the TPEx supplement refresh trigger.
+    paths: ['data/ai-screen/tpex/**','scripts/ai-screen-tpex-v942.mjs']
   workflow_run:
     workflows: ['Update TWSE TPEx market snapshot']
     branches: [main]

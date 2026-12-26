@@ -46,7 +46,9 @@ export function extendStockSummary(directory){
   writeFileSync(worker,next);
   writeFileSync(pattern,formatted);
  }else {
-  assert.equal(digest(source),'7f82583b1f1690c148712cf1ec6ef76f730ae9d50df500ccf2448cf290b5c279','Unreviewed summary bundle');
+  // Only the menu revision may differ in a previously upgraded bundle.
+  const reviewed=source.replace('const menuVersion = "quant-5-atr-size";','const menuVersion = "quant-4-price-window";');
+  assert.equal(digest(reviewed),'7f82583b1f1690c148712cf1ec6ef76f730ae9d50df500ccf2448cf290b5c279','Unreviewed summary bundle');
   assert.equal(digest(template),'47ea1c9edb412eb34b2102928f67cbe90f2175f9c4a05901c4aa5a0efef4e4d4','Unreviewed formatter');
  }
  for(const name of ['industry-label.mjs','stock-summary.mjs','stock-brief-flow.mjs'])

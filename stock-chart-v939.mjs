@@ -1,9 +1,10 @@
 import {dailyVolume} from './daily-volume-v949.mjs';
+import {computeAtrSeries,computeTrailingStopSeries,verifiedWindowAtr} from './atr-risk.mjs';
 // Read-only chart for completed daily bars already attached to the active stock report.
 const isoDate = value => typeof value === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(value) &&
   Number.isFinite(Date.parse(value)) && new Date(value).toISOString().slice(0, 10) === value;
 const finite = value => typeof value === 'number' && Number.isFinite(value);
-const RANGES = [30, 60, 120];
+const RANGES = [30, 60, 90, 120];
 const moving = { ma5: 5, ma20: 20, ma60: 60, vma5: 5 };
 const volumeUnits = { shares: 1, lots: 1000, thousand_shares: 1000, 'thousand-shares': 1000 };
 const number = new Intl.NumberFormat('zh-TW', { maximumFractionDigits: 2 });
@@ -15,8 +16,10 @@ const divide = (a, b) => finite(a) && finite(b) && b > 0 ? a / b : null;
 const NS = 'http://www.w3.org/2000/svg';
 const chartCleanup = new WeakMap();
 const chartProgress = new WeakMap();
+const chartPriceWindow = new WeakMap();
 
 export function setStockChartProgress(host,view) {chartProgress.get(host)?.(view);}
+export function setStockChartPriceWindow(host,value) {chartPriceWindow.get(host)?.(value);}
 
 function avg(rows, i, count, key) {
   if (i < count - 1 || i >= rows.length) return null;
@@ -24,7 +27,22 @@ function avg(rows, i, count, key) {
   return values.every(finite) ? values.reduce((sum, value) => sum + value, 0) / count : null;
 }
 
-export function buildStockChartModel(report) {
+function calendarCheck(calendar) {
+  const sessions = calendar?.verified === true && Array.isArray(calendar.dates) ? calendar.dates : null;
+  const positions = sessions ? new Map(sessions.map((value, index) => [value, index])) : null;
+  return (rows, i, len = 2) => {
+    if (i < len - 1) return false;
+    if (!positions) return true;
+    const first = rows[i + 1 - len].date, end = rows[i].date;
+    if (first < calendar.start || end > calendar.end) return false;
+    return rows.slice(i + 1 - len, i + 1).every((row, offset) =>
+      positions.has(first) && positions.get(row.date) === positions.get(first) + offset);
+  };
+}
+
+// priceWindow comes from the manifest-bound stockConclusion(). The selected
+// chart can have a different source, so compare every candle before use.
+export function buildStockChartModel(report, priceWindow) {
   const fail = reason => ({ ok: false, reason, rows: [] });
   const code = String(report?.stock || report?.code || '');
   const market = report?.market;
@@ -87,22 +105,20 @@ export function buildStockChartModel(report) {
 
   // Keep gaps visible by stopping any continuous-volume comparison at a missing
   // session when the already-loaded official calendar covers the window.
-  const calendar = report.tradingCalendar;
-  const sessions = calendar?.verified === true && Array.isArray(calendar.dates) ? calendar.dates : null;
-  const positions = sessions ? new Map(sessions.map((value, index) => [value, index])) : null;
-  const contiguous = (rows, i, len) => {
-    if (i < len - 1) return false;
-    if (!positions) return true;
-    const first = rows[i + 1 - len].date, end = rows[i].date;
-    if (first < calendar.start || end > calendar.end) return false;
-    return rows.slice(i + 1 - len, i + 1).every((row, offset) =>
-      positions.has(first) && positions.get(row.date) === positions.get(first) + offset);
-  };
+  const contiguous = calendarCheck(report.tradingCalendar);
+  const tail = raw.slice(-26);
+  const aligned = priceWindow?.code === code && priceWindow.date === date && priceWindow.record?.market === market &&
+    priceWindow.bars?.length === 26 && contiguous(tail, tail.length - 1, 26) &&
+    tail.every((bar, i) => ['date','open','high','low','close'].every(key => bar[key] === priceWindow.bars[i]?.[key])) &&
+    !report.corporateActions?.some(action => !action?.date || action.date >= tail[0].date && action.date <= date);
+  const atr = aligned ? verifiedWindowAtr(tail, priceWindow.record) : null;
+  const series = atr ? computeAtrSeries(tail, 14, contiguous) : [];
   const rows = raw.map(row => ({
     date: row.date, open: row.open, high: row.high, low: row.low, close: row.close,
     volume: trustworthyVolume && finite(row.volume) && row.volume >= 0 &&
       Number.isSafeInteger(row.volume * multiplier) ? row.volume * multiplier : null,
   })).map((row, i, bars) => ({
+    atr14: atr && contiguous(bars, i, 15) ? series[i - (bars.length - tail.length)] ?? null : null,
     ...row, ...Object.fromEntries(Object.entries(moving).map(([key, length]) => [
       key, contiguous(bars, i, length) ? avg(bars, i, length, key === 'vma5' ? 'volume' : 'close') : null,
     ])),
@@ -114,7 +130,7 @@ export function buildStockChartModel(report) {
     ok: true, code, market, date, close: rows.at(-1).close, rows,
     source: meta.source || c?.source || market + ' 已核對日線',
     volumeAvailable: rows.some(row => row.volume != null),
-    stats: { today, yesterday, prior5, vsPrevious: divide(today, yesterday), vsPrior5: divide(today, prior5) },
+    stats: { today, yesterday, prior5, vsPrevious: divide(today, yesterday), vsPrior5: divide(today, prior5), atr },
   };
 }
 
@@ -126,13 +142,14 @@ const svgNode = (doc, kind, attrs = {}, value) => {
   return node;
 };
 
-function renderPlot(doc, svg, rows, width, focusIndex, selection, levels) {
+function renderPlot(doc, svg, rows, width, focusIndex, selection, levels, trailing) {
   const W = Math.max(260, Math.min(960, width)), inset = 9, right = 63;
   const hasVolume = rows.some(row => row.volume != null);
   const H = hasVolume ? 290 : 227, y0 = 9, priceBottom = 173, vTop = 193, vBottom = hasVolume ? 262 : 202, end = W - right;
   const xStep = (end - inset) / rows.length;
   const xp = i => inset + xStep * (i + .5);
   const priceValues = rows.flatMap(bar => [bar.low, bar.high, bar.ma5, bar.ma20, bar.ma60]).filter(finite);
+  for (const point of trailing) if (point) priceValues.push(point.stop);
   const rawLo = Math.min(...priceValues), rawHi = Math.max(...priceValues);
   const pad = Math.max((rawHi - rawLo) * .07, rawHi * .006);
   const hi = rawHi + pad, lo = rawLo - pad;
@@ -177,6 +194,15 @@ function renderPlot(doc, svg, rows, width, focusIndex, selection, levels) {
     }
     if (path.length) draw('path', { d: path.join(' '), stroke: color, class: 'stock939-ma', 'data-line': key });
   }
+  if (trailing.length) {
+    const path = [];
+    for (const [i, point] of trailing.entries()) {
+      if (!point) continue;
+      const x = xp(i).toFixed(2), y = yp(point.stop).toFixed(2);
+      path.push(trailing[i - 1] ? `H${x} V${y}` : `M${x},${y}`);
+    }
+    if (path.length) draw('path', { d: path.join(' '), class: 'stock939-trailing', 'data-line': 'atr-trailing' });
+  }
   for (const item of levels) {
     if (item.price < lo || item.price > hi) continue;
     const y=yp(item.price), index=rows.findIndex(row=>row.date===item.date);
@@ -202,10 +228,10 @@ function renderPlot(doc, svg, rows, width, focusIndex, selection, levels) {
   return { setCursor, pointer };
 }
 
-export function mountStockChart(host, report) {
+export function mountStockChart(host, report, priceWindow = null) {
   if (!host?.ownerDocument) return null;
   chartCleanup.get(host)?.();
-  chartCleanup.delete(host);chartProgress.delete(host);
+  chartCleanup.delete(host);chartProgress.delete(host);chartPriceWindow.delete(host);
   const doc = host.ownerDocument;
   const el = (tag, value, className) => {
     const node = doc.createElement(tag);
@@ -213,7 +239,15 @@ export function mountStockChart(host, report) {
     if (className) node.className = className;
     return node;
   };
-  const model = buildStockChartModel(report);
+  let model = buildStockChartModel(report, priceWindow);
+  // Keep only the technical abbreviation out of the site's automatic glossary.
+  function atrLabel(node, text) {
+    const [prefix, suffix] = text.split('ATR');
+    const abbr = el('abbr', 'ATR', 'research-inline');
+    abbr.title = '平均真實波幅';
+    node.replaceChildren(prefix, abbr, suffix);
+    return node;
+  }
   const section = el('section', null, 'stock939-chart');
   section.dataset.stock939Chart = model.ok ? 'ready' : 'missing';
   section.append(el('h3', '日 K 線與成交量能'));
@@ -228,6 +262,12 @@ export function mountStockChart(host, report) {
   const tabs = el('div', null, 'stock939-range');
   tabs.setAttribute('role', 'group');
   tabs.setAttribute('aria-label', '日 K 圖區間');
+  const controls = el('div', null, 'stock939-controls');
+  const stops = el('div', null, 'stock939-range stock939-stops');
+  stops.setAttribute('role', 'group');
+  stops.setAttribute('aria-label', '移動防守線（只上不下）');
+  stops.append(el('span','移動防守線'));
+  controls.append(tabs, stops);
   const chartWrap = el('div', null, 'stock939-plot');
   chartWrap.tabIndex = 0;
   chartWrap.setAttribute('role', 'group');
@@ -240,6 +280,7 @@ export function mountStockChart(host, report) {
     item.style.setProperty('--stock939-key', plotColors[key]);
     legend.append(item);
   }
+  const stopLegend = el('li', null, 'stock939-stop-legend');
   const detail = el('p', null, 'stock939-bar-detail');
   detail.setAttribute('aria-live', 'polite');
   const stats = el('dl', null, 'stock939-vol-stats');
@@ -258,6 +299,36 @@ export function mountStockChart(host, report) {
   progressLegend.setAttribute('aria-label','已核對的型態關卡');
   progressLegend.hidden=true;
   let range = 30, focusIndex, displayed, plot, renderedWidth, previousProgress, levels=[];
+  const metric = el('div'), value = el('dd');
+  metric.dataset.atrMetric = 'atr14';
+  metric.append(atrLabel(el('dt'), '日均波動 ATR(14)'), value);
+  stats.append(metric);
+  let multiple = 0, trailing = [];
+  const isContiguous = calendarCheck(report.tradingCalendar);
+  const stopButtons = [0, 2, 3].map(n => {
+    const button = n ? atrLabel(el('button'), n + '×ATR') : el('button', '關');
+    button.type = 'button';
+    button.dataset.atrMultiplier = n;
+    button.addEventListener('click', () => { multiple = n; render(); });
+    return button;
+  });
+  stops.append(...stopButtons);
+  function updateAtr() {
+    const {atr} = model.stats;
+    multiple = 0;
+    value.textContent = atr ? `${atr.atr14.toFixed(2)} 元（${atr.atrPct.toFixed(1)}%・${atr.label}）` : '—';
+    stops.title = atr ? '僅採用最近 26 個已核對交易日' : '尚無可用的 26 日核對資料';
+    for (const button of stopButtons) button.disabled = !atr && button.dataset.atrMultiplier !== '0';
+  }
+  chartPriceWindow.set(host, next => {
+    if (priceWindow === next) return;
+    priceWindow = next;
+    const updated = buildStockChartModel(report, next);
+    if (!updated.ok) return;
+    model = updated;
+    updateAtr();
+    render();
+  });
   const tone={'prior-low':'#53e0a7','prior-ma':'#70c9ff','prior-high':'#ffce75','swing-high':'#d1b4ff',breakout:'#ffce75'};
   function setProgress(view){
     if(view===previousProgress)return;
@@ -305,6 +376,11 @@ export function mountStockChart(host, report) {
     detail.replaceChildren(el('strong', row.date), ...[
       ['開', row.open], ['高', row.high], ['低', row.low], ['收', row.close], ['量', row.volume],
     ].map(([name, value]) => el('span', name + ' ' + fmt(value, name === '量' ? ' 股' : ''))));
+    if (multiple) {
+      const point = trailing[index];
+      detail.append(el('span', '移動防守 ' + (point ? point.stop.toFixed(2) : '—') +
+        (point?.broken ? '（收盤跌破）' : ''), 'stock939-stop-detail'));
+    }
     plot?.setCursor(index);
   }
   function render(reset = false) {
@@ -312,10 +388,21 @@ export function mountStockChart(host, report) {
     if (reset || focusIndex == null) focusIndex = displayed.length - 1;
     section.dataset.displayedBars = displayed.length;
     buttons.forEach(button => button.setAttribute('aria-pressed', String(Number(button.dataset.range) === range)));
+    stopButtons.forEach(button => button.setAttribute('aria-pressed', String(Number(button.dataset.atrMultiplier) === multiple)));
+    trailing = [];
+    if (multiple && model.stats.atr) {
+      // Start at the first displayed verified session. Never warm up with
+      // older, unverified candles even when the user selects 120 days.
+      const verified = displayed.slice(-26);
+      trailing = Array(displayed.length - verified.length).fill(null).concat(
+        computeTrailingStopSeries(verified, { multiplier: multiple, isContiguous }));
+      atrLabel(stopLegend, `移動防守 ${multiple}×ATR（近 26 日核對，前 14 日暖身）`);
+      legend.append(stopLegend);
+    } else stopLegend.remove();
     info.textContent = model.date + ' 盤後｜' + (displayed.length < range ?
       `僅有 ${displayed.length} / ${range} 根已核對日 K` : `最近 ${displayed.length} 個交易日`);
     renderedWidth = chartWrap.clientWidth || 640;
-    plot = renderPlot(doc, svg, displayed, renderedWidth, focusIndex, select, levels);
+    plot = renderPlot(doc, svg, displayed, renderedWidth, focusIndex, select, levels, trailing);
     select(focusIndex);
   }
   chartWrap.addEventListener('keydown', event => {
@@ -326,12 +413,12 @@ export function mountStockChart(host, report) {
   });
   svg.addEventListener('pointermove', event => { if (event.pointerType === 'mouse') plot?.pointer(event); });
   svg.addEventListener('click', event => plot?.pointer(event));
-  section.append(info, tabs, legend, chartWrap, progressLegend, detail, stats, el('p',
-    '1 張等於 1,000 股。近 5 日均量比以今日除以前 5 個交易日均量（不含今日）。來源：' +
-      (model.source === 'Verified official exchange daily archive' ? '交易所官方盤後封存' : model.source),
-    'stock939-chart-note'));
+  section.append(info, controls, legend, chartWrap, progressLegend, detail, stats, atrLabel(el('p', null, 'stock939-chart-note'),
+    '1 張等於 1,000 股。近 5 日均量比以今日除以前 5 個交易日均量（不含今日）。' +
+      'ATR 移動防守線為只上不下之波動參考，非買賣訊號；跨除權息未還原區間可能影響數值。來源：' +
+      (model.source === 'Verified official exchange daily archive' ? '交易所官方盤後封存' : model.source)));
   host.replaceChildren(section);
-  render(true);chartProgress.set(host,setProgress);
+  updateAtr();render(true);chartProgress.set(host,setProgress);
   // Drawing must not be tied to element resize delivery in WebKit: changing
   // the SVG can change its containing height. Only redraw for a new width.
   if (viewport?.requestAnimationFrame) {

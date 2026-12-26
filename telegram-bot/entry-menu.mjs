@@ -1,3 +1,4 @@
+import {atrFromValue,positionSize} from '../atr-risk.mjs';
 import {openingCheck} from '../entry-guard.mjs';
 import {loadEntryBoard,price,gapLabel} from '../entry-board.mjs';
 import {readConclusion,pendingConclusion} from '../price-window.mjs';
@@ -5,12 +6,23 @@ import {readConclusion,pendingConclusion} from '../price-window.mjs';
 const site='https://isu9922004a.github.io/VIP-6-SEARCH-Delay/entry-check.html';
 export const entryButtons=[
   {text:'隔日防追高',callback_data:'/entry'},
-  {text:'產業突破分布',callback_data:'/breadth'}
+  {text:'產業突破分布',callback_data:'/breadth'},
+  {text:'部位試算',callback_data:'/size'}
 ];
-export const entryHelp='/entry 2385 100 試算隔日開盤價（元）\n/breadth 產業突破分布';
+const sizeHelp='/size [四位代號] 進場價 停損價 單筆最多賠幾元\n/size 100 94 10000 或 /size 2385 97 95.1 10000';
+export const entryHelp='/entry 2385 100 試算隔日開盤價（元）\n/breadth 產業突破分布\n'+sizeHelp;
 export function parseEntry(text){
   const s=String(text??'').trim().normalize('NFKC');
   if(/^(?:\/breadth(?:@\w+)?|產業突破分布|產業突破)$/i.test(s))return {type:'breadth'};
+  if(/^(?:\/size(?:@\w+)?|部位試算)(?:\s|$)/i.test(s)){
+    const args=s.split(/\s+/).slice(1);
+    const code=args.length===4?args.shift():undefined;
+    if((code&&!/^\d{4}$/.test(code))||args.length!==3||
+       !args.every(v=>/^\d+(?:\.\d+)?$/.test(v)&&Number.isFinite(+v)&&+v>0))return {type:'size_usage'};
+    const [entry,stop,riskBudget]=args.map(Number);
+    if(stop>=entry)return {type:'size_usage'};
+    return {type:'size',code,entry,stop,riskBudget};
+  }
   const m=s.match(/^(?:\/entry(?:@\w+)?|隔日防追高|防追高)(?:\s+(\d{4})(?:\s+(\d{1,6}(?:\.\d{1,5})?))?)?$/i);
   if(!m)return /^\/entry\b/i.test(s)?{type:'entry_usage'}:null;
   if(m[2]&&Number(m[2])<=0)return {type:'entry_usage'};
@@ -26,9 +38,35 @@ export function entryKeyboard(cmd,original){
   if(!extra||keyboard.some(row=>row.some(x=>x.callback_data===extra[0].callback_data)))return original;
   return {inline_keyboard:[...keyboard.slice(0,-1),extra,...keyboard.slice(-1)]};
 }
-export const entryCallback=value=>typeof value==='string'&&/^\/(?:entry(?: \d{4})?|breadth)$/.test(value);
+export const entryCallback=value=>typeof value==='string'&&/^\/(?:entry(?: \d{4})?|breadth|size)$/.test(value);
+
+const amount=n=>n.toLocaleString('zh-TW',{maximumFractionDigits:2});
+async function sizeReply(cmd,readText,now){
+  const {code,entry,stop,riskBudget}=cmd;
+  let atr14;
+  if(code){
+    // Optional extra context. A stale or pre-ATR board cannot change the share count.
+    try{
+      const {rows}=await loadEntryBoard(readText,now);
+      const row=rows.find(r=>r.code===code);
+      atr14=row?.atr14??row?.guard?.atr14;
+    }catch{/* The user supplied all three inputs needed for pure arithmetic. */}
+  }
+  const r=positionSize({entry,stop,riskBudget,atr14});
+  if(!r.ok)return r.error+'\n'+sizeHelp;
+  return ['🧮 部位試算'+(code?'｜'+code:''),
+    '進場 '+entry+' 元｜停損 '+stop+' 元｜願賠 '+amount(riskBudget)+' 元',
+    '最多約 '+amount(r.maxShares)+' 股（'+amount(r.lots)+' 張 '+r.oddShares+' 股）',
+    '每股風險 '+r.riskPerShare.toFixed(2)+' 元（-'+r.riskPctOfEntry.toFixed(1)+'%）',
+    r.atrHint?.replaceAll('×ATR',' 倍 ATR'),
+    '預估投入 '+amount(r.estimatedCost)+' 元｜停損時預估虧損 '+amount(r.estimatedMaxLoss)+' 元',
+    '※ 未限制本金，未計手續費、證交稅與跳空滑價。'
+  ].filter(Boolean).join('\n');
+}
 
 export async function entryReply(cmd,readText,now){
+  if(cmd.type==='size_usage')return '請輸入正數，停損價須低於進場價。\n'+sizeHelp;
+  if(cmd.type==='size')return sizeReply(cmd,readText,now);
   if(cmd.type==='entry_usage')return '請輸入四位股票代號與正數開盤價。\n'+entryHelp;
   if(!['entry','breadth'].includes(cmd.type))return null;
   try{
@@ -45,6 +83,9 @@ export async function entryReply(cmd,readText,now){
         lines.push('前 5 日高 '+price(g.priorHigh)+' 元｜量比 '+price(g.volumeRatio)+' 倍',
           '收盤位置 '+Math.round(g.position*100)+'%｜上影 '+Math.round(g.wick*100)+'%',
           (g.watch?'先觀察｜':'')+row.reason);
+        const atr=g.atr14>0?atrFromValue(row.close,g.atr14):null;
+        if(atr)lines.push('日均波動 ATR(14) '+atr.atr14.toFixed(2)+' 元（'+atr.atrPct.toFixed(1)+'%・'+atr.label+'）'+
+          (atr.stop2x?'｜2×ATR 參考 '+atr.stop2x.toFixed(2)+' 元':''));
         if(cmd.open!==null){
           const answer=openingCheck(g,cmd.open);
           if(!answer)return '請核對試算價格。\n'+entryHelp;

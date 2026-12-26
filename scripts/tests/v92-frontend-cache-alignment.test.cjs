@@ -33,7 +33,7 @@ test('V9.61 is the public release for every entry page while data schemas stay c
  assert.match(main,/<title>石頭少爺Agent V9\.61<\/title>/);
  assert.equal(main.split('quant-dashboard-v943.css?v=V9.61-GOLD3').length-1,1);
  // V9.61 replaces the old strategy-extension cache key after adding direction labels.
- assert.equal(main.split('strategy-extensions-v1.js?v=V9.61-COURSE1').length-1,1);
+ assert.equal(main.split('strategy-extensions-v1.js?v=V9.61-COURSE1-ATR1').length-1,1);
  for(const asset of ['viewport-mode-v90.js','ui-polish-v85.js'])assert.equal(main.split(asset+'?v=V9.61-STRATEGY14').length-1,1,asset+' must load the promoted strategy navigation');
  assert.ok(main.includes('strong-stock-ui-v47.js?v=V9.61-LIQUIDITY1-REVIEW958'));
  assert.ok(main.includes('macd-plus-ui-v1.js?v=V9.61-LIQUIDITY1-REVIEW958'));

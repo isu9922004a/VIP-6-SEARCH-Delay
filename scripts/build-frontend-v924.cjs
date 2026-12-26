@@ -66,6 +66,7 @@ function stampRelease(html){
     'research-v83/workspace-v831.js':'V9.51-MOBILE1'
   }))stamp(asset+'?v='+old,asset+'?v='+v+'-COURSE1');
   if(['V9.60','V9.61'].includes(v))for(const asset of ['viewport-mode-v90.js','ui-polish-v85.js'])stamp(asset+'?v='+v+'-COURSE1',asset+'?v='+v+'-STRATEGY14');
+  if(v==='V9.61')stamp('strategy-extensions-v1.js?v=V9.61-COURSE1','strategy-extensions-v1.js?v=V9.61-COURSE1-ATR1');
   return html;
 }
 const optional=['kronos-future-core-v1.js','kronos-future-share-config-v873.js','kronos-future-shares-v873.js','kronos-future-report-v1.js'];
