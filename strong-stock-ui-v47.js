@@ -1,14 +1,14 @@
 /* Strong Stock V50 R5.3.2.5.6.3.1 — 圖片版面一致性；原選股與排序邏輯不變。 */
 (function(root){
   'use strict';
-  const F=root.ShitouStrongStockFilterV47;
+  let F=root.ShitouStrongStockFilterV47;
   if(!F)throw new Error('強勢飆股濾網策略模組未載入');
   // 第三套獨立策略。R4.9 不再讓 800+ 檔逐檔執行重型 SCAN_LITE；
   // 改由 Market Worker 每批取得 DAILY_ONLY 已完成日K，再由前端沿用同一套 F.evaluate 正式判斷。
   const BATCH=8,REQUEST_GAP=250,CPU_RETRY_GAP=1800,RETRY_GAP=800;
   const DAILY_BATCH_TIMEOUT_MS=32000;
   const CACHE_KEY='SHITOU_STRONG_STOCK_TEACHER_R5328';
-  const CACHE_REV='STRONG_STREAMING_SCAN_2';
+  const CACHE_REV='STRONG_STREAMING_SCAN_2_V958';
   const CPU_BREAKER_CONSECUTIVE=4;
   const FAILURE_WINDOW_SIZE=16;
   const MARKET_ENDPOINT_R49=(typeof MARKET_API_BASE_URL!=='undefined'&&MARKET_API_BASE_URL)?MARKET_API_BASE_URL:'https://vip-6-market-api.liu060703.workers.dev';
@@ -50,7 +50,8 @@
     // The outer Worker response gets a fresh generation time per call. Cache identity
     // must use the underlying published snapshot instead of the volatile response time.
     return JSON.stringify([F.MODEL,CACHE_REV,'DAILY_ONLY',date,bundle.snapshotRows,bundle.snapshotDropped||0,
-      bundle.meta?.snapshotContentSha256||bundle.meta?.snapshotGeneratedAt||null,quotes]);
+      bundle.meta?.snapshotContentSha256||bundle.meta?.snapshotGeneratedAt||null,quotes,
+      bundle.liquidityV957?.breakoutReviewPolicy||null,Object.entries(bundle.liquidityV957?.records||{}).filter(([,r])=>r.swing?.pass).map(([code,r])=>[code,r.historySha256,r.breakoutReviewV958?.status,r.breakoutReviewV958?.reasons])]);
   }
   function recoverCache(fingerprint,marketDate){
     if(activeCache?.fingerprint===fingerprint)return activeCache;
@@ -257,6 +258,9 @@
     if(result)result.style.display='none';if(err)err.style.display='none';note('');
     try{
       const bundle=await loadDayTradeMarketBundleV377736();
+      // The independent receipt wrapper is installed by the bundle loader.
+      F=root.ShitouStrongStockFilterV47;
+      if(!F?.MODEL?.endsWith('-V958-REVIEW'))throw Error('同日風控模組尚未核驗');
       const meta=bundle.meta||{},market=F.validateMarket(meta,bundle.snapshotRows,new Date());
       if(!market.ok)throw new Error(`${market.reason}${marketDateDiagnostic(meta)}｜本次未進行選股；請等待官方資料更新並確認 Market Worker 已同步後重試。`);
       const pool=marketPool(bundle,limit?.value||'all'),total=pool.deep.length;
