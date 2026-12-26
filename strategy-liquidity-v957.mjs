@@ -241,7 +241,7 @@ export function partitionQuantWatchlist(board,market,artifact,{consensus=false}=
     add(clear,'CLEAR',[],rev.warnings);
   }
   return {clear,waiting,pending,illiquid,total,published:board.candidates.length,officialWarningReady:exReady,
-    note:'目前未觸發已設定的風險，不代表不會假突破。各名單只供收盤後觀察；隔天開盤比訊號日收盤高3%以上不追價，跌破原突破價就等股價重新站回關卡。'};
+    note:'即使沒有觸發已設定的風險，也不代表不會假突破。各名單只供收盤後觀察；隔天開盤比訊號日收盤高3%以上不追價，跌破原突破價就等股價重新站回關卡。'};
 }
 export async function verifyShortPerformance(perf,date,marketHash){
  const {contentSha256,...payload}=perf??{};
