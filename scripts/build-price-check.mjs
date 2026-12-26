@@ -9,6 +9,7 @@ import history from '../research-official-history-v1.js';
 import {fetchExRights,queryExRightsWindow} from './v935-chips-ex-rights.mjs';
 import {marketArchiveDigest,loadReferenceSnapshots} from './v935-chips-price-reference.mjs';
 import {verifyMarketSnapshotCoverage} from './update-market-snapshot.mjs';
+import {overlayTpexAmount} from './ai-screen-tpex-v942.mjs';
 import {entryFromBars} from '../entry-guard.mjs';
 import {verifiedEducationBars} from '../stock-education-v961.mjs';
 
@@ -51,6 +52,20 @@ export function checkWindow({bars,dates,code,market,quotes,receipts}){
   return 'ALIGNED';
 }
 
+// Only the dated TPEx response with the exact digest used by this stock's
+// official history may resolve an otc-vs-dailyQuotes share-count difference.
+export function sameShareCounts(bars,raw,quotes,supplements){
+  return bars.slice(-11).every(b=>{
+    const q=quotes.get(b.date)?.get(raw.stock);
+    if(!q||q.market!==raw.market)return false;
+    if(q.volume===b.volume)return true;
+    const add=supplements.get(b.date);
+    if(raw.market!=='TPEX'||!add||add.meta.date!==b.date||add.rows.get(raw.stock)?.volume!==b.volume)return false;
+    const evidence=raw.officialArchiveEvidence.sourceDays.find(r=>r.date===b.date);
+    return evidence?.source===add.meta.sourceUrl&&evidence.sourceSha256===add.meta.sourceSha256;
+  });
+}
+
 export async function build(root='data',getReceipt=fetchExRights){
   const read=p=>readFile(resolve(root,p));
   const market=JSON.parse(await read('market/latest.json')),date=market.tradeDateIso;
@@ -69,6 +84,14 @@ export async function build(root='data',getReceipt=fetchExRights){
   const snapshots=await loadReferenceSnapshots(dates,resolve(root,'market/archive'));
   assert.equal(snapshots.get(date)?.contentSha256,market.contentSha256);
   const quotes=new Map(dates.map(d=>[d,checkedQuotes(snapshots.get(d),d)]));
+  const supplements=new Map();
+  for(const d of dates.slice(-11)){
+    const snapshot=snapshots.get(d);
+    if(snapshot.sourceMeta?.tpexQuotes?.source!=='TPEX_OTC_BY_DATE')continue;
+    const rows=new Map(quotes.get(d));
+    const meta=await overlayTpexAmount(rows,snapshot,resolve(root,'ai-screen/tpex/'+d+'.json'));
+    if(meta)supplements.set(d,{rows,meta});
+  }
   const ranges=[];
   // Separate requests stay within each exchange's supported date span.
   for(let start=0;start<dates.length;){
@@ -106,8 +129,11 @@ export async function build(root='data',getReceipt=fetchExRights){
       if(record.state==='ALIGNED'){
         // Cross-check the exact share counts, without assuming an unverified
         // inclusion/exclusion of block trades. Never compare mixed feeds.
-        record.sameVolume=bars.slice(-11).every(b=>quotes.get(b.date).get(code).volume===b.volume);
-        if(bars.at(-1).volume>=1e6 && bars.slice(-6,-1).reduce((a,b)=>a+b.volume,0)>=5e6)
+        record.sameVolume=sameShareCounts(bars,raw,quotes,supplements);
+        // Existing admission requires the original latest snapshot to match.
+        // Supplemental volume can restore support, never override admission.
+        if(record.sameVolume && quotes.get(date).get(code).volume===bars.at(-1).volume &&
+           bars.at(-1).volume>=1e6 && bars.slice(-6,-1).reduce((a,b)=>a+b.volume,0)>=5e6)
           record.entryGuard=entryFromBars(bars,{redFlag:blocked.has(code)});
       }
     }
@@ -116,7 +142,7 @@ export async function build(root='data',getReceipt=fetchExRights){
   }
   const data={schema:'PRICE_WINDOW_V1',date,dates,snapshotHash:market.contentSha256,
     historyManifestHash:sha(manifestBytes),dailyHashes:dates.map(d=>snapshots.get(d).contentSha256),
-    sources,counts,records};
+    volumeReceipts:[...supplements.values()].map(s=>s.meta),sources,counts,records};
   console.log('Verified window',dates[0],date,counts,'2385',records['2385']?.state);
   return {...data,contentSha256:sha(JSON.stringify(data))};
 }

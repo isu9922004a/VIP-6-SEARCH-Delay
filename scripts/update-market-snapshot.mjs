@@ -226,7 +226,7 @@ export function normalizeQuote(row, market, tradeDate, industryMap) {
   const high = num(firstAny(row, ['HighestPrice','High','HighPrice','最高價','最高']));
   const low = num(firstAny(row, ['LowestPrice','Low','LowPrice','最低價','最低']));
   const volume = num(firstAny(row, ['TradeVolume','TradingShares','TradingVolume','Volume','成交股數','成交量']));
-  const rawTradeValue = num(firstAny(row, ['TradeValue','TransactionAmount','TradingAmount','成交金額']));
+  const rawTradeValue = num(firstAny(row, ['TradeValue','TransactionAmount','TradingAmount','成交金額','成交金額(元)']));
   const change = num(firstAny(row, ['Change','ChangeAmount','PriceChange','漲跌價差','漲跌']));
 
   if (![open, high, low, close].every(v => Number.isFinite(v) && v > 0)) return null;
@@ -425,21 +425,33 @@ export function extractTpexDailyQuoteRows(payload, targetDate) {
   return candidates.sort((a,b) => b.length-a.length)[0];
 }
 
-async function fetchTpexQuotesByDate(date) {
+export async function fetchTpexQuotesByDate(date, request=fetchJsonValue) {
   // V9.11: both the current feed and first dated endpoint can be stale on Mondays.
   // Accept only the real date embedded in the exchange's response; never relabel.
   const failures = [];
   for (const [source, base] of [
-    ['TPEX_OTC_BY_DATE', SOURCES.tpexQuotesByDateBase],
-    ['TPEX_DAILY_QUOTES_BY_DATE', SOURCES.tpexQuotesByDateLegacyBase]
+    // dailyQuotes matches the historical feed. The otc table may have
+    // round-lot-only volume and no turnover in NTD.
+    ['TPEX_DAILY_QUOTES_BY_DATE', SOURCES.tpexQuotesByDateLegacyBase],
+    ['TPEX_OTC_BY_DATE', SOURCES.tpexQuotesByDateBase]
   ]) {
     try {
-      const res = await fetchJsonValue(tpexDailyQuotesUrl(date,base), `TPEx ${source} ${date}`, 3);
+      const res = await request(tpexDailyQuotesUrl(date,base), `TPEx ${source} ${date}`, 3);
       const stat = String(res.data?.stat || res.data?.status || '').trim();
       if (stat && !/^ok$/i.test(stat)) throw new Error(`官方狀態 ${stat}`);
       const rows = extractTpexDailyQuoteRows(res.data, date);
       if (rows.length < 600 || latestMarketQuoteDate(rows) !== date) {
         throw new Error(`回傳交易日、欄位或筆數不符（${rows.length} 筆）`);
+      }
+      if (source === 'TPEX_DAILY_QUOTES_BY_DATE') {
+        const codes = new Set();
+        for (const row of rows) {
+          const q = normalizeQuote(row, 'TPEX', date);
+          if (!q) continue;
+          if (codes.has(q.code)) throw Error('指定日上櫃代號重複');
+          if (q.volume>0 && q.officialTradeValue>0) codes.add(q.code);
+        }
+        if (codes.size < 600) throw Error('指定日上櫃成交股數及金額不足');
       }
       return {rows,finalUrl:res.finalUrl,status:res.status,contentType:res.contentType,attempt:res.attempt,source};
     } catch (error) {

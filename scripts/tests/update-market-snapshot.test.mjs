@@ -3,6 +3,8 @@ import assert from 'node:assert/strict';
 import {
   SOURCES,
   extractTpexDailyQuoteRows,
+  fetchTpexQuotesByDate,
+  normalizeQuote,
   buildTwseMarketCalendar,
   expectedCompletedDate,
   marketCalendarClosure,
@@ -233,4 +235,21 @@ test('publish gate checks actual content, ISO date and unique codes', async () =
   assert.throws(() => verifyPublishableSnapshot(market), /digest mismatch/);
   market.rows[0].code = market.rows[1].code;
   assert.throws(() => verifyPublishableSnapshot(market), /Duplicated/);
+});
+
+test('TPEx dated recovery prefers the share-level history source and keeps the NTD field',async()=>{
+ const date='20261224',fields=['代號','名稱','收盤','漲跌','開盤','最高','最低','均價','成交股數','成交金額(元)'];
+ const data=Array.from({length:600},(_,i)=>[String(1200+i),'樣本','50','1','49','51','48','50','1,100,003','55,000,150']);
+ const reply=(d,rows=data)=>({data:{stat:'ok',date:d,tables:[{fields,data:rows}]}});
+ const seen=[];
+ const best=await fetchTpexQuotesByDate(date,async url=>{seen.push(new URL(url).pathname);return reply(date);});
+ assert.deepEqual(seen,['/www/zh-tw/afterTrading/dailyQuotes']);
+ const q=normalizeQuote(best.rows[0],'TPEX',date);
+ assert.equal(q.volume,1100003);assert.equal(q.officialTradeValue,55000150);
+ assert.equal(q.tradeValueSource,'OFFICIAL_REPORTED');
+ for(const bad of [reply('20261223'),reply(date,data.map(r=>r.slice(0,-1))),reply(date,[...data,data[0]])]){
+   const fallback=await fetchTpexQuotesByDate(date,async url=>url.includes('/dailyQuotes')?bad:reply(date));
+   assert.equal(fallback.source,'TPEX_OTC_BY_DATE');
+ }
+ await assert.rejects(fetchTpexQuotesByDate(date,async()=>reply('20261223')),/雙來源/);
 });

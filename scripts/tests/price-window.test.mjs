@@ -53,3 +53,23 @@ test('only the matching verified window reports a failed breakout followed by a 
  changed.records[raw.stock].state='EX_RIGHTS';
  assert.equal(stockConclusion(raw,proof,changed).state,'DATA_INSUFFICIENT');
 });
+
+import {sameShareCounts} from '../build-price-check.mjs';
+test('a TPEx volume supplement must match the exact dated research response and stock',()=>{
+ const {bars,quotes,code,market}=fixture('TPEX');
+ const day=bars.at(-11);
+ const raw={stock:code,market,officialArchiveEvidence:{sourceDays:[{date:day.date,source:'dailyQuotes',sourceSha256:'a'.repeat(64)}]}};
+ const meta={date:day.date,sourceUrl:'dailyQuotes',sourceSha256:'a'.repeat(64)};
+ const rows=new Map([[code,{volume:day.volume}]]);
+ const extra=new Map([[day.date,{meta,rows}]]);
+ const ok=()=>sameShareCounts(bars,raw,quotes,extra);
+ assert.ok(ok());
+ quotes.get(day.date).get(code).volume-=1000;
+ assert.ok(ok());
+ assert.equal(sameShareCounts(bars,raw,quotes,new Map()),false);
+ for(const patch of [{sourceUrl:'otc'},{sourceSha256:'b'.repeat(64)},{date:bars.at(-1).date}]){
+    assert.equal(sameShareCounts(bars,raw,quotes,new Map([[day.date,{meta:{...meta,...patch},rows}]])),false);
+ }
+ rows.get(code).volume++;
+ assert.equal(ok(),false);
+});
