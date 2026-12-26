@@ -23,6 +23,8 @@ on:
       - 'course-filters-v960.mjs'
       - 'data/course-filters/**'
       - 'scripts/tests/course-filters-v960.test.mjs'
+      - 'scripts/tests/sara-v949.test.mjs'
+      - 'scripts/tests/v95-interface.test.cjs'
       - 'data/bollinger-squeeze/**'
       - 'data/high-flag/**'
       - 'data/consensus/**'

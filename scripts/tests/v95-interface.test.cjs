@@ -17,7 +17,11 @@ test('V9.5 preserves exact scanner, strategy, life report/share dependencies and
  }
 });
 test('released workbench preserves its exact state handler and active mobile/desktop navigation',()=>{
- const workspace=fs.readFileSync('research-v83/workspace-v831.js','utf8');
+ let workspace=fs.readFileSync('research-v83/workspace-v831.js','utf8');
+ // V9.60 presentation labels only; require each new label exactly once, then reconstruct the unchanged state handler.
+ for(const label of ['① 主升段','② 明日當沖','③ 強勢飆股','④ 主力生命線成本','⑤ 帶量突破20日均線','⑥ 強化 MACD+','突破月季線','糾結突破','沙拉型態']){
+  const current="label:'"+label+"（多）'";assert.equal(workspace.split(current).length,2,current);workspace=workspace.replace(current,"label:'"+label+"'");
+ }
  // Only the three explicit navigation keys may extend the original state handler.
  const custom=",\n {key:'custom-breakout-ma',label:'突破月季線'},\n {key:'custom-tangled-ma',label:'糾結突破'},\n {key:'custom-sara',label:'沙拉型態'}";
  assert.equal(workspace.split(custom).length,2,'three custom destinations added once');

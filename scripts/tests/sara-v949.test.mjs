@@ -21,7 +21,7 @@ test('three independent caps, tie order, no leakage or duplicate report, Telegra
  assert.deepEqual(b.groups.map(g=>[g.grade,g.total,g.rows.length]),[['S',25,20],['A',25,20],['B',25,20]]);
  assert.deepEqual(b.groups.map(g=>g.rows.at(-1).code),['1076','1077','1078']);
  for(const q of ['/s9','/s9@mybot','/strategy 9','沙拉型態','莎拉型態','/sara'])assert.deepEqual(parse(q),{type:'strategy',number:9});
- assert.ok(mainKeyboard.inline_keyboard.flat().some(x=>x.text==='沙拉型態'&&callbackCommand(x.callback_data)==='/s9'));
+ assert.ok(mainKeyboard.inline_keyboard.flat().some(x=>x.text==='沙拉型態（多）'&&callbackCommand(x.callback_data)==='/s9'));
  const board=await loadSara(date,async()=>Response.json(market),data);
  const header='同日正式榜單：8/8 套已核驗｜全市場完整：2/8 套';
  const text=appendSara(header,board,date);
