@@ -424,7 +424,7 @@ function installReports(){
 function install(){
  installStrategies();installReports();
  const v=root.ShitouReleaseV50?.displayCode;
- if(['V9.43','V9.45','V9.47','V9.49','V9.50','V9.51','V9.53','V9.54','V9.55','V9.56','V9.57','V9.58','V9.59','V9.60'].includes(v))import(new URL('./custom-screener-ui.mjs?v=V9.60-REVIEW1',d.baseURI).href).then(m=>m.mountCustomScreener(d)).catch(error=>console.warn('自訂盤後濾網暫未載入',error?.message));
+ if(['V9.43','V9.45','V9.47','V9.49','V9.50','V9.51','V9.53','V9.54','V9.55','V9.56','V9.57','V9.58','V9.59','V9.60'].includes(v))import(new URL('./custom-screener-ui.mjs?v=V9.60-COURSE1',d.baseURI).href).then(m=>m.mountCustomScreener(d)).catch(error=>console.warn('自訂盤後濾網暫未載入',error?.message));
  if(['V9.41','V9.42','V9.43','V9.45','V9.47','V9.49','V9.50','V9.51','V9.53','V9.54','V9.55','V9.56','V9.57','V9.58','V9.59','V9.60'].includes(v))import(new URL('./etf-holdings-nav-v941.mjs',d.baseURI).href).then(m=>m.mountEtfHoldingsNav(d)).catch(error=>console.warn('ETF 入口暫未載入',error?.message));
  if(['V9.42','V9.43','V9.45','V9.47','V9.49','V9.50','V9.51','V9.53','V9.54','V9.55','V9.56','V9.57','V9.58','V9.59','V9.60'].includes(v))import(new URL('./market-reports-v942.mjs?v=V9.42',d.baseURI).href).catch(error=>console.warn('大盤圖片入口暫未載入',error?.message));
  if(['V9.42','V9.43','V9.45','V9.47','V9.49','V9.50','V9.51','V9.53','V9.54','V9.55','V9.56','V9.57','V9.58','V9.59','V9.60'].includes(v))import(new URL('./ai-screen-nav-v942.mjs',d.baseURI).href).then(m=>m.mountAiScreenNav(d)).catch(error=>console.warn('AI 篩選入口暫未載入',error?.message));
@@ -432,7 +432,7 @@ function install(){
  if(['V9.40','V9.41','V9.42','V9.43','V9.45','V9.47','V9.49','V9.50','V9.51','V9.53','V9.54','V9.55','V9.56','V9.57','V9.58','V9.59','V9.60'].includes(v)){
   import(new URL('./stock-jump-v940.mjs?v=V9.43-RANKSHARE1',d.baseURI).href).then(m=>m.installStockJump(d,root)).catch(error=>console.warn('個股跳轉暫未載入',error?.message));
   import(new URL('./stock-selection-funnel-v940.mjs',d.baseURI).href).then(m=>m.installSelectionFunnel(root)).catch(error=>console.warn('選股統計暫未載入',error?.message));
-  import(new URL('./nextday-short-v940-ui.mjs?v=V9.53-SCENARIO1',d.baseURI).href).then(m=>m.mountNextDayShort(d,root)).catch(error=>console.warn('盤後當沖空暫未載入',error?.message));
+  import(new URL('./nextday-short-v940-ui.mjs?v=V9.60-COURSE1',d.baseURI).href).then(m=>m.mountNextDayShort(d,root)).catch(error=>console.warn('盤後當沖空暫未載入',error?.message));
   const render=root.renderMomentumScanResultV3765;
   if(typeof render==='function')root.renderMomentumScanResultV3765=function(scan){
    const result=render.apply(this,arguments),host=by('momentumResult');

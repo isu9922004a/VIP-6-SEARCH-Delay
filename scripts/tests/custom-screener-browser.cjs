@@ -35,9 +35,9 @@ const server=http.createServer((req,res)=>{
   assert.equal(await host.isVisible(),false);
   const choose=async name=>{
    await dock.click();
-   await sheet.getByRole('button',{name,exact:true}).click();
+   await sheet.getByRole('button',{name:name+'（多）',exact:true}).click();
    await sheet.waitFor({state:'hidden'});
-   await host.getByRole('heading',{name,exact:true}).waitFor();
+   await host.getByRole('heading',{name:name+'（多）',exact:true}).waitFor();
    assert.equal(await dock.getAttribute('aria-current'),'page');
   };
   await dock.click();

@@ -5,15 +5,15 @@ const doc=root.document;if(!doc)return;
 const $=id=>doc.getElementById(id),el=(tag,cls,txt)=>{const e=doc.createElement(tag);if(cls)e.className=cls;if(txt!==undefined)e.textContent=txt;return e;};
 const filters=[
  {key:'chips',label:'籌碼板塊'},
- {key:'momentum',label:'① 主升段'},
- {key:'daytrade',label:'② 明日當沖'},
- {key:'strong',label:'③ 強勢飆股'},
- {key:'mainforce',label:'④ 主力生命線成本'},
- {key:'lowbase',label:'⑤ 帶量突破20日均線'},
- {key:'macdplus',label:'⑥ 強化 MACD+'},
- {key:'custom-breakout-ma',label:'突破月季線'},
- {key:'custom-tangled-ma',label:'糾結突破'},
- {key:'custom-sara',label:'沙拉型態'}
+ {key:'momentum',label:'① 主升段（多）'},
+ {key:'daytrade',label:'② 明日當沖（多）'},
+ {key:'strong',label:'③ 強勢飆股（多）'},
+ {key:'mainforce',label:'④ 主力生命線成本（多）'},
+ {key:'lowbase',label:'⑤ 帶量突破20日均線（多）'},
+ {key:'macdplus',label:'⑥ 強化 MACD+（多）'},
+ {key:'custom-breakout-ma',label:'突破月季線（多）'},
+ {key:'custom-tangled-ma',label:'糾結突破（多）'},
+ {key:'custom-sara',label:'沙拉型態（多）'}
 ];
 let currentTab='market',currentFilter='momentum',lastFocus=null,openMode=null,observedCode='';
 let tabs=[],filterButtons=[];

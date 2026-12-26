@@ -2,7 +2,7 @@ import {reviewEntry} from './strategy-breakout-review-v958.mjs';
 import {loadVerifiedLiquidity,liquidityEntry} from './strategy-liquidity-v957.mjs';
 import {evaluateStrategy, MODES, STRATEGIES} from './custom-screener-strategies.mjs';
 import {taipeiLatestScreenDay} from './ai-screen-v942-model.mjs';
-import {mountSara} from './sara-ui-v949.mjs?v=V9.58-REVIEW1';
+import {mountSara} from './sara-ui-v949.mjs?v=V9.60-COURSE1';
 import {mountRankingImages} from './strategy-ranking-image-v943.mjs';
 import {createStockDetailLink} from './stock-jump-v940.mjs';
 
@@ -140,7 +140,7 @@ export function mountCustomScreener(document){
   if(next===selected)return;
   selected=next;
   if(!selected)return;
-  title.textContent=selected.name;limit=50;
+  title.textContent=selected.name+'（多）';limit=50;
   if(data)paint();else load();
  }
  new MutationObserver(sync).observe(document.body,{attributes:true,attributeFilter:['data-workspace-v831','data-workspace-filter-v831']});

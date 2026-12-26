@@ -169,19 +169,20 @@
         <button type="button" class="mobile-sheet-close" aria-label="關閉">✕</button>
       </div>
       <div class="mobile-sheet-grid">
-        <button type="button" data-msheet-filter="momentum"><strong>🚀 主升段</strong><small>主動式主升掃描</small></button>
-        <button type="button" data-msheet-filter="daytrade"><strong>⚡ 當沖標的</strong><small>隔日做多現股當沖</small></button>
-        <button type="button" data-msheet-filter="strong"><strong>🔥 強勢飆股</strong><small>強勢飆股篩選</small></button>
-        <button type="button" data-msheet-filter="mainforce"><strong>📐 主力生命線成本</strong><small>盤後新生 K0 與生命線研究</small></button>
-        <button type="button" data-msheet-filter="lowbase"><strong>🌟 帶量突破20日均線</strong><small>量比＞2、成交額＞5億元、突破月線</small></button>
-        <button type="button" data-msheet-filter="macdplus"><strong>📊 MACD+</strong><small>強化 MACD+黃金交叉</small></button>
-        <button type="button" data-msheet-filter="custom-breakout-ma"><strong>突破月季線</strong></button>
-        <button type="button" data-msheet-filter="custom-tangled-ma"><strong>糾結突破</strong></button>
-        <button type="button" data-msheet-filter="custom-sara" style="grid-column:1/-1"><strong>沙拉型態</strong></button>
-        <a class="mobile-sheet-link" href="./quant-strategies.html?tab=consensus" style="grid-column:1/-1"><strong>🤝 多套同時看中（共振精選）</strong><small>自動幫你對照所有方法與官方紅燈警示</small></a>
-        <a class="mobile-sheet-link" href="./n-hook-ma10.html"><strong>📈 10｜10 天均線 N 字勾</strong><small>拉回守住 10MA 轉強</small></a>
-        <a class="mobile-sheet-link" href="./quant-strategies.html?tab=squeeze"><strong>🔬 11｜橫盤蓄勢</strong><small>起漲前安靜暖身股</small></a>
-        <a class="mobile-sheet-link" href="./quant-strategies.html?tab=flag"><strong>🚩 12｜強勢休息</strong><small>漲多休息沒跌破 5 日線</small></a>
+        <button type="button" data-msheet-filter="momentum"><strong>🚀 主升段（多）</strong><small>主動式主升掃描</small></button>
+        <button type="button" data-msheet-filter="daytrade"><strong>⚡ 隔日當沖（多）</strong><small>另可切換隔日當沖（空）</small></button>
+        <button type="button" data-msheet-filter="strong"><strong>🔥 強勢飆股（多）</strong><small>強勢飆股篩選</small></button>
+        <button type="button" data-msheet-filter="mainforce"><strong>📐 主力生命線成本（多）</strong><small>盤後新生 K0 與生命線研究</small></button>
+        <button type="button" data-msheet-filter="lowbase"><strong>🌟 帶量突破20日均線（多）</strong><small>量比＞2、成交額＞5億元、突破月線</small></button>
+        <button type="button" data-msheet-filter="macdplus"><strong>📊 MACD+（多）</strong><small>強化 MACD+黃金交叉</small></button>
+        <button type="button" data-msheet-filter="custom-breakout-ma"><strong>突破月季線（多）</strong></button>
+        <button type="button" data-msheet-filter="custom-tangled-ma"><strong>糾結突破（多）</strong></button>
+        <button type="button" data-msheet-filter="custom-sara" style="grid-column:1/-1"><strong>沙拉型態（多）</strong></button>
+        <a class="mobile-sheet-link" href="./quant-strategies.html?tab=consensus" style="grid-column:1/-1"><strong>🤝 多套同時看中（多）</strong><small>自動幫你對照所有方法與官方紅燈警示</small></a>
+        <a class="mobile-sheet-link" href="./n-hook-ma10.html"><strong>📈 10｜10 天均線 N 字勾（多）</strong><small>拉回守住 10MA 轉強</small></a>
+        <a class="mobile-sheet-link" href="./quant-strategies.html?tab=squeeze"><strong>🔬 11｜橫盤蓄勢（多）</strong><small>起漲前安靜暖身股</small></a>
+        <a class="mobile-sheet-link" href="./quant-strategies.html?tab=flag"><strong>🚩 12｜強勢休息（多）</strong><small>漲多休息沒跌破 5 日線</small></a>
+        <a class="mobile-sheet-link" href="./quant-strategies.html?tab=filters" style="grid-column:1/-1"><strong>🔎 教材多空研究濾網</strong><small>回檔再轉強（多）｜爆量三日未創高（空）</small></a>
         <a class="mobile-sheet-link" href="./quant-strategies.html?tab=perf"><strong>🏆 歷史成績單</strong><small>1週／2週／1個月真實統計</small></a>
       </div>
     `;

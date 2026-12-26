@@ -18,7 +18,7 @@ export function mountNextDayShort(document, window){
  for(const item of [long,short]){item.type='button';controls.append(item);}
  const pane=create('section',null,'nextday-short-v940-pane');pane.hidden=true;pane.id='nextdayShortResultsV940';
  short.setAttribute('aria-controls',pane.id);long.setAttribute('aria-controls',longResults.id);
- const header=create('h3','隔日當沖空｜先賣後買盤後候選');
+ const header=create('h3','隔日當沖（空）｜先賣後買盤後候選');
  const reminder=create('p','僅核對封存當日的先賣後買資格，不代表隔日仍可交易。隔日請以交易所及券商權限、暫停名單和回補能力為準；不是下單指令。');
  const refresh=create('button','重新核對盤後封存','copy-btn');refresh.type='button';
  const status=create('p',null,'nextday-short-v940-status');status.setAttribute('role','status');

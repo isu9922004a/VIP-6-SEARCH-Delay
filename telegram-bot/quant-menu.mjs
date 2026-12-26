@@ -1,10 +1,11 @@
+import {COURSE_SCHEMA,verifyCourseFilters,courseText,labelNumber} from '../course-filters-v960.mjs';
 // Shared by the source Worker and the production dashboard bundle.
 const site = 'https://isu9922004a.github.io/VIP-6-SEARCH-Delay/';
-export const menuRevision = 'quant-1';
+export const menuRevision = 'quant-2-course';
 export const stockPrompt = '請直接輸入股票代號或完整名稱，例如 2330、台積電。也可輸入 /stock 2330。';
 export const quantButtons = [
   [['🤝 多策略共振','/consensus'],['🏆 歷史績效','/perf']],
-  [['11 橫盤蓄勢','/bb'],['12 強勢休息','/flag']]
+  [['11 橫盤蓄勢（多）','/bb'],['12 強勢休息（多）','/flag']]
 ].map(row => row.map(([text, callback_data]) => ({text, callback_data})));
 export const navButtons = [
   {text:'🏠 主選單',callback_data:'/start'},
@@ -22,6 +23,7 @@ const names = new Map([
 ]);
 export function menuCommand(text) {
   const s = String(text ?? '').trim().normalize('NFKC');
+  if(/^(?:\/filters(?:@\w+)?|教材多空濾網)$/i.test(s))return {type:'course_filters'};
   const command = names.get(s) || s.match(/^\/(consensus|perf|stock|bb|squeeze|flag|s11|s12)(?:@\w+)?$/i)?.[1].toLowerCase();
   if (command === 'stock') return {type:'stock_prompt'};
   if (['start','perf','consensus'].includes(command)) return {type:command};
@@ -36,8 +38,8 @@ export function menuCommand(text) {
 const reports = {
   consensus:['consensus','STRATEGY_CONSENSUS_V1','共振選股'],
   perf:['perf-5d','STRATEGY_PERF_5D_V1','歷史績效'],
-  squeeze:['bollinger-squeeze','BOLLINGER_SQUEEZE_V1','11｜橫盤蓄勢'],
-  flag:['high-flag','HIGH_FLAG_RELAY_V1','12｜強勢休息']
+  squeeze:['bollinger-squeeze','BOLLINGER_SQUEEZE_V1','11｜橫盤蓄勢（多）'],
+  flag:['high-flag','HIGH_FLAG_RELAY_V1','12｜強勢休息（多）']
 };
 function tabFor(cmd) {
   if (cmd.type === 'consensus' || cmd.type === 'perf') return cmd.type;
@@ -54,7 +56,7 @@ function performance(d) {
       return result?.samples > 0 && Number.isFinite(result.winRate)
         ? percent(result.winRate)+'（'+result.samples+'）' : '累積中';
     });
-    lines.push(item.name+(item.source==='replay'?'（簡化規則）':item.source==='archive'?'（歷史榜單）':'（來源待核對）')+'\n'+windows.join(' ／ '));
+    lines.push(labelNumber(Number(String(item.name).split('｜')[0].trim()),item.name)+(item.source==='replay'?'（簡化規則）':item.source==='archive'?'（歷史榜單）':'（來源待核對）')+'\n'+windows.join(' ／ '));
     const first = item.horizons?.t5;
     if (first?.samples > 0) lines.push('5 日平均未扣成本報酬 '+percent(first.avgCloseReturnPct)+'｜曾觸及 ≥5% '+percent(first.hit5PctRate));
   }
@@ -84,7 +86,7 @@ function candidates(d, tab, view) {
     for(const [i,r] of rows.slice(0,6).entries()){
       lines.push((i+1)+'. '+r.code+' '+r.name+'｜'+fmt(r.close)+' 元');
       lines.push('   '+r.biasLabel);
-      if(consensus)for(const why of r.bullishReasons.slice(0,4))lines.push('   '+why);
+      if(consensus)for(const why of r.bullishReasons.slice(0,4))lines.push('   '+why.replace(/^(\d+)｜([^：]+)：/,(_,n,name)=>labelNumber(Number(n),name)+'：'));
       if(r.reviewStatus==='CLEAR'){
         if(!consensus)lines.push('   '+(tab==='flag'?'相對大盤 '+percent(r.rs20Pct):'壓縮百分位 '+percent(r.bbPercentile))+'｜量比 '+fmt(tab==='flag'?r.medVolRatio:r.volRatio5v20)+' 倍');
         if(Number.isFinite(r.stopLoss))lines.push('   防守參考 '+fmt(r.stopLoss)+' 元'+(r.lowRrWarning?'｜接近壓力':''));
@@ -101,6 +103,16 @@ function candidates(d, tab, view) {
 
 export async function menuReply(cmd, fetcher, now, {read,expectedSession,quantRisk}) {
   if (cmd.type === 'stock_prompt') return stockPrompt;
+  if(cmd.type==='course_filters'){
+    const link=site+'quant-strategies.html?tab=filters';
+    try{
+      const [{data:index},{data:calendar},{data:market},{data:board}]=await Promise.all(['data/index/TAIEX.json','data/market/research-calendar.json','data/market/latest.json','data/course-filters/latest.json'].map(p=>read(p,fetcher)));
+      const date=expectedSession(index,now);
+      if(!quantRisk||!await quantRisk.verifyQuantBoard({board,schema:COURSE_SCHEMA,index,calendar,market,now}))throw Error('COURSE_UNVERIFIED');
+      const liquidity=await quantRisk.load({date,market,read,fetcher});
+      return courseText(await verifyCourseFilters({board,index,calendar,market,liquidity,now}))+'\n'+link;
+    }catch{return courseText(null)+'\n'+link;}
+  }
   const tab = tabFor(cmd);
   if (!tab) return null;
   const [dir,schema,title] = reports[tab];

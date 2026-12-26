@@ -1274,12 +1274,12 @@ body.dark-mode .market-shortcut #marketAnalyzeButton.market-quick-analyze:hover{
     </div>
 
     <div class="momentum-shortcut">
-      <div class="section-title ui-inline-4">🚀 主動式主升掃描</div>
+      <div class="section-title ui-inline-4">🚀 主動式主升掃描（多）</div>
 <p class="ui-strategy-summary">找出正在轉強的股票，再核對量價與風險。</p>
 
       <input type="hidden" id="momentumDeepLimit" value="all">
       <div class="momentum-action-row">
-        <button id="momentumScanButton" class="btn momentum-btn" type="button" onclick="runMomentumScanV3769()">🚀 主動式主升掃描</button>
+        <button id="momentumScanButton" class="btn momentum-btn" type="button" onclick="runMomentumScanV3769()">🚀 主動式主升掃描（多）</button>
         <button id="momentumStopButton" class="momentum-stop-btn" type="button" onclick="stopMomentumScanV3762()">■ 停止掃描</button>
       </div>
 
@@ -1293,7 +1293,7 @@ body.dark-mode .market-shortcut #marketAnalyzeButton.market-quick-analyze:hover{
 </div>
 
     <div class="daytrade-shortcut">
-      <div class="section-title ui-inline-4">⚡ 隔日做多現股當沖</div>
+      <div class="section-title ui-inline-4">⚡ 隔日現股當沖（多）</div>
       <p class="ui-strategy-summary">依完成日K與官方資格篩選。開盤後再確認當沖資格、量能與觸發價。</p>
       <div class="daytrade-action-row">
         <button id="dayTradeScanButton" class="btn daytrade-btn" type="button">⚡ 查詢隔日當沖候選</button>
@@ -1314,14 +1314,14 @@ body.dark-mode .market-shortcut #marketAnalyzeButton.market-quick-analyze:hover{
     </div>
 
     <div class="strong-stock-shortcut" id="strongStockShortcut">
-      <div class="section-title">🔥 強勢飆股篩選</div>
+      <div class="section-title">🔥 強勢飆股篩選（多）</div>
 <p class="ui-strategy-summary">先找強勢候選，再檢查價格、量能與資料日期。</p>
 
 
 
       <input type="hidden" id="strongStockDeepLimit" value="all">
       <div class="strong-stock-actions">
-        <button id="strongStockScanButton" class="btn" type="button" onclick="runStrongStockScanV47()">🔎 查詢強勢飆股濾網</button>
+        <button id="strongStockScanButton" class="btn" type="button" onclick="runStrongStockScanV47()">🔎 查詢強勢飆股濾網（多）</button>
         <button id="strongStockStopButton" class="momentum-stop-btn show" type="button" onclick="stopStrongStockScanV47()" disabled>■ 停止</button>
       </div>
       <div class="strong-stock-progress"><div id="strongStockProgressBar"></div></div>
@@ -1332,7 +1332,7 @@ body.dark-mode .market-shortcut #marketAnalyzeButton.market-quick-analyze:hover{
 </div>
 
     <div class="macdplus-shortcut" id="macdPlusShortcut">
-      <div class="section-title">📊 強化 MACD+黃金交叉掃描</div>
+      <div class="section-title">📊 強化 MACD+ 黃金交叉掃描（多）</div>
       <p class="ui-strategy-summary">尋找 MACD 剛黃金交叉、成交量適中且股本低於 50 億元的短線候選股。</p>
       <div class="macdplus-disclaimer">⚠️ 回測資料不足｜尚無可驗證的歷史報酬樣本。Top 8 供隔日到 5 個交易日研究參考。</div>
       <div class="strong-stock-actions">
@@ -1389,7 +1389,7 @@ body.dark-mode .market-shortcut #marketAnalyzeButton.market-quick-analyze:hover{
     <section class="panel">
       <div class="momentum-hero">
         <div>
-          <div id="momentumHeroTitle" class="momentum-hero-title">🚀 主動式主升掃描｜候選排行</div>
+          <div id="momentumHeroTitle" class="momentum-hero-title">🚀 主動式主升掃描（多）｜候選排行</div>
           <div id="momentumMeta" class="meta">-</div>
         </div>
         <div class="meta ui-inline-10"><span class="ui-legacy-version">石頭少爺 Agent V50｜R5.3.2.8.1-TOWER-SHADOW.5.1-DATEGATE.1-REVIEW.2-OBSERVE.2-RESTAURANT.2-RSICTX.1-TOP8.1-SNAPFIX.1-NOPARALLEL.1-BUGFIX.1-FULLBLEED.1-IPHONECARD.1-MOBILE-LINE.1-HEALTH.3-STRUCTURE.1-UNIFIEDUI.1-DATASYNC.1-CLOSE.1｜RSI多週期暨餐廳前八強單張總覽版</span><br>盤後量價資金二次確認；三週期原始分數完整保留</div>
@@ -1423,7 +1423,7 @@ body.dark-mode .market-shortcut #marketAnalyzeButton.market-quick-analyze:hover{
 
   <section id="dayTradeResult" class="momentum-result daytrade-result">
     <section class="panel">
-      <h2 class="daytrade-hero-title">⚡ 隔日做多現股當沖候選</h2>
+      <h2 class="daytrade-hero-title">⚡ 隔日現股當沖（多）候選</h2>
       <p id="dayTradeMeta" class="meta"></p>
       <details class="rule"><summary>掃描範圍與未入選原因</summary><div id="dayTradeAudit"></div></details>
       <div id="dayTradeList" class="momentum-list"></div>
@@ -33104,8 +33104,8 @@ document.querySelectorAll(".version-pill,footer strong").forEach(el=>{if(/石頭
 <link rel="stylesheet" href="./research-v83/market-simple-report.css?v=V8.8-NATIVE1">
 <link rel="stylesheet" href="./ui-polish-v85.css?v=V8.7.2">
 <link rel="stylesheet" href="./ux-enhance-v1.css?v=V9.33-STOCK-EXPORT1">
-<script src="./viewport-mode-v90.js?v=V9.31.1"></script>
-<script src="./ui-polish-v85.js?v=INTEGRATED1" defer></script>
+<script src="./viewport-mode-v90.js?v=V9.60-COURSE1"></script>
+<script src="./ui-polish-v85.js?v=V9.60-COURSE1" defer></script>
 <script src="./strategy-enhance-v1.js?v=V8.8-UX1" defer></script>
 <script src="./ux-enhance-v1.js?v=9.1LX" defer></script>
 <script src="./enhanced-macd-v923.js?v=INTEGRATED1"></script>
@@ -33124,7 +33124,7 @@ document.querySelectorAll(".version-pill,footer strong").forEach(el=>{if(/石頭
 
 <script src="./market-research-v1.js?v=V8.7.2-ENGULFRANGE1"></script>
 <script src="./research-market-integration-r13.js?v=V8.7.2"></script>
-<script src="./research-v83/workspace-v831.js?v=V9.31-THREE-GATE1"></script>
+<script src="./research-v83/workspace-v831.js?v=V9.60-COURSE1"></script>
 
 
 <script src="./research-v83/market-freshness.js?v=V8.8-POSTCLOSE1"></script>
@@ -33146,7 +33146,7 @@ document.querySelectorAll(".version-pill,footer strong").forEach(el=>{if(/石頭
 <link rel="stylesheet" href="./research-ui-v921.css?v=V9.4-LIFE94-2">
 <link rel="stylesheet" href="./main-force-lifeline-v97.css?v=INTEGRATED1">
 <link rel="stylesheet" href="./strategy-extensions-v1.css?v=V9.30-IMAGE-HOTFIX1">
-<script src="./strategy-extensions-v1.js?v=V9.37-RESEARCH1"></script>
+<script src="./strategy-extensions-v1.js?v=V9.60-COURSE1"></script>
 <script src="./restaurant-filter-v1.js?v=INTEGRATED1"></script>
 <script src="./research-chart-layout-v921.js?v=INTEGRATED1"></script>
 <script src="./research-life-source-audit-v932.js?v=INTEGRATED1"></script>
@@ -33159,7 +33159,7 @@ document.querySelectorAll(".version-pill,footer strong").forEach(el=>{if(/石頭
 <script src="./main-force-lifeline-scanner-v97.js?v=INTEGRATED1"></script>
 <script src="./main-force-lifeline-ranking-v971.js?v=INTEGRATED1"></script>
 <script src="./main-force-lifeline-report-v97.js?v=INTEGRATED1"></script>
-<script src="./main-force-lifeline-ui-v97.js?v=V9.33-SCAN-CACHE1"></script>
+<script src="./main-force-lifeline-ui-v97.js?v=V9.60-COURSE1"></script>
 <script src="./kline-attack-v90.js?v=INTEGRATED1"></script>
 <script src="./kline-attack-report-v90.js?v=INTEGRATED1"></script>
 <link rel="stylesheet" href="./report-preview-v926.css?v=V9.30-IMAGE-HOTFIX1">
@@ -33172,6 +33172,6 @@ document.querySelectorAll(".version-pill,footer strong").forEach(el=>{if(/石頭
 <script src="./strategy-low-base-scanner-v929.js?v=V9.31-THREE-GATE1"></script>
 <script src="./strategy-low-base-report-v929.js?v=V9.31-THREE-GATE1"></script>
 <script src="./strategy-low-base-fundamentals-v929.js?v=V9.31-THREE-GATE1"></script>
-<script src="./strategy-low-base-ui-v929.js?v=V9.33-SCAN-CACHE1"></script>
+<script src="./strategy-low-base-ui-v929.js?v=V9.60-COURSE1"></script>
 
 <link rel="stylesheet" href="./mario-theme-v930.css?v=V9.30-1">

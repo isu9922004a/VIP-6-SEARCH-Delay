@@ -127,7 +127,7 @@ async function assertGoldControls(page,width,file,phase,fixture=false){
     assert.equal(await nHook.count(),1);
     assert.ok((await nHook.boundingBox()).height>=44,'10th strategy should have a 44 px touch target');
     assert.ok(await nHook.isVisible(),'10th strategy entry should be visible inside strategy sheet');
-    for(const tab of ['squeeze','flag','perf'])assert.ok(await page.locator('#mobileStrategySheetV90 a[href="./quant-strategies.html?tab='+tab+'"]').isVisible(),tab);
+    for(const tab of ['squeeze','flag','filters','perf'])assert.ok(await page.locator('#mobileStrategySheetV90 a[href="./quant-strategies.html?tab='+tab+'"]').isVisible(),tab);
     await page.keyboard.press('Escape');
     await page.locator('.quant-disclosures > summary').click();
     assert.match(await page.locator('.quant-disclosures').innerText(),/尚無可驗證/);
@@ -202,6 +202,14 @@ async function assertGoldControls(page,width,file,phase,fixture=false){
     });
     assert.ok(c>=4.5,file+' '+colorScheme+' contrast '+c);
     await assertGoldControls(page,width,file,colorScheme);
+    if(file==='quant-strategies.html'){
+     const filters=page.locator('[data-tab=filters]');
+     await filters.click();
+     await page.waitForFunction(()=>!document.querySelector('#panel-filters').hidden&&!document.querySelector('#status').textContent.includes('核對最近'));
+     const status=await page.locator('#status').innerText();
+     if(status.includes('尚未核驗'))assert.equal(await page.locator('#list-filters .card').count(),0);
+     else {assert.match(status,/盤後/);assert.match(await page.locator('#list-filters').innerText(),/回檔再轉強（多）/);assert.match(await page.locator('#list-filters').innerText(),/爆量三日未創高（空）/);assert.match(await page.locator('#list-filters').innerText(),/非老師原始公式/);}
+    }
    }
   }
   assert.deepEqual(errors,[]);

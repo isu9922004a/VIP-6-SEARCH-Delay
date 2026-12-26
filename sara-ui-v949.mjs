@@ -10,7 +10,7 @@ import {createStockDetailLink} from './stock-jump-v940.mjs';
 import {describe} from './pattern-guide-v948.mjs?v=VOLUME1';
 
 export function mountSara(host,e){
- const doc=host.ownerDocument,box=e('div',null,'sara-panel'),title=e('h2','沙拉型態','cs-title');
+ const doc=host.ownerDocument,box=e('div',null,'sara-panel'),title=e('h2','沙拉型態（多）','cs-title');
  title.id='sara-title';
  const status=e('p',null,'cs-status'),content=e('div'),retry=e('button','重新載入');
  status.setAttribute('role','status');retry.type='button';

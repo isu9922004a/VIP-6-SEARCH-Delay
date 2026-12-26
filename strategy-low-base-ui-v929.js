@@ -41,7 +41,7 @@ function loadNames(){
 function render(scan){
  last=scan;const host=by('Result');if(!host)return;host.replaceChildren();by('ReportPanel').hidden=false;
  root.ShitouSelectionFunnelV940?.native(5,host,scan);
- const title=el('div','⑤ 帶量突破20日均線');title.className='section-title';host.appendChild(title);
+ const title=el('div','⑤ 帶量突破20日均線（多）');title.className='section-title';host.appendChild(title);
  const meta=el('div',scan.date+'｜已處理 '+scan.processed+'/'+scan.planned+'｜未處理 '+scan.pending+'｜未深掃 '+scan.deferred+'｜'+(scan.fullMarketCertified?'完整市場已確認':'非完整市場排名'));meta.className='meta';host.appendChild(meta);
  const grid=el('div');grid.className='momentum-summary-grid';
  for(const [label,value] of [['必要條件通過',scan.candidates.length],['TOP 8',scan.top8.length],['未符合',scan.notMatched],['資料待核對',scan.errors],['排除',scan.excluded]]){const card=el('div');card.className='momentum-summary-card';const k=el('div',label),v=el('div',String(value));k.className='k';v.className='v';card.append(k,v);grid.appendChild(card);}host.appendChild(grid);
@@ -161,12 +161,12 @@ function install(){
  loadNames();
  const panel=el('section');panel.id='lowBasePanel';panel.dataset.strategy='LOW_BASE_V929';panel.className='panel lowbase-panel';panel.innerHTML=`
  <div class="strong-stock-shortcut lowbase-controls">
-  <div class="section-title">🌟 新增策略｜帶量突破20日均線</div>
+  <div class="section-title">🌟 新增策略｜帶量突破20日均線（多）</div>
   <div class="section-subtitle">成交量放大 × 成交金額 × 收盤突破20MA</div>
   <div class="strong-stock-reminder">三項同時成立：#746 今昨量比＞2；#737 官方成交金額＞5億元；#9040 昨收≤昨日20MA且今收＞今日20MA。至少21根連續有效日K。</div>
   <div class="meta">金融、生技、營建及非普通股排除。只用完成日K；基本面與品質分數不影響資格或排名。</div>
   <div class="rule lowbase-settings"><label for="lowBaseLimit">查詢範圍：</label><select id="lowBaseLimit"><option value="all">全部適用普通股（預設）</option><option value="300">依代號先查300檔（部分範圍）</option><option value="100">依代號先查100檔（部分範圍）</option></select><div class="meta">依今昨量比、官方成交金額、代號排序；不足8檔不補滿。部分範圍不能代表全市場。</div></div>
-  <div class="strong-stock-actions"><button class="btn" type="button" id="lowBaseRun">🌟 查詢帶量突破20日均線</button><button class="copy-btn" type="button" id="lowBaseRefresh">強制重掃</button><button class="momentum-stop-btn show" type="button" id="lowBaseStop" disabled>■ 停止</button></div>
+  <div class="strong-stock-actions"><button class="btn" type="button" id="lowBaseRun">🌟 查詢帶量突破20日均線（多）</button><button class="copy-btn" type="button" id="lowBaseRefresh">強制重掃</button><button class="momentum-stop-btn show" type="button" id="lowBaseStop" disabled>■ 停止</button></div>
   <div class="strong-stock-progress" role="progressbar" aria-label="低位階突破掃描進度" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><div id="lowBaseProgressBar"></div></div>
   <div id="lowBaseMessage" class="meta" role="status" aria-live="polite">等待盤後查詢…可用資料不足時不補猜，也不保證每天有候選。</div>
   <div id="lowBaseError" class="error" role="alert"></div>

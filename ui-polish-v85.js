@@ -8,15 +8,15 @@ try{
   {label:'📈 大盤分析',selector:'.market-shortcut',tab:'market',fallback:'upMarket'},
   {label:'🔎 個股分析',selector:'.search-row',tab:'stock',fallback:'upSearch'},
   {label:'💰 籌碼板塊',selector:'#chipsSectorShortcut',tab:'filters',filter:'chips'},
-  {label:'🚀 主升段',selector:'.momentum-shortcut',tab:'filters',filter:'momentum',fallback:'upMomentum'},
-  {label:'⚡ 當沖標的',selector:'.daytrade-shortcut',tab:'filters',filter:'daytrade',fallback:'upDaytrade'},
-  {label:'🔥 強勢飆股',selector:'#strongStockShortcut',tab:'filters',filter:'strong'},
-  {label:'📊 MACD+',selector:'#macdPlusShortcut',tab:'filters',filter:'macdplus'},
-  {label:'📐 主力生命線成本',selector:'#mainForceLifelinePanel',tab:'filters',filter:'mainforce'},
-  {label:'🌟 低位階帶量突破',selector:'#lowBasePanel',tab:'filters',filter:'lowbase'},
-  {label:'突破月季線',selector:'#custom-screener',tab:'filters',filter:'custom-breakout-ma'},
-  {label:'糾結突破',selector:'#custom-screener',tab:'filters',filter:'custom-tangled-ma'},
-  {label:'沙拉型態',selector:'#custom-screener',tab:'filters',filter:'custom-sara'}
+  {label:'🚀 主升段（多）',selector:'.momentum-shortcut',tab:'filters',filter:'momentum',fallback:'upMomentum'},
+  {label:'⚡ 當沖標的（多）',selector:'.daytrade-shortcut',tab:'filters',filter:'daytrade',fallback:'upDaytrade'},
+  {label:'🔥 強勢飆股（多）',selector:'#strongStockShortcut',tab:'filters',filter:'strong'},
+  {label:'📊 MACD+（多）',selector:'#macdPlusShortcut',tab:'filters',filter:'macdplus'},
+  {label:'📐 主力生命線成本（多）',selector:'#mainForceLifelinePanel',tab:'filters',filter:'mainforce'},
+  {label:'🌟 低位階帶量突破（多）',selector:'#lowBasePanel',tab:'filters',filter:'lowbase'},
+  {label:'突破月季線（多）',selector:'#custom-screener',tab:'filters',filter:'custom-breakout-ma'},
+  {label:'糾結突破（多）',selector:'#custom-screener',tab:'filters',filter:'custom-tangled-ma'},
+  {label:'沙拉型態（多）',selector:'#custom-screener',tab:'filters',filter:'custom-sara'}
  ];
  const noteStates=new WeakMap(),exportStates=new WeakMap(),versionNodes=new WeakSet(),observedRoots=new WeakSet();
  const exportSelector='.momentum-image-actions,.daytrade-image-actions,.strong-stock-image-actions';
@@ -61,6 +61,7 @@ try{
   }
   // Preserve the intended order even if an externally created panel appears late.
   const host=query('.up-nav-links',nav);for(const entry of entries)if(entry.link)host.append(entry.link);
+  if(!host.querySelector('[data-course-filters]')){const a=doc.createElement('a');a.dataset.courseFilters='true';a.textContent='🔎 教材多空研究濾網';a.href='./quant-strategies.html?tab=filters';host.append(a);}
   highlight();
  }
  function decorateNote(node){

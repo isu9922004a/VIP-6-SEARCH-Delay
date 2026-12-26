@@ -99,6 +99,7 @@ jobs:
         run: |
           DATE=$(node -p "require('./data/market/latest.json').tradeDateIso")
           node scripts/build-strategy-liquidity-v957.mjs "$DATE"
+          if ! node scripts/build-course-filters-v960.mjs "$DATE"; then echo "::warning::教材多空研究濾網同日資料待核驗，不影響原市場與策略發布"; fi
       - name: Audit all updated research results
         run: |
           if ! git diff --quiet -- data/research/manifest.json; then node scripts/audit-official-research-v829.cjs; fi
@@ -107,7 +108,7 @@ jobs:
           set -euo pipefail
           git config user.name 'github-actions[bot]'
           git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
-          git add -- data/market data/research data/strategy-liquidity data/kronos-future/update-status.json evidence/research-v829-all-stocks.json evidence/research-v829-all-stocks.csv evidence/official-research-universe-*.json
+          git add -- data/market data/research data/strategy-liquidity data/course-filters data/kronos-future/update-status.json evidence/research-v829-all-stocks.json evidence/research-v829-all-stocks.csv evidence/official-research-universe-*.json
           if git diff --cached --quiet; then exit 0; fi
           TRADE_DATE=$(node -e "process.stdout.write(String(require('./data/market/latest.json').tradeDate))")
           git commit -m "data: verified complete market snapshot ${TRADE_DATE}"
