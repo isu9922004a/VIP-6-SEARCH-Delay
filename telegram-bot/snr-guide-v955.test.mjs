@@ -5,7 +5,7 @@ import {escapeHtml} from './transport-v930.mjs';
 import {parse,response,commands} from './core.mjs';
 test('original help command includes full guide, remains read-only and retains original commands',async()=>{
  const reply=await response(parse('/help'),()=>{throw Error('unexpected fetch')});
- assert.match(reply,/V9\.61/);assert.match(reply,/\/market/);assert.match(reply,/\/status/);assert.ok(reply.endsWith(snrHelp)); assert.ok(commands.some(x=>x.command==='help'&&x.description==='使用說明'));assert.ok(escapeHtml(reply).length<4096);
+ assert.match(reply,/V9\.62/);assert.match(reply,/\/market/);assert.match(reply,/\/status/);assert.ok(reply.endsWith(snrHelp)); assert.ok(commands.some(x=>x.command==='help'&&x.description==='使用說明'));assert.ok(escapeHtml(reply).length<4096);
  assert.match(snrHelp,/0\.70 以上/);assert.match(snrHelp,/未達 0\.70/);assert.match(snrHelp,/低於 0\.40/);assert.match(snrHelp,/下跌也可能很順/);assert.match(snrHelp,/除權息尚未核對/);
 });
 test('stock explanation is after existing disclaimer, before link, idempotent, same price/stocks and safe HTML length',()=>{

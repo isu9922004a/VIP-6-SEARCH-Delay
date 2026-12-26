@@ -122,6 +122,7 @@ jobs:
         run: |
           npm ci
           node scripts/tests/quant-dashboard-v943-browser.cjs
+          node scripts/tests/entry-check-browser.cjs
   deploy:
     needs: verify
     permissions:

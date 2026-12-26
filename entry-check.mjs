@@ -112,7 +112,8 @@ function mount({date,rows,groups,totals:t,restrictionReady}){
     el('details').hidden=!row;
     if(!row)return;
     const g=row.guard;
-    const atr=g?.atr14>0?atrFromValue(row.close,g.atr14):null;
+    // ATR measures price volatility independently of entry admission. Keep the original guard and scenario unchanged.
+    const atr=row.atr14>0?atrFromValue(row.close,row.atr14):null;
     el('stock').textContent=row.code+' '+row.name;
     el('name').textContent=(row.market==='TWSE'?'上市':'上櫃')+' · '+row.sector;
     el('stockPage').href='./?stock='+row.code;

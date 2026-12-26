@@ -142,7 +142,7 @@ test('A: 2385 stock and name summaries share keyboard and refuse missing price e
  const advanced=(await query('/detail 2385 tech',verified)).out;
  assert.match(advanced,/ATR\(14\) 日均波動：3\.01 元（3\.1%・適中），只量波動，不猜漲跌/);
  const plan=(await query('/detail 2385 plan',verified)).out;
- assert.match(plan,/ATR\(14\) 約 3\.01 元｜2×ATR 波段參考 90\.98 元｜3×ATR 移動防守參考 87\.97 元.*不取代原結構防守/);
+ assert.match(plan,/ATR\(14\) 約 3\.01 元｜2×ATR 波段參考 90\.98 元｜3×ATR 寬鬆波動參考（非移動線） 87\.97 元.*不取代原結構防守/);
  assert.match(htmlChunks(plan)[0],/\/size 2385 97 &lt;停損價&gt; &lt;願賠金額&gt;/);
  receipt.entryGuard.atr14+=1;
  assert.equal((await query('2385',sealed())).out,legacy);

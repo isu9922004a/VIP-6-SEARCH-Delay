@@ -131,7 +131,7 @@ export async function stockBrief({cmd,body='',raw={},proof={},report,trident={},
    section(body,'🎯 ',/\n🏢|\n━|\n🧭/);
   const volatility=atr?['ATR(14) 約 '+money(atr.atr14)+' 元',
    valid(atr.stop2x)&&'2×ATR 波段參考 '+money(atr.stop2x)+' 元',
-   valid(atr.stop3x)&&'3×ATR 移動防守參考 '+money(atr.stop3x)+' 元'
+   valid(atr.stop3x)&&'3×ATR 寬鬆波動參考（非移動線） '+money(atr.stop3x)+' 元'
   ].filter(Boolean).join('｜')+'（僅作波動參照，不取代原結構防守）':'';
   return [title,headline,'短線前高 '+key+'。下方波段價位另按原策略計算。',warning,gap,
    shares&&swing?.pass?plan||'波段計畫待核對。':'成交量或流動性未通過核對，暫不列進場價。',volatility,

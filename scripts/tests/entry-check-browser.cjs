@@ -9,12 +9,15 @@ const selected=Object.values(records).find(r=>r.sameVolume&&r.entryGuard?.breako
   Object.values(records).find(r=>r.sameVolume&&r.entryGuard);
 const example={...selected,code:Object.keys(records).find(code=>records[code]===selected)};
 const base=process.env.ENTRY_LIVE_URL||'https://test.invalid/';
+const admission=require('../../data/strategy-liquidity/latest.json').records;
+const nonAdmittedCode=Object.keys(records).find(code=>records[code].state==='ALIGNED'&&!admission[code]?.swing.pass&&!records[code].entryGuard);
 // Exercise both release formats through the real integrity checks without writing data/.
 function priceFixture(withAtr){
   const {contentSha256,...release}=structuredClone(require('../../data/price-check/latest.json'));
   const record=release.records[example.code],g=record.entryGuard;
   delete record.atr14;delete g.atr14;delete g.atrPct;
   if(withAtr){
+    if(nonAdmittedCode)release.records[nonAdmittedCode].atr14=2;
     record.atr14=g.atr14=2;
     g.atrPct=Number((200/g.close).toFixed(4));
   }
@@ -113,6 +116,16 @@ function priceFixture(withAtr){
         assert.doesNotMatch(await page.innerText('#sizeAnswer'),/洗出場/);
         assert.equal(requests.length,count);
         assert.deepEqual(errors,[]);
+        if(nonAdmittedCode){
+          await page.locator('#query').fill(nonAdmittedCode);
+          assert.match(await page.innerText('#stock'),new RegExp(nonAdmittedCode));
+          assert.equal(await page.locator('#scenario').isVisible(),false,'ATR must not change admission');
+          assert.match(await page.innerText('#metrics'),/日均波動 ATR\(14\)\s*2\.00 元/);
+          await page.fill('#entryPrice','100'); await page.fill('#riskBudget','10000');
+          await page.click('[data-atr="2"]');
+          assert.equal(await page.inputValue('#stopPrice'),'96');
+          assert.match(await page.innerText('#sizeAnswer'),/2,500 股/);
+        }
       }
       console.log('Entry guard OK',width,await page.innerText('#session'));
     }
