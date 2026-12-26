@@ -32,7 +32,9 @@ test('V9.60 is the public release for every entry page while data schemas stay c
  const main=stampRelease(html);
  assert.match(main,/<title>石頭少爺Agent V9\.60<\/title>/);
  assert.equal(main.split('quant-dashboard-v943.css?v=V9.60-GOLD3').length-1,1);
- assert.ok(main.includes('strategy-extensions-v1.js?v=V9.60-ENTRY1-SCENARIO1-PATTERN1-PRICE2-B2PROG1-REVIEW958'));
+ // V9.60 replaces the old strategy-extension cache key after adding direction labels.
+ assert.equal(main.split('strategy-extensions-v1.js?v=V9.60-COURSE1').length-1,1);
+ for(const asset of ['viewport-mode-v90.js','ui-polish-v85.js'])assert.equal(main.split(asset+'?v=V9.60-STRATEGY14').length-1,1,asset+' must load the promoted strategy navigation');
  assert.ok(main.includes('strong-stock-ui-v47.js?v=V9.60-LIQUIDITY1-REVIEW958'));
  assert.ok(main.includes('macd-plus-ui-v1.js?v=V9.60-LIQUIDITY1-REVIEW958'));
  for(const page of ['market-outlook.html','risk-outlook.html','ai-screen-v942.html','etf-holdings.html','n-hook-ma10.html','quant-strategies.html']){
