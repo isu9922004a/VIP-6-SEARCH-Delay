@@ -628,7 +628,7 @@ html[data-quant943][data-site-theme=light] body.ui-polish-v1 .chips-detail-panel
   border-color:var(--border-subtle)!important;cursor:not-allowed;
 }
 
-/* V9.60 GOLD2 — one readable control palette for every theme and entry.
+/* V9.60 GOLD3 — one readable control palette for every theme and entry.
    Important declarations in this layer deliberately take precedence over
    older unlayered theme overrides, including dynamically inserted controls.
    Normal text, financial badges, chart series, and exported image palettes
@@ -658,6 +658,8 @@ html[data-quant943][data-site-theme=light] body.ui-polish-v1 .chips-detail-panel
     -webkit-text-stroke:0!important;
     opacity:1!important;
     box-shadow:none!important;
+    /* Keep the foreground/surface fixed even while selecting another tab. */
+    transition-property:border-color,box-shadow,transform!important;
   }
   :where(button, summary, [role="button"], [role="tab"], a.btn, a.mini-btn, a.copy-btn, a.image-btn,
     a.ux-btn, a.market-outlook-entry, .up-nav a, #mobileBottomDockV90 > a, #mobileStrategySheetV90 a,
