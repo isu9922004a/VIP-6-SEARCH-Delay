@@ -26,3 +26,30 @@ for(const board of ['TWSE','TPEX'])test(board+' checks every date, corporate-act
   assert.equal(checkWindow(f),'ALIGNED');
   f.quotes.delete(dates[0]);assert.equal(checkWindow(f),'QUOTE');
 });
+
+import {readFile} from 'node:fs/promises';
+import {createHash} from 'node:crypto';
+import {readConclusion,stockConclusion,verifiedPriceRelease} from '../../price-window.mjs';
+test('only the matching verified window reports a failed breakout followed by a recovery',async()=>{
+ const read=p=>readFile(p,'utf8');
+ const rawBytes=await read('data/research/2026-12-24/2385.json'),raw=JSON.parse(rawBytes);
+ const proof={code:raw.stock,market:raw.market,date:raw.closeDate,sha256:createHash('sha256').update(rawBytes).digest('hex')};
+ const p=await verifiedPriceRelease(read,{date:raw.closeDate});
+ if(!p||p.records[raw.stock].sha256!==proof.sha256){
+   assert.equal((await readConclusion(raw,proof,read)).state,'DATA_INSUFFICIENT');
+   return;
+ }
+ const v=stockConclusion(raw,proof,p);
+ assert.match(v.lines.join(' '),/96\.40.*失守.*站回.*97\.90.*97\.00.*收盤沒站上.*缺口｜沒有/);
+ assert.ok(v.canSimulate);
+ for(const bad of [{...proof,sha256:'a'.repeat(64)},{...proof,code:'2330'},{...proof,date:'2026-12-23'}]){
+   assert.equal(stockConclusion(raw,bad,p).state,'DATA_INSUFFICIENT');
+ }
+ const changed=JSON.parse(await read('data/price-check/latest.json'));
+ changed.records[raw.stock].sameVolume=false;
+ assert.equal((await readConclusion(raw,proof,()=>JSON.stringify(changed))).state,'DATA_INSUFFICIENT');
+ const rv=stockConclusion(raw,proof,changed);
+ assert.equal(rv.support.state,'DATA_INSUFFICIENT');assert.equal(rv.gap.state,'NO_PATTERN');
+ changed.records[raw.stock].state='EX_RIGHTS';
+ assert.equal(stockConclusion(raw,proof,changed).state,'DATA_INSUFFICIENT');
+});

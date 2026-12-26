@@ -169,6 +169,7 @@
         <button type="button" class="mobile-sheet-close" aria-label="關閉">✕</button>
       </div>
       <div class="mobile-sheet-grid">
+        <a class="mobile-sheet-link" href="./entry-check.html" style="grid-column:1/-1"><strong>隔日防追高</strong><small>收盤突破、產業分布與開盤試算</small></a>
         <button type="button" data-msheet-filter="momentum"><strong>🚀 主升段（多）</strong><small>主動式主升掃描</small></button>
         <button type="button" data-msheet-filter="daytrade"><strong>⚡ 隔日當沖（多）</strong><small>另可切換隔日當沖（空）</small></button>
         <button type="button" data-msheet-filter="strong"><strong>🔥 強勢飆股（多）</strong><small>強勢飆股篩選</small></button>

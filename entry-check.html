@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="zh-Hant-TW">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>隔日防追高｜石頭少爺 Agent</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="./entry-check.css">
+<script type="module" src="./entry-check.mjs"></script>
+</head>
+<body>
+<header><nav><a href="./">← 石頭少爺</a><a href="./quant-strategies.html?tab=consensus">多策略共振 ↗</a></nav></header>
+<main>
+<div class="title"><h1>隔日防追高</h1><span id="session" role="status">核對盤後資料中…</span></div>
+<div id="board" hidden>
+<section id="stats" aria-label="盤後統計"></section>
+<p id="coverage"></p>
+<div class="layout">
+<section class="panel" id="list">
+<h2>突破清單</h2>
+<div class="filters">
+<input type="search" id="query" aria-label="股票名稱或代號" placeholder="查代號或名稱，例如 2330" maxlength="28">
+<select id="sector" aria-label="產業"><option value="">全部產業</option></select>
+</div>
+<div id="tabs" aria-label="篩選條件"></div>
+<div class="head"><span>個股 / 收盤</span><span>前 5 日高</span><span>狀態</span></div>
+<div id="results"></div>
+<p id="total"></p>
+</section>
+<section class="panel" id="details" aria-label="個股隔日試算" tabindex="-1" hidden>
+<div class="title"><h2 id="stock"></h2><a id="stockPage">個股分析 ↗</a></div>
+<p id="name"></p>
+<div id="metrics"></div>
+<div id="reason"></div>
+<div id="scenario">
+<label for="opening">試算下一交易日開盤價</label>
+<input type="number" min="0.01" step="any" id="opening" inputmode="decimal" placeholder="自行輸入價格（元）">
+<div id="quick"><button data-gap="-3">−3%</button><button data-gap="0">平盤</button><button data-gap="3">+3%</button><button data-gap="5">+5%</button></div>
+<div id="answer" role="status"></div>
+<p>開高達 3% 先等拉回。已收盤突破的股票若開盤跌破前高，先等站回。試算未使用即時報價，除權息或價格調整日不適用。</p>
+</div>
+<button id="back">↑ 回到清單</button>
+</section>
+</div>
+<details><summary>判讀方式與歷史樣本</summary>
+<p>以當天以前 5 個完整交易日的最高價為準。盤中碰到、收盤沒站上，或近期突破後曾收盤失守，都轉為觀察。收盤突破但落在當日振幅下方 60% 內、放量長上影、短線過熱或列入交易限制名單也先觀察。</p>
+<p>量比採今日成交量除以前 5 日均量。量比達 1.5 倍且上影佔振幅至少 40% 為放量長上影。過熱指月線乖離達 10%、高於 5 日均線至少 7%，或碰到向外擴張的布林上軌。</p>
+<p>2026/11/13 至 12/24 的 12 套策略歷史樣本，依股票和訊號日去重。390 筆收盤突破中，隔日開高達 3% 的 68 筆，有 35 筆從開盤到收盤跌至少 3%，另有 15 筆漲至少 3%。其餘 322 筆有 78 筆跌至少 3%。樣本涵蓋有限，未計交易成本，無法預測隔日賣壓。</p>
+</details>
+</div>
+<footer>盤後研究用途。通過共用檢查仍須符合各策略條件，請另核對公司公告與交易限制。</footer>
+</main>
+</body></html>

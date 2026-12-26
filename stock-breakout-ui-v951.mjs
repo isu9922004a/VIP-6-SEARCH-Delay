@@ -1,4 +1,5 @@
-import {buildBeginnerRiskHints} from './stock-education-v961.mjs?v=V9.61-EDUCATION1';
+import {latestRiskSession} from './market-risk-snapshot-v934.mjs';
+import {readConclusion,pendingConclusion} from './price-window.mjs';
 import {stockBreakout,verifiedPattern,verifiedStage,averageRisk,downside} from './stock-breakout-v951.mjs';
 import {describe} from './pattern-guide-v948.mjs';
 
@@ -97,8 +98,20 @@ export async function stockOutlook(app,code,date,close,market){
   if(defense)notes.push('下檔防守：'+defense);
  }
  const proof=history.proof?.(raw);
- const education=proof?.date===date&&proof?.code===raw.stock&&proof?.market===raw.market&&/^[a-f0-9]{64}$/.test(proof.sha256)?buildBeginnerRiskHints(raw):buildBeginnerRiskHints(null);
- return {...status,summary,notes,education,entryLevels:stockEntryLevels(stage),swingPullback:verifiedSwingPullbackProgress(history,raw),
+ const loadConclusion=async()=>{
+  if(!app.fetch||!proof)return pendingConclusion();
+  const readText=async path=>{
+   const response=await app.fetch(new URL(path,app.document.baseURI),{cache:'no-store',signal:AbortSignal.timeout(6000)});
+   if(!response.ok)throw Error('COVERAGE');
+   return response.text();
+  };
+  const [cal,index]=await Promise.all(['data/market/research-calendar.json','data/index/TAIEX.json'].map(async path=>JSON.parse(await readText(path))));
+  if(index.symbol!=='TAIEX'||index.completed!==true||index.closeDate!==date||index.tradingCalendar?.verified!==true||
+     latestRiskSession(index.tradingCalendar)!==date)return pendingConclusion();
+  if(!cal.verified||cal.sourceSnapshotDate!==date||cal.dates.at(-1)!==date||!/^[a-f0-9]{64}$/.test(cal.sourceSnapshotHash))return pendingConclusion();
+  return readConclusion(raw,proof,readText,cal.sourceSnapshotHash);
+ };
+ return {...status,summary,notes,loadConclusion,entryLevels:stockEntryLevels(stage),swingPullback:verifiedSwingPullbackProgress(history,raw),
   loadLongContext:()=>{const proof=history.proof?.(raw);return proof?.date===date&&proof.code===raw.stock&&proof.market===raw.market&&/^[a-f0-9]{64}$/.test(proof.sha256)?import('./stock-daytrade-pricecards-ui.mjs?v=V9.57-LIQUIDITY1').then(m=>m.readStockLongContext(app,raw)):null;},
   loadProgress:()=>import('./stock-pattern-progress-ui.mjs?v=V9.55-CONTEXT1').then(m=>m.patternProgress(app,raw,p))};
 }
@@ -127,10 +140,23 @@ export function mountBreakout(host,app,{progressHost,onProgress,showDaytrade=fal
   }else host.append(el('p',status.detail));
   if(daytrade)host.append(daytrade);
   host.append(entryPanel(el,status.entryLevels??stockEntryLevels(null),status.swingPullback??describeSwingPullbackProgress()));
-  const education=status.education??buildBeginnerRiskHints(null);
-  const educational=el('section','');educational.className='research-inline';educational.dataset.educationV961=education.state;
-  educational.setAttribute('aria-label','新手白話｜支撐與跳空風險');
-  educational.append(el('h3','新手白話｜支撐與跳空風險'),...education.lines.map(line=>el('p',line)));
+  const educational=el('section','');educational.className='research-inline';
+  educational.setAttribute('aria-label','個股盤後結論');
+  educational.setAttribute('aria-live','polite');
+  const heading=el('h3','個股盤後結論');
+  educational.append(heading,el('p','正在核對 26 個交易日的價格…'));
+  const current=active;
+  Promise.resolve(status.loadConclusion?.()).catch(()=>null).then(value=>{
+   if(current!==active)return;
+   const education=value??pendingConclusion();
+   educational.dataset.educationV961=education.state;
+   educational.replaceChildren(heading,...education.lines.map(line=>el('p',line)));
+   if(education.canSimulate){
+    const link=el('a','試算隔日開盤價 →');
+    link.href='./entry-check.html?code='+encodeURIComponent(current.stock||current.code);
+    educational.append(link);
+   }
+  });
   host.append(educational);
  }
  function renderProgress(view,busy=false){

@@ -1,4 +1,4 @@
-import {mountBreakout} from './stock-breakout-ui-v951.mjs?v=V9.61-EDUCATION1';
+import {mountBreakout} from './stock-breakout-ui-v951.mjs?v=V9.61-PRICE2';
 import {mountStockChart,setStockChartProgress} from './stock-chart-v939.mjs?v=V9.53-PATTERN1';
 import {mountStockTools} from './stock-tools-v939.mjs';
 import {mountStockPosition} from './stock-position-v939.mjs';

@@ -32,6 +32,10 @@ on:
       - 'data/high-flag/**'
       - 'data/consensus/**'
       - 'data/perf-5d/**'
+      - 'entry-check.*'
+      - 'entry-board.mjs'
+      - 'entry-guard.mjs'
+      - 'price-window.mjs'
       - 'stock-education-v961.mjs'
       - 'scripts/tests/stock-education-v961.test.mjs'
       - 'stock-pattern-progress-ui.mjs'
@@ -105,7 +109,7 @@ jobs:
           node --test scripts/tests/strategy-breakout-review-v958.test.mjs scripts/tests/course-filters-v960.test.mjs scripts/tests/research-market-fallback-v828.test.cjs
           node scripts/validate-v930.cjs
           node scripts/tests/n-hook-ma10-ui.test.mjs
-          node --test scripts/tests/stock-education-v961.test.mjs scripts/tests/stock-pattern-progress-ui.test.mjs scripts/tests/stock-chart-v939.test.mjs scripts/tests/stock-daytrade-pricecards-ui.test.mjs scripts/tests/postclose-pricecard-v1.test.mjs scripts/tests/stock-entry-web.test.mjs scripts/tests/swing-pullback-progress-v1.test.mjs scripts/tests/stock-swing-pullback-web.test.mjs
+          node --test scripts/tests/price-window.test.mjs scripts/tests/entry-guard.test.mjs scripts/tests/stock-education-v961.test.mjs scripts/tests/stock-pattern-progress-ui.test.mjs scripts/tests/stock-chart-v939.test.mjs scripts/tests/stock-daytrade-pricecards-ui.test.mjs scripts/tests/postclose-pricecard-v1.test.mjs scripts/tests/stock-entry-web.test.mjs scripts/tests/swing-pullback-progress-v1.test.mjs scripts/tests/stock-swing-pullback-web.test.mjs
           node scripts/tests/nextday-scenario-ui.test.mjs
           node scripts/verify-nextday-daytrade-v1.mjs
           node scripts/publish-nextday-short-v940.mjs --verify
@@ -199,6 +203,11 @@ jobs:
           done
           exit 1
       - run: npm ci
+      - name: Verify live price evidence and opening scenarios on phone and desktop
+        env:
+          CHROME_BIN: /usr/bin/google-chrome
+          ENTRY_LIVE_URL: https://isu9922004a.github.io/VIP-6-SEARCH-Delay/
+        run: node scripts/tests/entry-check-browser.cjs
       - name: Open the live mobile strategy and verify the official scan and clipboard
         env:
           CHROME_BIN: /usr/bin/google-chrome

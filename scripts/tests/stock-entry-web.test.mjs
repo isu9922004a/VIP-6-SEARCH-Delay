@@ -11,7 +11,7 @@ function makeHost(){
  const doc={createElement(tag){
   return {tag,ownerDocument:doc,dataset:{},children:[],
    setAttribute(){},addEventListener(){},
-   replaceChildren(){this.children=[];this.textContent='';},
+   replaceChildren(...nodes){this.children=nodes;this.textContent='';},
    append(...nodes){this.children.push(...nodes);}};
  }};
  return doc.createElement('section');
@@ -68,10 +68,11 @@ test('V9.61 beginner section shows missing company-action evidence without chang
  render(raw);await tick();
  const explanation=find(host,'section').find(x=>x.dataset.educationV961);
  assert.equal(explanation.dataset.educationV961,'DATA_INSUFFICIENT');
- assert.match(texts(explanation,'p').join(' '),/除權息.*不列確認價/);
- assert.match(texts(explanation,'p').join(' '),/支撐區防守進度.*跳空缺口回補警戒.*高開回吐警示/);
+ assert.match(texts(explanation,'p').join(' '),/歷史價格待核對.*暫不判斷/);
+ assert.equal(texts(explanation,'p').length,1);
+ assert.doesNotMatch(texts(explanation,'p')[0],/假設|元/);
  assert.deepEqual(texts(host,'dd'),['49.19 元','41.50 元','暫無','暫無']);
  render({...raw,close:1});await tick();
- assert.match(texts(find(host,'section').find(x=>x.dataset.educationV961),'p')[0],/同日官方日線.*待核對/);
+ assert.match(texts(find(host,'section').find(x=>x.dataset.educationV961),'p')[0],/歷史價格待核對/);
  render(null);assert.equal(host.children.length,0);
 });

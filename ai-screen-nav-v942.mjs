@@ -13,6 +13,13 @@ export function mountAiScreenNav(doc=document) {
     const icon=doc.createElement('i');icon.textContent='⌕';icon.setAttribute('aria-hidden','true');
     const label=doc.createElement('span');label.textContent='AI 篩選';a.append(icon,label);
     host.append(a);
+    if(place==='desktop'){
+      const check=doc.createElement('a');
+      check.href=new URL('./entry-check.html',doc.baseURI).href;
+      check.className='ai-nav942 ai-nav942-desktop';
+      check.textContent='隔日防追高';
+      host.append(check);
+    }
     if(place==='mobile')host.classList.add('ai-dock942');
   }
   function bind(){
