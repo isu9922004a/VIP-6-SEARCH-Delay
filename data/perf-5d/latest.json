@@ -302,5 +302,506 @@
       }
     }
   ],
-  "note": "用「隔天開盤價」當買價，比收盤價更接近真實買得到的情況；未扣手續費與證交稅，僅供參考。"
+  "note": "用「隔天開盤價」當買價，比收盤價更接近真實買得到的情況；未扣手續費與證交稅，僅供參考。",
+  "shortHorizonV959": {
+    "schema": "POSTCLOSE_PERF_RISK_V959",
+    "asOf": "2026-12-24",
+    "marketSha256": "9329b2a21fc77ef6f4265d76e5c108d318359c466b40017c2c11d47470eb9bde",
+    "start": "2026-11-13",
+    "end": "2026-12-24",
+    "quoteSnapshotHashes": {
+      "2026-11-13": "5e8d7223b3a00f47e11ebbdd10ccca367444a7670704481d39f64e3514964116",
+      "2026-11-16": "5354e5d5a059bc645b005834211929f48e928ddddce354c28ac17260b8c23bce",
+      "2026-11-17": "ae62d4a83d9a20969973d298a2d26a23bcc74199a416242359f0843abc426a2c",
+      "2026-11-18": "82c49593c166ffb68c1986ae9106b3fef143ddb6086b07a08e83084340c8f650",
+      "2026-11-19": "8ded7c7d805dde84e5fc6d17cf484fc19ab03b91224b887a4491230b6793d496",
+      "2026-11-20": "c540097c336408d4fdf17b60fbe4559af97e3ef5118fb0370c28608b1701aba1",
+      "2026-11-23": "2e069ffdf045e7ebc16314dfacd4c58f6f8e9792bc628795a697319781ed9660",
+      "2026-11-24": "2debf4efee69f6b07168afafa16d2bb425c0ac21363866d3ed06d01a26c5cb05",
+      "2026-11-25": "5d18f53613bf7efd9c545366206ea61e2024ae79822a73abb839d57ac5fa7562",
+      "2026-11-26": "8e49306e371f5702254b49cc3cc7537b571c75f963ba7be145da58f0b5b9260a",
+      "2026-11-27": "3e5a40d6c3311666207463452225ea4e86bb04b1b77f2a7a54d8ab8ee1d039e6",
+      "2026-11-30": "8c0946427c10ca4f1e4d982d2f5aacfe3af615ecf336aa719a6ab8815726b6f5",
+      "2026-12-01": "7ce685eda7d186a8556988e1baed4095e8200129403575f3036c36f3aa982a01",
+      "2026-12-02": "859194b154d98c6434b22aa30a712755f6624d9ad940931e7f5a8603f1d90b23",
+      "2026-12-03": "8bb59dbabc0b36db446b18dc100dbaa0f71c6992e277dc159e0a381d8c4d6e10",
+      "2026-12-04": "cb246f6399e0c0707cc6e25f2555b56eadd4cdc6deded5deaf5bf57d938bd681",
+      "2026-12-07": "c078ce833e8e0c0bda094c1a8828fa7d90ba6c367a4c7eb5cff097eeaf038be5",
+      "2026-12-08": "92642f6716ba274b5c074f4fe9cf0c3e40ace55ce79b4118e2aa33ef1b3773da",
+      "2026-12-09": "4db41a33f49e9bc2e5e3aa3e3dbbe44db227aff5f5de4a2dedfce58924cd6217",
+      "2026-12-10": "1175d872bbb70294764cd542a28fa917fc57bc93ddcb1c86efbf252e37677d84",
+      "2026-12-11": "5587884d52408b593ab27216d1c3f7173281c4fc712409da17fc767ebe791619",
+      "2026-12-14": "d41e14405b4ea377be0c3bad97635983f1d70429bac6243fa05ab656c7d61f4f",
+      "2026-12-15": "5b0a45abe9f3774a6169ff746340ffb464e90f5204148fd7ade6ecb4a06d17bf",
+      "2026-12-16": "0b05e8d95ef985ddbe630e747689feb1fb482519a67118079604b29492fad92c",
+      "2026-12-17": "f198bd00e0e56ed226a18bb573c760d8ba2aa54754c0aba6658b64844ddb81a4",
+      "2026-12-18": "572d4bcdfcc42781ea60ab856ac5ba6469d83a6cd15da723e92190ca5b851275",
+      "2026-12-21": "bd911d0d067df6dd7e086e7a2927ed1982660117c4a9a699de733b28591683ec",
+      "2026-12-22": "0e43d8a9b3ddf7f4a0694168de5a4c555dbf9935ddb8597bf7fb5d704e89b420",
+      "2026-12-23": "7c05602a139fa2e152212a7938ac1e22d3121ae5c3724ce2baea2d38bc56a79a",
+      "2026-12-24": "9329b2a21fc77ef6f4265d76e5c108d318359c466b40017c2c11d47470eb9bde"
+    },
+    "entryBasis": "NEXT_OPEN",
+    "exitBasis": "HORIZON_CLOSE",
+    "cost": {
+      "feeEachSide": 0.001425,
+      "sellTax": 0.003,
+      "description": "試算買賣各0.1425%手續費、賣出0.3%證交稅；未納入滑價、最低費用或券商折扣。T+1亦採0.3%保守稅率。"
+    },
+    "results": [
+      {
+        "strategy": 1,
+        "archivedDays": 14,
+        "partialDays": 11,
+        "missingRankDays": 16,
+        "signals": 0,
+        "horizons": {
+          "t1": {
+            "baseline": {
+              "samples": 0,
+              "netPositiveRate": null,
+              "avgNetPct": null,
+              "avgMaePct": null,
+              "breakoutSamples": 0,
+              "failedBreakoutRate": null
+            },
+            "avoidRisk": {
+              "samples": 0,
+              "netPositiveRate": null,
+              "avgNetPct": null,
+              "avgMaePct": null,
+              "breakoutSamples": 0,
+              "failedBreakoutRate": null
+            },
+            "skipped": 0,
+            "breakoutSamples": 0,
+            "missing": 0,
+            "immature": 0
+          },
+          "t3": {
+            "baseline": {
+              "samples": 0,
+              "netPositiveRate": null,
+              "avgNetPct": null,
+              "avgMaePct": null,
+              "breakoutSamples": 0,
+              "failedBreakoutRate": null
+            },
+            "avoidRisk": {
+              "samples": 0,
+              "netPositiveRate": null,
+              "avgNetPct": null,
+              "avgMaePct": null,
+              "breakoutSamples": 0,
+              "failedBreakoutRate": null
+            },
+            "skipped": 0,
+            "breakoutSamples": 0,
+            "missing": 0,
+            "immature": 0
+          },
+          "t5": {
+            "baseline": {
+              "samples": 0,
+              "netPositiveRate": null,
+              "avgNetPct": null,
+              "avgMaePct": null,
+              "breakoutSamples": 0,
+              "failedBreakoutRate": null
+            },
+            "avoidRisk": {
+              "samples": 0,
+              "netPositiveRate": null,
+              "avgNetPct": null,
+              "avgMaePct": null,
+              "breakoutSamples": 0,
+              "failedBreakoutRate": null
+            },
+            "skipped": 0,
+            "breakoutSamples": 0,
+            "missing": 0,
+            "immature": 0
+          }
+        }
+      },
+      {
+        "strategy": 2,
+        "archivedDays": 14,
+        "partialDays": 0,
+        "missingRankDays": 16,
+        "signals": 0,
+        "horizons": {
+          "t1": {
+            "baseline": {
+              "samples": 0,
+              "netPositiveRate": null,
+              "avgNetPct": null,
+              "avgMaePct": null,
+              "breakoutSamples": 0,
+              "failedBreakoutRate": null
+            },
+            "avoidRisk": {
+              "samples": 0,
+              "netPositiveRate": null,
+              "avgNetPct": null,
+              "avgMaePct": null,
+              "breakoutSamples": 0,
+              "failedBreakoutRate": null
+            },
+            "skipped": 0,
+            "breakoutSamples": 0,
+            "missing": 0,
+            "immature": 0
+          },
+          "t3": {
+            "baseline": {
+              "samples": 0,
+              "netPositiveRate": null,
+              "avgNetPct": null,
+              "avgMaePct": null,
+              "breakoutSamples": 0,
+              "failedBreakoutRate": null
+            },
+            "avoidRisk": {
+              "samples": 0,
+              "netPositiveRate": null,
+              "avgNetPct": null,
+              "avgMaePct": null,
+              "breakoutSamples": 0,
+              "failedBreakoutRate": null
+            },
+            "skipped": 0,
+            "breakoutSamples": 0,
+            "missing": 0,
+            "immature": 0
+          },
+          "t5": {
+            "baseline": {
+              "samples": 0,
+              "netPositiveRate": null,
+              "avgNetPct": null,
+              "avgMaePct": null,
+              "breakoutSamples": 0,
+              "failedBreakoutRate": null
+            },
+            "avoidRisk": {
+              "samples": 0,
+              "netPositiveRate": null,
+              "avgNetPct": null,
+              "avgMaePct": null,
+              "breakoutSamples": 0,
+              "failedBreakoutRate": null
+            },
+            "skipped": 0,
+            "breakoutSamples": 0,
+            "missing": 0,
+            "immature": 0
+          }
+        }
+      },
+      {
+        "strategy": 3,
+        "archivedDays": 14,
+        "partialDays": 14,
+        "missingRankDays": 16,
+        "signals": 92,
+        "horizons": {
+          "t1": {
+            "baseline": {
+              "samples": 68,
+              "netPositiveRate": 47.06,
+              "avgNetPct": 0.35,
+              "avgMaePct": -4.15,
+              "breakoutSamples": 42,
+              "failedBreakoutRate": 23.81
+            },
+            "avoidRisk": {
+              "samples": 44,
+              "netPositiveRate": 45.45,
+              "avgNetPct": 0.42,
+              "avgMaePct": -3.89,
+              "breakoutSamples": 33,
+              "failedBreakoutRate": 21.21
+            },
+            "skipped": 24,
+            "breakoutSamples": 42,
+            "missing": 18,
+            "immature": 6
+          },
+          "t3": {
+            "baseline": {
+              "samples": 59,
+              "netPositiveRate": 50.85,
+              "avgNetPct": 1.84,
+              "avgMaePct": -7.07,
+              "breakoutSamples": 34,
+              "failedBreakoutRate": 38.24
+            },
+            "avoidRisk": {
+              "samples": 36,
+              "netPositiveRate": 50,
+              "avgNetPct": 1.31,
+              "avgMaePct": -6.99,
+              "breakoutSamples": 26,
+              "failedBreakoutRate": 34.62
+            },
+            "skipped": 23,
+            "breakoutSamples": 34,
+            "missing": 19,
+            "immature": 14
+          },
+          "t5": {
+            "baseline": {
+              "samples": 50,
+              "netPositiveRate": 64,
+              "avgNetPct": 9.84,
+              "avgMaePct": -7.22,
+              "breakoutSamples": 27,
+              "failedBreakoutRate": 37.04
+            },
+            "avoidRisk": {
+              "samples": 29,
+              "netPositiveRate": 65.52,
+              "avgNetPct": 11.5,
+              "avgMaePct": -6.56,
+              "breakoutSamples": 19,
+              "failedBreakoutRate": 26.32
+            },
+            "skipped": 21,
+            "breakoutSamples": 27,
+            "missing": 12,
+            "immature": 30
+          }
+        }
+      },
+      {
+        "strategy": 4,
+        "archivedDays": 14,
+        "partialDays": 14,
+        "missingRankDays": 16,
+        "signals": 23,
+        "horizons": {
+          "t1": {
+            "baseline": {
+              "samples": 13,
+              "netPositiveRate": 23.08,
+              "avgNetPct": -1.99,
+              "avgMaePct": -2.22,
+              "breakoutSamples": 0,
+              "failedBreakoutRate": null
+            },
+            "avoidRisk": {
+              "samples": 11,
+              "netPositiveRate": 27.27,
+              "avgNetPct": -1.87,
+              "avgMaePct": -2.15,
+              "breakoutSamples": 0,
+              "failedBreakoutRate": null
+            },
+            "skipped": 2,
+            "breakoutSamples": 0,
+            "missing": 9,
+            "immature": 1
+          },
+          "t3": {
+            "baseline": {
+              "samples": 13,
+              "netPositiveRate": 23.08,
+              "avgNetPct": -2.4,
+              "avgMaePct": -5.63,
+              "breakoutSamples": 0,
+              "failedBreakoutRate": null
+            },
+            "avoidRisk": {
+              "samples": 11,
+              "netPositiveRate": 27.27,
+              "avgNetPct": -2.27,
+              "avgMaePct": -5.4,
+              "breakoutSamples": 0,
+              "failedBreakoutRate": null
+            },
+            "skipped": 2,
+            "breakoutSamples": 0,
+            "missing": 9,
+            "immature": 1
+          },
+          "t5": {
+            "baseline": {
+              "samples": 12,
+              "netPositiveRate": 33.33,
+              "avgNetPct": 0.19,
+              "avgMaePct": -6.31,
+              "breakoutSamples": 0,
+              "failedBreakoutRate": null
+            },
+            "avoidRisk": {
+              "samples": 10,
+              "netPositiveRate": 30,
+              "avgNetPct": -0.21,
+              "avgMaePct": -6.2,
+              "breakoutSamples": 0,
+              "failedBreakoutRate": null
+            },
+            "skipped": 2,
+            "breakoutSamples": 0,
+            "missing": 8,
+            "immature": 3
+          }
+        }
+      },
+      {
+        "strategy": 5,
+        "archivedDays": 14,
+        "partialDays": 14,
+        "missingRankDays": 16,
+        "signals": 32,
+        "horizons": {
+          "t1": {
+            "baseline": {
+              "samples": 27,
+              "netPositiveRate": 33.33,
+              "avgNetPct": -1.17,
+              "avgMaePct": -3.06,
+              "breakoutSamples": 13,
+              "failedBreakoutRate": 23.08
+            },
+            "avoidRisk": {
+              "samples": 19,
+              "netPositiveRate": 26.32,
+              "avgNetPct": -1.48,
+              "avgMaePct": -2.91,
+              "breakoutSamples": 9,
+              "failedBreakoutRate": 11.11
+            },
+            "skipped": 8,
+            "breakoutSamples": 13,
+            "missing": 3,
+            "immature": 2
+          },
+          "t3": {
+            "baseline": {
+              "samples": 26,
+              "netPositiveRate": 46.15,
+              "avgNetPct": -1.89,
+              "avgMaePct": -5.61,
+              "breakoutSamples": 12,
+              "failedBreakoutRate": 41.67
+            },
+            "avoidRisk": {
+              "samples": 18,
+              "netPositiveRate": 38.89,
+              "avgNetPct": -2.98,
+              "avgMaePct": -5.82,
+              "breakoutSamples": 8,
+              "failedBreakoutRate": 37.5
+            },
+            "skipped": 8,
+            "breakoutSamples": 12,
+            "missing": 3,
+            "immature": 3
+          },
+          "t5": {
+            "baseline": {
+              "samples": 21,
+              "netPositiveRate": 28.57,
+              "avgNetPct": -0.9,
+              "avgMaePct": -7.48,
+              "breakoutSamples": 9,
+              "failedBreakoutRate": 44.44
+            },
+            "avoidRisk": {
+              "samples": 13,
+              "netPositiveRate": 30.77,
+              "avgNetPct": -0.13,
+              "avgMaePct": -8.28,
+              "breakoutSamples": 5,
+              "failedBreakoutRate": 40
+            },
+            "skipped": 8,
+            "breakoutSamples": 9,
+            "missing": 3,
+            "immature": 8
+          }
+        }
+      },
+      {
+        "strategy": 6,
+        "archivedDays": 14,
+        "partialDays": 0,
+        "missingRankDays": 16,
+        "signals": 51,
+        "horizons": {
+          "t1": {
+            "baseline": {
+              "samples": 43,
+              "netPositiveRate": 37.21,
+              "avgNetPct": -1.76,
+              "avgMaePct": -3.74,
+              "breakoutSamples": 8,
+              "failedBreakoutRate": 50
+            },
+            "avoidRisk": {
+              "samples": 21,
+              "netPositiveRate": 14.29,
+              "avgNetPct": -3.73,
+              "avgMaePct": -4.71,
+              "breakoutSamples": 7,
+              "failedBreakoutRate": 57.14
+            },
+            "skipped": 22,
+            "breakoutSamples": 8,
+            "missing": 8,
+            "immature": 0
+          },
+          "t3": {
+            "baseline": {
+              "samples": 40,
+              "netPositiveRate": 22.5,
+              "avgNetPct": -6.11,
+              "avgMaePct": -9.34,
+              "breakoutSamples": 7,
+              "failedBreakoutRate": 71.43
+            },
+            "avoidRisk": {
+              "samples": 19,
+              "netPositiveRate": 21.05,
+              "avgNetPct": -8.01,
+              "avgMaePct": -11.08,
+              "breakoutSamples": 6,
+              "failedBreakoutRate": 83.33
+            },
+            "skipped": 21,
+            "breakoutSamples": 7,
+            "missing": 8,
+            "immature": 3
+          },
+          "t5": {
+            "baseline": {
+              "samples": 26,
+              "netPositiveRate": 19.23,
+              "avgNetPct": -7.29,
+              "avgMaePct": -10.75,
+              "breakoutSamples": 4,
+              "failedBreakoutRate": 50
+            },
+            "avoidRisk": {
+              "samples": 12,
+              "netPositiveRate": 8.33,
+              "avgNetPct": -9.24,
+              "avgMaePct": -11.33,
+              "breakoutSamples": 3,
+              "failedBreakoutRate": 66.67
+            },
+            "skipped": 14,
+            "breakoutSamples": 4,
+            "missing": 6,
+            "immature": 19
+          }
+        }
+      }
+    ],
+    "scope": "歷史封存前8名（第1至6套），部分榜單另計。其餘策略沒有同口徑封存，不產生假樣本。",
+    "note": "假設成交，非實際績效。以訊號日前5日高點辨識收盤突破；隔日高開3%以上、低開跌破突破價或盤中越前高但收盤未站上，列入不追價對照。只採同市同代號連續官方快照，價格基準不連續或未成熟的樣本不計。",
+    "contentSha256": "4284f780964804a52d6489cf31ad139a9ece8356ad0528ee6c60a54128cd2dea"
+  }
 }

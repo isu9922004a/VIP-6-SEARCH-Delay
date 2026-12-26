@@ -15,7 +15,25 @@ export function stockSignalLabels({code,date,ranks=[],stocks}){
    out.push('三大法人｜'+(one===null?'當日待核對':'當日 '+fmt.format(one)+' 張')+
     '｜近 5 日 '+fmt.format(net)+' 張'+(direction?'｜'+direction:''));
    out.push('這是近期買賣差額，不代表持股已增加。');
+   const flow=institutionalTenDay(s.s,stocks.dates,date);
+   if(flow)out.push(flow.summary,flow.change,'每日法人合計（張）｜'+flow.tape);
   }
  }
  return out;
+}
+
+// Only call after the dated, signed official chips release has been validated.
+// The last ten rows must cover ten distinct consecutive supplied sessions.
+export function institutionalTenDay(rows,dates,date){
+ if(!Array.isArray(rows)||!Array.isArray(dates)||rows.length!==20||dates.length!==20||
+    dates.at(-1)!==date||dates.some((d,i)=>!/^\d{4}-\d{2}-\d{2}$/.test(d)||(i&&d<=dates[i-1]))||
+    rows.some((r,i)=>!Array.isArray(r)||r[0]!==dates[i]||r.length<5||
+      !r.slice(1,5).every(Number.isFinite)||Math.abs(r[1]+r[2]+r[3]-r[4])>0.00001))return null;
+ const t=rows.slice(-10),sum=a=>a.reduce((n,r)=>n+r[4],0);
+ const before=sum(t.slice(0,5)),recent=sum(t.slice(5));
+ const buys=t.filter(r=>r[4]>0).length,sells=t.filter(r=>r[4]<0).length;
+ const direction=before>0&&recent<0?'前5日買超、最近5日轉賣超，留意籌碼轉弱':before<0&&recent>0?'前5日賣超、最近5日轉買超':recent<0?'最近5日合計賣超':recent>0?'最近5日合計買超':'最近5日買賣超相抵';
+ return {summary:'近10日法人合計 '+fmt.format(before+recent)+' 張｜買超 '+buys+' 日、賣超 '+sells+' 日',
+   change:'前5日 '+fmt.format(before)+' 張 → 最近5日 '+fmt.format(recent)+' 張｜'+direction,
+   tape:t.map(r=>r[0].slice(5).replace('-','/')+' '+fmt.format(r[4])).join('｜')};
 }

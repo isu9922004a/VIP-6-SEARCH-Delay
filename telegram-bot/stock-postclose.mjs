@@ -1,3 +1,4 @@
+import {institutionalTenDay} from '../stock-signals-v939.mjs';
 // Display only: reuses the site's RSI and N-pattern; never writes scores or rankings.
 import {stockEntryLevels,stockEntryNotice} from '../stock-entry-levels.mjs';
 import {verifiedStage} from '../stock-breakout-v951.mjs';
@@ -77,7 +78,8 @@ export async function institutionalLines(raw,date,sessions,read,sha256,snapshotH
    const today=rows.at(-1)[4],five=sum(rows.slice(-5).map(r=>r[4]));
    lines.push('※ 當日與近 5 日'+(today>0&&five>0?'合計都買超':today<0&&five<0?'合計都賣超':'未同步買超或賣超')+'，僅供觀察，不影響評分。');
   }
-  return (d===date?'':unavailable+'\n')+lines.join('\n')+'\n※ 金額為各日收盤價估算，非實際成交金額。';
+  const flow=d===date?institutionalTenDay(rows,dates,date):null;
+  return (d===date?'':unavailable+'\n')+lines.join('\n')+'\n※ 金額為各日收盤價估算，非實際成交金額。'+(flow?'\n'+flow.summary+'\n'+flow.change+'（僅供觀察，不影響評分）':'');
  }catch{return unavailable;}
 }
 

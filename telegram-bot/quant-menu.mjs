@@ -47,48 +47,58 @@ const fmt = value => Number.isFinite(value) ? value.toLocaleString('zh-TW',{maxi
 const percent = value => Number.isFinite(value) ? fmt(value)+'%' : '—';
 function performance(d) {
   if (d.entryBasis !== 'NEXT_OPEN' || !Array.isArray(d.strategies) || !d.strategies.length) throw Error('PERF_INVALID');
-  const lines = ['隔日開盤進場｜5、10、20 個交易日勝率（筆數）'];
+  const lines = ['歷史回放｜假設隔日開盤進場｜5、10、20 日毛報酬為正比例（筆數）','未扣成本、未確認實際成交或除權息影響，非實戰勝率。'];
   for (const item of d.strategies) {
     const windows = ['t5','t10','t20'].map(key => {
       const result = item.horizons?.[key];
       return result?.samples > 0 && Number.isFinite(result.winRate)
         ? percent(result.winRate)+'（'+result.samples+'）' : '累積中';
     });
-    lines.push(item.name+'\n'+windows.join(' ／ '));
+    lines.push(item.name+(item.source==='replay'?'（簡化規則）':item.source==='archive'?'（歷史榜單）':'（來源待核對）')+'\n'+windows.join(' ／ '));
     const first = item.horizons?.t5;
-    if (first?.samples > 0) lines.push('5 日均報酬 '+percent(first.avgCloseReturnPct)+'｜曾漲 ≥5% '+percent(first.hit5PctRate));
+    if (first?.samples > 0) lines.push('5 日平均毛報酬 '+percent(first.avgCloseReturnPct)+'｜曾觸及 ≥5% '+percent(first.hit5PctRate));
   }
   return lines;
 }
-function candidates(d, tab) {
-  const consensus = tab === 'consensus';
-  const count = consensus ? d.totalMatches : d.totalQualified;
-  if (!Array.isArray(d.candidates) || !Number.isSafeInteger(count) || count !== d.candidates.length ||
-      !d.candidates.every(r => /^\d{4,6}$/.test(r.code) && r.name && Number.isFinite(r.close) && r.close > 0)) throw Error('RANK_INVALID');
-  const lines = [];
-  if (consensus) {
-    if (!Array.isArray(d.activeStrategies) || d.activeStrategies.length < 2) throw Error('CONSENSUS_NOT_READY');
-    lines.push('比對 '+d.activeStrategies.length+' 套策略');
-    if (d.redFlagCheckReady !== true) lines.push('⚠️ 官方異常警示尚未核驗');
-  } else {
-    if (!Number.isSafeInteger(d.evaluated) || !Number.isSafeInteger(d.universe) ||
-        d.evaluated < count || d.evaluated <= 0 || d.evaluated > d.universe) throw Error('COVERAGE_INVALID');
-    lines.push('已檢查 '+d.evaluated+'/'+d.universe+' 檔'+(d.complete === true && d.evaluated === d.universe ? '' : '｜部分市場'));
-  }
-  const top = d.candidates.slice(0,12);
-  lines.push(count ? '符合 '+count+' 檔，顯示前 '+top.length+' 檔' : '已核對範圍內無符合標的');
-  for (const [i,r] of top.entries()) {
-    const warning = r.redFlag === true ? ' ⚠️ 官方警示' : '';
-    lines.push((i+1)+'. '+r.code+' '+r.name+'｜'+fmt(r.close)+' 元'+warning);
-    if (consensus) lines.push('   '+(r.plainSummary || '符合 '+r.hitCount+' 套策略'));
-    else lines.push('   '+(tab === 'flag' ? '相對大盤 '+percent(r.rs20Pct) : '壓縮百分位 '+percent(r.bbPercentile))+
-      '｜量比 '+fmt(tab === 'flag' ? r.medVolRatio : r.volRatio5v20)+' 倍');
-    if (Number.isFinite(r.stopLoss)) lines.push('   防守 '+fmt(r.stopLoss)+' 元'+(r.lowRrWarning?'｜接近壓力':r.tag==='BLUE_SKY'?'｜套牢少':''));
-  }
+function shortPerformance(d){
+  if(!d)return ['短線歷史風險資料尚未核驗，不列估算。'];
+  const lines=['短線風險檢查｜'+d.start+' 至 '+d.end,'歷史第1至6套封存前8名，非實際交易；成本假設買賣各0.1425%、賣出0.3%。','隔日高開≥3%、跌破原突破價或盤中突破收盤未守，不追價對照。'];
+  for(const r of d.results){
+    lines.push('第'+r.strategy+'套｜封存 '+r.archivedDays+' 日（部分 '+r.partialDays+' 日）');
+    for(const k of ['t1','t3','t5']){const h=r.horizons[k],b=h.baseline,a=h.avoidRisk;
+      lines.push(k.toUpperCase()+' '+b.samples+'/'+a.samples+' 筆｜平均淨報酬 '+percent(b.avgNetPct)+'／'+percent(a.avgNetPct)+'｜突破失守 '+percent(b.failedBreakoutRate)+'／'+percent(a.failedBreakoutRate)+'（'+b.breakoutSamples+'/'+a.breakoutSamples+' 筆）');
+    }
+  }lines.push('以上依序為原歷史榜單／不追價對照，缺少封存的策略不估算。詳細最大不利跌幅與待核樣本請看網頁。');
+  return lines;
+}
+function candidates(d, tab, view) {
+  const consensus=tab==='consensus', lines=[];
+  if(consensus) lines.push('比對 '+d.activeStrategies.length+' 套策略（部分策略，共振不等於高勝率）');
+  else lines.push('已檢查 '+d.evaluated+'/'+d.universe+' 檔'+(d.complete===true&&d.evaluated===d.universe?'':'｜部分市場'));
+  if(!view.officialWarningReady)lines.push('官方異常警示尚未核驗');
+  lines.push('原榜 '+view.total+' 檔｜核對公布 '+view.published+' 檔',
+    '盤後觀察 '+view.clear.length+'｜等待確認 '+view.waiting.length+'｜資料待核 '+view.pending.length+'｜流動性排除 '+view.illiquid.length);
+  const group=(title,rows)=>{
+    if(!rows.length)return;
+    lines.push(title+'（'+rows.length+' 檔，顯示前 '+Math.min(6,rows.length)+' 檔）');
+    for(const [i,r] of rows.slice(0,6).entries()){
+      lines.push((i+1)+'. '+r.code+' '+r.name+'｜'+fmt(r.close)+' 元');
+      if(r.reviewStatus==='CLEAR'){
+        if(consensus)lines.push('   符合 '+r.hitCount+' 套策略');
+        else lines.push('   '+(tab==='flag'?'相對大盤 '+percent(r.rs20Pct):'壓縮百分位 '+percent(r.bbPercentile))+'｜量比 '+fmt(tab==='flag'?r.medVolRatio:r.volRatio5v20)+' 倍');
+        if(Number.isFinite(r.stopLoss))lines.push('   防守參考 '+fmt(r.stopLoss)+' 元'+(r.lowRrWarning?'｜接近壓力':''));
+      }
+      for(const reason of [...(r.reviewReasons||[]),...(r.reviewWarnings||[])].slice(0,2))lines.push('   '+reason);
+    }
+  };
+  group('盤後觀察（非買點）',view.clear);
+  group('等待確認（不列正式觀察）',view.waiting);
+  group('資料待核驗',view.pending);
+  lines.push(view.note);
   return lines;
 }
 
-export async function menuReply(cmd, fetcher, now, {read,expectedSession}) {
+export async function menuReply(cmd, fetcher, now, {read,expectedSession,quantRisk}) {
   if (cmd.type === 'stock_prompt') return stockPrompt;
   const tab = tabFor(cmd);
   if (!tab) return null;
@@ -103,7 +113,13 @@ export async function menuReply(cmd, fetcher, now, {read,expectedSession}) {
         calendar.verified !== true || calendar.sourceSnapshotDate !== date || calendar.dates?.at(-1) !== date ||
         !/^[a-f0-9]{64}$/.test(calendar.sourceSnapshotHash) || d.schema !== schema ||
         d.asOf !== date || d.marketSha256 !== calendar.sourceSnapshotHash) throw Error('SESSION_MISMATCH');
-    return [title+'｜'+date, ...(tab === 'perf' ? performance(d) : candidates(d,tab)), link].join('\n');
+    const {data:market}=await read('data/market/latest.json',fetcher);
+    if(!quantRisk||!await quantRisk.verifyQuantBoard({board:d,schema,index,calendar,market,now}))throw Error('MARKET_UNVERIFIED');
+    if(tab==='perf'){const short=await quantRisk.verifyShortPerformance(d.shortHorizonV959,date,market.contentSha256);return [title+'｜'+date,...shortPerformance(short),'原有中期歷史回放',...performance(d),link].join('\n');}
+    const artifact=await quantRisk.load({date,market,read,fetcher});
+    const view=quantRisk.partitionQuantWatchlist(d,market,artifact,{consensus:tab==='consensus'});
+    if(!view)throw Error('RISK_UNVERIFIED');
+    return [title+'｜'+date,...candidates(d,tab,view),link].join('\n');
   } catch {
     return title+'｜同日資料尚未核驗，請稍後再查。\n'+link;
   }

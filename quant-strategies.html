@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>新手白話版｜多策略共振與歷史成績單｜石頭少爺 Agent V9.58</title>
+<title>新手白話版｜多策略共振與歷史成績單｜石頭少爺 Agent V9.59</title>
 <link rel="icon" href="data:,">
 <style>
 :root{color-scheme:light dark;--bg:#f1f5fa;--card:#fff;--elevated:#e8eff7;--ink:#172235;--sub:#41546d;--line:#cfdae8;--accent:#1c4c86;--bull:#c81e1e;--bear:#15803d;--warn:#92400e;--warn-bg:#fef3c7;--danger:#991b1b;--danger-bg:#fee2e2;--ok:#166534;--ok-bg:#dcfce7;--sky:#0369a1;--sky-bg:#e0f2fe}
@@ -55,7 +55,7 @@ code{background:var(--elevated);padding:.1rem .35rem;border-radius:.3rem;font-si
 <body>
 <main>
 <header>
-  <a href="./">← 返回石頭少爺總覽 V9.58</a>
+  <a href="./">← 返回石頭少爺總覽 V9.59</a>
   <h1>選股共振與歷史成績單</h1>
   <p class="sub">新手白話版：幫你直接看出「哪些股票好幾套方法都看中」、「有沒有官方紅燈警示」，以及「照著做過去賺不賺錢」。</p>
 </header>
@@ -75,7 +75,7 @@ code{background:var(--elevated);padding:.1rem .35rem;border-radius:.3rem;font-si
   <details>
     <summary>新手必看：什麼是「多套同時看中」與「官方紅燈」？</summary>
     <p>單一種選股方法有時候會誤判。這裡會把今天所有選股方法（1～6、10、11、12）全部比對一遍，如果同一檔股票<strong>被 2 種以上的方法同時挑中</strong>，就會出現在這裡。</p>
-    <p>同時會幫你對照官方「注意／處置／特殊股」名單：標示<strong>官方紅燈</strong>的股票代表最近波動異常或有交易限制，新手建議先觀望。Telegram 可輸入 <code>/consensus</code> 查詢。</p>
+    <p>名單共振不代表勝率提升。同時會幫你對照官方「注意／處置／特殊股」名單：標示<strong>官方紅燈</strong>的股票代表最近波動異常或有交易限制，新手建議先觀望。Telegram 可輸入 <code>/consensus</code> 查詢。</p>
   </details>
 </section>
 
@@ -98,6 +98,10 @@ code{background:var(--elevated);padding:.1rem .35rem;border-radius:.3rem;font-si
 </section>
 
 <section id="panel-perf" role="tabpanel" hidden>
+  <h2>短線歷史風險檢查｜T+1、T+3、T+5</h2>
+  <p id="short-perf-note" class="plain">核對短線資料…</p>
+  <div id="short-perf-body" class="table-wrap"></div>
+  <h2>原有中期成績單（毛報酬回放）</h2>
   <div class="pills" role="group" aria-label="持有天數切換">
     <button class="pill" type="button" data-horizon="t5" aria-pressed="true">1 週後（T+5）</button>
     <button class="pill" type="button" data-horizon="t10" aria-pressed="false">2 週後（T+10）</button>
@@ -109,11 +113,11 @@ code{background:var(--elevated);padding:.1rem .35rem;border-radius:.3rem;font-si
         <tr>
           <th>選股方法</th>
           <th>統計筆數</th>
-          <th>賺錢機率</th>
+          <th>歷史毛報酬為正比例</th>
           <th>曾漲超過 5%</th>
-          <th>最多曾漲</th>
+          <th>平均最大漲幅</th>
           <th>平均賺賠</th>
-          <th>最多曾跌</th>
+          <th>平均最大不利跌幅</th>
         </tr>
       </thead>
       <tbody id="perf-body"></tbody>
@@ -122,13 +126,14 @@ code{background:var(--elevated);padding:.1rem .35rem;border-radius:.3rem;font-si
   <details>
     <summary>成績單怎麼看？（白話版）</summary>
     <p>這裡假設你在「股票被選出來後的<strong>隔天開盤價</strong>」買進（如果隔天開盤就一字漲停買不到，會自動跳過不算），比用收盤價計算更貼近真實情況。</p>
-    <p><strong>賺錢機率</strong>＝持有到期時股價比買進價高的比例；<strong>曾漲超過 5%</strong>＝期間內曾經有賺超過 5% 的機會（代表短線有獲利點可以出場）。未扣除手續費與證交稅，僅供參考。Telegram 可輸入 <code>/perf</code> 查詢。</p>
+    <p><strong>歷史毛報酬為正比例</strong>是回放樣本中到期收盤價高於假設買價的比例，不是預測勝率；期間最高價觸及 5% 不代表能成交。原規則回放與歷史榜單分開標示，未扣手續費與證交稅，未核實實際成交與跨除權息報酬，不當成實戰獲利。Telegram 可輸入 <code>/perf</code> 查詢。</p>
   </details>
 </section>
 
 <footer>僅供盤後研究與學習參考，不是買賣指令。投資前請務必先想好停損位置。</footer>
 </main>
 <script type="module">
+import {loadVerifiedLiquidity,verifyQuantBoard,partitionQuantWatchlist,verifyShortPerformance} from "./strategy-liquidity-v957.mjs?v=V9.59-RISK1";
 const statusEl = document.getElementById('status');
 const fmt = (n, d = 2) => Number.isFinite(n) ? Number(n).toLocaleString('zh-TW', {maximumFractionDigits: d}) : '—';
 const signed = n => Number.isFinite(n) ? `${n > 0 ? '+' : ''}${fmt(n)}%` : '—';
@@ -145,9 +150,9 @@ function makeBadge(text, cls = '') {
 }
 
 function spaceBadge(r) {
-  if (r.tag === 'BLUE_SKY') return makeBadge('創3個月新高，套牢少', 'sky');
+  if (r.tag === 'BLUE_SKY') return makeBadge('接近或觸及近3個月高點，須收盤確認', 'sky');
   if (r.lowRrWarning) return makeBadge(`⚠️ 離前高壓力太近`, 'warn');
-  return makeBadge('上方還有漲幅空間');
+  return makeBadge('距歷史壓力尚有空間（非預測）');
 }
 
 function renderConsensusCard(r) {
@@ -165,8 +170,10 @@ function renderConsensusCard(r) {
   badges.className = 'badges';
   badges.append(makeBadge(`同時中 ${r.hitCount} 套`, 'sky'));
   if (r.redFlag) badges.append(makeBadge('⚠️ 官方紅燈警示', 'danger'));
-  else badges.append(makeBadge('✅ 無官方異常警示', 'ok'));
+  else if (r.redFlag === false) badges.append(makeBadge('目前未列官方異常名單'));
+  else badges.append(makeBadge('官方警示待核對', 'warn'));
   badges.append(spaceBadge(r));
+  badges.append(makeBadge(r.reviewStatus === "CLEAR" ? "盤後觀察｜未觸發既定風險" : r.reviewStatus === "WAIT" ? "等待確認｜不列正式觀察" : "風險資料待核驗", r.reviewStatus === "CLEAR" ? "" : "warn"));
 
   const p = document.createElement('p');
   p.className = 'plain';
@@ -175,7 +182,9 @@ function renderConsensusCard(r) {
   const link = document.createElement('a');
   link.href = `./?stock=${encodeURIComponent(r.code)}`;
   link.textContent = '點我看完整圖表與進出場參考 →';
-  li.append(head, badges, p, link);
+  const risk = document.createElement('p'); risk.className='plain';
+  risk.textContent=[...(r.reviewReasons||[]),...(r.reviewWarnings||[])].join('；');
+  li.append(head, badges, p, risk, link);
   return li;
 }
 
@@ -194,8 +203,10 @@ function renderCard(r, mode) {
   badges.className = 'badges';
   if (r.industry) badges.append(makeBadge(r.industry));
   if (r.redFlag) badges.append(makeBadge('⚠️ 官方紅燈警示', 'danger'));
-  else badges.append(makeBadge('✅ 無官方異常警示', 'ok'));
+  else if (r.redFlag === false) badges.append(makeBadge('目前未列官方異常名單'));
+  else badges.append(makeBadge('官方警示待核對', 'warn'));
   badges.append(spaceBadge(r));
+  badges.append(makeBadge(r.reviewStatus === "CLEAR" ? "盤後觀察｜未觸發既定風險" : r.reviewStatus === "WAIT" ? "等待確認｜不列正式觀察" : "風險資料待核驗", r.reviewStatus === "CLEAR" ? "" : "warn"));
 
   const grid = document.createElement('div');
   grid.className = 'metrics';
@@ -222,7 +233,9 @@ function renderCard(r, mode) {
   const link = document.createElement('a');
   link.href = `./?stock=${encodeURIComponent(r.code)}`;
   link.textContent = '點我看完整圖表與分析 →';
-  li.append(head, badges, grid, link);
+  const risk = document.createElement('p'); risk.className='plain';
+  risk.textContent=[...(r.reviewReasons||[]),...(r.reviewWarnings||[])].join('；');
+  li.append(head, badges, grid, risk, link);
   return li;
 }
 
@@ -233,20 +246,36 @@ async function fetchJson(path) {
   return (cache[path] = await res.json());
 }
 
+function renderShortPerf(short){
+  const holder=document.getElementById('short-perf-body'),note=document.getElementById('short-perf-note');
+  holder.replaceChildren();
+  if(!short){note.textContent='同日短線歷史資料尚未核驗，暫不列數字。';return;}
+  note.textContent=short.start+' 至 '+short.end+'｜'+short.scope+' '+short.cost.description+' '+short.note;
+  const table=document.createElement('table'),head=document.createElement('thead'),hr=document.createElement('tr'),body=document.createElement('tbody');
+  for(const label of ['策略','觀察期間','原樣本','不追價對照樣本','平均淨報酬 原／對照','收盤失守率 原／對照','平均最大不利跌幅 原／對照','未成熟／待核']){const th=document.createElement('th');th.textContent=label;hr.append(th);}
+  head.append(hr);table.append(head,body);
+  for(const r of short.results)for(const k of ['t1','t3','t5']){
+    const h=r.horizons[k],b=h.baseline,a=h.avoidRisk, tr=document.createElement('tr');
+    const cell=n=>Number.isFinite(n)?fmt(n)+'%':'—';
+    for(const value of ['第 '+r.strategy+' 套（封存'+r.archivedDays+'日／部分'+r.partialDays+'日）',k.toUpperCase(),b.samples+' 筆',a.samples+' 筆',cell(b.avgNetPct)+' ／ '+cell(a.avgNetPct),cell(b.failedBreakoutRate)+' ／ '+cell(a.failedBreakoutRate)+'（突破 '+b.breakoutSamples+'／'+a.breakoutSamples+' 筆）',cell(b.avgMaePct)+' ／ '+cell(a.avgMaePct),h.immature+'／'+h.missing]){
+      const td=document.createElement('td');td.textContent=value;tr.append(td);
+    }body.append(tr);
+  }holder.append(table);
+}
 function renderPerfRows(data) {
   const label = {t5: '1 週後（T+5）', t10: '2 週後（T+10）', t20: '1 個月後（T+20）'}[activeHorizon];
-  statusEl.textContent = `${data.asOf} 盤後｜隔天開盤價買進｜看「${label}」真實成績`;
+  statusEl.textContent = `${data.asOf} 盤後｜隔天開盤價買進｜看「${label}」歷史毛報酬回放`;
   document.querySelectorAll('.pill').forEach(p => p.setAttribute('aria-pressed', String(p.dataset.horizon === activeHorizon)));
   const body = document.getElementById('perf-body');
   body.replaceChildren(...data.strategies.map(s => {
-    const h = s.horizons?.[activeHorizon] || s;
+    const h = s.horizons?.[activeHorizon] || {};
     const tr = document.createElement('tr');
     const cls = n => !Number.isFinite(n) ? '' : n > 0 ? 'up' : n < 0 ? 'dn' : '';
     const cells = [
-      [s.name, ''],
+      [s.name + (s.source === 'replay' ? '（簡化規則回放）' : s.source === 'archive' ? '（歷史榜單）' : '（來源待核對）'), ''],
       [h.samples > 0 ? `${h.samples} 筆` : '累積中', ''],
-      [h.winRate !== null ? `${fmt(h.winRate)}%` : '—', ''],
-      [h.hit5PctRate !== null ? `${fmt(h.hit5PctRate)}%` : '—', ''],
+      [Number.isFinite(h.winRate) ? `${fmt(h.winRate)}%` : '—', ''],
+      [Number.isFinite(h.hit5PctRate) ? `${fmt(h.hit5PctRate)}%` : '—', ''],
       [signed(h.avgMaxGainPct), cls(h.avgMaxGainPct)],
       [signed(h.avgCloseReturnPct), cls(h.avgCloseReturnPct)],
       [signed(h.avgMaePct), cls(h.avgMaePct)],
@@ -261,47 +290,54 @@ function renderPerfRows(data) {
   }));
 }
 
+const schemas={consensus:['consensus','STRATEGY_CONSENSUS_V1'],squeeze:['bollinger-squeeze','BOLLINGER_SQUEEZE_V1'],flag:['high-flag','HIGH_FLAG_RELAY_V1'],perf:['perf-5d','STRATEGY_PERF_5D_V1']};
+let generation=0;
 async function renderTab(tab) {
-  activeTab = tab;
-  document.querySelectorAll('.tab').forEach(btn => btn.setAttribute('aria-selected', String(btn.dataset.tab === tab)));
-  ['consensus', 'squeeze', 'flag', 'perf'].forEach(t => document.getElementById('panel-' + t).hidden = t !== tab);
+  const gen=++generation;
+  activeTab=tab;
+  document.querySelectorAll('.tab').forEach(btn=>btn.setAttribute('aria-selected',String(btn.dataset.tab===tab)));
+  ['consensus','squeeze','flag','perf'].forEach(t=>document.getElementById('panel-'+t).hidden=t!==tab);
+  const list=document.getElementById(tab==='perf'?'perf-body':'list-'+tab);
+  list.replaceChildren();
+  if(tab==='perf'){delete cache['./data/perf-5d/latest.json'];renderShortPerf(null);}
+  if(tab==='consensus')document.getElementById('consensus-sources').replaceChildren();
+  statusEl.textContent='核對最近完成交易日與資料指紋…';
   try {
-    if (tab === 'consensus') {
-      const d = await fetchJson('./data/consensus/latest.json');
-      statusEl.textContent = `${d.asOf} 盤後｜共比對 ${d.activeStrategies.length} 種選股方法｜${d.totalMatches} 檔被 2 種以上同時看中`;
-      document.getElementById('consensus-sources').replaceChildren(
-        ...d.activeStrategies.map(s => makeBadge(`${s.name}：${s.count} 檔`, s.count > 0 ? 'ok' : ''))
-      );
-      const list = document.getElementById('list-consensus');
-      if (d.candidates.length) {
-        list.replaceChildren(...d.candidates.map(renderConsensusCard));
-      } else {
-        const empty = document.createElement('li');
-        empty.className = 'empty';
-        empty.textContent = '今天沒有同時被 2 種以上選股方法挑中的股票。這通常代表盤勢偏震盪、各種方法意見不同，新手建議多看少做，或切到上方分頁看單一方法清單。';
-        list.replaceChildren(empty);
-      }
-    } else if (tab === 'squeeze') {
-      const d = await fetchJson('./data/bollinger-squeeze/latest.json');
-      statusEl.textContent = `${d.asOf} 盤後｜檢查 ${d.evaluated}/${d.universe} 檔股票｜找到 ${d.totalQualified} 檔符合條件`;
-      document.getElementById('list-squeeze').replaceChildren(...d.candidates.map(r => renderCard(r, 'squeeze')));
-    } else if (tab === 'flag') {
-      const d = await fetchJson('./data/high-flag/latest.json');
-      statusEl.textContent = `${d.asOf} 盤後｜檢查 ${d.evaluated}/${d.universe} 檔股票｜找到 ${d.totalQualified} 檔（顯示前 ${d.candidates.length} 檔）`;
-      document.getElementById('list-flag').replaceChildren(...d.candidates.map(r => renderCard(r, 'flag')));
-    } else {
-      const d = await fetchJson('./data/perf-5d/latest.json');
-      renderPerfRows(d);
+    const [dir,schema]=schemas[tab],path='./data/'+dir+'/latest.json';
+    const read=async p=>{const res=await fetch(p,{cache:'no-store',signal:AbortSignal.timeout(15000)});if(!res.ok)throw Error(p);return res.text();};
+    const [d,index,calendar,market]=await Promise.all([path,'./data/index/TAIEX.json','./data/market/research-calendar.json','./data/market/latest.json'].map(async p=>JSON.parse(await read(p))));
+    const date=await verifyQuantBoard({board:d,schema,index,calendar,market});
+    if(!date)throw Error('SESSION');
+    if(gen!==generation)return;
+    if(tab==='perf'){
+      if(d.entryBasis!=='NEXT_OPEN'||!Array.isArray(d.strategies))throw Error('PERF');
+      const short=await verifyShortPerformance(d.shortHorizonV959,date,market.contentSha256);
+      if(gen!==generation)return;cache[path]=d;renderShortPerf(short);renderPerfRows(d);return;
     }
-  } catch {
-    statusEl.textContent = '暫時無法載入盤後資料，請稍後再試一次。';
+    const artifact=await loadVerifiedLiquidity({date,market,readText:read});
+    const view=partitionQuantWatchlist(d,market,artifact,{consensus:tab==='consensus'});
+    if(!view)throw Error('RISK_RECEIPT');
+    if(gen!==generation)return;
+    statusEl.textContent=date+' 盤後觀察｜'+(tab==='consensus'?'比對 '+d.activeStrategies.length+' 套（部分策略）':'檢查 '+d.evaluated+'/'+d.universe+' 檔（'+(d.complete?'全數':'部分市場')+'）')+'｜原榜 '+view.total+' 檔，核對公布 '+view.published+' 檔｜未觸發風險 '+view.clear.length+'，等待 '+view.waiting.length+'，待核 '+view.pending.length+'，流動性排除 '+view.illiquid.length;
+    if(tab==='consensus')document.getElementById('consensus-sources').replaceChildren(...d.activeStrategies.map(s=>makeBadge(s.name+'：'+s.count+' 檔（原榜）')));
+    const render=tab==='consensus'?renderConsensusCard:r=>renderCard(r,tab);
+    const section=(title,rows)=>{
+      if(!rows.length)return [];
+      const heading=document.createElement('li');heading.className='empty';heading.textContent=title+'（'+rows.length+' 檔）';
+      return [heading,...rows.map(render)];
+    };
+    const warning=document.createElement('li');warning.className='empty';warning.textContent=view.note;
+    list.replaceChildren(warning,...section('盤後觀察（並非買點）',view.clear),...section('等待確認（不列正式觀察）',view.waiting),...section('資料待核驗',view.pending));
+  }catch{
+    if(gen!==generation)return;
+    statusEl.textContent='最近完成交易日或風險資料尚未核驗，不使用舊榜單。';
+    list.replaceChildren();if(tab==='perf')delete cache['./data/perf-5d/latest.json'];
   }
 }
-
 document.querySelectorAll('.tab').forEach(btn => btn.addEventListener('click', () => renderTab(btn.dataset.tab)));
 document.querySelectorAll('.pill').forEach(btn => btn.addEventListener('click', async () => {
   activeHorizon = btn.dataset.horizon;
-  if (cache['./data/perf-5d/latest.json']) renderPerfRows(cache['./data/perf-5d/latest.json']);
+  if (activeTab === 'perf' && cache['./data/perf-5d/latest.json']) renderPerfRows(cache['./data/perf-5d/latest.json']);
 }));
 const initial = new URLSearchParams(location.search).get('tab');
 renderTab(['consensus', 'squeeze', 'flag', 'perf'].includes(initial) ? initial : 'consensus');

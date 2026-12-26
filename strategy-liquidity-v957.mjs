@@ -168,3 +168,86 @@ export function filterDaytradeScanLiquidity(scan,artifact){
  return {...scan,...extra,candidates,observations,auditRows,complete:scan.complete===true&&pending===0,
   unavailable:(scan.unavailable??0)+pending,liquidityV957:{excluded,pending,originalFormal:scan.candidates.length}};
 }
+
+// V9.59: quant reports are watchlists, never executable signals. Validate the
+// published board against the latest completed session before exposing rows.
+export function latestQuantSession(index, now=new Date()) {
+  const parts = Object.fromEntries(new Intl.DateTimeFormat('en-CA',{
+    timeZone:'Asia/Taipei',year:'numeric',month:'2-digit',day:'2-digit',
+    hour:'2-digit',minute:'2-digit',hourCycle:'h23'
+  }).formatToParts(now).map(p=>[p.type,p.value]));
+  const today=parts.year+'-'+parts.month+'-'+parts.day, minute=Number(parts.hour)*60+Number(parts.minute);
+  const c=index?.tradingCalendar, ds=c?.dates;
+  if(index?.symbol!=='TAIEX'||index.completed!==true||c?.verified!==true||
+     String(c.coverageYear)!==parts.year||!Array.isArray(ds)||!ds.length||
+     ds.some((d,i)=>!iso(d)||(i&&d<=ds[i-1]))||ds.at(-1)<today)return null;
+  const date=ds.filter(d=>d<today||(d===today&&minute>=900)).at(-1);
+  return index.closeDate===date?date:null;
+}
+const shaQuant=async value=>[...new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(JSON.stringify(value))))].map(b=>b.toString(16).padStart(2,'0')).join('');
+export async function verifyQuantBoard({board,schema,index,calendar,market,now=new Date()}){
+  const date=latestQuantSession(index,now);
+  if(!date||calendar?.verified!==true||calendar.sourceSnapshotDate!==date||
+     calendar.dates?.at(-1)!==date||market?.tradeDateIso!==date||
+     market.marketCoverageReady!==true||!Array.isArray(market.rows)||
+     market.rows.length!==market.counts?.totalRows||
+     board?.schema!==schema||board.asOf!==date||board.marketSha256!==market.contentSha256||
+     calendar.sourceSnapshotHash!==market.contentSha256)return null;
+  const {generatedAt,contentSha256,note,exclusionStatus,...core}=market;
+  if(await shaQuant(core)!==contentSha256)return null;
+  return date;
+}
+export function partitionQuantWatchlist(board,market,artifact,{consensus=false}={}){
+  if(!artifact||artifact.date!==board?.asOf||artifact.snapshotHash!==market?.contentSha256||
+     artifact.breakoutReviewPolicy!==RISK_POLICY||!Array.isArray(board.candidates))return null;
+  const total=consensus?board.totalMatches:board.totalQualified;
+  if(!count(total)||board.candidates.length!==Math.min(total,20))return null;
+  if(consensus&&(!Array.isArray(board.activeStrategies)||board.activeStrategies.length<2))return null;
+  if(!consensus&&(!count(board.evaluated)||!count(board.universe)||board.evaluated===0||
+    board.evaluated<total||board.evaluated>board.universe||board.universe!==market.rows.length))return null;
+  const quotes=new Map(market.rows.map(q=>[q.code,q])),seen=new Set();
+  const ex=market.exclusionStatus, exReady=ex?.ready===true&&ex.date===board.asOf&&
+    [ex.twseCodes,ex.tpexCodes,ex.specialCodes].every(Array.isArray);
+  const excluded=new Set(exReady?[...ex.twseCodes,...ex.tpexCodes,...ex.specialCodes]:[]);
+  const clear=[],waiting=[],pending=[],illiquid=[];
+  for(const r of board.candidates){
+    const q=quotes.get(r?.code);
+    if(!q||seen.has(r.code)||r.market!==q.market||r.close!==Math.round(q.close*100)/100||
+       typeof r.name!=='string'||!r.name||!Number.isFinite(r.close)||r.close<=0)return null;
+    seen.add(r.code);
+    const gate=artifact.records?.[r.code],rev=gate?.breakoutReviewV958;
+    const row={...r,redFlag:exReady?excluded.has(r.code):null};
+    const add=(arr,status,reasons,warnings=[])=>arr.push({...row,reviewStatus:status,reviewReasons:reasons,reviewWarnings:warnings});
+    if(gate?.market!==q.market||gate?.swing?.status==='DATA'||!gate?.swing){add(pending,'DATA',['流動性資料待核驗']);continue;}
+    if(gate.swing.pass!==true){add(illiquid,'EXCLUDE',['未通過流動性門檻']);continue;}
+    if(rev?.policy!==RISK_POLICY||!['CLEAR','WAIT','DATA'].includes(rev?.status)||rev.status==='DATA'){
+      add(pending,'DATA',['同日假突破風險資料待核驗']);continue;
+    }
+    if(!exReady){add(pending,'DATA',['官方注意與交易限制尚未核驗'],rev.warnings);continue;}
+    if(excluded.has(r.code)){add(waiting,'WAIT',['官方注意或交易限制，先觀望',...rev.reasons],rev.warnings);continue;}
+    // Consensus can combine several signals that use the same underlying
+    // daily prices. Risk status is not evidence of independent confirmation.
+    if(rev.status==='WAIT'){add(waiting,'WAIT',rev.reasons,rev.warnings);continue;}
+    add(clear,'CLEAR',[],rev.warnings);
+  }
+  return {clear,waiting,pending,illiquid,total,published:board.candidates.length,officialWarningReady:exReady,
+    note:'未見既定風險不等於沒有假突破，所有名單僅供盤後觀察。隔日高開3%以上不追；跌破原突破價等待重新站回。'};
+}
+export async function verifyShortPerformance(perf,date,marketHash){
+ const {contentSha256,...payload}=perf??{};
+ if(payload.schema!=='POSTCLOSE_PERF_RISK_V959'||payload.asOf!==date||payload.marketSha256!==marketHash||
+    payload.entryBasis!=='NEXT_OPEN'||payload.exitBasis!=='HORIZON_CLOSE'||
+    payload.cost?.feeEachSide!==.001425||payload.cost?.sellTax!==.003||
+    !Array.isArray(payload.results)||payload.results.length!==6||
+    !payload.quoteSnapshotHashes||payload.quoteSnapshotHashes[date]!==marketHash||
+    Object.values(payload.quoteSnapshotHashes).some(v=>!(/^[a-f0-9]{64}$/.test(v)))||
+    await shaQuant(payload)!==contentSha256)return null;
+ const stat=x=>x&&count(x.samples)&&count(x.breakoutSamples)&&x.breakoutSamples<=x.samples&&
+   ['netPositiveRate','avgNetPct','avgMaePct','failedBreakoutRate'].every(k=>x[k]===null||Number.isFinite(x[k]))&&
+   (x.samples>0?['netPositiveRate','avgNetPct','avgMaePct'].every(k=>Number.isFinite(x[k])):['netPositiveRate','avgNetPct','avgMaePct'].every(k=>x[k]===null))&&
+   (x.breakoutSamples>0?Number.isFinite(x.failedBreakoutRate):x.failedBreakoutRate===null);
+ if(payload.results.some((r,i)=>r.strategy!==i+1||!count(r.signals)||!count(r.archivedDays)||!count(r.partialDays)||!count(r.missingRankDays)||r.partialDays>r.archivedDays||
+   ['t1','t3','t5'].some(k=>{const h=r.horizons?.[k];return !h||!stat(h.baseline)||!stat(h.avoidRisk)||!count(h.skipped)||!count(h.missing)||!count(h.immature)||
+     h.baseline.samples!==h.avoidRisk.samples+h.skipped||h.baseline.samples+h.missing+h.immature!==r.signals;})))return null;
+ return payload;
+}

@@ -25,3 +25,14 @@ test('uses already-validated official chips in lots, never stale or unpublished 
  assert.deepEqual(render({...stocks,stale:false,productionReady:false}),[]);
  assert.deepEqual(render({...stocks,stale:false,tradeDate:'2000-01-03'}),[]);
 });
+test('verified ten-session institutional flow distinguishes reversals and rejects missing daily rows',async()=>{
+ const {institutionalTenDay}=await import('../../stock-signals-v939.mjs');
+ const m=JSON.parse(readFileSync(new URL('../../data/chips/manifest.json',import.meta.url)));
+ const stocks=JSON.parse(readFileSync(new URL('../../data/chips/'+m.files.stocks.path,import.meta.url)));
+ const s=stocks.stocks['6614'],date=stocks.tradeDate, result=institutionalTenDay(s.s,stocks.dates,date);
+ assert.ok(result);assert.equal(result.tape.split('｜').length,10);
+ assert.equal(institutionalTenDay(s.s.slice(1),stocks.dates,date),null);
+ assert.equal(institutionalTenDay(s.s,stocks.dates,'2000-01-03'),null);
+ const rows=stocks.dates.map((d,i)=>[d,i<15?10:-20,0,0,i<15?10:-20]);
+ assert.match(institutionalTenDay(rows,stocks.dates,date).change,/轉賣超/);
+});

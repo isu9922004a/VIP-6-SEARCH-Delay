@@ -1,6 +1,7 @@
 import {readFile, writeFile, mkdir, rename, readdir} from 'node:fs/promises';
 import {dirname, resolve} from 'node:path';
 import {pathToFileURL} from 'node:url';
+import {buildShortPerformance} from './build-short-performance-v959.mjs';
 import {evaluateStrategyLiquidity} from '../strategy-liquidity-v957.mjs';
 
 export const SQUEEZE_SCHEMA = 'BOLLINGER_SQUEEZE_V1';
@@ -434,8 +435,13 @@ async function run() {
     }
   }
 
+  const calendar = await readJsonSafe(resolve(root, 'data/market/research-calendar.json'));
+  let shortHorizonV959 = null;
+  try { shortHorizonV959 = await buildShortPerformance({root,market,calendar}); }
+  catch (error) { console.warn('短線績效待核驗：'+error.message); }
   const perfBoard = {
     schema: PERF_SCHEMA,
+    shortHorizonV959,
     asOf: date,
     marketSha256: market.contentSha256,
     entryBasis: 'NEXT_OPEN',
