@@ -39,6 +39,49 @@ async function assertReadableLegacyCards(page,width) {
  if(width===390)assert.ok(result.plotWidth>=680&&result.scrollWidth>result.chartWidth,'mobile plot must be readable with its own horizontal scroll');
  console.log('V960_CONTRAST_PASS',width,result.theme,result.checked.length);
 }
+// Audit the rendered control palette, not only a few static style selectors.
+// Reproduce the exact report-hub / summary / partial-data notice in the phone
+// screenshot, including a late-rendered button with conflicting inline styles.
+async function assertGoldControls(page,width,file,phase,fixture=false){
+ const result=await page.evaluate(({fixture})=>{
+  const selector='button,summary,select,input[type=button],input[type=submit],input[type=reset],[role=button],[role=tab],a.btn,a.mini-btn,a.copy-btn,a.image-btn,a.ux-btn,a.market-outlook-entry,.up-nav a,#mobileBottomDockV90 > a,#mobileStrategySheetV90 a,.mobile-bottom-dock a,header > a';
+  let node;
+  if(fixture){
+   node=document.createElement('section');
+   node.style.cssText='position:absolute;top:0;left:0;max-width:95%;background:#191c31;z-index:-1';
+   node.innerHTML='<div class="ux-export-hub"><span class="ux-export-hub-title">強勢飆股報告匯出 / 分享（已收斂 8 項匯出）</span><div class="ux-export-hub-controls"><label> <input type="checkbox"> 防盜浮水印</label><button class="ux-btn" style="background:#171a30;color:#192c43"><span style="color:#192c43">複製文字</span></button><button class="ux-btn">生成圖片</button><button class="ux-btn" aria-expanded="true">展開全部選項</button><button disabled>停止</button></div></div><p class="copy-message">⚠️ 部分驗證，非全市場排名</p><details class="research-inline"><summary>③ 強勢飆股｜研究摘要</summary><p>研究文字保留</p></details>';
+   document.body.append(node);
+  }
+  const expected=new Set(['rgb(27, 36, 53)','rgb(56, 67, 89)','rgb(48, 55, 71)']);
+  const ink=new Set(['rgb(243, 220, 169)','rgb(211, 195, 163)']);
+  const luminance=s=>s.match(/\d+/g).slice(0,3).map(Number).map(x=>{x/=255;return x<=.04045?x/12.92:((x+.055)/1.055)**2.4;}).reduce((a,v,i)=>a+v*[.2126,.7152,.0722][i],0);
+  const contrast=(a,b)=>(Math.max(luminance(a),luminance(b))+.05)/(Math.min(luminance(a),luminance(b))+.05);
+  const visible=e=>e.getClientRects().length>0&&getComputedStyle(e).visibility!=='hidden';
+  const controls=[...document.querySelectorAll(selector)].filter(visible);
+  const problems=[];
+  for(const e of controls){
+   const c=getComputedStyle(e),label=(e.textContent||e.value||e.getAttribute('aria-label')||e.id||e.tagName).trim().slice(0,50);
+   if(!expected.has(c.backgroundColor)||!ink.has(c.color)||c.backgroundImage!=='none'||contrast(c.color,c.backgroundColor)<4.5||c.opacity!=='1')problems.push({label,tag:e.tagName,id:e.id,fg:c.color,bg:c.backgroundColor,image:c.backgroundImage,opacity:c.opacity});
+   for(const x of e.querySelectorAll('span,strong,b,small,em,i')){
+    if(!visible(x)||!x.textContent.trim()||x.closest(selector)!==e)continue;
+    const t=getComputedStyle(x);if(!ink.has(t.color)||contrast(t.color,c.backgroundColor)<4.5)problems.push({nested:x.textContent.trim().slice(0,50),fg:t.color,bg:c.backgroundColor});
+   }
+  }
+  if(node){
+   for(const selector of ['.ux-export-hub-title','.ux-export-hub-controls label','.copy-message']){
+    const e=node.querySelector(selector),c=getComputedStyle(e),bg=getComputedStyle(e.closest('.ux-export-hub')||e).backgroundColor;
+    if(contrast(c.color,bg)<4.5||!ink.has(c.color))problems.push({selector,fg:c.color,bg});
+   }
+   const selected=node.querySelector('[aria-expanded=true]'),disabled=node.querySelector('button:disabled');
+   if(getComputedStyle(selected).backgroundColor!=='rgb(56, 67, 89)'||getComputedStyle(disabled).borderStyle!=='dashed')problems.push({selection:'Selected / disabled must remain distinguishable'});
+   node.remove();
+  }
+  return {count:controls.length,problems};
+ },{fixture});
+ assert.ok(result.count>0,file+' '+phase+' no controls examined');
+ assert.deepEqual(result.problems,[],JSON.stringify({width,file,phase,...result}));
+ console.log('V960_GOLD_CONTROLS_PASS',width,file,phase,result.count);
+}
 (async()=>{
  const browser=await chromium.launch({executablePath:process.env.CHROME_BIN||'/usr/bin/google-chrome',args:['--no-sandbox']});
  try {
@@ -66,12 +109,14 @@ async function assertReadableLegacyCards(page,width) {
    const toggle=page.getByRole('button',{name:'切換夜間模式',exact:true});
    await toggle.click();
    await page.waitForFunction(()=>getComputedStyle(document.body).backgroundColor==='rgb(11, 17, 30)');
+   await assertGoldControls(page,width,file,'dark',file==='index.html');
    if(file==='index.html'){
     await page.reload({waitUntil:'domcontentloaded'});
     assert.equal(await page.evaluate(()=>document.documentElement.dataset.siteTheme),'original');
    }
    await page.getByRole('button',{name:'切換日間模式',exact:true}).click();
    assert.equal(await page.evaluate(()=>document.documentElement.dataset.siteTheme),'light');
+   await assertGoldControls(page,width,file,'light',file==='index.html');
    assert.equal(await page.locator('.mario-world-decoration').count(),0);
    assert.ok((await page.title()).includes(currentRelease),file+' title should show '+currentRelease);
    assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),file+' horizontal overflow '+width);
@@ -143,6 +188,7 @@ async function assertReadableLegacyCards(page,width) {
     await page.locator('#ai-funnel li').first().waitFor();
     assert.equal(await page.locator('#ai-funnel li').count(),4);
    }
+   await assertGoldControls(page,width,file,'loaded-light',file==='index.html');
   }
   for(const colorScheme of ['light','dark']){
    await page.emulateMedia({colorScheme});
@@ -155,6 +201,7 @@ async function assertReadableLegacyCards(page,width) {
      const b=getComputedStyle(document.body),f=lum(rgb(b.color)),g=lum(rgb(b.backgroundColor));return(Math.max(f,g)+.05)/(Math.min(f,g)+.05);
     });
     assert.ok(c>=4.5,file+' '+colorScheme+' contrast '+c);
+    await assertGoldControls(page,width,file,colorScheme);
    }
   }
   assert.deepEqual(errors,[]);

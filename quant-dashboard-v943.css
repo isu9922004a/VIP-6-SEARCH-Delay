@@ -627,3 +627,104 @@ html[data-quant943][data-site-theme=light] body.ui-polish-v1 .chips-detail-panel
   opacity:1!important;color:var(--text-secondary)!important;background:var(--bg-elevated)!important;
   border-color:var(--border-subtle)!important;cursor:not-allowed;
 }
+
+/* V9.60 GOLD2 — one readable control palette for every theme and entry.
+   Important declarations in this layer deliberately take precedence over
+   older unlayered theme overrides, including dynamically inserted controls.
+   Normal text, financial badges, chart series, and exported image palettes
+   are not recolored. Active, expanded, focused and disabled controls retain
+   distinct outlines/surfaces; no layout or action logic is replaced. */
+@layer stone-control-contrast {
+  :root {
+    --stone-button-bg:#1b2435;
+    --stone-button-fg:#f3dca9;
+    --stone-button-border:#9d8455;
+    --stone-button-active:#384359;
+    --stone-button-focus:#f9df9b;
+    --stone-button-disabled-bg:#303747;
+    --stone-button-disabled-fg:#d3c3a3;
+    --stone-button-panel:#151e2e;
+  }
+  :where(button, summary, select, input[type="button"], input[type="submit"], input[type="reset"],
+    [role="button"], [role="tab"], a.btn, a.mini-btn, a.copy-btn, a.image-btn, a.ux-btn,
+    a.market-outlook-entry, .up-nav a, #mobileBottomDockV90 > a, #mobileStrategySheetV90 a,
+    .mobile-bottom-dock a, header > a) {
+    background:var(--stone-button-bg)!important;
+    color:var(--stone-button-fg)!important;
+    -webkit-text-fill-color:currentColor!important;
+    border:1px solid var(--stone-button-border)!important;
+    border-radius:8px!important;
+    text-shadow:none!important;
+    -webkit-text-stroke:0!important;
+    opacity:1!important;
+    box-shadow:none!important;
+  }
+  :where(button, summary, [role="button"], [role="tab"], a.btn, a.mini-btn, a.copy-btn, a.image-btn,
+    a.ux-btn, a.market-outlook-entry, .up-nav a, #mobileBottomDockV90 > a, #mobileStrategySheetV90 a,
+    .mobile-bottom-dock a, header > a) :where(span,strong,b,small,em,i) {
+    color:inherit!important;
+    -webkit-text-fill-color:currentColor!important;
+    text-shadow:none!important;
+    -webkit-text-stroke:0!important;
+    background-color:transparent!important;
+    background-image:none!important;
+  }
+  :where(button, summary, select, input[type="button"], input[type="submit"], input[type="reset"],
+    [role="button"], [role="tab"], a.btn, a.mini-btn, a.copy-btn, a.image-btn, a.ux-btn,
+    a.market-outlook-entry, .up-nav a, #mobileBottomDockV90 > a, #mobileStrategySheetV90 a,
+    .mobile-bottom-dock a, header > a):is(.active,.is-active,.selected,[aria-current="page"],[aria-current="location"],
+      [aria-selected="true"],[aria-pressed="true"],[aria-expanded="true"]),
+  :where(details[open] > summary) {
+    background:var(--stone-button-active)!important;
+    border-color:var(--stone-button-focus)!important;
+    box-shadow:inset 0 -3px 0 var(--stone-button-focus)!important;
+  }
+  @media (hover:hover) {
+    :where(button, summary, select, input[type="button"], input[type="submit"], input[type="reset"],
+      [role="button"], [role="tab"], a.btn, a.mini-btn, a.copy-btn, a.image-btn, a.ux-btn,
+      a.market-outlook-entry, .up-nav a, #mobileBottomDockV90 > a, #mobileStrategySheetV90 a,
+      .mobile-bottom-dock a, header > a):hover:not(:disabled):not([aria-disabled="true"]) {
+      border-color:var(--stone-button-focus)!important;
+    }
+  }
+  :where(button, summary, select, input[type="button"], input[type="submit"], input[type="reset"],
+    [role="button"], [role="tab"], a.btn, a.mini-btn, a.copy-btn, a.image-btn, a.ux-btn,
+    a.market-outlook-entry, .up-nav a, #mobileBottomDockV90 > a, #mobileStrategySheetV90 a,
+    .mobile-bottom-dock a, header > a):focus-visible {
+    outline:2px solid var(--stone-button-focus)!important;
+    outline-offset:2px!important;
+    /* Two-tone focus ring remains visible against both light and dark pages. */
+    box-shadow:0 0 0 4px #162030!important;
+  }
+  :where(button,select,input[type="button"],input[type="submit"],input[type="reset"],[role="button"],[role="tab"]):is(:disabled,[aria-disabled="true"]) {
+    background:var(--stone-button-disabled-bg)!important;
+    color:var(--stone-button-disabled-fg)!important;
+    border:1px dashed var(--stone-button-border)!important;
+    box-shadow:none!important;
+    opacity:1!important;
+    cursor:not-allowed!important;
+  }
+  :where(summary) {padding:.55em .7em!important;cursor:pointer}
+  :where(header > a) {display:inline-block;padding:.45em .65em}
+  :where(input[type="checkbox"],input[type="radio"]) {accent-color:var(--stone-button-focus)}
+  /* The report export hub was a dark legacy surface inheriting dark ink.
+     Repair its header, checkbox label, and expandable controls together. */
+  :where(.ux-export-hub) {
+    background:var(--stone-button-panel)!important;color:var(--stone-button-fg)!important;
+    border-color:var(--stone-button-border)!important;
+  }
+  :where(.ux-export-hub) :where(.ux-export-hub-title,.ux-export-hub-controls label,.ui-export-label) {
+    color:var(--stone-button-fg)!important;-webkit-text-fill-color:currentColor!important;
+    text-shadow:none!important;opacity:1!important;
+  }
+  /* A status message is not a green buy or red sell datapoint. Give all
+     nonempty report confirmations/partial-data warnings their own surface. */
+  :where(.copy-message:not(:empty)) {
+    background:var(--stone-button-panel)!important;
+    color:var(--stone-button-fg)!important;
+    -webkit-text-fill-color:currentColor!important;
+    border:1px solid var(--stone-button-border)!important;
+    border-radius:8px!important;padding:.65em .8em!important;
+    opacity:1!important;text-shadow:none!important;
+  }
+}
