@@ -86,7 +86,7 @@ export async function readDatedRank({strategy,market,date,version,readText,hash=
    if(!liquidity)return rankState(null);
   }catch{return rankState(null);}
  }
- const view=rank=>enforceLiquidity?filterRankLiquidity(rank,liquidity,{daytrade:strategy===2}):rank;
+ const view=rank=>enforceLiquidity?filterRankLiquidity(rank,liquidity,{daytrade:strategy===2,strategy}):rank;
  if(strategy===2){
    try{
      const readResult=typeof document==='undefined'?undefined:(await import('./nextday-daytrade-browser-cache.mjs')).readBrowserDayTrade;

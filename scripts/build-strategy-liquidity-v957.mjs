@@ -5,6 +5,7 @@ import {readFile, writeFile, mkdir, rename} from 'node:fs/promises';
 import {resolve, dirname} from 'node:path';
 import {fileURLToPath} from 'node:url';
 import history from '../research-official-history-v1.js';
+import {RISK_POLICY,evaluateBreakoutReview} from '../strategy-breakout-review-v958.mjs';
 import {LIQUIDITY_V957, evaluateStrategyLiquidity} from '../strategy-liquidity-v957.mjs';
 const sha = bytes => createHash('sha256').update(bytes).digest('hex');
 const hash = x => typeof x === 'string' && /^[a-f0-9]{64}$/.test(x);
@@ -49,14 +50,15 @@ export async function buildLiquidity({market, manifestBytes, load, expectedDate,
       const args={date,code:q.code,market:q.market,quote:q,report,sessions,verified:true};
       const swing=evaluateStrategyLiquidity(args),daytrade=evaluateStrategyLiquidity({...args,daytrade:true});
       records[q.code]={code:q.code,market:q.market,
-        swing,daytrade,historySha256:report?e.sha256:null};
+        swing,daytrade,historySha256:report?e.sha256:null,
+        ...(swing.pass?{breakoutReviewV958:evaluateBreakoutReview({...args,liquidity:swing})}:{})};
     }
   }));
   const ordered=Object.fromEntries(Object.entries(records).sort(([a],[b])=>a.localeCompare(b)));
   const counts={swing:{PASS:0,FAIL:0,DATA:0},daytrade:{PASS:0,FAIL:0,DATA:0}};
   for(const r of Object.values(ordered)) for(const kind of ['swing','daytrade']) counts[kind][r[kind].status]++;
   const payload={schema:LIQUIDITY_V957.version,date,snapshotHash:contentSha256,
-    historyManifestHash:sha(manifestBytes),policy:LIQUIDITY_V957,universe:rows.length,
+    historyManifestHash:sha(manifestBytes),policy:LIQUIDITY_V957,breakoutReviewPolicy:RISK_POLICY,universe:rows.length,
     counts,records:ordered};
   return {...payload,contentSha256:sha(JSON.stringify(payload))};
 }

@@ -1,3 +1,4 @@
+import {reviewEntry} from '../strategy-breakout-review-v958.mjs';
 import {menuCommand,menuReply,navButtons,quantButtons,withNavigation} from './quant-menu.mjs';
 import {loadVerifiedLiquidity,liquidityEntry} from '../strategy-liquidity-v957.mjs';
 import {currentCompletedDate,longDailyContext,longPlanDetails} from '../stock-long-context-v956.mjs';
@@ -374,9 +375,10 @@ export function admitTelegramRank(raw,artifact){
     !Number.isSafeInteger(r.formal)||!Array.isArray(r.rows)||r.rows.length!==r.formal||!Array.isArray(r.observations))return null;
  const code=row=>typeof row==='string'?row.match(/^(\d{4,6})\s/)?.[1]:null;
  if([...r.rows,...r.observations].some(x=>!code(x))||new Set(r.rows.map(code)).size!==r.rows.length)return null;
- let excluded=0,pending=0;
+ let excluded=0,pending=0;const reviewWaiting=[];
  const rows=r.rows.filter(row=>{const g=liquidityEntry(artifact,code(row),r.strategy===2);
-  if(g.status==='FAIL')excluded++;else if(!g.pass)pending++;return g.pass;});
+  if(g.status==='FAIL')excluded++;else if(!g.pass)pending++;if(!g.pass)return false;
+  if(artifact.breakoutReviewPolicy){const review=reviewEntry(artifact,code(row),r.strategy);if(review.status!=='CLEAR'){reviewWaiting.push(row+'｜'+review.reasons.join('；'));if(review.status==='DATA')pending++;return false;}}return true;});
  const observations=r.observations.filter(row=>liquidityEntry(artifact,code(row),r.strategy===2).pass);
  const dailyRank={...r,rows,observations,formal:rows.length,unavailable:r.unavailable+pending,complete:r.complete===true&&pending===0,
   liquidityV957:{excluded,pending}};
@@ -384,6 +386,7 @@ export function admitTelegramRank(raw,artifact){
   dailyRank.complete?'完整市場核驗':'部分市場核驗，非完整市場排名',
   ...(rows.length?rows.map((row,i)=>(i+1)+'. '+row):[dailyRank.complete?'本日無符合條件股票。':'已核對範圍無候選，不代表全市場零入選。'])];
  if(observations.length)lines.push('觀察名單（不列正式候選）',...observations);
+ if(reviewWaiting.length)lines.push('等待確認（不列正式候選）',...reviewWaiting);
  const watch=(raw.manualWatch||[]).filter(row=>liquidityEntry(artifact,row.code,true).pass);
  if(watch.length)lines.push('', '觀察名單 '+watch.length+' 檔（不列正式候選）',...watch.slice(0,8).map(row=>row.code+' '+row.name+'｜'+row.reason));
  return {...raw,ready:true,complete:dailyRank.complete,dailyRank,text:lines.concat(SITE).join('\n')};

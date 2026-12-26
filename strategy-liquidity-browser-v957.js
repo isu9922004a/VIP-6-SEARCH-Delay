@@ -44,8 +44,13 @@
  }
  function strong(){
   const F=root.ShitouStrongStockFilterV47,P=root.ShitouScanPolicy5328;
-  if(F&&!F.MODEL.endsWith('-V957-LIQ'))root.ShitouStrongStockFilterV47=Object.freeze({...F,MODEL:F.MODEL+'-V957-LIQ',
-    evaluate(report,d,q){const r=F.evaluate(report,d,q);return rejectBase(r,entry(q?.code||report?.stock,d,false,q));}});
+  if(F&&!F.MODEL.endsWith('-V958-REVIEW'))root.ShitouStrongStockFilterV47=Object.freeze({...F,MODEL:F.MODEL+'-V957-LIQ-V958-REVIEW',
+    evaluate(report,d,q){const r=F.evaluate(report,d,q),code=q?.code||report?.stock,g=entry(code,d,false,q),base=rejectBase(r,g);
+      if(!base?.eligible)return base;
+      const review=current?.artifact?.records?.[code]?.breakoutReviewV958;
+      if(current?.artifact?.breakoutReviewPolicy!=='POSTCLOSE_BREAKOUT_REVIEW_V958'||!review||review.status==='DATA')return {...base,status:'DATA',eligible:false,reason:'同日突破風險資料待核驗'};
+      if(review.status==='WAIT')return {...base,eligible:false,status:'REJECT',selectionParked:true,breakoutReviewV958:review,reason:review.reasons.join('；'),selectionDecision:{...base.selectionDecision,state:'WATCH',rank:1,formalEligible:false,reasons:review.reasons}};
+      return {...base,breakoutReviewV958:review,risk:[...(base.risk||[]),...review.warnings]};}});
   if(P&&!P.liquidityPolicyV957)root.ShitouScanPolicy5328=Object.freeze({...P,liquidityPolicyV957:true,
     classify(code,q,sector,meta){
       const prior=P.classify(code,q,sector,meta);if(prior.excluded)return prior;

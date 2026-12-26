@@ -1,3 +1,4 @@
+import {partitionReview,RISK_POLICY} from './strategy-breakout-review-v958.mjs';
 // V9.57 conservative additional admission rule, independent of pattern score.
 // The caller must first verify the official snapshot and historical archive
 // against their dated manifest and SHA-256 receipts. This module does not
@@ -79,6 +80,13 @@ export async function verifyLiquidityArtifact(artifact,{market,date,historyManif
           m.turnoverNTD!==q.officialTradeValue||q.officialTradeValue<LIQUIDITY_V957.minDaytradeTurnoverNTD))))return null;
     }
     if(r.daytrade.pass&&!r.swing.pass)return null;
+    if(payload.breakoutReviewPolicy!==undefined){
+      if(payload.breakoutReviewPolicy!==RISK_POLICY)return null;
+      if(r.swing.pass){const review=r.breakoutReviewV958;
+        if(review?.policy!==RISK_POLICY||!['CLEAR','WAIT','DATA'].includes(review.status)||!Array.isArray(review.reasons)||!Array.isArray(review.warnings)||
+           (review.status==='CLEAR'&&review.reasons.length)||(review.status!=='CLEAR'&&!review.reasons.length))return null;
+      }
+    }
   }
   if(JSON.stringify(counts)!==JSON.stringify(payload.counts))return null;
   return payload;
@@ -88,24 +96,31 @@ export const liquidityEntry=(verified,code,daytrade=false)=>verified?.records?.[
 // Derived view only: verify the original archived bytes first, then restrict
 // the full ordered candidate list. Never recertify the old archive's digest
 // as the derived view. Incomplete original ranks stay incomplete.
-export function filterRankLiquidity(rank,verified,{daytrade=false}={}){
+export function filterRankLiquidity(rank,verified,{daytrade=false,strategy=0}={}){
   if(!verified||verified.date!==rank?.date||!Array.isArray(rank.rows)||
      !Number.isSafeInteger(rank.formal)||rank.formal!==rank.rows.length||
      !Number.isSafeInteger(rank.unavailable)||rank.unavailable<0)return null;
   let excluded=0,pending=0;
-  const rows=rank.rows.filter(row=>{
+  const liquidRows=rank.rows.filter(row=>{
     const r=liquidityEntry(verified,row.code,daytrade);
     if(r.status==='FAIL')excluded++;
     else if(!r.pass)pending++;
     return r.pass===true;
   });
-  const observations=(rank.observations??[]).filter(row=>liquidityEntry(verified,row.code,daytrade).pass===true);
+  const review=partitionReview(liquidRows,verified,strategy);
+  const rows=review.formal.map(x=>x.row);
+  const parked=new Map([...review.waiting,...review.pending].map(x=>[x.row.code,x.review]));
+  const observations=(rank.observations??[]).filter(row=>liquidityEntry(verified,row.code,daytrade).pass===true).map(row=>parked.has(row.code)?{...row,breakoutReviewV958:parked.get(row.code)}:row);
+  const seen=new Set(observations.map(x=>x.code));
+  for(const {row,review:r} of [...review.waiting,...review.pending])if(!seen.has(row.code)){observations.push({...row,breakoutReviewV958:r});seen.add(row.code);}
+  const riskPending=review.pending.length;
   const extra={liquidityV957:{policy:LIQUIDITY_V957.version,excluded,pending,originalFormal:rank.formal,sourceSnapshot:verified.snapshotHash},
-    complete:rank.complete===true&&pending===0,formal:rows.length,unavailable:rank.unavailable+pending,rows,top8:rows.slice(0,8),observations};
-  if(rank.coverage)extra.coverage={...rank.coverage,data:(rank.coverage.data??0)+pending,fullDataReady:rank.complete===true&&pending===0};
+    breakoutReviewV958:{waiting:review.waiting.length,pending:riskPending},
+    complete:rank.complete===true&&pending===0&&riskPending===0,formal:rows.length,unavailable:rank.unavailable+pending+riskPending,rows,top8:rows.slice(0,8),observations};
+  if(rank.coverage)extra.coverage={...rank.coverage,data:(rank.coverage.data??0)+pending+riskPending,fullDataReady:rank.complete===true&&pending===0&&riskPending===0};
   if(rank.funnelStats)extra.funnelStats={...rank.funnelStats,qualified:rows.length,
-    skipped:(rank.funnelStats.skipped??0)+pending,reasons:{...rank.funnelStats.reasons,
-      'V9.57 流動性不足':excluded,'V9.57 流動性待核':pending}};
+    skipped:(rank.funnelStats.skipped??0)+pending+riskPending,reasons:{...rank.funnelStats.reasons,
+      'V9.57 流動性不足':excluded,'V9.57 流動性待核':pending,'V9.58 等待確認':review.waiting.length,'V9.58 風險待核':riskPending}};
   return {...rank,...extra};
 }
 

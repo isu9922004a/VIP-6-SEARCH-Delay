@@ -1,7 +1,8 @@
+import {reviewEntry} from './strategy-breakout-review-v958.mjs';
 import {loadVerifiedLiquidity,liquidityEntry} from './strategy-liquidity-v957.mjs';
 import {evaluateStrategy, MODES, STRATEGIES} from './custom-screener-strategies.mjs';
 import {taipeiLatestScreenDay} from './ai-screen-v942-model.mjs';
-import {mountSara} from './sara-ui-v949.mjs?v=V9.53-PATTERN1';
+import {mountSara} from './sara-ui-v949.mjs?v=V9.58-REVIEW1';
 import {mountRankingImages} from './strategy-ranking-image-v943.mjs';
 import {createStockDetailLink} from './stock-jump-v940.mjs';
 
@@ -36,20 +37,25 @@ export function verifyScreenerInput(data,market,now=new Date()){
  return data;
 }
 export function summarize(rows,definition,admission=null){
- const matches=[],missing={};let incomplete=0;
+ const matches=[],waiting=[],missing={};let incomplete=0;
  for(const row of rows){
   if(admission){
    const g=liquidityEntry(admission,row.code);
    if(!g.pass){if(g.status==='DATA'){incomplete++;missing.liquidityV957=(missing.liquidityV957||0)+1;}continue;}
   }
   const r=evaluateStrategy(definition.id,row);
-  if(r.matched)matches.push({row,...r});
+  if(r.matched){
+   const risk=admission&&definition.id==='tangled_ma_breakout'?reviewEntry(admission,row.code,8):{status:'CLEAR'};
+   if(risk.status==='WAIT')waiting.push({row,risk});
+   else if(risk.status==='DATA'){incomplete++;missing.breakoutReview=(missing.breakoutReview||0)+1;waiting.push({row,risk});}
+   else matches.push({row,...r});
+  }
   if(r.missingFields.length){
    incomplete++;
    for(const k of r.missingFields)missing[k]=(missing[k]||0)+1;
   }
  }
- return {matches,incomplete,missing};
+ return {matches,incomplete,missing,waiting};
 }
 export function mountCustomScreener(document){
  const anchor=document.querySelector('#workspaceSearchPanel > .momentum-shortcut');
@@ -77,8 +83,8 @@ export function mountCustomScreener(document){
  function paint(updateImages=true){
   if(!data||!selected)return;
   if(!results.has(selected.id))results.set(selected.id,summarize(data.rows,selected,admission));
-  const {matches,incomplete,missing}=results.get(selected.id);
-  status.textContent=data.date+' 盤後｜'+count(matches.length)+' 檔命中'+
+  const {matches,incomplete,missing,waiting}=results.get(selected.id);
+  status.textContent=data.date+' 盤後｜'+count(matches.length)+' 檔正式候選｜等待確認 '+count(waiting.length)+' 檔'+
     (incomplete?'｜'+count(incomplete)+' 檔資料不足，非完整市場結果':'');
   const sorted=[...matches].sort((a,b)=>(b.row[sort.value]??-Infinity)-(a.row[sort.value]??-Infinity)||a.row.code.localeCompare(b.row.code));
   if(updateImages){
@@ -98,6 +104,8 @@ export function mountCustomScreener(document){
    li.append(a);return li;
   }));
   if(!matches.length)list.append(e('li',incomplete?'已核對範圍暫無命中。':'目前無符合條件股票。','cs-empty'));
+  if(waiting.length){list.append(e('li','等待確認（不列正式候選）','cs-empty'));for(const {row,risk} of waiting)list.append(e('li',row.code+' '+row.name+'｜'+risk.reasons.join('；')));}
+  if(selected.id==='tangled_ma_breakout')list.append(e('li','隔日開高超過3%先不追；開盤失守原突破價先等重新站回。盤中資料須人工確認。','cs-empty'));
   more.hidden=sorted.length<=limit;
   diagnostics.hidden=!incomplete;
   diagnostics.replaceChildren(e('summary','查看缺漏欄位'));

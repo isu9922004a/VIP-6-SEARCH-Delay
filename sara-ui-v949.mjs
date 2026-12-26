@@ -1,3 +1,4 @@
+import {loadVerifiedLiquidity} from './strategy-liquidity-v957.mjs';
 import {stockOutlook} from './stock-breakout-ui-v951.mjs?v=V9.53-PATTERN1';
 import {stockBreakout} from './stock-breakout-v951.mjs';
 import {dailyVolume} from './daily-volume-v949.mjs';
@@ -45,8 +46,9 @@ export function mountSara(host,e){
   info.append(e('summary','查個股風險・判斷方式'),lookup,result,progress,
    e('p','優先看前 20 天高點，沒突破時再看前 5 天。突破日算第一天，連兩天收在上方才算站穩。突破後 3 個交易日內，收盤跌破原高點就標記失敗。'),
    e('p','突破量至少是前 5 天均量的 1.25 倍，股價拉回時最低價接近防守價上方 1% 以內或更低，收盤守住且量比突破日少，才算帶量突破後拉回量縮。'),
-   e('p','站穩、帶量突破、拉回量縮，且沒有過熱、放量長上影或力道減弱才列低風險。尚待確認列中風險，突破失敗列高風險。風險獨立顯示，不改變型態排名。'));
+   e('p','站穩、帶量突破、拉回量縮，且沒有過熱、放量長上影或力道減弱才列低風險。尚待確認列中風險，突破失敗列高風險。高風險候選另列等待確認，不改原型態分數。隔日開高超過3%先不追；失守原突破價須重新站回。盤中由使用者確認。'));
   content.append(jump,intro,info);
+  if(board.waiting?.length){const waiting=e('details');waiting.append(e('summary','等待確認 '+board.waiting.length+' 檔（不列正式候選）'));for(const row of board.waiting)waiting.append(e('p',row.code+' '+row.name+'｜'+row.grade+' 級｜'+row.risk.reasons.join('；')));content.append(waiting);}
   for(const group of board.groups){
    const section=e('section',null,'sara-group'),header=e('div',null,'sara-header');
    const go=e('button',group.grade+' 級 · '+group.rows.length+' 檔');
@@ -72,6 +74,7 @@ export function mountSara(host,e){
      e('span','單日總成交量 '+r.guide.volumeText,'sara-caption sara-volume'),e('span',r.guide.title,'sara-caption'));
     const watch=r.guide.watch;
     link.append(e('span','假突破風險 '+watch.brief,'sara-caption risk-'+watch.level));
+    for(const warning of group.rows[i].breakoutReviewV958?.warnings||[])link.append(e('span',warning,'sara-caption risk-mid'));
     const detail=e('details',null,'sara-track');
     detail.append(e('summary','看追蹤紀錄'),e('p','單日總成交量 '+dailyVolume(group.rows[i].p.volumeShares,true)),e('p',watch.detail),e('p','另外留意　'+r.guide.risk));
     item.append(link,detail);list.append(item);
@@ -91,7 +94,10 @@ export function mountSara(host,e){
   try{
    const [data,market]=await Promise.all([read('pattern-v948.json'),read('market/latest.json')]);
    if(id!==epoch)return;
-   const board=saraRanking(data,market,taipeiLatestScreenDay(market.marketCalendar));
+   const date=taipeiLatestScreenDay(market.marketCalendar);
+   const admission=await loadVerifiedLiquidity({date,market,readText:async path=>{const response=await fetch(new URL(path,import.meta.url),{cache:'no-store',signal:AbortSignal.timeout(12000)});if(!response.ok)throw Error('尚未發布');return response.text();}});
+   if(id!==epoch)return;if(!admission)throw Error('同日風險尚未核驗');
+   const board=saraRanking(data,market,date,admission);
    if(!board)throw Error('無法核驗');
    render(board,data,market);
   }catch{
