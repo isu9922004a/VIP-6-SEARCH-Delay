@@ -64,6 +64,7 @@ function stampRelease(html){
     'ui-polish-v85.js':'V9.51-MOBILE1',
     'research-v83/workspace-v831.js':'V9.51-MOBILE1'
   }))stamp(asset+'?v='+old,asset+'?v=V9.60-COURSE1');
+  if(v==='V9.60')for(const asset of ['viewport-mode-v90.js','ui-polish-v85.js'])stamp(asset+'?v=V9.60-COURSE1',asset+'?v=V9.60-STRATEGY14');
   return html;
 }
 const optional=['kronos-future-core-v1.js','kronos-future-share-config-v873.js','kronos-future-shares-v873.js','kronos-future-report-v1.js'];

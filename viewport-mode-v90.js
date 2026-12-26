@@ -182,7 +182,9 @@
         <a class="mobile-sheet-link" href="./n-hook-ma10.html"><strong>📈 10｜10 天均線 N 字勾（多）</strong><small>拉回守住 10MA 轉強</small></a>
         <a class="mobile-sheet-link" href="./quant-strategies.html?tab=squeeze"><strong>🔬 11｜橫盤蓄勢（多）</strong><small>起漲前安靜暖身股</small></a>
         <a class="mobile-sheet-link" href="./quant-strategies.html?tab=flag"><strong>🚩 12｜強勢休息（多）</strong><small>漲多休息沒跌破 5 日線</small></a>
-        <a class="mobile-sheet-link" href="./quant-strategies.html?tab=filters" style="grid-column:1/-1"><strong>🔎 教材多空研究濾網</strong><small>回檔再轉強（多）｜爆量三日未創高（空）</small></a>
+        <a class="mobile-sheet-link" href="./quant-strategies.html?tab=s13"><strong>13｜回檔再轉強（多）</strong><small>拉回守月線後重新轉強</small></a>
+        <a class="mobile-sheet-link" href="./quant-strategies.html?tab=s14"><strong>14｜爆量三日未創高（空）</strong><small>偏空風險提醒，非放空指令</small></a>
+        <a class="mobile-sheet-link" href="./quant-strategies.html?tab=filters" style="grid-column:1/-1"><strong>🔎 13／14 多空策略總覽</strong><small>正式觀察與風險提醒</small></a>
         <a class="mobile-sheet-link" href="./quant-strategies.html?tab=perf"><strong>🏆 歷史成績單</strong><small>1週／2週／1個月真實統計</small></a>
       </div>
     `;

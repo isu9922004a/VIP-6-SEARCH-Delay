@@ -127,7 +127,7 @@ async function assertGoldControls(page,width,file,phase,fixture=false){
     assert.equal(await nHook.count(),1);
     assert.ok((await nHook.boundingBox()).height>=44,'10th strategy should have a 44 px touch target');
     assert.ok(await nHook.isVisible(),'10th strategy entry should be visible inside strategy sheet');
-    for(const tab of ['squeeze','flag','filters','perf'])assert.ok(await page.locator('#mobileStrategySheetV90 a[href="./quant-strategies.html?tab='+tab+'"]').isVisible(),tab);
+    for(const tab of ['squeeze','flag','s13','s14','filters','perf'])assert.ok(await page.locator('#mobileStrategySheetV90 a[href="./quant-strategies.html?tab='+tab+'"]').isVisible(),tab);
     await page.keyboard.press('Escape');
     await page.locator('.quant-disclosures > summary').click();
     assert.match(await page.locator('.quant-disclosures').innerText(),/尚無可驗證/);
@@ -203,6 +203,14 @@ async function assertGoldControls(page,width,file,phase,fixture=false){
     assert.ok(c>=4.5,file+' '+colorScheme+' contrast '+c);
     await assertGoldControls(page,width,file,colorScheme);
     if(file==='quant-strategies.html'){
+     for(const [tab,id,other] of [['s13','回檔再轉強（多）','爆量三日未創高（空）'],['s14','爆量三日未創高（空）','回檔再轉強（多）']]){
+      await page.goto(new URL(file+'?tab='+tab,base).href,{waitUntil:'domcontentloaded'});
+      await page.waitForFunction(t=>!document.querySelector('#panel-'+t).hidden&&!/正在載入|核對最近/.test(document.querySelector('#status').textContent),tab);
+      assert.equal(await page.locator('[data-tab='+tab+']').getAttribute('aria-selected'),'true');
+      const status=await page.locator('#status').innerText(),list=page.locator('#list-'+tab);
+      if(status.includes('尚未核驗'))assert.equal(await list.locator('.card').count(),0);
+      else {const content=await list.innerText();assert.ok(content.includes(id));assert.ok(!content.includes(other));assert.match(content,tab==='s13'?/正式盤後觀察.*等待確認/:/不列可放空名單/);}
+     }
      const filters=page.locator('[data-tab=filters]');
      await filters.click();
      await page.waitForFunction(()=>!document.querySelector('#panel-filters').hidden&&!document.querySelector('#status').textContent.includes('核對最近'));

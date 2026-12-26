@@ -58,14 +58,16 @@ code{background:var(--elevated);padding:.1rem .35rem;border-radius:.3rem;font-si
 <header>
   <a href="./">← 返回石頭少爺總覽 V9.60</a>
   <h1>選股共振與歷史成績單</h1>
-  <p class="sub">新手白話版：幫你直接看出「哪些股票好幾套方法都看中」、「有沒有官方紅燈警示」，以及「歷史假設交易扣除成本後的結果」。</p>
+  <p class="sub">新手白話版：14 套盤後策略各自查詢，並可查看多套方法同時看中的股票、官方紅燈警示，以及歷史假設交易的結果。</p>
 </header>
 
 <div class="tabs" role="tablist" aria-label="功能分頁">
   <button class="tab" type="button" role="tab" data-tab="consensus" aria-selected="true">🤝 多套同時看中（多）</button>
   <button class="tab" type="button" role="tab" data-tab="squeeze" aria-selected="false">11｜橫盤蓄勢（多）</button>
   <button class="tab" type="button" role="tab" data-tab="flag" aria-selected="false">12｜強勢休息（多）</button>
-  <button class="tab" type="button" role="tab" data-tab="filters" aria-selected="false">教材多空濾網</button>
+  <button class="tab" type="button" role="tab" data-tab="s13" aria-selected="false">13｜回檔再轉強（多）</button>
+  <button class="tab" type="button" role="tab" data-tab="s14" aria-selected="false">14｜爆量三日未創高（空）</button>
+  <button class="tab" type="button" role="tab" data-tab="filters" aria-selected="false">13／14 多空策略總覽</button>
   <button class="tab" type="button" role="tab" data-tab="perf" aria-selected="false">🏆 歷史成績單</button>
 </div>
 
@@ -76,7 +78,7 @@ code{background:var(--elevated);padding:.1rem .35rem;border-radius:.3rem;font-si
   <ol id="list-consensus" class="cards"></ol>
   <details>
     <summary>新手必看：什麼是「多套同時看中」與「官方紅燈」？</summary>
-    <p>單一種選股方法有時候會誤判。這裡會把今日可比對的九套做多觀察方法（1～6、10、11、12）全部比對一遍，如果同一檔股票<strong>被 2 種以上的方法同時挑中</strong>，就會出現在這裡。</p>
+    <p>單一種選股方法有時候會誤判。這裡會把今日可比對的九套做多觀察方法（1～6、10、11、12）全部比對一遍，如果同一檔股票<strong>被 2 種以上的方法同時挑中</strong>，就會出現在這裡。第13套與第14套先保留獨立風險分級，不計入這份九套方法的共振數量。</p>
     <p>名單共振不代表勝率提升。同時會幫你對照官方「注意／處置／特殊股」名單：標示<strong>官方紅燈</strong>的股票代表最近波動異常或有交易限制，新手建議先觀望。Telegram 可輸入 <code>/consensus</code> 查詢。</p>
   </details>
 </section>
@@ -99,7 +101,15 @@ code{background:var(--elevated);padding:.1rem .35rem;border-radius:.3rem;font-si
   </details>
 </section>
 
-<section id="panel-filters" role="tabpanel" hidden><p class="plain">獨立教材研究，不改原12套正式榜單。多方需等風險確認；空方僅提示避免追多。</p><ol id="list-filters" class="cards"></ol><details><summary>兩組濾網如何使用？</summary><p>回檔再轉強（多）：確認收盤站上昨日高點與短均線；高檔爆量三天未創高（空）：提醒動能可能衰竭。無同日核驗資料不顯示名單。Telegram 可輸入 /filters。</p></details></section>
+<section id="panel-s13" role="tabpanel" hidden>
+  <ol id="list-s13" class="cards"></ol>
+  <details><summary>13｜回檔再轉強（多）怎麼看？</summary><p>先前上漲的股票拉回但沒跌破月線，今天收盤重新轉強。只有既定流動性、防假突破與風險核對通過才列正式盤後觀察；其他分開列等待確認。Telegram 可輸入 <code>/s13</code>。</p></details>
+</section>
+<section id="panel-s14" role="tabpanel" hidden>
+  <ol id="list-s14" class="cards"></ol>
+  <details><summary>14｜爆量三日未創高（空）怎麼看？</summary><p>放量衝高後三天沒有再創高，而且收盤轉弱，提醒可能漲不動。列入正式風險觀察，不列可放空名單，也不能僅憑這項訊號直接放空。Telegram 可輸入 <code>/s14</code>。</p></details>
+</section>
+<section id="panel-filters" role="tabpanel" hidden><p class="plain">第13、14套正式盤後策略，與原有12套各自獨立；不改原榜或共振計算。多方區分正式觀察和等待確認；空方為風險提醒。</p><ol id="list-filters" class="cards"></ol><details><summary>兩套策略如何使用？</summary><p>回檔再轉強（多）：確認收盤站上昨日高點與短均線；高檔爆量三天未創高（空）：提醒動能可能衰竭。無同日核驗資料不顯示名單。Telegram 可輸入 <code>/filters</code>。</p></details></section>
 
 <section id="panel-perf" role="tabpanel" hidden>
   <h2>短線歷史風險檢查（多）｜隔天、第3天、第5天</h2>
@@ -138,7 +148,7 @@ code{background:var(--elevated);padding:.1rem .35rem;border-radius:.3rem;font-si
 </main>
 <script type="module">
 import {loadVerifiedLiquidity,verifyQuantBoard,partitionQuantWatchlist,verifyShortPerformance} from "./strategy-liquidity-v957.mjs?v=V9.60-RISK1";
-import {COURSE_SCHEMA,COURSE_DEFS,COURSE_NOTICE,verifyCourseFilters,labelNumber} from "./course-filters-v960.mjs?v=V9.60-COURSE1";
+import {COURSE_SCHEMA,COURSE_DEFS,verifyCourseFilters,labelNumber} from "./course-filters-v960.mjs?v=V9.60-COURSE1";
 const statusEl = document.getElementById('status');
 const fmt = (n, d = 2) => Number.isFinite(n) ? Number(n).toLocaleString('zh-TW', {maximumFractionDigits: d}) : '—';
 const signed = n => Number.isFinite(n) ? `${n > 0 ? '+' : ''}${fmt(n)}%` : '—';
@@ -296,13 +306,15 @@ function renderPerfRows(data) {
   }));
 }
 
-const schemas={filters:['course-filters',COURSE_SCHEMA],consensus:['consensus','STRATEGY_CONSENSUS_V1'],squeeze:['bollinger-squeeze','BOLLINGER_SQUEEZE_V1'],flag:['high-flag','HIGH_FLAG_RELAY_V1'],perf:['perf-5d','STRATEGY_PERF_5D_V1']};
+const courseTabs=['s13','s14','filters'];
+const courseNum={PULLBACK_LONG:13,STALL_SHORT:14};
+const schemas={s13:['course-filters',COURSE_SCHEMA],s14:['course-filters',COURSE_SCHEMA],filters:['course-filters',COURSE_SCHEMA],consensus:['consensus','STRATEGY_CONSENSUS_V1'],squeeze:['bollinger-squeeze','BOLLINGER_SQUEEZE_V1'],flag:['high-flag','HIGH_FLAG_RELAY_V1'],perf:['perf-5d','STRATEGY_PERF_5D_V1']};
 let generation=0;
 async function renderTab(tab) {
   const gen=++generation;
   activeTab=tab;
   document.querySelectorAll('.tab').forEach(btn=>btn.setAttribute('aria-selected',String(btn.dataset.tab===tab)));
-  ['consensus','squeeze','flag','filters','perf'].forEach(t=>document.getElementById('panel-'+t).hidden=t!==tab);
+  ['consensus','squeeze','flag','s13','s14','filters','perf'].forEach(t=>document.getElementById('panel-'+t).hidden=t!==tab);
   const list=document.getElementById(tab==='perf'?'perf-body':'list-'+tab);
   list.replaceChildren();
   if(tab==='perf'){delete cache['./data/perf-5d/latest.json'];renderShortPerf(null);}
@@ -321,27 +333,38 @@ async function renderTab(tab) {
       if(gen!==generation)return;cache[path]=d;renderShortPerf(short);renderPerfRows(d);return;
     }
     const artifact=await loadVerifiedLiquidity({date,market,readText:read});
-    if(tab==='filters'){
+    if(courseTabs.includes(tab)){
       const board=await verifyCourseFilters({board:d,market,index,calendar,liquidity:artifact});
       if(!board)throw Error('COURSE_RECEIPT');
       if(gen!==generation)return;
       statusEl.textContent=board.asOf+' 盤後｜已核對 '+board.evaluated+'/'+board.universe+' 檔｜流動性排除 '+board.liquidityExcluded+'｜資料待核 '+board.dataPending;
       const nodes=[];
-      for(const def of COURSE_DEFS){
+      for(const def of COURSE_DEFS.filter(d=>tab==='filters'||tab==='s'+courseNum[d.id])){
         const rs=board.rows.filter(r=>r.id===def.id),li=document.createElement('li');li.className='card';
-        const title=document.createElement('h2');title.textContent=def.name+'｜'+rs.length+' 檔（非排名）';
-        const detail=document.createElement('p');detail.className='plain';detail.textContent=def.description;li.append(title,detail);
-        if(!rs.length){const none=document.createElement('p');none.textContent='已核對範圍內無符合觀察條件個股。';li.append(none);}
+        const isLong=def.id==='PULLBACK_LONG',number=courseNum[def.id];
+        const observe=rs.filter(r=>r.state==='OBSERVE'),waiting=rs.filter(r=>r.state==='WAIT'),risks=rs.filter(r=>r.state==='RISK');
+        const title=document.createElement('h2');title.textContent=number+'｜'+def.name+'｜'+rs.length+' 檔符合型態';
+        const summary=document.createElement('p');summary.className='plain';
+        summary.textContent=isLong?'正式盤後觀察 '+observe.length+' 檔｜等待確認 '+waiting.length+' 檔（不列正式觀察）':'偏空風險 '+risks.length+' 檔（不列可放空名單）';
+        const detail=document.createElement('p');detail.className='plain';detail.textContent=def.description;li.append(title,summary,detail);
+        const evidence=document.createElement('p');evidence.className='plain';
+        evidence.textContent=isLong?'初步歷史驗證（2026/12/1–12/17 訊號）：扣成本後隔日 40.71%（140筆）、第3日 47.86%（140筆）、第5日 50.72%（138筆）。樣本有限，尚未證明為穩定高勝率策略。':'尚無足夠歷史績效與放空成交資料，不提供放空勝率或買賣觸發價。';
+        li.append(evidence);
+        if(!rs.length){const none=document.createElement('p');none.textContent='已核對範圍內無符合型態個股。';li.append(none);}
         nodes.push(li);
-        for(const r of rs){
-          const item=document.createElement('li');item.className='card';const h=document.createElement('h2');h.textContent=r.code+' '+r.name+'｜'+fmt(r.close)+' 元';
-          const badge=makeBadge(({OBSERVE:'偏多觀察',WAIT:'等待確認',RISK:'偏空風險'})[r.state],r.state==='OBSERVE'?'sky':'warn');
-          const text=document.createElement('p');text.className='plain';text.textContent=[r.detail,...r.reasons].join('；');
-          const a=document.createElement('a');a.href='./?stock='+encodeURIComponent(r.code);a.textContent='查看個股完整分析 →';
-          item.append(h,badge,text,a);nodes.push(item);
+        for(const [heading,group] of (isLong?[['正式盤後觀察（非買點）',observe],['等待確認（不列正式觀察）',waiting]]:[['偏空風險（僅提醒避免追多）',risks]])){
+          if(!group.length)continue;
+          const groupHead=document.createElement('li');groupHead.className='empty';groupHead.textContent=heading+'｜'+group.length+' 檔（依代號，非排名）';nodes.push(groupHead);
+          for(const r of group){
+            const item=document.createElement('li');item.className='card';const h=document.createElement('h2');h.textContent=r.code+' '+r.name+'｜'+fmt(r.close)+' 元';
+            const badge=makeBadge(({OBSERVE:'正式盤後觀察',WAIT:'等待確認',RISK:'偏空風險'})[r.state],r.state==='OBSERVE'?'sky':'warn');
+            const text=document.createElement('p');text.className='plain';text.textContent=[r.detail,...r.reasons].join('；');
+            const a=document.createElement('a');a.href='./?stock='+encodeURIComponent(r.code);a.textContent='查看個股完整分析 →';
+            item.append(h,badge,text,a);nodes.push(item);
+          }
         }
       }
-      const notice=document.createElement('li');notice.className='empty';notice.textContent=COURSE_NOTICE;list.replaceChildren(notice,...nodes);return;
+      const notice=document.createElement('li');notice.className='empty';notice.textContent='日線教材延伸正式策略，非老師原始公式、買進推薦排名或即時買賣訊號。空方僅提醒避免追多，不代表可放空或可當沖。';list.replaceChildren(notice,...nodes);return;
     }
     const view=partitionQuantWatchlist(d,market,artifact,{consensus:tab==='consensus'});
     if(!view)throw Error('RISK_RECEIPT');
@@ -368,7 +391,7 @@ document.querySelectorAll('.pill').forEach(btn => btn.addEventListener('click', 
   if (activeTab === 'perf' && cache['./data/perf-5d/latest.json']) renderPerfRows(cache['./data/perf-5d/latest.json']);
 }));
 const initial = new URLSearchParams(location.search).get('tab');
-renderTab(['consensus', 'squeeze', 'flag', 'filters', 'perf'].includes(initial) ? initial : 'consensus');
+renderTab(['consensus', 'squeeze', 'flag', 's13', 's14', 'filters', 'perf'].includes(initial) ? initial : 'consensus');
 </script>
 </body>
 </html>
