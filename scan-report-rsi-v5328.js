@@ -17,36 +17,71 @@ function validMarketSnapshot(s){
  const d=P.date(snapshotDateCompact(s)),twse=rows.filter(q=>q.market==='TWSE').length,tpex=rows.filter(q=>q.market==='TPEX').length;
  return s?.marketCoverageReady===true&&!!d&&(!s.tradeDateIso||P.date(s.tradeDateIso)===d)&&rows.length>=1000&&Number.isFinite(total)&&total===rows.length&&twse>0&&tpex>0&&twse===Number(s.counts.twseRows)&&tpex===Number(s.counts.tpexRows)&&twse+tpex===total&&new Set(rows.map(q=>String(q.code))).size===total&&rows.every(q=>P.date(q.quoteDate)===d)&&['twseQuotes','tpexQuotes'].every(k=>!s.sourceMeta?.[k]?.finalDate||P.date(s.sourceMeta[k].finalDate)===d);
 }
-// Derive the expected session from the Taipei clock and the trusted snapshot's
-// official calendar, independently of the snapshot's own tradeDate.
-function expectedSnapshotDate(s){
+// The holiday endpoint rolls to the next year before December ends. A sparse
+// list of emergency closures is NOT annual coverage. Use the independently
+// verified TAIEX trading-session list; never derive sessions from weekdays alone.
+const HOLIDAY_SOURCE='https://openapi.twse.com.tw/v1/holidaySchedule/holidaySchedule';
+const CALENDAR_URLS=['./data/index/TAIEX.json',new URL('../index/TAIEX.json',CANONICAL_MARKET_BASE).href];
+const isSha=v=>typeof v==='string'&&/^[a-f0-9]{64}$/.test(v);
+const isoDate=v=>typeof v==='string'&&P.date(v)===v;
+function verifiedCalendar(index){
+ const c=index?.tradingCalendar,year=String(c?.coverageYear||''),dates=c?.dates;
+ if(index?.symbol!=='TAIEX'||index.market!=='TWSE_INDEX'||index.completed!==true||!isoDate(index.closeDate)||
+    c?.verified!==true||c.source!==HOLIDAY_SOURCE||!isSha(c.sourceSha256)||!/^\d{4}$/.test(year)||
+    !Array.isArray(dates)||!dates.length||!dates.every((d,i)=>isoDate(d)&&(!i||dates[i-1]<d))||!dates.includes(index.closeDate))return null;
+ const annual=dates.filter(d=>d.startsWith(year+'-'));
+ // Annual evidence must actually span the advertised year, not only a few
+ // emergency dates or the current month.
+ if(annual.length<100||!annual[0].startsWith(year+'-01')||!annual.at(-1).startsWith(year+'-12'))return null;
+ const next=c.nextYearEvidence,nextYear=String(Number(year)+1);
+ const tail=dates.filter(d=>d>year+'-12-31');
+ const nextReady=next?.year===nextYear&&isoDate(next.start)&&isoDate(next.end)&&next.start===nextYear+'-01-01'&&next.end.startsWith(nextYear+'-')&&next.start<=next.end&&
+  next.twse?.source===HOLIDAY_SOURCE&&isSha(next.twse.sourceSha256)&&/^https:\/\/(?:dsp|www)\.tpex\.org\.tw\/storage\/eb_data\//.test(next.tpex?.source||'')&&isSha(next.tpex?.sourceSha256)&&
+  tail.length>0&&tail[0]===next.expectedFirst&&tail.every(d=>d>=next.start&&d<=next.end);
+ if(tail.length&&!nextReady)return null;
+ const historicalReady=c.historicalSource==='https://www.twse.com.tw/exchangeReport/FMTQIK'&&isSha(c.historicalSnapshotHash);
+ // Actual completed historical sessions may extend into the prior year.
+ // Only accept historical coverage through the independently completed index.
+ const covers=d=>d.startsWith(year+'-')||(nextReady&&d>=next.start&&d<=next.end)||
+  (historicalReady&&d>=dates[0]&&d<=index.closeDate&&d<year+'-01-01');
+ return {dates:new Set(dates),covers};
+}
+async function loadVerifiedCalendar(){
+ for(const url of CALENDAR_URLS){
+  try{
+   const r=await fetch(url+'?_fresh='+Date.now(),{cache:'no-store',headers:{Accept:'application/json'},signal:AbortSignal.timeout(6000)});
+   if(r.ok){const cal=verifiedCalendar(await r.json());if(cal)return cal;}
+  }catch(_){/* only the next fixed, trusted source may be tried */}
+ }
+ return null;
+}
+function expectedSnapshotDate(s,calendar){
  const clock=taipeiClock(),today=P.date(clock.compact),cal=s.marketCalendar||{},closures=Array.isArray(cal.closures)?cal.closures:[],special=Array.isArray(cal.specialTradingDates)?cal.specialTradingDates:[];
- const dates=[...closures,...special].map(x=>P.date(x?.date)),calendarReady=cal.ready===true&&/^https:\/\/openapi\.twse\.com\.tw\/v1\/holidaySchedule\/holidaySchedule\/?$/.test(cal.source||'')&&dates.length>0&&dates.every(Boolean);
- const closed=new Set(closures.map(x=>P.date(x.date))),opened=new Set(special.map(x=>P.date(x.date))),years=new Set(dates.filter(Boolean).map(d=>d.slice(0,4)));
- if([...closed].some(d=>opened.has(d)))throw Error('備援交易日曆的開休市日期衝突');
- if(!calendarReady){
+ const sourceReady=cal.ready===true&&cal.source===HOLIDAY_SOURCE;
+ const closed=new Set(sourceReady?closures.map(x=>P.date(x.date)):[]),opened=new Set(sourceReady?special.map(x=>P.date(x.date)):[]);
+ if(closed.has(null)||opened.has(null)||[...closed].some(d=>opened.has(d)))throw Error('備援交易日曆的開休市日期衝突');
+ if(!calendar){
+  // A complete, independently same-day two-market quote can prove TODAY
+  // after the cutoff, but cannot prove what a previous completed day was.
   const weekday=new Date(today+'T00:00:00Z').getUTCDay();
-  if(clock.minutes>=17*60+35&&weekday>=1&&weekday<=5&&P.date(snapshotDateCompact(s))===today)return {date:today,basis:'今日17:35後，兩市場同日完整報價',clock};
+  if(clock.minutes>=17*60+35&&!closed.has(today)&&(opened.has(today)||weekday>=1&&weekday<=5)&&P.date(snapshotDateCompact(s))===today)return {date:today,basis:'今日17:35後，兩市場同日完整報價',clock};
   throw Error('備援缺少可核對的官方交易日曆，無法確認最新完成交易日');
  }
  const cursor=new Date(today+'T00:00:00Z');if(clock.minutes<17*60+35)cursor.setUTCDate(cursor.getUTCDate()-1);
  for(let i=0;i<32;i++,cursor.setUTCDate(cursor.getUTCDate()-1)){
-  const d=cursor.toISOString().slice(0,10),weekday=cursor.getUTCDay();
-  if(!years.has(d.slice(0,4)))throw Error('備援交易日曆未涵蓋所需年度 '+d.slice(0,4));
-  if(opened.has(d)||weekday>=1&&weekday<=5&&!closed.has(d))return {date:d,basis:'臺北17:35完成窗口＋官方開休市日曆',clock};
+  const d=cursor.toISOString().slice(0,10);
+  if(!calendar.covers(d))throw Error('備援交易日曆未涵蓋所需日期 '+d);
+  const trading=calendar.dates.has(d);
+  // A newly announced closure or special session must not be silently
+  // overridden by an older annual schedule. Wait for matching evidence.
+  if(trading&&closed.has(d)||!trading&&opened.has(d))throw Error('備援年度交易日曆與官方開休市公告衝突 '+d);
+  if(trading)return {date:d,basis:'臺北17:35完成窗口＋已核驗官方年度交易日曆',clock};
  }
  throw Error('備援交易日曆無法確認最近完成交易日');
 }
-function shouldRequireToday(s){
- const t=taipeiClock(),closures=Array.isArray(s?.marketCalendar?.closures)?s.marketCalendar.closures:[],special=Array.isArray(s?.marketCalendar?.specialTradingDates)?s.marketCalendar.specialTradingDates:[];
- const same=x=>String(x?.date||'').replace(/\D/g,'')===t.compact;
- if(special.some(same))return t.minutes>=17*60+35;
- if(closures.some(same)||['Sat','Sun'].includes(t.weekday))return false;
- return t.minutes>=17*60+35;
-}
-function snapshotBundle(s,url){
+function snapshotBundle(s,url,calendar){
  if(!validMarketSnapshot(s))throw Error('備援市場筆數、兩市場日期或重複代號核對未通過');
- const timing=expectedSnapshotDate(s);if(P.date(snapshotDateCompact(s))!==timing.date)throw Error(`備援快照日期不符：收到 ${P.date(snapshotDateCompact(s))}／預期 ${timing.date}`);
+ const timing=expectedSnapshotDate(s,calendar);if(P.date(snapshotDateCompact(s))!==timing.date)throw Error(`備援快照日期不符：收到 ${P.date(snapshotDateCompact(s))}／預期 ${timing.date}`);
  const d=snapshotDateCompact(s),iso=d.slice(0,4)+'-'+d.slice(4,6)+'-'+d.slice(6),rows=s.rows||[];
  const map=new Map(rows.map(q=>[String(q.code),{...q,quoteDate:P.date(q.quoteDate||d)||iso}]));
  const sectorMap=new Map(rows.map(q=>[String(q.code),{industry:q.industry||q.industryName||'',industryCode:q.industryCode||'',industryName:q.industryName||q.industry||''}]));
@@ -79,8 +114,9 @@ async function fetchSnapshotCandidate(url,timeoutMs=15000){
  return {snapshot:s,url};
 }
 async function freshGithubBundleFallback(originalError,{researchOnly=false}={}){
+ const calendarPromise=loadVerifiedCalendar();
  if(researchOnly){
-  try{return await Promise.any([CANONICAL_MARKET_BASE+'latest.json',LOCAL_MARKET_LATEST].map(async url=>{const hit=await fetchSnapshotCandidate(url,6000);if(!hit)throw Error('官方市場快照暫時無法讀取');return snapshotBundle(hit.snapshot,hit.url);}));}
+  try{return await Promise.any([CANONICAL_MARKET_BASE+'latest.json',LOCAL_MARKET_LATEST].map(async url=>{const hit=await fetchSnapshotCandidate(url,6000);if(!hit)throw Error('官方市場快照暫時無法讀取');return snapshotBundle(hit.snapshot,hit.url,await calendarPromise);}));}
   catch(error){throw Error('行情還沒確認完整：'+[...new Set((error.errors||[error]).map(e=>String(e.message||e)))].join('；'));}
  }
  const diagnostics=[];
@@ -89,7 +125,7 @@ async function freshGithubBundleFallback(originalError,{researchOnly=false}={}){
   for(const url of [CANONICAL_MARKET_BASE+'latest.json',LOCAL_MARKET_LATEST]){
    try{
     const hit=await fetchSnapshotCandidate(url);if(!hit)continue;
-    return snapshotBundle(hit.snapshot,hit.url);
+    return snapshotBundle(hit.snapshot,hit.url,await calendarPromise);
    }catch(e){diagnostics.push(String(e?.message||e));/* 下一來源／下一輪 */}
   }
  }
@@ -140,10 +176,16 @@ if(typeof loader==='function')root.loadMarketBundleFromWorkerV3766=async functio
  let b;
  try{b=await loader.apply(this,args);const audit=root.ShitouSelectionDataV2?.inspectSnapshot?.(b);if(audit&&!audit.ok)throw Error('Worker快照交接未通過：'+audit.issues.join('；'));}
  catch(error){b=await freshGithubBundleFallback(error,{researchOnly:args[1]?.researchOnly===true});}
- try{
-  const meta=b?.meta||{},target=P.date(meta.targetTradeDate||meta.completedTradeDate),today=P.date(taipeiClock().compact);
-  if(shouldRequireToday({marketCalendar:meta.marketCalendar})&&target&&today&&target!==today)b=await freshGithubBundleFallback(new Error('今日盤後市場快照尚未同步'),{researchOnly:args[1]?.researchOnly===true});
- }catch(_){/* 由後續正式驗證處理 */}
+ const meta=b?.meta||{},target=P.date(meta.targetTradeDate||meta.completedTradeDate),today=P.date(taipeiClock().compact);
+ if(taipeiClock().minutes>=17*60+35&&target&&today&&target!==today&&meta.source!=='GITHUB_SNAPSHOT_FALLBACK'){
+  const calendar=await loadVerifiedCalendar();
+  let timing;
+  try{timing=expectedSnapshotDate({marketCalendar:meta.marketCalendar,tradeDateIso:target},calendar);}
+  catch(_){/* Primary Worker has its own timeliness audit; no calendar inference here. */}
+  // If independent evidence positively establishes a newer session, do NOT
+  // silently return the stale Worker result when replacement also fails.
+  if(timing&&timing.date!==target)b=await freshGithubBundleFallback(new Error('最新完成交易日市場快照尚未同步'),{researchOnly:args[1]?.researchOnly===true});
+ }
  return P.applyStatus(b,await statusFor(b));
 };
 function restricted(bundle){const groups={},map=new Map();for(const [code,q] of bundle.map){const decision=P.classify(code,q,bundle.sectorMap?.get(code),bundle.meta);if(decision.excluded){(groups[decision.key]||(groups[decision.key]=[])).push({code,name:q.name||code,reason:decision.reason});}else map.set(code,q);}return {bundle:{...bundle,map},groups};}

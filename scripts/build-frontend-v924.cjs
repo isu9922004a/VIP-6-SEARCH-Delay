@@ -20,6 +20,7 @@ function stampRelease(html){
   stamp('<span class="ui-release-short">'+template+'</span>','<span class="ui-release-short">'+v+'</span>');
   stamp('ux-enhance-v1.js?v=9.1LX','ux-enhance-v1.js?v='+v+'-SESSION1');
   stamp('version-v50.js?v='+template+'-RELEASE1','version-v50.js?v='+v+'-RELEASE1');
+  stamp('scan-report-rsi-v5328.js?v=V8.7.2','scan-report-rsi-v5328.js?v='+v+'-CALENDAR1');
   stamp('chips-health-panel-v935.js?v=V9.35-P2I','chips-health-panel-v935.js?v=V9.35-RELEASE1');
   if(v==='V9.42'||quant){
     stamp('chips-sector-ui-v1.js?v=V9.30-CHIPS-OFFICIAL3','chips-sector-ui-v1.js?v=V9.42-STOCKLINK1');
