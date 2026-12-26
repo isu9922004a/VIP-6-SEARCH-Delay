@@ -56,6 +56,14 @@ function stampRelease(html){
     'research-v83/workspace-v831.js':'V9.31-THREE-GATE1'
   }))stamp(asset+'?v='+previous,asset+'?v='+(['V9.49','V9.50','V9.51','V9.53','V9.54','V9.55','V9.56','V9.57','V9.58','V9.59','V9.60'].includes(v)?'V9.51-MOBILE1':'V9.45-STRATEGY1'));
   if(['V9.57','V9.58','V9.59','V9.60'].includes(v))for(const [asset,old] of Object.entries({'strong-stock-ui-v47.js':'V9.40-SELECTION1','macd-plus-ui-v1.js':'V9.40-SELECTION1','nextday-daytrade-ui-v1.js':'V9.51-MOBILE2-SCENARIO1','strategy-low-base-ui-v929.js':'V9.43-QUICK1-RANK','main-force-lifeline-ui-v97.js':'V9.43-LIFEQUICK1-RANK'}))stamp(asset+'?v='+old,asset+'?v='+v+'-LIQUIDITY1'+(['strong-stock-ui-v47.js','macd-plus-ui-v1.js'].includes(asset)?'-REVIEW958':''));
+  if(v==='V9.60')for(const [asset,old] of Object.entries({
+    'strategy-extensions-v1.js':v+'-ENTRY1-SCENARIO1-PATTERN1-PRICE2-B2PROG1-REVIEW958',
+    'main-force-lifeline-ui-v97.js':v+'-LIQUIDITY1',
+    'strategy-low-base-ui-v929.js':v+'-LIQUIDITY1',
+    'viewport-mode-v90.js':'V9.51-MOBILE1',
+    'ui-polish-v85.js':'V9.51-MOBILE1',
+    'research-v83/workspace-v831.js':'V9.51-MOBILE1'
+  }))stamp(asset+'?v='+old,asset+'?v=V9.60-COURSE1');
   return html;
 }
 const optional=['kronos-future-core-v1.js','kronos-future-share-config-v873.js','kronos-future-shares-v873.js','kronos-future-report-v1.js'];
@@ -108,3 +116,4 @@ if(require.main===module){
   console.log(JSON.stringify(result.manifest));
 }
 module.exports={build,stampRelease};
+
