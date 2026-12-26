@@ -48,6 +48,7 @@ on:
       - 'strategy-liquidity-v957.mjs'
       - 'strategy-liquidity-browser-v957.js'
       - 'strong-stock-ui-v47.js'
+      - 'scripts/fixtures/protected-strong-stock-v940.cjs'
       - 'sara-ranking-v949.mjs'
       - 'sara-ui-v949.mjs'
       - 'data/strategy-liquidity/**'
