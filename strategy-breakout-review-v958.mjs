@@ -1,3 +1,4 @@
+import {breakoutWatch} from './breakout-watch-v949.mjs';
 // V9.58: decision overlay only, no modification of base strategy scores.
 // Uses same completed daily bars as V9.57; next session open is never inferred.
 export const RISK_POLICY='POSTCLOSE_BREAKOUT_REVIEW_V958';
@@ -23,6 +24,11 @@ export function evaluateBreakoutReview({date,quote,report,sessions,liquidity}={}
  const range=last.high-last.low,upper=range>0?(last.high-Math.max(last.open,last.close))/range:0,
  closePos=range>0?(last.close-last.low)/range:1,ratio=last.volume/avg;
  const reasons=[],warnings=[];
+ const watchBars=report.dailySeries?.slice(-24),watchDates=sessions?.slice(-24);
+ if(watchBars?.length===24&&watchDates?.length===24&&watchBars.every((b,i)=>b.date===watchDates[i]&&['open','high','low','close'].every(k=>positive(b[k]))&&b.high>=Math.max(b.open,b.close)&&b.low<=Math.min(b.open,b.close)&&Number.isSafeInteger(b.volume)&&b.volume>=0)){
+   const watch=breakoutWatch(watchBars);
+   if(watch?.failed)reasons.push('近3個交易日收盤跌破原突破價 '+watch.line+' 元，等待重新確認');
+ }else warnings.push('較長突破追蹤資料不足，僅核對近5日風險');
  if(last.high>level&&last.close<=level)reasons.push('盤中越過前5日高點但收盤未站上，等待收盤確認');
  if(ratio>=1.5&&upper>=0.35&&closePos<=0.45)reasons.push('放量長上影且收盤偏弱，等待重新轉強');
  const long=report.dailySeries?.slice(-20),dates=sessions?.slice(-20);

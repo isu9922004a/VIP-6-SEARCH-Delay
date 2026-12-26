@@ -33,3 +33,10 @@ test('preserve liquidity and score; move only priority risk to observations',()=
  assert.equal(rank.formal,3);assert.equal(filterRankLiquidity(rank,artifact,{strategy:1}).formal,3);
  assert.equal(reviewEntry(null,'2330',8).status,'DATA');assert.equal(partitionReview(rows,artifact,8).waiting.length,1);
 });
+test('same frozen breakthrough defense that the existing risk card labels failed is moved to WAIT',()=>{
+ const x=fixture(),days=Array.from({length:24},(_,i)=>new Date(Date.UTC(2026,10,i+1)).toISOString().slice(0,10));
+ const b=days.map(date=>({date,open:100,high:105,low:95,close:100,volume:1e6}));
+ Object.assign(b[20],{high:112,close:110});Object.assign(b[21],{high:108,close:104});
+ x.date=days.at(-1);x.sessions=days;x.report.closeDate=x.date;x.report.dailySeries=b;x.quote={...b.at(-1),code:'2330',market:'TWSE',change:0};
+ const v=evaluateBreakoutReview(x);assert.equal(v.status,'WAIT');assert.ok(v.reasons.some(s=>s.includes('原突破價 105')));
+});
