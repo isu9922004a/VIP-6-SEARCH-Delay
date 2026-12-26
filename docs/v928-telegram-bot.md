@@ -1,12 +1,14 @@
 # 正式版 Telegram 選單維護
 
-正式 Worker 的 Dashboard 版本另外包含 AI、大盤圖片、情緒風險、策略 7、8、10 與當沖空功能。直接用下方舊版候選設定整包部署會覆蓋這些功能和正式排程。更新手動選單時，先下載目前正式版本的所有模組到獨立目錄，保留入口名稱 `worker.js`。
+正式 Worker 另有 AI、大盤圖片、情緒風險與 14 套策略。請保留正式入口和排程，避免用下方歷史候選版覆蓋。
 
-1. 在專案根目錄執行 `node scripts/extend-telegram-worker.mjs <模組目錄>`。工具會複製 `telegram-bot/quant-menu.mjs` 並更新入口，保留其餘正式模組。變更指令時遞增 `menuRevision`，讓既有聊天室在下一次查詢時更新 Telegram 指令。
-2. 執行 `node --test telegram-bot/*.test.mjs scripts/tests/v935-telegram-published-dry-run.test.mjs`。以模擬 Telegram 傳輸驗證完整模組的按鈕、指令及權限。
-3. 透過 Cloudflare Versions 上傳所有模組，核對現有綁定、密鑰名稱與執行環境，再切換流量。保留原本排程和 webhook。不要提交匯出的正式程式或帳戶資料。
+1. 下載目前正式版本的所有模組到獨立目錄，保留入口名稱 `worker.js`。在專案根目錄執行 `node scripts/extend-telegram-worker.mjs <模組目錄>`。舊入口首次套用需符合已審核的雜湊值。現行選單版本為 `quant-4-price-window`。
+2. 執行 `node --test telegram-bot/*.test.mjs scripts/tests/v935-telegram-published-dry-run.test.mjs`。另以模擬 Telegram 傳輸測試完整正式模組的按鈕、指令及權限。
+3. 透過 Cloudflare Versions 上傳所有模組，核對綁定、密鑰名稱與執行環境，再切換流量並逐檔比對。保留排程和 webhook。不要提交匯出的正式程式或帳戶資料。
 
-`/start` 會更新聊天室選單。`/bb`、`/flag`、`/consensus` 和 `/perf` 都會比對已完成交易日與行情快照雜湊。策略 10 至 12 提供獨立手動查詢，日報仍按原來的九套策略核驗。
+`/start` 更新聊天室選單。手動查詢提供 14 套策略，`/daily` 和 `/status` 的榜單涵蓋第 1～9 套。`/stock 2385` 顯示個股結論，`/entry 2385 100` 假設開盤價為 100 元，`/breadth` 顯示產業分布。
+
+網站和 Bot 共用最近 26 個交易日的價格核驗。比對兩市場除權息結果、每日開高低收與依漲跌價差回推的參考價。參考價不連續或資料缺漏就暫停判讀。此檢查不涵蓋歷年所有減資、分割及面額變更公告。支撐另核對近 11 日成交股數，上櫃補件須對應同日快照與個股封存的官方回應。補件不會改寫原流動性門檻或策略排名。
 
 以下是歷史候選版說明。
 

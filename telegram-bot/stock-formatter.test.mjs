@@ -107,7 +107,7 @@ test('verified institutional lines round signed lots, sub-lots and estimated amo
  assert.match(text,/\+1,235 張｜估 \+1\.28 億元\n  └ 近 5 日 \+1,235 張｜5 日估 \+1\.20 億元/);
  assert.match(text,/-0\.5 張｜估 -0\.13 億元/);
  assert.match(text,/\+0\.3 張｜估 \+0\.01 億元/);
- assert.ok(text.endsWith('※ 金額為各日收盤價估算，非實際成交金額。'));
+ assert.match(text,/※ 金額為各日收盤價估算，非實際成交金額。\n.*買超.*賣超.*\n.*僅供觀察，不影響評分/);
 });
 
 test('MA20 equality is defense; below the average remains a reclaim even when displayed prices coincide',()=>{
@@ -121,7 +121,7 @@ test('MA20 equality is defense; below the average remains a reclaim even when di
 test('estimates choose units on the raw amount, including signed sub-wan, zero and the exact cutoff',async()=>{
  const text=await institutionalFixture({f1Yi:0.01,f5Yi:-0.01,t1Yi:0.00999,t5Yi:-0.00015,
   d1Yi:0.000099,d5Yi:-0.000099,tot1Yi:0,tot5Yi:0.0001});
- assert.deepEqual(text.split('\n').filter(line=>line.includes('｜')).slice(1).map(line=>line.split('｜').at(-1)),[
+ assert.deepEqual(text.split('\n').filter(line=>/｜(?:5 日)?估 /.test(line)).map(line=>line.split('｜').at(-1)),[
   '估 +0.01 億元','5 日估 -0.01 億元','估 +100 萬元','5 日估 -2 萬元',
   '估 +< 1 萬元','5 日估 -< 1 萬元','估 0 元','5 日估 +1 萬元'
  ]);
