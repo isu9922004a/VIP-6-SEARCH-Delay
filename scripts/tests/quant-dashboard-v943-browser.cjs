@@ -10,6 +10,35 @@ const base=process.env.V943_SITE||'https://quant-dashboard-v943.test/';
 const currentRelease=require('../../version-v50.js').displayCode;
 const scheduledDate=require('../../data/market/latest.json').tradeDateIso;
 const targets=['index.html','market-outlook.html','risk-outlook.html','etf-holdings.html','ai-screen-v942.html'];
+// Reproduce the exact legacy card classes causing dark rectangles + dark text
+// in the light theme. Pure presentation fixture; no market data or score edits.
+async function assertReadableLegacyCards(page,width) {
+ const result=await page.evaluate(()=>{
+  const host=document.createElement('section');
+  host.style.cssText='position:absolute;left:0;top:0;width:min(360px,calc(100vw - 12px));max-width:100%;pointer-events:none;background:var(--bg-surface);z-index:-1;';
+  host.innerHTML=`<section id="stockChipsCardV90" class="panel stock-chips-card"><div class="stock-chips-streaks"><span class="chips-streak chips-streak-sell">外資連3日賣</span><span class="chips-streak chips-streak-buy">投信連14日買</span></div><div class="stock-chips-grid"><div class="stock-chips-kpi"><div class="k">外資及陸資</div><div class="v chips-sell">-1,713.07 張</div><div class="s">估 -4.77億｜5日 +12,554.529 張</div></div><div class="stock-chips-kpi"><div class="k">投信</div><div class="v chips-buy">+1,488 張</div><div class="s">估 +4.14億</div></div><div class="stock-chips-kpi"><div class="k">自營商</div><div class="v chips-sell">-350.537 張</div><div class="s">估 -0.98億</div></div><div class="stock-chips-kpi is-total"><div class="k">三大法人合計</div><div class="v chips-sell">-575.607 張</div><div class="s">今日 -1.60億</div></div></div><div class="stock-chips-chart-wrap"><div class="stock-chips-chart-head"><span>近20交易日買賣超趨勢</span></div><svg class="stock-chips-svg" viewBox="0 0 680 128"><line x1="10" x2="670" y1="58" y2="58"/><rect x="20" y="16" width="20" height="42" fill="#fb7185"/><rect x="70" y="58" width="20" height="42" fill="#34d399"/><text x="40" y="122" fill="#64748b">2026-12-24</text></svg></div></section><section data-wave-export-kind="stock"><strong>個股波浪分析圖片</strong><button>波浪分析圖片</button></section><button id="copyNewbieButton" class="copy-btn">新手看這邊</button><details open id="chipsPeriodicV935" class="chips-detail-panel"><summary>板塊泡泡圖</summary><button style="color:inherit;background:#102233;border:1px solid #947541">半導體業｜加速流入</button></details><details open id="chipsHeatmapV935" class="chips-detail-panel"><summary>熱力圖</summary><table data-heat-grid style="color:#fff"><caption>估算法人淨買賣超</caption><tbody><tr><td>資料</td></tr></tbody></table></details><details open id="chipsInstitutionsV935" class="chips-detail-panel"><summary>三大法人</summary><figure><ul><li style="color:#7bc0ff">外資</li><li style="color:#e6ba6d">投信</li><li style="color:#d7a8f1">自營商</li><li style="color:#f3f4f6">合計</li></ul><svg data-institution-chart viewBox="0 0 328 176"><text x="5" y="20" fill="#f7efd9">法人累計</text></svg></figure><button disabled>核對產業個股</button></details>`;
+  document.body.append(host);
+  function rgb(s){const m=s.match(/rgba?\(([^)]+)\)/);if(!m)throw Error('unsupported color '+s);const a=m[1].split(/[ ,/]+/).map(Number);return [a[0],a[1],a[2],a[3]??1];}
+  const mix=(f,b)=>f.slice(0,3).map((v,i)=>v*f[3]+b[i]*(1-f[3])).concat(1);
+  const luminance=c=>c.slice(0,3).map(v=>{v/=255;return v<=.04045?v/12.92:((v+.055)/1.055)**2.4;}).reduce((a,v,i)=>a+v*[.2126,.7152,.0722][i],0);
+  const contrast=(a,b)=>(Math.max(luminance(a),luminance(b))+.05)/(Math.min(luminance(a),luminance(b))+.05);
+  const effective=e=>{let layers=[];for(let p=e;p;p=p.parentElement)layers.unshift(p);return layers.reduce((b,p)=>mix(rgb(getComputedStyle(p).backgroundColor),b),[255,255,255,1]);};
+  const readable=(selector,svg=false)=>Array.from(host.querySelectorAll(selector)).map(e=>({label:e.textContent,contrast:contrast(mix(rgb(svg?getComputedStyle(e).fill:getComputedStyle(e).color),effective(e)),effective(e))}));
+  const light=document.documentElement.dataset.siteTheme==='light';
+  const checked=[...readable('#stockChipsCardV90 .k,#stockChipsCardV90 .s,#stockChipsCardV90 .v,#stockChipsCardV90 .chips-streak,#stockChipsCardV90 .stock-chips-chart-head span'),...readable('#stockChipsCardV90 svg text',true)];
+  if(light)checked.push(...readable('[data-wave-export-kind] strong,[data-wave-export-kind] button,#copyNewbieButton,#chipsPeriodicV935 button,#chipsHeatmapV935 caption,#chipsInstitutionsV935 figure li,#chipsInstitutionsV935 button:disabled'),...readable('#chipsInstitutionsV935 svg text',true));
+  const chart=host.querySelector('.stock-chips-chart-wrap'),plot=chart.querySelector('svg'),total=host.querySelector('.stock-chips-kpi.is-total');
+  const semantic=[getComputedStyle(host.querySelector('.chips-buy')).color,getComputedStyle(host.querySelector('.chips-sell')).color];
+  const out={theme:light?'light':'dark',checked,gradient:getComputedStyle(total).backgroundImage,chartWidth:chart.clientWidth,plotWidth:plot.getBoundingClientRect().width,scrollWidth:chart.scrollWidth,semantic};
+  host.remove();return out;
+ });
+ assert.ok(result.checked.length>=15);
+ for(const label of result.checked)assert.ok(label.contrast>=4.5-1e-6,JSON.stringify({width,theme:result.theme,...label}));
+ assert.equal(result.gradient,'none','legacy total gradient must not return');
+ assert.notEqual(result.semantic[0],result.semantic[1],'Taiwan red/green semantic colors must remain distinct');
+ if(width===390)assert.ok(result.plotWidth>=680&&result.scrollWidth>result.chartWidth,'mobile plot must be readable with its own horizontal scroll');
+ console.log('V960_CONTRAST_PASS',width,result.theme,result.checked.length);
+}
 (async()=>{
  const browser=await chromium.launch({executablePath:process.env.CHROME_BIN||'/usr/bin/google-chrome',args:['--no-sandbox']});
  try {
@@ -88,6 +117,10 @@ const targets=['index.html','market-outlook.html','risk-outlook.html','etf-holdi
      await page.setViewportSize({width,height:900});
      await dock.locator('[data-mdock=market]').tap();
     }
+    await assertReadableLegacyCards(page,width);
+    await page.getByRole('button',{name:'切換夜間模式',exact:true}).click();
+    await assertReadableLegacyCards(page,width);
+    await page.getByRole('button',{name:'切換日間模式',exact:true}).click();
     assert.equal(await page.evaluate(()=>ShitouMarioTheme.canvasActive(document.createElement('canvas'))),false);
     await page.evaluate(()=>{ShitouMarioTheme.apply('original');globalThis.canvasInDark=ShitouMarioTheme.canvasActive(document.createElement('canvas'));ShitouMarioTheme.apply('light');});
     assert.equal(await page.evaluate(()=>globalThis.canvasInDark),false,'dark web switch must not recolor canvas');
@@ -109,6 +142,19 @@ const targets=['index.html','market-outlook.html','risk-outlook.html','etf-holdi
     await page.locator('#ai-query').click();
     await page.locator('#ai-funnel li').first().waitFor();
     assert.equal(await page.locator('#ai-funnel li').count(),4);
+   }
+  }
+  for(const colorScheme of ['light','dark']){
+   await page.emulateMedia({colorScheme});
+   for(const file of ['n-hook-ma10.html','quant-strategies.html']){
+    await page.goto(new URL(file+'?verify=960',base).href,{waitUntil:'domcontentloaded'});
+    assert.ok((await page.title()).includes(currentRelease),file);
+    const c=await page.evaluate(()=>{
+     const rgb=s=>s.match(/\d+/g).slice(0,3).map(Number);
+     const lum=a=>a.map(x=>{x/=255;return x<=.04045?x/12.92:((x+.055)/1.055)**2.4}).reduce((s,x,i)=>s+x*[.2126,.7152,.0722][i],0);
+     const b=getComputedStyle(document.body),f=lum(rgb(b.color)),g=lum(rgb(b.backgroundColor));return(Math.max(f,g)+.05)/(Math.min(f,g)+.05);
+    });
+    assert.ok(c>=4.5,file+' '+colorScheme+' contrast '+c);
    }
   }
   assert.deepEqual(errors,[]);

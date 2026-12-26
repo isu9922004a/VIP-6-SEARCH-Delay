@@ -35,7 +35,7 @@ const server=http.createServer((req,res)=>{
   assert.ok(overflow<=1,'Mobile summary must not introduce horizontal overflow');
   assert.equal(await page.locator('#marketLifeReportButton').count(),1);
   assert.equal(await page.locator('#marketMagicKlineReportButton').count(),1);
-  if(['V9.38','V9.39','V9.40','V9.41','V9.42','V9.43','V9.45','V9.47','V9.49','V9.50','V9.51','V9.53','V9.54','V9.55','V9.56','V9.57','V9.58','V9.59'].includes(require('../../version-v50.js').displayCode)){
+  if(['V9.38','V9.39','V9.40','V9.41','V9.42','V9.43','V9.45','V9.47','V9.49','V9.50','V9.51','V9.53','V9.54','V9.55','V9.56','V9.57','V9.58','V9.59','V9.60'].includes(require('../../version-v50.js').displayCode)){
    const volume=page.locator('#uxKpiVolumeCard');
    await volume.waitFor({timeout:20000});
    if(history.closeDate==='2026-12-04'){

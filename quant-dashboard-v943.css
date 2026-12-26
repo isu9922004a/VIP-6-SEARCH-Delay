@@ -521,3 +521,109 @@ html[data-site-theme=light] body.ui-polish-v1 .up-nav-links a:is(:hover,.is-acti
 
 /* Keep this entry usable on both market and stock tabs. */
 html[data-quant943] #nHookMa10Link{display:inline-flex;align-items:center;min-height:44px;max-width:100%;box-sizing:border-box;margin:0 0 .6rem;padding:.4rem .75rem;white-space:normal}
+
+/* V9.60 readable financial UI. Pair the foreground and surface in the same
+   theme; don't recolor exported reports or alter numerical/semantic signals. */
+html[data-quant943][data-site-theme=light] {
+  --text-muted:#52677f;
+}
+html[data-quant943][data-site-theme=original] {
+  --text-muted:#a4b4c8;
+}
+html[data-quant943][data-site-theme] body.ui-polish-v1 #stockChipsCardV90 :is(.stock-chips-kpi,.stock-chips-chart-wrap) {
+  background:var(--bg-elevated)!important;color:var(--text-primary)!important;
+  border:1px solid var(--border-strong)!important;box-shadow:none!important;
+  min-width:0;max-width:100%;box-sizing:border-box;
+}
+html[data-quant943][data-site-theme] body.ui-polish-v1 #stockChipsCardV90 .stock-chips-kpi.is-total {
+  background:var(--accent-soft)!important;border-color:var(--accent-primary)!important;
+}
+html[data-quant943][data-site-theme] body.ui-polish-v1 #stockChipsCardV90 :is(.stock-chips-meta,.stock-chips-kpi .k,.stock-chips-kpi .s) {
+  color:var(--text-secondary)!important;
+  font-size:clamp(13px,1.5vw,14px);line-height:1.5;
+}
+html[data-quant943][data-site-theme] body.ui-polish-v1 #stockChipsCardV90 .stock-chips-chart-head {
+  color:var(--text-primary)!important;font-size:14px;line-height:1.5;
+}
+html[data-quant943][data-site-theme] body.ui-polish-v1 #stockChipsCardV90 .stock-chips-kpi .v {
+  color:var(--text-primary)!important;font-size:clamp(17px,4.7vw,21px);
+  overflow-wrap:anywhere;line-height:1.35;
+}
+html[data-quant943][data-site-theme] body.ui-polish-v1 #stockChipsCardV90 .stock-chips-kpi .v.chips-buy {color:var(--bull-text)!important}
+html[data-quant943][data-site-theme] body.ui-polish-v1 #stockChipsCardV90 .stock-chips-kpi .v.chips-sell {color:var(--bear-text)!important}
+html[data-quant943][data-site-theme] body.ui-polish-v1 #stockChipsCardV90 .stock-chips-kpi .v.chips-flat {color:var(--neutral-text)!important}
+html[data-quant943][data-site-theme] body.ui-polish-v1 .chips-streak {
+  background:var(--neutral-bg)!important;border-color:var(--border-strong)!important;
+  color:var(--neutral-text)!important;font-size:13px;line-height:1.45;
+}
+html[data-quant943][data-site-theme] body.ui-polish-v1 .chips-streak.chips-streak-buy {
+  background:var(--bull-bg)!important;color:var(--bull-text)!important;
+  border-color:var(--bull-text)!important;
+}
+html[data-quant943][data-site-theme] body.ui-polish-v1 .chips-streak.chips-streak-sell {
+  background:var(--bear-bg)!important;color:var(--bear-text)!important;
+  border-color:var(--bear-text)!important;
+}
+html[data-quant943][data-site-theme] #stockChipsCardV90 .stock-chips-svg text {
+  fill:var(--text-primary)!important;font-size:13px;
+}
+html[data-quant943][data-site-theme] #stockChipsCardV90 .stock-chips-svg rect[fill="#fb7185"] {fill:var(--bull-text)}
+html[data-quant943][data-site-theme] #stockChipsCardV90 .stock-chips-svg rect[fill="#34d399"] {fill:var(--bear-text)}
+html[data-quant943][data-site-theme] #stockChipsCardV90 .stock-chips-svg rect[fill="#475569"] {fill:var(--neutral-text)}
+html[data-quant943][data-site-theme] #stockChipsCardV90 .stock-chips-svg > line {stroke:var(--text-muted)}
+@media(max-width:600px){
+  html[data-quant943][data-site-theme] #stockChipsCardV90 .stock-chips-grid {
+    grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;min-width:0;
+  }
+  html[data-quant943][data-site-theme] #stockChipsCardV90 .stock-chips-kpi {padding:10px}
+  html[data-quant943][data-site-theme] #stockChipsCardV90 .stock-chips-chart-wrap {
+    overflow-x:auto;overscroll-behavior-inline:contain;
+  }
+  /* Dates stay readable instead of shrinking to tiny glyphs. Only the
+     chart scrolls horizontally; the page and heading stay within the phone. */
+  html[data-quant943][data-site-theme] #stockChipsCardV90 .stock-chips-svg {
+    min-width:680px;width:680px;max-width:none;height:auto;
+  }
+}
+html[data-quant943][data-site-theme=light] body.ui-polish-v1 :is(section[data-wave-export-kind],section[data-future-export-kind]) {
+  background:var(--bg-elevated)!important;color:var(--text-primary)!important;
+  border-color:var(--border-strong)!important;box-shadow:none!important;
+}
+html[data-quant943][data-site-theme=light] body.ui-polish-v1 :is(section[data-wave-export-kind],section[data-future-export-kind]) :is(strong,p) {
+  color:var(--text-primary)!important;
+}
+html[data-quant943][data-site-theme=light] body.ui-polish-v1 :is(section[data-wave-export-kind],section[data-future-export-kind]) button,
+html[data-quant943][data-site-theme=light] body.ui-polish-v1 #copyNewbieButton {
+  background:var(--bg-surface)!important;color:var(--accent-hover)!important;
+  border:1px solid var(--border-strong)!important;box-shadow:none!important;
+}
+html[data-quant943][data-site-theme=light] body.ui-polish-v1 #chipsPeriodicV935 :is(button,select) {
+  background:var(--bg-elevated)!important;color:var(--text-primary)!important;
+  border-color:var(--border-strong)!important;
+}
+html[data-quant943][data-site-theme=light] body.ui-polish-v1 #chipsPeriodicV935 button:is(.is-active,[aria-pressed=true]) {
+  color:var(--accent-hover)!important;background:var(--accent-soft)!important;border-color:var(--accent-primary)!important;
+}
+html[data-quant943][data-site-theme] body.ui-polish-v1 #chipsHeatmapV935 table[data-heat-grid] caption {
+  color:var(--text-primary)!important;background:var(--bg-elevated)!important;
+}
+html[data-quant943][data-site-theme=light] body.ui-polish-v1 #chipsInstitutionsV935 {
+  --institution-foreign:#145b9d;--institution-trust:#855108;--institution-dealer:#754399;--institution-total:#192c43;
+}
+html[data-quant943][data-site-theme=light] body.ui-polish-v1 #chipsInstitutionsV935 figure > ul > li:nth-child(1) {color:var(--institution-foreign)!important}
+html[data-quant943][data-site-theme=light] body.ui-polish-v1 #chipsInstitutionsV935 figure > ul > li:nth-child(2) {color:var(--institution-trust)!important}
+html[data-quant943][data-site-theme=light] body.ui-polish-v1 #chipsInstitutionsV935 figure > ul > li:nth-child(3) {color:var(--institution-dealer)!important}
+html[data-quant943][data-site-theme=light] body.ui-polish-v1 #chipsInstitutionsV935 figure > ul > li:nth-child(4) {color:var(--institution-total)!important}
+html[data-quant943][data-site-theme=light] #chipsInstitutionsV935 svg[data-institution-chart] text {fill:var(--text-primary)!important}
+html[data-quant943][data-site-theme=light] #chipsInstitutionsV935 svg[data-institution-chart] [stroke="#7bc0ff"] {stroke:var(--institution-foreign)}
+html[data-quant943][data-site-theme=light] #chipsInstitutionsV935 svg[data-institution-chart] [stroke="#e6ba6d"] {stroke:var(--institution-trust)}
+html[data-quant943][data-site-theme=light] #chipsInstitutionsV935 svg[data-institution-chart] [stroke="#d7a8f1"] {stroke:var(--institution-dealer)}
+html[data-quant943][data-site-theme=light] #chipsInstitutionsV935 svg[data-institution-chart] [stroke="#f3f4f6"] {stroke:var(--institution-total)}
+html[data-quant943][data-site-theme=light] #chipsInstitutionsV935 svg[data-institution-chart] [fill="#7bc0ff"] {fill:var(--institution-foreign)}
+html[data-quant943][data-site-theme=light] #chipsInstitutionsV935 svg[data-institution-chart] [fill="#e6ba6d"] {fill:var(--institution-trust)}
+html[data-quant943][data-site-theme=light] #chipsInstitutionsV935 svg[data-institution-chart] [fill="#d7a8f1"] {fill:var(--institution-dealer)}
+html[data-quant943][data-site-theme=light] #chipsInstitutionsV935 svg[data-institution-chart] [fill="#f3f4f6"] {fill:var(--institution-total)}
+html[data-quant943][data-site-theme=light] body.ui-polish-v1 .chips-detail-panel button:disabled {
+  opacity:1!important;color:var(--text-secondary)!important;background:var(--bg-elevated)!important;
+  border-color:var(--border-subtle)!important;cursor:not-allowed;
+}

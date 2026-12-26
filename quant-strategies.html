@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>新手白話版｜多策略共振與歷史成績單｜石頭少爺 Agent V9.59</title>
+<title>新手白話版｜多策略共振與歷史成績單｜石頭少爺 Agent V9.60</title>
 <link rel="icon" href="data:,">
 <style>
 :root{color-scheme:light dark;--bg:#f1f5fa;--card:#fff;--elevated:#e8eff7;--ink:#172235;--sub:#41546d;--line:#cfdae8;--accent:#1c4c86;--bull:#c81e1e;--bear:#15803d;--warn:#92400e;--warn-bg:#fef3c7;--danger:#991b1b;--danger-bg:#fee2e2;--ok:#166534;--ok-bg:#dcfce7;--sky:#0369a1;--sky-bg:#e0f2fe}
@@ -55,7 +55,7 @@ code{background:var(--elevated);padding:.1rem .35rem;border-radius:.3rem;font-si
 <body>
 <main>
 <header>
-  <a href="./">← 返回石頭少爺總覽 V9.59</a>
+  <a href="./">← 返回石頭少爺總覽 V9.60</a>
   <h1>選股共振與歷史成績單</h1>
   <p class="sub">新手白話版：幫你直接看出「哪些股票好幾套方法都看中」、「有沒有官方紅燈警示」，以及「歷史假設交易扣除成本後的結果」。</p>
 </header>
@@ -133,7 +133,7 @@ code{background:var(--elevated);padding:.1rem .35rem;border-radius:.3rem;font-si
 <footer>僅供盤後研究與學習參考，不是買賣指令。投資前請務必先想好停損位置。</footer>
 </main>
 <script type="module">
-import {loadVerifiedLiquidity,verifyQuantBoard,partitionQuantWatchlist,verifyShortPerformance} from "./strategy-liquidity-v957.mjs?v=V9.59-RISK1";
+import {loadVerifiedLiquidity,verifyQuantBoard,partitionQuantWatchlist,verifyShortPerformance} from "./strategy-liquidity-v957.mjs?v=V9.60-RISK1";
 const statusEl = document.getElementById('status');
 const fmt = (n, d = 2) => Number.isFinite(n) ? Number(n).toLocaleString('zh-TW', {maximumFractionDigits: d}) : '—';
 const signed = n => Number.isFinite(n) ? `${n > 0 ? '+' : ''}${fmt(n)}%` : '—';
