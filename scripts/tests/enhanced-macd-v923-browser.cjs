@@ -14,7 +14,22 @@ const sample = replay();
 const hash='a'.repeat(64);sample.artifact.snapshotHash=hash;
 const marketFixture={tradeDateIso:date,contentSha256:hash,marketCoverageReady:true,counts:{totalRows:sample.snapshot.rows.length},rows:sample.snapshot.rows.map(q=>({...q,volume:3000000,volumeUnit:'shares',officialTradeValue:300000000,tradeValueSource:'OFFICIAL_REPORTED'}))};
 const manifestText=JSON.stringify({verified:true,date,snapshotContentSha256:hash,universe:marketFixture.rows.length});
-const liquidity=require('../fixtures/liquidity-v957-ui.cjs').makeLiquidityFixture(marketFixture,manifestText,{priorLots:2000});
+const liquidityBase=require('../fixtures/liquidity-v957-ui.cjs').makeLiquidityFixture(marketFixture,manifestText,{priorLots:2000});
+// Explicit synthetic V9.58 decisions for the UI contract. Production decisions
+// are computed from independently verified OHLCV, never from these fixtures.
+const reviewPolicy='POSTCLOSE_BREAKOUT_REVIEW_V958';
+function liquidityWithReview(overrides={}){
+  const {contentSha256,...payload}=liquidityBase;
+  const records=Object.fromEntries(Object.entries(payload.records).map(([code,r])=>[code,{
+    ...r,...(r.swing.pass?{breakoutReviewV958:{
+      status:overrides[code]||'CLEAR',policy:reviewPolicy,
+      reasons:overrides[code]==='WAIT'?['synthetic breakout failure']:overrides[code]==='DATA'?['synthetic review pending']:[],warnings:[]
+    }}:{})
+  }]));
+  const next={...payload,breakoutReviewPolicy:reviewPolicy,records};
+  return {...next,contentSha256:require('node:crypto').createHash('sha256').update(JSON.stringify(next)).digest('hex')};
+}
+let liquidity=liquidityWithReview();
 const errors = [];
 
 async function main() {
@@ -117,6 +132,19 @@ async function main() {
     const copied = await page.evaluate(() => navigator.clipboard.readText());
     assert.match(copied, /1200 測試普通股/);
     assert.ok(copied.includes(date));
+
+    // Existing formula's nine candidates must remain nine with a CLEAR receipt.
+    // A WAIT decision is parked, and a legacy receipt must fail closed, not
+    // silently make unverified stocks formal candidates.
+    const parkedCode=sample.artifact.result.qualified[0].code;
+    liquidity=liquidityWithReview({[parkedCode]:'WAIT'});
+    assert.deepEqual(await scan(), {qualified:8, top8:8, complete:true, aborted:false});
+    assert.match(await page.locator('#macdPlusList').innerText(), /等待確認（不列正式候選）/);
+    assert.match(await page.locator('#macdPlusList').innerText(), /synthetic breakout failure/);
+    assert.equal(await page.evaluate(code=>ShitouMacdPlusUiV1.getLastReport().all.some(row=>row.code===code),parkedCode),false);
+    liquidity=liquidityBase;
+    assert.deepEqual(await scan(), {qualified:0,top8:0,complete:false,aborted:false});
+    liquidity=liquidityWithReview();
 
     const complete = inputs;
     inputs = { ...complete, result: { ...complete.result, complete: false, errors: ['官方資料缺日'] } };
