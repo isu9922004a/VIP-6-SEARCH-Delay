@@ -6,6 +6,7 @@ on:
       - 'index.html'
       - 'scan-report-rsi-v5328.js'
       - 'scripts/tests/research-market-fallback-v828.test.cjs'
+      - 'scripts/tests/strategy-integration.test.cjs'
       - 'ux-enhance-v1.js'
       - 'scripts/build-frontend-v924.cjs'
       - 'market-outlook.html'
