@@ -61,3 +61,12 @@ test('risk overlay separates clear, wait, incomplete and illiquid; same-market m
  assert.equal(unknown.clear.length,0);assert.equal(unknown.pending.length,3);
  assert.equal(partitionQuantWatchlist(b,{...market,rows:market.rows.map(q=>({...q,market:'TPEX'}))},artifact),null);
 });
+test('bullish setup consensus is not permission to buy: weak risk/reward or overheated price waits',()=>{
+ const b={asOf:date,totalMatches:1,activeStrategies:[{name:'3｜強勢飆股'},{name:'12｜高檔旗形'}],candidates:[{code:'6285',name:'啟碁',market:'TWSE',close:278.5,hitCount:2,strategies:['3｜強勢飆股','12｜高檔旗形'],lowRrWarning:true}]};
+ const market={contentSha256:'m',rows:[{code:'6285',market:'TWSE',close:278.5}],exclusionStatus:{ready:true,date,twseCodes:[],tpexCodes:[],specialCodes:[]}};
+ const a={date,snapshotHash:'m',breakoutReviewPolicy:'POSTCLOSE_BREAKOUT_REVIEW_V958',records:{6285:{market:'TWSE',swing:{status:'PASS',pass:true},breakoutReviewV958:{policy:'POSTCLOSE_BREAKOUT_REVIEW_V958',status:'CLEAR',reasons:[],warnings:[],metrics:{ma20GapPct:12}}}}};
+ const view=partitionQuantWatchlist(b,market,a,{consensus:true});
+ assert.equal(view.clear.length,0);assert.equal(view.waiting.length,1);assert.match(view.waiting[0].biasLabel,/2\/2 套偏多觀察/);
+ assert.match(view.waiting[0].bullishReasons.join(' '),/強勢飆股.+高檔旗形/);
+ assert.match(view.waiting[0].reviewReasons.join(' '),/壓力.+偏熱/);
+});

@@ -83,9 +83,10 @@ function candidates(d, tab, view) {
     lines.push(title+'（'+rows.length+' 檔，顯示前 '+Math.min(6,rows.length)+' 檔）');
     for(const [i,r] of rows.slice(0,6).entries()){
       lines.push((i+1)+'. '+r.code+' '+r.name+'｜'+fmt(r.close)+' 元');
+      lines.push('   '+r.biasLabel);
+      if(consensus)for(const why of r.bullishReasons.slice(0,4))lines.push('   '+why);
       if(r.reviewStatus==='CLEAR'){
-        if(consensus)lines.push('   符合 '+r.hitCount+' 套策略');
-        else lines.push('   '+(tab==='flag'?'相對大盤 '+percent(r.rs20Pct):'壓縮百分位 '+percent(r.bbPercentile))+'｜量比 '+fmt(tab==='flag'?r.medVolRatio:r.volRatio5v20)+' 倍');
+        if(!consensus)lines.push('   '+(tab==='flag'?'相對大盤 '+percent(r.rs20Pct):'壓縮百分位 '+percent(r.bbPercentile))+'｜量比 '+fmt(tab==='flag'?r.medVolRatio:r.volRatio5v20)+' 倍');
         if(Number.isFinite(r.stopLoss))lines.push('   防守參考 '+fmt(r.stopLoss)+' 元'+(r.lowRrWarning?'｜接近壓力':''));
       }
       for(const reason of [...(r.reviewReasons||[]),...(r.reviewWarnings||[])].slice(0,2))lines.push('   '+reason);

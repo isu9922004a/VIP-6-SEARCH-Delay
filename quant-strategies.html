@@ -74,7 +74,7 @@ code{background:var(--elevated);padding:.1rem .35rem;border-radius:.3rem;font-si
   <ol id="list-consensus" class="cards"></ol>
   <details>
     <summary>新手必看：什麼是「多套同時看中」與「官方紅燈」？</summary>
-    <p>單一種選股方法有時候會誤判。這裡會把今天所有選股方法（1～6、10、11、12）全部比對一遍，如果同一檔股票<strong>被 2 種以上的方法同時挑中</strong>，就會出現在這裡。</p>
+    <p>單一種選股方法有時候會誤判。這裡會把今日可比對的九套做多觀察方法（1～6、10、11、12）全部比對一遍，如果同一檔股票<strong>被 2 種以上的方法同時挑中</strong>，就會出現在這裡。</p>
     <p>名單共振不代表勝率提升。同時會幫你對照官方「注意／處置／特殊股」名單：標示<strong>官方紅燈</strong>的股票代表最近波動異常或有交易限制，新手建議先觀望。Telegram 可輸入 <code>/consensus</code> 查詢。</p>
   </details>
 </section>
@@ -168,7 +168,7 @@ function renderConsensusCard(r) {
 
   const badges = document.createElement('div');
   badges.className = 'badges';
-  badges.append(makeBadge(`同時中 ${r.hitCount} 套`, 'sky'));
+  badges.append(makeBadge(`${r.biasLabel}`, 'sky'));
   if (r.redFlag) badges.append(makeBadge('⚠️ 官方紅燈警示', 'danger'));
   else if (r.redFlag === false) badges.append(makeBadge('目前未列官方異常名單'));
   else badges.append(makeBadge('官方警示待核對', 'warn'));
@@ -177,7 +177,7 @@ function renderConsensusCard(r) {
 
   const p = document.createElement('p');
   p.className = 'plain';
-  p.textContent = r.plainSummary + (r.stopLoss ? `｜跌破約 ${fmt(r.stopLoss)} 元要小心防守。` : '');
+  p.textContent = (r.bullishReasons||[]).join('；') + (r.stopLoss ? `｜防守參考 ${fmt(r.stopLoss)} 元（非成交保證）。` : '');
 
   const link = document.createElement('a');
   link.href = `./?stock=${encodeURIComponent(r.code)}`;
@@ -202,6 +202,7 @@ function renderCard(r, mode) {
   const badges = document.createElement('div');
   badges.className = 'badges';
   if (r.industry) badges.append(makeBadge(r.industry));
+  badges.append(makeBadge(r.biasLabel||'型態觀察'));
   if (r.redFlag) badges.append(makeBadge('⚠️ 官方紅燈警示', 'danger'));
   else if (r.redFlag === false) badges.append(makeBadge('目前未列官方異常名單'));
   else badges.append(makeBadge('官方警示待核對', 'warn'));
@@ -234,7 +235,7 @@ function renderCard(r, mode) {
   link.href = `./?stock=${encodeURIComponent(r.code)}`;
   link.textContent = '點我看完整圖表與分析 →';
   const risk = document.createElement('p'); risk.className='plain';
-  risk.textContent=[...(r.reviewReasons||[]),...(r.reviewWarnings||[])].join('；');
+  risk.textContent=[...(r.bullishReasons||[]),...(r.reviewReasons||[]),...(r.reviewWarnings||[])].join('；');
   li.append(head, badges, grid, risk, link);
   return li;
 }

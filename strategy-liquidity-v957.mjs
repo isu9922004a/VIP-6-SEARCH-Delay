@@ -216,7 +216,14 @@ export function partitionQuantWatchlist(board,market,artifact,{consensus=false}=
        typeof r.name!=='string'||!r.name||!Number.isFinite(r.close)||r.close<=0)return null;
     seen.add(r.code);
     const gate=artifact.records?.[r.code],rev=gate?.breakoutReviewV958;
-    const row={...r,redFlag:exReady?excluded.has(r.code):null};
+    const labels=consensus?r.strategies:[board.schema==='HIGH_FLAG_RELAY_V1'?'12｜高檔旗形':'11｜布林壓縮'];
+    if(!Array.isArray(labels)||!labels.length||labels.some(x=>typeof x!=='string')||
+       (consensus&&(!Number.isSafeInteger(r.hitCount)||r.hitCount<2||r.hitCount!==labels.length||new Set(labels).size!==labels.length||
+         labels.some(x=>!board.activeStrategies.some(a=>a.name===x)))))return null;
+    const why={1:'符合原主升段觀察條件',2:'符合隔日做多盤前觀察條件（非即時）',3:'符合原強勢飆股量價條件',4:'符合原主力生命線條件',5:'符合原帶量突破月線條件',6:'符合原MACD+條件',10:'符合10日線N字勾觀察條件',11:'均線附近橫盤量縮，尚待突破',12:'相對大盤較強、量縮休息，尚待轉強'};
+    const bullishReasons=labels.map(label=>label+'：'+(why[Number(label.split('｜')[0].trim())]||'符合原策略觀察條件'));
+    const biasLabel=consensus?r.hitCount+'/'+board.activeStrategies.length+' 套偏多觀察（未入選不代表看空）':'偏多型態觀察（尚非進場訊號）';
+    const row={...r,biasLabel,bullishReasons,redFlag:exReady?excluded.has(r.code):null};
     const add=(arr,status,reasons,warnings=[])=>arr.push({...row,reviewStatus:status,reviewReasons:reasons,reviewWarnings:warnings});
     if(gate?.market!==q.market||gate?.swing?.status==='DATA'||!gate?.swing){add(pending,'DATA',['流動性資料待核驗']);continue;}
     if(gate.swing.pass!==true){add(illiquid,'EXCLUDE',['未通過流動性門檻']);continue;}
@@ -227,7 +234,10 @@ export function partitionQuantWatchlist(board,market,artifact,{consensus=false}=
     if(excluded.has(r.code)){add(waiting,'WAIT',['官方注意或交易限制，先觀望',...rev.reasons],rev.warnings);continue;}
     // Consensus can combine several signals that use the same underlying
     // daily prices. Risk status is not evidence of independent confirmation.
-    if(rev.status==='WAIT'){add(waiting,'WAIT',rev.reasons,rev.warnings);continue;}
+    const caution=[...rev.reasons];
+    if(r.lowRrWarning===true)caution.push('接近上方壓力，風報空間不足，等待確認');
+    if(Number.isFinite(rev.metrics?.ma20GapPct)&&rev.metrics.ma20GapPct>=10)caution.push('短線偏熱，不追高，等待確認');
+    if(rev.status==='WAIT'||caution.length){add(waiting,'WAIT',caution,rev.warnings);continue;}
     add(clear,'CLEAR',[],rev.warnings);
   }
   return {clear,waiting,pending,illiquid,total,published:board.candidates.length,officialWarningReady:exReady,

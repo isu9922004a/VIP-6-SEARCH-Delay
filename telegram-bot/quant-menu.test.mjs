@@ -44,8 +44,8 @@ test('quant replies bind to the exact session, enforce counts and disclose parti
   assert.match(await run('/flag',{...data,schema:'HIGH_FLAG_RELAY_V1'}),/12｜強勢休息/);
 });
 test('missing warning evidence never becomes an all-clear, and missing returns are not zeros',async()=>{
-  const report={schema:'STRATEGY_CONSENSUS_V1',activeStrategies:[{},{}],redFlagCheckReady:false,
-    totalMatches:1,candidates:[{code:'2330',name:'台積電',market:'TWSE',close:200,hitCount:2}]};
+  const report={schema:'STRATEGY_CONSENSUS_V1',activeStrategies:[{name:'3｜強勢飆股'},{name:'12｜高檔旗形'}],redFlagCheckReady:false,
+    totalMatches:1,candidates:[{code:'2330',name:'台積電',market:'TWSE',close:200,hitCount:2,strategies:['3｜強勢飆股','12｜高檔旗形']}]};
   const result=await run('/consensus',report);
   assert.match(result,/官方異常警示尚未核驗/);
   assert.match(result,/資料待核 1/);
