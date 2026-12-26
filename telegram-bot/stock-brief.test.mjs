@@ -2,20 +2,65 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
 import {parse,keyboardFor,response,callbackCommand} from './core.mjs';
-import {classify,gapThreshold} from './stock-brief.mjs';
+import {gapThreshold} from './stock-brief.mjs';
+import {formatSummary,levelZone,disclaimer} from './stock-summary.mjs';
+import {htmlChunks} from './transport-v930.mjs';
 
-test('five states give weakness and rejection precedence over a confirmed scenario',()=>{
- const good={verified:true,ready:true,confirmed:true};
- assert.match(classify(good),/🟢 條件符合/);
- assert.match(classify({...good,weak:true,caution:true}),/🔴 轉弱警戒/);
- assert.match(classify({...good,caution:true}),/🟠 暫不追價/);
- assert.match(classify({...good,blocked:true}),/🟠 暫不追價/);
- assert.match(classify({...good,confirmed:false}),/🟡 等待確認/);
- assert.match(classify({...good,verified:false,weak:true}),/⚪ 資料不足/);
- assert.match(classify({...good,ready:false}),/⚪ 資料不足/);
+const bullish={
+ code:'1234',name:'樣本',industry:'28',date:'2026-12-24',verified:true,ready:true,
+ close:101,high:102,low:99,ma5:99,ma20:98,ma60:97,priorHigh:100,volume:1234500,ratio:1.4,
+ grade:'A',score:85,rating:{risk:'low'},stage:'BULL_CONTINUE',supports:[99,99.1],
+ levels:[{id:'BREAKOUT',actionState:'CLOSE_CONDITIONS_MET',triggerPrice:100,stopPrice:95,
+  confirmationText:'成交量至少是前 5 個交易日平均的 1.2 倍。'}]
+};
+test('B: only an existing confirmed setup can be green. Show trigger, stop and percentage',()=>{
+ const msg=formatSummary(bullish);
+ assert.match(msg,/🟢 條件成熟｜85 分（A 級）/);
+ assert.match(msg,/波段突破已達標.*收盤高於 100\.00.*1\.2 倍.*停損 95\.00.*-5%/);
+ assert.match(msg,/1,235 張/);
+ assert.doesNotMatch(msg,/皆觀望/);
+ for(const [patch,color] of [
+  [{lifeBroken:true},'🔴 偏空避開'],[{stage:'BEAR'},'🔴 偏空避開'],
+  [{rating:{risk:'high'}},'🟠 暫不追價'],[{grade:'D'},'🟠 暫不追價'],
+  [{blocked:true},'🟠 暫不追價'],[{rejected:true},'🟠 暫不追價'],
+  [{hot:true},'🟡 偏多觀察'],[{levels:[]},'🟡 偏多觀察'],
+  [{ready:false},'⚪ 資料不足'],[{verified:false},'⚪ 資料不足']
+ ])assert.ok(formatSummary({...bullish,...patch}).split('\n')[2].startsWith(color),JSON.stringify(patch));
 });
-test('next valid ordinary share tick clears the +3% threshold',()=>{
- for(const [c,o] of [[97,100],[24.25,25],[9.99,10.3],[495,510],[999,1030],[100,103],[0,null]])assert.equal(gapThreshold(c),o);
+test('intraday and retest pass through their own statuses, no fabricated stop',()=>{
+ const card={title:'當沖做多',status:'待盤中確認',entry:104,stop:100};
+ const msg=formatSummary({...bullish,dayCards:[card],levels:[]});
+ assert.match(msg,/當沖做多候選.*104\.00.*停損 100\.00.*-3\.8%/);
+ assert.doesNotMatch(msg,/🟢 條件成熟/);
+ const retest=formatSummary({...bullish,levels:[{...bullish.levels[0],id:'RETEST'}]});
+ assert.match(retest,/波段回測已達標.*拉回守穩/);
+ const short=formatSummary({...bullish,levels:[],dayCards:[{title:'當沖做空',status:'已列入候選，待盤中確認'}]});
+ assert.match(short,/當沖做空候選，等盤中確認/);
+ assert.doesNotMatch(short,/停損|已達標/);
+});
+test('C: incomplete facts are omitted and escaped once in the real HTML transport',()=>{
+ for(const m of [null,{}, {...bullish,verified:false},{...bullish,ma20:null,volume:undefined,rating:null}]){
+  const msg=formatSummary(m);
+  assert.match(msg,/⚪ 資料不足/);
+  assert.doesNotMatch(msg,/暫不作判斷|待核對|尚未核驗|undefined|NaN|Infinity|SNR|波段突破已達標/);
+  assert.ok(msg.endsWith(disclaimer));
+ }
+ const msg=formatSummary({...bullish,name:'甲<&"乙>_*[x]（測試）',chips:null,fundamental:null});
+ const chunks=htmlChunks(msg);
+ assert.equal(chunks.length,1);assert.ok(chunks[0].length<1200);
+ assert.match(chunks[0],/甲&lt;&amp;&quot;乙&gt;_\*\[x\]/);
+ assert.doesNotMatch(chunks[0],/[<>]|&amp;lt;/);
+});
+test('D: +3% uses the tick at the target, including moves across a tick band',()=>{
+ for(const [c,o] of [[5.01,5.17],[9.99,10.3],[24.25,25],[48.55,50.1],[50,51.5],
+  [67.8,69.9],[97,100],[99.9,103],[100,103],[101,104.5],[495,510],[500,515],
+  [601,620],[999,1030],[1005,1040],[0,null],[NaN,null]])assert.equal(gapThreshold(c),o,String(c));
+});
+test('support and resistance merge strictly below 0.5%, with no chaining across the boundary',()=>{
+ assert.equal(levelZone(96.5,[96.4,96.3],97),'96.30～96.50（-0.7%～-0.5%）');
+ assert.equal(levelZone(100,[100.5],99),'100.00（+1.0%）');
+ assert.equal(levelZone(100,[100.3,100.6],99),'100.00～100.30（+1.0%～+1.3%）');
+ assert.equal(levelZone(100,[100.4],100.2),'100.00（-0.2%）');
 });
 test('detail callback paths are explicit and confined to the requested stock',()=>{
  for(const tab of ['tech','chips','plan','risk']){
@@ -25,7 +70,7 @@ test('detail callback paths are explicit and confined to the requested stock',()
  }
  for(const invalid of ['/detail 2385 bogus','/detail ../2 risk','/detail 2385 plan xyz','/detail 2385 risk\n/subscribe'])assert.equal(callbackCommand(invalid),null);
 });
-test('stock and name summaries share keyboard and refuse missing price evidence',async t=>{
+test('A: 2385 stock and name summaries share keyboard and refuse missing price evidence',async t=>{
  const read=path=>readFile('data/'+path);
  const m=JSON.parse(await read('market/latest.json'));
  const fixture=JSON.parse(await read('price-check/latest.json'));
@@ -41,12 +86,27 @@ test('stock and name summaries share keyboard and refuse missing price evidence'
  };
  const a=await query('群光');
  assert.equal(a.out,(await query('2385')).out);
- assert.ok(a.out.length<600);
- assert.match(a.out,/🟠 暫不追價.*前次突破失敗/);
- assert.match(a.out,/97\.90.*\n.*96\.40.*失守.*站回/);
- assert.match(a.out,/1\.03 倍，接近平均/);
- assert.match(a.out,/96\.30～96\.50/);
- assert.doesNotMatch(a.out,/101\.50|NaN|undefined|上漲力道比昨天強/);
+ assert.ok(a.out.length<700);assert.equal(htmlChunks(a.out).length,1);
+ assert.match(a.out,/2385 群光（電子-零組件）/);
+ assert.match(a.out,/收盤 97\.00 元（\+1\.15%）｜量約 2,133 張（5 日均量 1\.03 倍）/);
+ assert.match(a.out,/🟠 暫不追價｜50 分（D 級）｜前次突破失守/);
+ assert.match(a.out,/5\/20\/60 日均線.*RSI5 71\.5.*98\.70/);
+ assert.match(a.out,/12\/23.*96\.40.*站回.*假突破高風險/);
+ assert.match(a.out,/當沖／波段／回測皆觀望.*101\.50.*90\.30.*-11% 太遠/);
+ assert.match(a.out,/97\.90（\+0\.9%）.*100\.00 以上（\+3%/);
+ assert.match(a.out,/96\.30～96\.50（-0\.7%～-0\.5%）.*月線 95\.10（-2\.0%）/);
+ assert.match(a.out,/三大法人連 7 買.*\+326.*\+2,350 張.*土洋對作/);
+ assert.match(a.out,/營收年減 23\.57%，Q3 營益率 6\.36%（年減 3\.15 個百分點），基本面偏弱/);
+ assert.match(a.out,/隔日試算 \/entry 2385 97\n🔗 .*\?stock=2385/);
+ assert.ok(a.out.endsWith(disclaimer));
+ assert.doesNotMatch(a.out,/119\.21|延伸參考價|N 字|SNR|TNR|待核對|暫不作判斷|NaN|undefined|\d\.\d+ 張/);
+ for(const label of ['🔎 現況重點','趨勢：','風險：','策略：','還沒買｜','已持有｜','📊 籌碼與本業','96.40','97.90','※'])
+  assert.equal(a.out.split(label).length,2,label);
+ const tech=await query('/detail 2385 tech');
+ assert.match(tech.out,/三叉戟壓力線[\s\S]*基準 K 棒 K3[\s\S]*突破起點 B .*回檔低點 C .*底線防守 A[\s\S]*119\.21[\s\S]*SNR 0\.43／TNR 0\.40/);
+ const chips=await query('/detail 2385 chips');
+ assert.match(chips.out,/5 日估 \+2\.26 億元｜10 日估 \+3\.62 億元/);
+ assert.ok(htmlChunks(tech.out).length===1&&htmlChunks(chips.out).length===1);
  for(const tab of ['tech','chips','plan','risk'])assert.ok(a.buttons.some(b=>b.callback_data==='/detail 2385 '+tab));
  const r=await query('/detail 2385 risk');
  assert.match(r.out,/近 10 日缺口｜沒有/);
@@ -63,4 +123,16 @@ test('unverified partial reports stop at a plain notice and simulations return t
  assert.doesNotMatch(text,/STOCK_|條件符合/);
  assert.equal(partialNotice(parse('/daily'),{code:'STOCK_PARTIAL_UNVERIFIED:3158'}),null);
  assert.ok(keyboardFor(parse('/entry 2385 100')).inline_keyboard.flat().some(b=>b.callback_data==='/stock 2385'));
+});
+
+// Kept independent of the rolling archive so the 2385 example still runs on later trading days.
+test('A: a recovered defense never becomes a new success, and targets stay off the summary',()=>{
+ const report=formatSummary({...bullish,code:'2385',name:'群光',score:50,grade:'D',rating:{risk:'high'},
+  previous:{line:96.4,failed:'2026-12-23'},close:97,low:95.8,high:98.7,priorHigh:97.9,
+  ma5:96.1,ma20:95.1,ma60:96.53,rsi5:71.5,hot:true,volume:2132805,ratio:1.0314,
+  supports:[96.5,96.4,96.3],structure:'N 字延伸參考價 119.21',
+  levels:[{id:'BREAKOUT',actionState:'NO_ENTRY',triggerPrice:101.5,stopPrice:90.3,statusText:'只是觀察價：從觸發價到停損參考價太遠，不宜當成買點。'}]});
+ for(const text of ['🟠 暫不追價','50 分（D 級）','2,133 張','原突破仍失效','96.30～96.50','100.00 以上','月線 95.10（-2.0%）','-11% 太遠'])
+  assert.equal(report.split(text).length,2,text);
+ assert.doesNotMatch(report,/119\.21|延伸參考價|🟢 條件成熟/);
 });

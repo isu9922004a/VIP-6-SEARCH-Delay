@@ -145,6 +145,7 @@ export function stockLesson(raw,date,{report,name,site,trident,extra={}}={}){
  if(!p&&!report)return '';
  if(report&&(report.date!==date||raw.closeDate!==date||report.close!==raw.close))return '';
  const g=p&&describe('stock',p),life=lifeInfo(raw,date);
+ if(p&&extra.onRating)extra.onRating({score:p.score,grade:g.grade,risk:g.watch?.level});
  const header=[];
  if(report)header.push('📌 '+raw.stock+' '+name+industryLabel(extra.industry)+'｜'+date+' 盤後',
   '• 收盤 '+price(report.close)+'；漲跌 '+(report.change>=0?'+':'')+price(report.change)+'（'+report.pct.toFixed(2)+'%）',

@@ -183,7 +183,7 @@ export async function getStock(code,date,fetcher=runtimeFetch,cmd){
  };
  const fundamental=loadFundamentalCheck(date,fetcher).then(s=>fundamentalCheckLines(s,code,data.market));
  const chips=async()=>await supplement(institutionalLines(data,date,Array.isArray(m.researchSessions)?m.researchSessions:[],
-  path=>read(path,fetcher),sha256,m.snapshotContentSha256))||'🏦 三大法人：同日資料尚未核驗。';
+  path=>read(path,fetcher),sha256,m.snapshotContentSha256,cmd?.tab==='chips'))||'🏦 三大法人：同日資料尚未核驗。';
  if(!e.ready){
   const {data:market}=await read('data/market/latest.json',fetcher);
   const reply=await partialStockReply({raw:data,entry:e,manifest:m,market,date,sha256,name,site:SITE,loadChips:chips,loadFundamental:()=>fundamental});
@@ -226,11 +226,12 @@ export async function getStock(code,date,fetcher=runtimeFetch,cmd){
    }
   }
  }
- const reply=stockLesson(data,date,{report,name,site:SITE,trident,extra:{...extra,fundamental:await fundamental}});
+ let rating;
+ const reply=stockLesson(data,date,{report,name,site:SITE,trident,extra:{...extra,fundamental:await fundamental,onRating:r=>{rating=r;}}});
  if(cmd){
   const readText=async path=>new TextDecoder().decode((await read(path,fetcher)).bytes);
   const gate=await loadVerifiedLiquidity({market:snapshot,date,readText});
-  return stockBrief({cmd,raw:data,proof:{...e,date},body:reply,report,trident,extra,readText,gate,
+  return stockBrief({cmd,raw:data,proof:{...e,date},body:reply,report,trident,extra,rating,dayCards:[extra.longPlan],readText,gate,
    limits:snapshot?.exclusionStatus,fundamental:await fundamental,snapshotHash:m.snapshotContentSha256});
  }
  return stockRiskReply(reply,data,{...e,date},async path=>new TextDecoder().decode((await read(path,fetcher)).bytes),m.snapshotContentSha256);

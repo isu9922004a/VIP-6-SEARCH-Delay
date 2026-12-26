@@ -4,6 +4,7 @@
 import {readFileSync} from 'node:fs';
 import {extendEntryWorker} from './extend-entry-worker.mjs';
 import {extendStockBrief} from './extend-stock-brief.mjs';
+import {extendStockSummary} from './extend-stock-summary.mjs';
 import {join} from 'node:path';
 
 const directory=process.argv[2];
@@ -14,3 +15,4 @@ if(!original.includes('V9.60 official educational strategies #13/#14'))
  throw Error('Unrecognized production bundle. Verify the Worker before applying the menu.');
 extendEntryWorker(directory);
 extendStockBrief(directory);
+extendStockSummary(directory);

@@ -43,7 +43,7 @@ export async function officialQuote(raw,date,source,expectedHash,sha256){
  return q;
 }
 
-export async function institutionalLines(raw,date,sessions,read,sha256,snapshotHash){
+export async function institutionalLines(raw,date,sessions,read,sha256,snapshotHash,detail=false){
  const unavailable='🏦 三大法人：同日資料尚未核驗。';
  try{
   const {data:m}=await read('data/chips/manifest.json');
@@ -68,10 +68,11 @@ export async function institutionalLines(raw,date,sessions,read,sha256,snapshotH
    for(let j=rows.length-1;dir&&j>=0&&Math.sign(rows[j][i])===dir;j--)streak++;
    const amount=Number.isFinite(s[k+'1Yi'])?'｜估 '+stockYi(s[k+'1Yi']):'';
    const amount5=Number.isFinite(s[k+'5Yi'])?'｜5 日估 '+stockYi(s[k+'5Yi']):'';
+   const amount10=detail&&Number.isFinite(s[k+'10Yi'])?'｜10 日估 '+stockYi(s[k+'10Yi']):'';
    const duration=dir?'連 '+streak+(streak===20?' 日以上':' 日')+(dir>0?'買':'賣'):'買賣超持平';
    lines.push('▸ '+label+'（'+duration+'）',
     '  ├ '+stockLot(last)+' 張'+amount,
-    '  └ 近 5 日 '+stockLot(five)+' 張'+amount5);
+    '  └ 近 5 日 '+stockLot(five)+' 張'+amount5+amount10);
   }
   lines.push('');
   if(d===date){
@@ -93,7 +94,7 @@ export function quoteLine(quote){
   value>=1e8?num(value/1e8)+' 億元':value>=1e4?num(value/1e4)+' 萬元':num(value)+' 元':'待核驗';
  return '▸ '+(market??'市場待核驗')+'｜'+(industry||'產業待核驗')+'｜成交金額 '+amount;
 }
-export function indicatorLine(bars){
+export function indicatorLine(bars,display={}){
  if(bars.length<6)return '';
  const parts=[],vols=bars.slice(-21,-1).map(b=>b.volume);
  if(vols.length===20&&vols.every(positive)&&positive(bars.at(-1).volume)){
@@ -105,6 +106,7 @@ export function indicatorLine(bars){
  const rsi=calculateRSISeries(bars.map(b=>b.close),5).at(-1);
  if(Number.isFinite(rsi)){
   const strength=rsi<30?'偏弱／接近超賣':rsi>70?'偏熱／注意過熱':'中性';
+  Object.assign(display,{rsi5:rsi,rsiTone:strength});
   parts.push('短線動能 RSI5 '+rsi.toFixed(1)+'（'+strength+'）');
  }
  return parts.length?'▸ '+parts.join('｜'):'';
@@ -119,14 +121,15 @@ function stageLine(a){
 
 export function stockPostclose(raw,date,quote,institution,trident){
  const bars=raw.dailySeries??[],last=bars.at(-1),verified=stockStage(raw,date);
- const lines=['📊 盤後量價補充｜'+date],structure=[],next=[];
+ const lines=['📊 盤後量價補充｜'+date],structure=[],next=[],display={};
  lines.push(quoteLine(quote));
  if(last?.date===date&&last.close===raw.close&&bars.length>=63&&bars.every((b,i)=>iso.test(b.date)&&(!i||b.date>bars[i-1].date)&&positive(b.close))){
   const m=(n)=>sum(bars.slice(-n).map(b=>b.close))/n;
   const stage=stageLine(verified);
   if(stage)lines.push(stage);
-  lines.push('▸ '+stockMean(60)+' '+stockPrice(m(60)));
-  if(raw.volumeUnit==='shares')lines.push(indicatorLine(bars));
+  display.ma60=m(60);
+  lines.push('▸ '+stockMean(60)+' '+stockPrice(display.ma60));
+  if(raw.volumeUnit==='shares')lines.push(indicatorLine(bars,display));
   const n=analyzeFibonacciNPattern(bars,last.close);
   if(['forming','confirmed'].includes(n?.status)&&[n.A,n.B,n.C].every(positive)){
    const progress=last.close<n.A?'收盤已跌破底線 A，原本的波段走勢已經失效。':
@@ -146,7 +149,7 @@ export function stockPostclose(raw,date,quote,institution,trident){
    ...(positive(pressure)&&pressure>last.close?['▸ 上檔：'+stockPrice(pressure)+'（'+gap(pressure)+'）是三叉戟壓力，接近時留意放量卻漲不動。']:[]),
   );
  }
- return {industry:quote?.industryName??quote?.industryCode,stage:verified?.stage,entryLevels:stockEntryLevels(verified),structure:structure.join('\n'),market:lines.join('\n'),next,institution};
+ return {display,industry:quote?.industryName??quote?.industryCode,stage:verified?.stage,entryLevels:stockEntryLevels(verified),structure:structure.join('\n'),market:lines.join('\n'),next,institution};
 }
 
 export const researchNotice='※ 僅供盤後研究與風險參考，不是即時買賣指令。';
