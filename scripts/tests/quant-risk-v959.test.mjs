@@ -68,5 +68,5 @@ test('bullish setup consensus is not permission to buy: weak risk/reward or over
  const view=partitionQuantWatchlist(b,market,a,{consensus:true});
  assert.equal(view.clear.length,0);assert.equal(view.waiting.length,1);assert.match(view.waiting[0].biasLabel,/2\/2 套偏多觀察/);
  assert.match(view.waiting[0].bullishReasons.join(' '),/強勢飆股.+高檔旗形/);
- assert.match(view.waiting[0].reviewReasons.join(' '),/壓力.+偏熱/);
+ assert.match(view.waiting[0].reviewReasons.join(' '),/賣壓.+漲得較快/);
 });

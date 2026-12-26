@@ -47,7 +47,7 @@ const fmt = value => Number.isFinite(value) ? value.toLocaleString('zh-TW',{maxi
 const percent = value => Number.isFinite(value) ? fmt(value)+'%' : '—';
 function performance(d) {
   if (d.entryBasis !== 'NEXT_OPEN' || !Array.isArray(d.strategies) || !d.strategies.length) throw Error('PERF_INVALID');
-  const lines = ['歷史回放｜假設隔日開盤進場｜5、10、20 日毛報酬為正比例（筆數）','未扣成本、未確認實際成交或除權息影響，非實戰勝率。'];
+  const lines = ['歷史回放｜假設隔日開盤進場｜5、10、20 日未扣交易成本的獲利比例（筆數）','未扣成本、未確認實際成交或除權息影響，非實戰勝率。'];
   for (const item of d.strategies) {
     const windows = ['t5','t10','t20'].map(key => {
       const result = item.horizons?.[key];
@@ -56,7 +56,7 @@ function performance(d) {
     });
     lines.push(item.name+(item.source==='replay'?'（簡化規則）':item.source==='archive'?'（歷史榜單）':'（來源待核對）')+'\n'+windows.join(' ／ '));
     const first = item.horizons?.t5;
-    if (first?.samples > 0) lines.push('5 日平均毛報酬 '+percent(first.avgCloseReturnPct)+'｜曾觸及 ≥5% '+percent(first.hit5PctRate));
+    if (first?.samples > 0) lines.push('5 日平均未扣成本報酬 '+percent(first.avgCloseReturnPct)+'｜曾觸及 ≥5% '+percent(first.hit5PctRate));
   }
   return lines;
 }
@@ -66,9 +66,9 @@ function shortPerformance(d){
   for(const r of d.results){
     lines.push('第'+r.strategy+'套｜封存 '+r.archivedDays+' 日（部分 '+r.partialDays+' 日）');
     for(const k of ['t1','t3','t5']){const h=r.horizons[k],b=h.baseline,a=h.avoidRisk;
-      lines.push(k.toUpperCase()+' '+b.samples+'/'+a.samples+' 筆｜平均淨報酬 '+percent(b.avgNetPct)+'／'+percent(a.avgNetPct)+'｜突破失守 '+percent(b.failedBreakoutRate)+'／'+percent(a.failedBreakoutRate)+'（'+b.breakoutSamples+'/'+a.breakoutSamples+' 筆）');
+      lines.push(({t1:'隔天',t3:'第3天',t5:'第5天'})[k]+' '+b.samples+'/'+a.samples+' 筆｜平均扣成本後報酬 '+percent(b.avgNetPct)+'／'+percent(a.avgNetPct)+'｜跌回突破價 '+percent(b.failedBreakoutRate)+'／'+percent(a.failedBreakoutRate)+'（'+b.breakoutSamples+'/'+a.breakoutSamples+' 筆）');
     }
-  }lines.push('以上依序為原歷史榜單／不追價對照，缺少封存的策略不估算。詳細最大不利跌幅與待核樣本請看網頁。');
+  }lines.push('以上依序為原歷史榜單／不追價對照，缺少封存的策略不估算。詳細期間最大跌幅與待核驗筆數請看網頁。');
   return lines;
 }
 function candidates(d, tab, view) {

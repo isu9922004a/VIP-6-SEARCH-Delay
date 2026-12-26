@@ -235,13 +235,13 @@ export function partitionQuantWatchlist(board,market,artifact,{consensus=false}=
     // Consensus can combine several signals that use the same underlying
     // daily prices. Risk status is not evidence of independent confirmation.
     const caution=[...rev.reasons];
-    if(r.lowRrWarning===true)caution.push('接近上方壓力，風報空間不足，等待確認');
-    if(Number.isFinite(rev.metrics?.ma20GapPct)&&rev.metrics.ma20GapPct>=10)caution.push('短線偏熱，不追高，等待確認');
+    if(r.lowRrWarning===true)caution.push('接近前高賣壓，可能獲利空間相對停損風險不夠，先等待確認');
+    if(Number.isFinite(rev.metrics?.ma20GapPct)&&rev.metrics.ma20GapPct>=10)caution.push('最近漲得較快，股價比20日均價高10%以上，不追高，等拉回確認');
     if(rev.status==='WAIT'||caution.length){add(waiting,'WAIT',caution,rev.warnings);continue;}
     add(clear,'CLEAR',[],rev.warnings);
   }
   return {clear,waiting,pending,illiquid,total,published:board.candidates.length,officialWarningReady:exReady,
-    note:'未見既定風險不等於沒有假突破，所有名單僅供盤後觀察。隔日高開3%以上不追；跌破原突破價等待重新站回。'};
+    note:'目前未觸發已設定的風險，不代表不會假突破。各名單只供收盤後觀察；隔天開盤比訊號日收盤高3%以上不追價，跌破原突破價就等股價重新站回關卡。'};
 }
 export async function verifyShortPerformance(perf,date,marketHash){
  const {contentSha256,...payload}=perf??{};

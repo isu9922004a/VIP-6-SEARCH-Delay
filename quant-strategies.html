@@ -57,7 +57,7 @@ code{background:var(--elevated);padding:.1rem .35rem;border-radius:.3rem;font-si
 <header>
   <a href="./">← 返回石頭少爺總覽 V9.59</a>
   <h1>選股共振與歷史成績單</h1>
-  <p class="sub">新手白話版：幫你直接看出「哪些股票好幾套方法都看中」、「有沒有官方紅燈警示」，以及「照著做過去賺不賺錢」。</p>
+  <p class="sub">新手白話版：幫你直接看出「哪些股票好幾套方法都看中」、「有沒有官方紅燈警示」，以及「歷史假設交易扣除成本後的結果」。</p>
 </header>
 
 <div class="tabs" role="tablist" aria-label="功能分頁">
@@ -98,10 +98,10 @@ code{background:var(--elevated);padding:.1rem .35rem;border-radius:.3rem;font-si
 </section>
 
 <section id="panel-perf" role="tabpanel" hidden>
-  <h2>短線歷史風險檢查｜T+1、T+3、T+5</h2>
+  <h2>短線歷史風險檢查｜隔天、第3天、第5天</h2>
   <p id="short-perf-note" class="plain">核對短線資料…</p>
   <div id="short-perf-body" class="table-wrap"></div>
-  <h2>原有中期成績單（毛報酬回放）</h2>
+  <h2>原有中期成績單（未扣交易成本的歷史回放）</h2>
   <div class="pills" role="group" aria-label="持有天數切換">
     <button class="pill" type="button" data-horizon="t5" aria-pressed="true">1 週後（T+5）</button>
     <button class="pill" type="button" data-horizon="t10" aria-pressed="false">2 週後（T+10）</button>
@@ -113,11 +113,11 @@ code{background:var(--elevated);padding:.1rem .35rem;border-radius:.3rem;font-si
         <tr>
           <th>選股方法</th>
           <th>統計筆數</th>
-          <th>歷史毛報酬為正比例</th>
+          <th>歷史未扣成本獲利比例</th>
           <th>曾漲超過 5%</th>
           <th>平均最大漲幅</th>
           <th>平均賺賠</th>
-          <th>平均最大不利跌幅</th>
+          <th>平均期間最大跌幅（相對假設買價）</th>
         </tr>
       </thead>
       <tbody id="perf-body"></tbody>
@@ -126,7 +126,7 @@ code{background:var(--elevated);padding:.1rem .35rem;border-radius:.3rem;font-si
   <details>
     <summary>成績單怎麼看？（白話版）</summary>
     <p>這裡假設你在「股票被選出來後的<strong>隔天開盤價</strong>」買進（如果隔天開盤就一字漲停買不到，會自動跳過不算），比用收盤價計算更貼近真實情況。</p>
-    <p><strong>歷史毛報酬為正比例</strong>是回放樣本中到期收盤價高於假設買價的比例，不是預測勝率；期間最高價觸及 5% 不代表能成交。原規則回放與歷史榜單分開標示，未扣手續費與證交稅，未核實實際成交與跨除權息報酬，不當成實戰獲利。Telegram 可輸入 <code>/perf</code> 查詢。</p>
+    <p><strong>歷史未扣成本獲利比例</strong>是回放樣本中到期收盤價高於假設買價的比例，不是預測勝率；期間最高價觸及 5% 不代表能成交。原規則回放與歷史榜單分開標示，未扣手續費與證交稅，未核實實際成交與跨除權息報酬，不當成實戰獲利。Telegram 可輸入 <code>/perf</code> 查詢。</p>
   </details>
 </section>
 
@@ -253,19 +253,19 @@ function renderShortPerf(short){
   if(!short){note.textContent='同日短線歷史資料尚未核驗，暫不列數字。';return;}
   note.textContent=short.start+' 至 '+short.end+'｜'+short.scope+' '+short.cost.description+' '+short.note;
   const table=document.createElement('table'),head=document.createElement('thead'),hr=document.createElement('tr'),body=document.createElement('tbody');
-  for(const label of ['策略','觀察期間','原樣本','不追價對照樣本','平均淨報酬 原／對照','收盤失守率 原／對照','平均最大不利跌幅 原／對照','未成熟／待核']){const th=document.createElement('th');th.textContent=label;hr.append(th);}
+  for(const label of ['策略','觀察期間','原樣本','不追價對照樣本','平均扣成本後報酬 原／不追價','收盤跌回突破價比例 原／不追價','平均期間最大跌幅（相對假設買價） 原／對照','未成熟／待核']){const th=document.createElement('th');th.textContent=label;hr.append(th);}
   head.append(hr);table.append(head,body);
   for(const r of short.results)for(const k of ['t1','t3','t5']){
     const h=r.horizons[k],b=h.baseline,a=h.avoidRisk, tr=document.createElement('tr');
     const cell=n=>Number.isFinite(n)?fmt(n)+'%':'—';
-    for(const value of ['第 '+r.strategy+' 套（封存'+r.archivedDays+'日／部分'+r.partialDays+'日）',k.toUpperCase(),b.samples+' 筆',a.samples+' 筆',cell(b.avgNetPct)+' ／ '+cell(a.avgNetPct),cell(b.failedBreakoutRate)+' ／ '+cell(a.failedBreakoutRate)+'（突破 '+b.breakoutSamples+'／'+a.breakoutSamples+' 筆）',cell(b.avgMaePct)+' ／ '+cell(a.avgMaePct),h.immature+'／'+h.missing]){
+    for(const value of ['第 '+r.strategy+' 套（封存'+r.archivedDays+'日／部分'+r.partialDays+'日）',({t1:"隔天",t3:"第3天",t5:"第5天"})[k],b.samples+' 筆',a.samples+' 筆',cell(b.avgNetPct)+' ／ '+cell(a.avgNetPct),cell(b.failedBreakoutRate)+' ／ '+cell(a.failedBreakoutRate)+'（突破 '+b.breakoutSamples+'／'+a.breakoutSamples+' 筆）',cell(b.avgMaePct)+' ／ '+cell(a.avgMaePct),h.immature+'／'+h.missing]){
       const td=document.createElement('td');td.textContent=value;tr.append(td);
     }body.append(tr);
   }holder.append(table);
 }
 function renderPerfRows(data) {
   const label = {t5: '1 週後（T+5）', t10: '2 週後（T+10）', t20: '1 個月後（T+20）'}[activeHorizon];
-  statusEl.textContent = `${data.asOf} 盤後｜隔天開盤價買進｜看「${label}」歷史毛報酬回放`;
+  statusEl.textContent = `${data.asOf} 盤後｜隔天開盤價買進｜看「${label}」歷史未扣成本回放`;
   document.querySelectorAll('.pill').forEach(p => p.setAttribute('aria-pressed', String(p.dataset.horizon === activeHorizon)));
   const body = document.getElementById('perf-body');
   body.replaceChildren(...data.strategies.map(s => {
