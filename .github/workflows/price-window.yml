@@ -1,0 +1,73 @@
+name: Verify 26-session stock price windows
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['scripts/build-price-check.mjs','entry-guard.mjs','.github/workflows/price-window.yml']
+  workflow_run:
+    workflows: ['Update TWSE TPEx market snapshot']
+    branches: [main]
+    types: [completed]
+  schedule:
+    - cron: '15 8,10,12 * * 1-5'
+permissions:
+  contents: read
+concurrency:
+  group: price-window
+  cancel-in-progress: false
+jobs:
+  verify:
+    if: github.event_name != 'workflow_run' || github.event.workflow_run.conclusion == 'success'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    outputs:
+      changed: ${{ steps.publish.outputs.changed }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Verify completed sessions, daily exchange references and both ex-rights ledgers
+        id: publish
+        run: |
+          set -euo pipefail
+          if [[ "$GITHUB_EVENT_NAME" == workflow_run && -f data/price-check/latest.json ]] && node --input-type=module - <<'NODE'
+          import fs from 'node:fs';
+          import {createHash} from 'node:crypto';
+          const sha=b=>createHash('sha256').update(b).digest('hex');
+          const {contentSha256,...p}=JSON.parse(fs.readFileSync('data/price-check/latest.json'));
+          const m=JSON.parse(fs.readFileSync('data/market/latest.json'));
+          if(p.date!==m.tradeDateIso || p.snapshotHash!==m.contentSha256 || p.historyManifestHash!==sha(fs.readFileSync('data/research/manifest.json')) || sha(JSON.stringify(p))!==contentSha256) process.exit(1);
+          NODE
+          then echo "Current research release already covered"; exit 0; fi
+          node --test scripts/tests/v935-chips-ex-rights.test.mjs scripts/tests/price-window.test.mjs
+          node scripts/build-price-check.mjs
+          git add data/price-check/latest.json
+          if git diff --cached --quiet; then exit 0; fi
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git commit -m "data: verify daily trading references and ex-rights coverage"
+          git pull --rebase origin main
+          node --input-type=module - <<'NODE'
+          import fs from 'node:fs';
+          import {createHash} from 'node:crypto';
+          const p=JSON.parse(fs.readFileSync('data/price-check/latest.json'));
+          const m=JSON.parse(fs.readFileSync('data/market/latest.json'));
+          if(p.date!==m.tradeDateIso || p.snapshotHash!==m.contentSha256 ||
+             p.historyManifestHash!==createHash('sha256').update(fs.readFileSync('data/research/manifest.json')).digest('hex')) throw Error('Market changed during verification');
+          NODE
+          git push origin HEAD:main
+          echo 'changed=true' >> "$GITHUB_OUTPUT"
+  deploy:
+    needs: verify
+    if: needs.verify.outputs.changed == 'true'
+    permissions:
+      contents: read
+      pages: write
+      id-token: write
+    uses: ./.github/workflows/deploy-data-pages.yml
+    with: {artifact-name: verified-price-window}
