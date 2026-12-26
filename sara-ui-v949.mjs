@@ -1,5 +1,5 @@
 import {loadVerifiedLiquidity} from './strategy-liquidity-v957.mjs';
-import {stockOutlook} from './stock-breakout-ui-v951.mjs?v=V9.53-PATTERN1';
+import {stockOutlook} from './stock-breakout-ui-v951.mjs?v=V9.61-EDUCATION1';
 import {stockBreakout} from './stock-breakout-v951.mjs';
 import {dailyVolume} from './daily-volume-v949.mjs';
 import {watchSummary} from './breakout-watch-v949.mjs';

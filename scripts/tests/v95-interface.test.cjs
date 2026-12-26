@@ -18,7 +18,7 @@ test('V9.5 preserves exact scanner, strategy, life report/share dependencies and
 });
 test('released workbench preserves its exact state handler and active mobile/desktop navigation',()=>{
  let workspace=fs.readFileSync('research-v83/workspace-v831.js','utf8');
- // V9.60 presentation labels only; require each new label exactly once, then reconstruct the unchanged state handler.
+ // V9.61 presentation labels only; require each new label exactly once, then reconstruct the unchanged state handler.
  for(const label of ['① 主升段','② 明日當沖','③ 強勢飆股','④ 主力生命線成本','⑤ 帶量突破20日均線','⑥ 強化 MACD+','突破月季線','糾結突破','沙拉型態']){
   const current="label:'"+label+"（多）'";assert.equal(workspace.split(current).length,2,current);workspace=workspace.replace(current,"label:'"+label+"'");
  }
@@ -37,5 +37,5 @@ test('released workbench preserves its exact state handler and active mobile/des
 });
 test('V9.5 entry module is idempotent and cannot replace data, scanner or analysis functions',()=>{
  const s=fs.readFileSync('ui-simplify-v95.js','utf8');assert.match(s,/if\(doc.documentElement.dataset.uiSimplifyV95\)return/);assert.doesNotMatch(s,/(?:root|globalThis|window)\.(?:analyzeStock|run\w*Scan\w*|Shitou\w+)\s*=/);assert.doesNotMatch(s,/innerHTML\s*=|\.replaceAll\(/);
- const release=require('../../version-v50.js');assert.equal(release.displayCode,'V9.60');assert.equal(release.fileVersion,'V9.60');assert.match(release.cacheVersion,/^V9\.60-/);assert.equal(release.life03Version,'KLINE_LIFE_03_V1');
+ const release=require('../../version-v50.js');assert.equal(release.displayCode,'V9.61');assert.equal(release.fileVersion,'V9.61');assert.match(release.cacheVersion,/^V9\.61-/);assert.equal(release.life03Version,'KLINE_LIFE_03_V1');
 });

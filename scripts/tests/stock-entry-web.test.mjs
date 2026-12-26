@@ -61,3 +61,17 @@ test('1229 keeps its retest prices even after a failed breakout',async()=>{
  assert.match(texts(retest,'p').join(''),/拉回.*收盤/);
  assert.equal(retest.className,'research-inline');
 });
+
+test('V9.61 beginner section shows missing company-action evidence without changing entry prices, and clears on a new query',async()=>{
+ const host=makeHost(),raw=archive('6161');
+ const render=mountBreakout(host,{ShitouOfficialResearchHistory:{get:()=>raw,proof:()=>({date:raw.closeDate,code:raw.stock,market:raw.market,sha256:'a'.repeat(64)})},ShitouUnifiedAnalysis:analysis});
+ render(raw);await tick();
+ const explanation=find(host,'section').find(x=>x.dataset.educationV961);
+ assert.equal(explanation.dataset.educationV961,'DATA_INSUFFICIENT');
+ assert.match(texts(explanation,'p').join(' '),/除權息.*不列確認價/);
+ assert.match(texts(explanation,'p').join(' '),/支撐區防守進度.*跳空缺口回補警戒.*高開回吐警示/);
+ assert.deepEqual(texts(host,'dd'),['49.19 元','41.50 元','暫無','暫無']);
+ render({...raw,close:1});await tick();
+ assert.match(texts(find(host,'section').find(x=>x.dataset.educationV961),'p')[0],/同日官方日線.*待核對/);
+ render(null);assert.equal(host.children.length,0);
+});

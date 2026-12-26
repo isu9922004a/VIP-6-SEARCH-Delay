@@ -1,3 +1,4 @@
+import {buildBeginnerRiskHints} from './stock-education-v961.mjs?v=V9.61-EDUCATION1';
 import {stockBreakout,verifiedPattern,verifiedStage,averageRisk,downside} from './stock-breakout-v951.mjs';
 import {describe} from './pattern-guide-v948.mjs';
 
@@ -95,7 +96,9 @@ export async function stockOutlook(app,code,date,close,market){
   const defense=downside(close,{support:t?.support?.value,preparatory:t?.preparatory?.value});
   if(defense)notes.push('下檔防守：'+defense);
  }
- return {...status,summary,notes,entryLevels:stockEntryLevels(stage),swingPullback:verifiedSwingPullbackProgress(history,raw),
+ const proof=history.proof?.(raw);
+ const education=proof?.date===date&&proof?.code===raw.stock&&proof?.market===raw.market&&/^[a-f0-9]{64}$/.test(proof.sha256)?buildBeginnerRiskHints(raw):buildBeginnerRiskHints(null);
+ return {...status,summary,notes,education,entryLevels:stockEntryLevels(stage),swingPullback:verifiedSwingPullbackProgress(history,raw),
   loadLongContext:()=>{const proof=history.proof?.(raw);return proof?.date===date&&proof.code===raw.stock&&proof.market===raw.market&&/^[a-f0-9]{64}$/.test(proof.sha256)?import('./stock-daytrade-pricecards-ui.mjs?v=V9.57-LIQUIDITY1').then(m=>m.readStockLongContext(app,raw)):null;},
   loadProgress:()=>import('./stock-pattern-progress-ui.mjs?v=V9.55-CONTEXT1').then(m=>m.patternProgress(app,raw,p))};
 }
@@ -124,6 +127,11 @@ export function mountBreakout(host,app,{progressHost,onProgress,showDaytrade=fal
   }else host.append(el('p',status.detail));
   if(daytrade)host.append(daytrade);
   host.append(entryPanel(el,status.entryLevels??stockEntryLevels(null),status.swingPullback??describeSwingPullbackProgress()));
+  const education=status.education??buildBeginnerRiskHints(null);
+  const educational=el('section','');educational.className='research-inline';educational.dataset.educationV961=education.state;
+  educational.setAttribute('aria-label','新手白話｜支撐與跳空風險');
+  educational.append(el('h3','新手白話｜支撐與跳空風險'),...education.lines.map(line=>el('p',line)));
+  host.append(educational);
  }
  function renderProgress(view,busy=false){
   if(!progressHost)return;

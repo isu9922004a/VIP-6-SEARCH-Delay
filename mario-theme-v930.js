@@ -4,7 +4,7 @@
   const d=root.document;
   if(!d)return;
   const KEY='shitou-reading-mode-v947', BRAND='石頭少爺Agent';
-  const VERSION=root.ShitouReleaseV50?.displayCode||'V9.60';
+  const VERSION=root.ShitouReleaseV50?.displayCode||'V9.61';
   let theme='light';
   try { if(root.localStorage.getItem(KEY)==='original')theme='original'; } catch {}
   const meta=d.querySelector('meta[name="theme-color"]')||d.createElement('meta');
