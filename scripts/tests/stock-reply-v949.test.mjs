@@ -11,6 +11,7 @@ const date='2026-12-11',code='6161',path=date+'/'+code+'.json';
 const bytes=readFileSync(new URL('../../data/research/'+path,import.meta.url)),raw=JSON.parse(bytes);
 const entry={code,path,ready:true,market:raw.market,name:raw.name,sha256:createHash('sha256').update(bytes).digest('hex')};
 const fetcher=async url=>{
+ if(url.endsWith('/price-check/latest.json'))return new Response(null,{status:404});
  if(url.endsWith('/research/manifest.json'))return Response.json({
   schema:'OFFICIAL_RESEARCH_MANIFEST_V1',verified:true,date,stocks:{[code]:entry}
  });
@@ -66,6 +67,9 @@ SNR 0.46／TNR 0.45（未還原價格試算；歷史除權息待核對，暫不�
 ━━━━━━━━━━━━━━
 
 ⚠️ 風險提醒
+📌 個股盤後結論｜2026-12-11
+▸ 歷史價格待核對，暫不判斷支撐、缺口與回吐。
+
 ▸ 假突破風險（中風險）：
   ・結果：這個交易日收盤站上前 20 天高點，防守價 49.10 元。
   ・細節：突破有成交量，但還沒連續兩天收在 49.10 元上方，也還沒拉回到防守價（49.10 元）附近測試；突破後觀察進度 0/3 天，短線偏熱。
