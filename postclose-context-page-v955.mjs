@@ -1,6 +1,6 @@
 // Additional report image; does not replace or mutate the original life-line
 // or magic K-line pages. It shares the verified text model with the web and TG.
-export function makeContextPage(context,{document:doc=globalThis.document,code,name,date,release='V9.57',index=false}={}){
+export function makeContextPage(context,{document:doc=globalThis.document,code,name,date,release='V9.58',index=false}={}){
  if(!doc?.createElement||!context?.lines?.length||!date||!code||
     context.date&&context.date!==date)return null;
  const width=1284,height=2778,title='走勢品質與支撐壓力（輔助觀察）';

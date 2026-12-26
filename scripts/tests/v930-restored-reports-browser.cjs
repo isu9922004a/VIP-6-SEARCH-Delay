@@ -41,8 +41,8 @@ const mime={'.html':'text/html','.js':'application/javascript','.mjs':'applicati
   assert.equal(display.version,release);
   assert.equal(display.theme,release);
   if (url === 'market-outlook.html') {
-   assert.equal(display.title,'石頭少爺Agent V9.57｜獨立大盤分析');
-   assert.equal(display.badge,'V9.57');
+   assert.equal(display.title,'石頭少爺Agent V9.58｜獨立大盤分析');
+   assert.equal(display.badge,'V9.58');
   } else {
    assert.ok(display.title.includes(release),display.title);
    assert.ok(display.badge?.includes(release),display.badge);
