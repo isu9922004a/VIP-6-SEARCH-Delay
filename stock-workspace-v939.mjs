@@ -10,7 +10,7 @@ export function installStockWorkspace(document,window){
  if(!result||!search||!top||!center||document.getElementById('stockChartHostV939'))return;
  for(const name of ['stock-workspace','stock-chart','stock-position']){
   const style=document.createElement('link');style.rel='stylesheet';
-  style.href=new URL('./'+name+'-v939.css'+(name==='stock-workspace'?'?v=V9.65-DIRECTION1':name==='stock-chart'?'?v=LIFELINE-SIGNAL1':''),document.baseURI).href;document.head.append(style);
+  style.href=new URL('./'+name+'-v939.css'+(name==='stock-workspace'?'?v=V9.65-DIRECTION1-CONTEXT1':name==='stock-chart'?'?v=LIFELINE-SIGNAL1':''),document.baseURI).href;document.head.append(style);
  }
  const chart=document.createElement('section');
  chart.id='stockChartHostV939';chart.className='panel stock-workspace-chart939';chart.hidden=true;
@@ -38,6 +38,7 @@ export function installStockWorkspace(document,window){
  business.setAttribute('aria-label','本業確認卡');
  business.setAttribute('aria-live','polite');
  progressHost.after(business);
+ const contextLink=document.createElement('a');contextLink.className='stock-context-link';contextLink.textContent='🔎 盤後四項觀察（防假突破、大戶、大盤、產業）';contextLink.hidden=true;business.after(contextLink);
  let fundamental,pendingStock;
  function checkBusiness(input){
   pendingStock=input;
@@ -53,7 +54,7 @@ export function installStockWorkspace(document,window){
  let scheduled=false,lastChart,shownLabels='',lastPosition,watchedChip;
  const smallObserver=new MutationObserver(queue);
  function queue(){if(!scheduled){scheduled=true;queueMicrotask(render);}}
- function hide(){breakout(null);checkBusiness(null);chart.hidden=true;signals.hidden=true;}
+ function hide(){breakout(null);checkBusiness(null);chart.hidden=true;signals.hidden=true;contextLink.hidden=true;}
  function render(){
   scheduled=false;
   const chipsCard=document.getElementById('stockChipsCardV90');
@@ -74,6 +75,7 @@ export function installStockWorkspace(document,window){
   breakout(raw);
   checkBusiness({code,date,market:source?.market||raw.market});
   chart.hidden=false;
+  contextLink.hidden=!/^\d{4}$/.test(code);const nextHref='./market-context.html?code='+encodeURIComponent(code);if(contextLink.getAttribute('href')!==nextHref)contextLink.setAttribute('href',nextHref);
   if(selected!==lastChart){lastChart=selected;mountStockChart(chart,selected,priceWindow);setStockChartProgress(chart,progress);setStockChartLifeLineSignal(chart,lifeLineSignal);}
   else chart.dispatchEvent(new Event('shitou:stock-chart-layout'));
   if(raw!==lastPosition){lastPosition=raw;mountStockPosition(center,raw);}

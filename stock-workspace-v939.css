@@ -66,3 +66,5 @@ html[data-site-theme="original"] #stockPatternProgress953{background:#142037;col
 .stock-direction-card-v963 strong,.stock-direction-card-v963 p{color:#f3e2b8!important;font-size:1rem;line-height:1.55}
 .stock-direction-card-v963 p{margin:.35rem 0 0}
 .stock-direction-summary-v963{line-height:1.65;font-weight:600}
+
+.stock-context-link:not([hidden]){display:block;padding:12px 14px;margin:8px 0;border:1px solid #9d8245;border-radius:12px;background:#1b2434!important;color:#f7e2a6!important;font-weight:700;text-decoration:none;line-height:1.55;}

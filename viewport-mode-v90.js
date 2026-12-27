@@ -181,6 +181,7 @@
         <button type="button" data-msheet-filter="custom-sara" style="grid-column:1/-1"><strong>沙拉型態（多）</strong></button>
         <a class="mobile-sheet-link" href="./quant-strategies.html?tab=consensus" style="grid-column:1/-1"><strong>🤝 多套同時看中（多）</strong><small>自動幫你對照所有方法與官方紅燈警示</small></a>
         <a class="mobile-sheet-link" href="./daily-changes.html" style="grid-column:1/-1"><strong>📋 每日變化</strong><small>進出榜、法人轉向與官方事件</small></a>
+        <a class="mobile-sheet-link" href="./market-context.html" style="grid-column:1/-1"><strong>🔎 盤後四項觀察</strong><small>防假突破、千張大戶、大盤與產業熱度</small></a>
         <a class="mobile-sheet-link" href="./n-hook-ma10.html"><strong>📈 10｜10 天均線 N 字勾（多）</strong><small>拉回守住 10MA 轉強</small></a>
         <a class="mobile-sheet-link" href="./quant-strategies.html?tab=squeeze"><strong>🔬 11｜橫盤蓄勢（多）</strong><small>起漲前安靜暖身股</small></a>
         <a class="mobile-sheet-link" href="./quant-strategies.html?tab=flag"><strong>🚩 12｜強勢休息（多）</strong><small>漲多休息沒跌破 5 日線</small></a>
