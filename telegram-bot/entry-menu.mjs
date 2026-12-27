@@ -1,3 +1,4 @@
+import {openingContext,loadOpeningForecast,openingForecastLines,openingPlanLines} from '../opening-forecast-v1.mjs';
 import {lightButtons,lightHelp,lightCallback,parseLights,lightReply,lightKeyboard} from './entry-lists.mjs';
 import {atrFromValue,positionSize} from '../atr-risk.mjs';
 import {openingCheck} from '../entry-guard.mjs';
@@ -80,7 +81,7 @@ export async function entryReply(cmd,readText,now){
   if(cmd.type==='entry_usage')return '請輸入四位股票代號與正數開盤價。\n'+entryHelp;
   if(!['entry','breadth'].includes(cmd.type))return null;
   try{
-    const {date,rows,groups,totals:t,restrictionReady}=await loadEntryBoard(readText,now,{diagnosticCode:cmd.type==='entry'?cmd.code:undefined});
+    const {date,rows,groups,totals:t,restrictionReady,snapshotHash,historyManifestHash}=await loadEntryBoard(readText,now,{diagnosticCode:cmd.type==='entry'?cmd.code:undefined});
     const lines=[(cmd.type==='breadth'?'產業突破分布':'隔日防追高')+'｜'+date+' 盤後'];
     if(!restrictionReady)lines.push('交易限制名單待核對。');
     if(cmd.code){
@@ -123,6 +124,8 @@ export async function entryReply(cmd,readText,now){
         lines.push('開高達 3%（本檔門檻 '+gapPrice+' 元'+approx+'）先等拉回。漲跌幅顯示四捨五入，門檻以實際價格判斷。突破後失守前高，等收盤站回。',
           '手動試算，非即時報價，並非買賣訊號。除權息或價格調整日不適用。');
       }
+      let prediction;try{const c=await openingContext(readText,{symbol:row.code,market:row.market,asOf:date,close:row.close,snapshotHash,historyManifestHash,archiveSha256:row.archiveSha256});prediction=c&&await loadOpeningForecast(readText,c,now);}catch{}
+      lines.push('🔮 明日開盤作戰卡',...openingForecastLines(prediction),...openingPlanLines(row));
       lines.push(site+'?code='+row.code);
     }else{
       lines.push('核對 '+t.checked+'／'+rows.length+' 檔，收盤突破 '+t.breakout+' 檔',

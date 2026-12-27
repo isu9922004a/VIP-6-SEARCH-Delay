@@ -43,7 +43,7 @@ test('actual archived source, missing model not fabricated; only bounded command
  assert.doesNotMatch(result,/中間值 [0-9]/);
  assert.ok(paths.includes('data/timesfm/receipts/2385.json'));
  assert.ok(paths.every(p=>!p.startsWith('data/kronos-future/')));
- assert.ok(paths.length<=6);
+ assert.ok(paths.length<=8); // optional opening manifest and one bounded shard
  const named=await response(parse('/forecast 群光'),fetcher,now);
  assert.equal(named,result);
  const unmatched=await response(parse('/forecast 不存在的公司'),fetcher,now);

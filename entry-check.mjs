@@ -1,4 +1,5 @@
-import {loadEntryBoard,price,gapLabel} from './entry-board.mjs?v=ATR1';
+import {openingContext,loadOpeningForecast,openingForecastLines,openingPlanLines} from './opening-forecast-v1.mjs?v=OPEN1';
+import {loadEntryBoard,price,gapLabel} from './entry-board.mjs?v=OPEN1';
 import {openingCheck} from './entry-guard.mjs';
 import {atrFromValue,positionSize} from './atr-risk.mjs';
 
@@ -81,14 +82,15 @@ const tabs=[
   ['突破待驗',r=>r.clean],['轉觀察',r=>r.guard?.watch],
   ['觸高未守',r=>r.rejected],['全部',()=>true]
 ];
-function mount({date,rows,groups,totals:t,restrictionReady}){
+function mount({date,rows,groups,totals:t,restrictionReady,snapshotHash,historyManifestHash}){
   el('session').textContent=date+' 盤後';
   el('stats').append(metric('收盤突破',t.breakout),metric('突破待驗',t.clean),
     metric('突破後轉觀察',t.breakout-t.clean),metric('觸高未守',t.rejected));
   el('coverage').textContent='全市場 '+rows.length+' 檔，'+t.checked+' 檔通過價格、成交股數與流動性檢查，其中 '+t.watch+
     ' 檔列觀察（含未突破）。兩份官方資料近 11 日股數須一致，當日與前 5 日均量皆須達 1,000 張。'+(restrictionReady?'':'交易限制名單待核。');
   for(const g of groups)el('sector').add(new Option(g.sector+' · 待驗 '+g.clean+'/'+g.checked,g.sector));
-  let active=0, selected;
+  let active=0, selected, openingToken=0;
+  const readText=async path=>{const r=await fetch(path,{cache:'no-store',signal:AbortSignal.timeout(15000)});if(!r.ok)throw Error('FETCH');return r.text();};
   const query=el('query'),sector=el('sector'),opening=el('opening');
   const sizing=setupSizing();
   const code=new URL(location.href).searchParams.get('code');
@@ -108,7 +110,7 @@ function mount({date,rows,groups,totals:t,restrictionReady}){
       node('span',result.reasons.join('、')||'仍要確認盤中量價和原策略條件。'));
   }
   function detail(row,focus=false){
-    selected=row;
+    selected=row;const token=++openingToken;
     el('details').hidden=!row;
     if(!row)return;
     const g=row.guard;
@@ -125,6 +127,9 @@ function mount({date,rows,groups,totals:t,restrictionReady}){
       metric('日均波動 ATR(14)',atr?`${atr.atr14.toFixed(2)} 元（${atr.atrPct.toFixed(1)}%・${atr.label}）`:'—'));
     el('reason').textContent=(g?.watch?'先觀察｜':!g?'暫不評估｜':'')+row.reason;
     el('reason').classList.toggle('warning',!g||g.watch);
+    el('openingPlan').replaceChildren(...openingPlanLines(row).map(t=>node('p',t)));
+    el('openingForecast').replaceChildren(node('p','正在核對獨立開盤預測…'));
+    (async()=>{let result;try{const context=await openingContext(readText,{symbol:row.code,market:row.market,asOf:date,close:row.close,snapshotHash,historyManifestHash,archiveSha256:row.archiveSha256});result=context&&await loadOpeningForecast(readText,context);}catch{}if(token===openingToken)el('openingForecast').replaceChildren(...openingForecastLines(result).map(t=>node('p',t)));})();
     el('scenario').hidden=!g;
     opening.value='';
     sizing.reset(row.close,atr);

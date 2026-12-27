@@ -46,6 +46,8 @@ function priceFixture(withAtr){
       await page.goto(base+'entry-check.html?code='+example.code);
       await page.locator('#board').waitFor({timeout:18000});
       assert.ok((await page.innerText('#stock')).includes(example.code));
+      await page.waitForFunction(()=>document.querySelector('#openingForecast')?.textContent.includes('AI 預估開盤'));
+      assert.match(await page.innerText('#openingPlan'),/先別在開盤直接買|先不買/);
       const initialCount=requests.length;
       assert.equal(await page.inputValue('#entryPrice'),String(example.entryGuard.close));
       await page.locator('[data-gap="3"]').click();
@@ -97,6 +99,7 @@ function priceFixture(withAtr){
         withAtr=true;
         await page.reload();
         await page.locator('#board').waitFor();
+        await page.waitForFunction(()=>document.querySelector('#openingForecast')?.textContent.includes('AI 預估開盤'));
         const count=requests.length;
         assert.match(await page.innerText('#metrics'),/日均波動 ATR\(14\)\s*2\.00 元（[\d.]+%・(平穩|適中|波動較大)）/);
         await page.fill('#entryPrice','100');

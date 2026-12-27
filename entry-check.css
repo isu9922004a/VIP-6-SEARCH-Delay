@@ -41,3 +41,5 @@ button,summary,select{cursor:pointer}button{font-size:14px;font-weight:650}
 label{display:block;margin:20px 0 8px;font-weight:bold}#quick{margin-top:9px}
 #back{display:none}details{margin-top:16px}summary{font-weight:650}
 @media(max-width:800px){.layout{grid-template-columns:1fr}#back{display:block}#results{max-height:320px}#details{scroll-margin:8px}nav,main{padding:12px}#stats,.panel,details{padding:14px}#stats{grid-template-columns:1fr 1fr}#stats div:nth-child(3){border:none;padding-left:0}#stats b{font-size:23px}.filters{grid-template-columns:1fr}#quick button{padding:6px 2px}.head,.row{gap:4px;padding-inline:2px}.row{font-size:15px}#metrics{gap:8px}#metrics b{font-size:17px}}
+
+#openingCard{background:#1b2232;color:#f7e3af;padding:14px;border-radius:12px;margin:12px 0;border:1px solid #a78c50}#openingCard h2{color:#f7e3af;margin:0 0 8px}#openingCard p{color:#f5f0e3;margin:6px 0;line-height:1.5;overflow-wrap:anywhere}#openingPlan{border-top:1px solid #a78c50;padding-top:6px;margin-top:8px}

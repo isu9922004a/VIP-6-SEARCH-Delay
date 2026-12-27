@@ -68,7 +68,7 @@ function stampRelease(html){
   if(['V9.60','V9.61','V9.62','V9.63','V9.64','V9.65'].includes(v))for(const asset of ['viewport-mode-v90.js','ui-polish-v85.js'])stamp(asset+'?v='+v+'-COURSE1',asset+'?v='+v+'-STRATEGY14');
   if(['V9.61','V9.62','V9.63','V9.64','V9.65'].includes(v))stamp('strategy-extensions-v1.js?v='+v+'-COURSE1','strategy-extensions-v1.js?v='+v+'-COURSE1-ATR1');
   if(['V9.64','V9.65'].includes(v))stamp('strategy-extensions-v1.js?v='+v+'-COURSE1-ATR1','strategy-extensions-v1.js?v='+v+'-COURSE1-ATR1-LIFE1');
-  if(['V9.64','V9.65'].includes(v))stamp('kronos-future-report-v1.js?v=V8.8-NATIVE3','kronos-future-report-v1.js?v=V8.8-NATIVE5-CHRONOS1');
+  if(['V9.64','V9.65'].includes(v))stamp('kronos-future-report-v1.js?v=V8.8-NATIVE3','kronos-future-report-v1.js?v=V8.8-NATIVE5-CHRONOS1-OPEN1');
   return html;
 }
 const optional=['kronos-future-core-v1.js','kronos-future-share-config-v873.js','kronos-future-shares-v873.js','kronos-future-report-v1.js'];

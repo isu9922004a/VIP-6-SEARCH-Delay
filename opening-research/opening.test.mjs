@@ -1,0 +1,10 @@
+import test from 'node:test';import assert from 'node:assert/strict';import {readFileSync} from 'node:fs';
+import {loadOpeningForecast,openingForecastLines,openingPlanLines} from '../opening-forecast-v1.mjs';
+const read=p=>readFileSync(new URL('../'+p,import.meta.url),'utf8');
+const m=JSON.parse(read('data/opening-forecast/manifest.json'));
+const s=JSON.parse(read(Object.values(m.shards)[0].path)),r=Object.values(s.records)[0];
+const c={symbol:r.symbol,market:r.market,asOf:m.asOf,close:r.close,snapshotHash:m.snapshotHash,historyManifestHash:m.historyManifestHash,archiveSha256:r.archiveSha256,targetDates:[m.target]};
+const now=new Date(Date.parse(m.generatedAt)+1000);
+test('actual opening inference: separate from close forecast and honest baseline',async()=>{const v=await loadOpeningForecast(read,c,now);assert.equal(v.state,'READY');assert.ok(v.p10<=v.median&&v.median<=v.p90);assert.match(openingForecastLines(v).join('\n'),/不是收盤預測/);assert.match(openingForecastLines(v).join('\n'),/不可用預測價直接進場|仍未有長期獨立驗證/);});
+test('reject stale identity, bad shard, mismatched source and unknown code',async()=>{for(const x of [{...c,asOf:'2026-12-01'},{...c,close:c.close+1},{...c,archiveSha256:'a'.repeat(64)},{...c,symbol:'0000'},{...c,targetDates:['2026-12-29']}])assert.equal((await loadOpeningForecast(read,x,now)).state,'PENDING');assert.equal((await loadOpeningForecast(p=>p.includes('/shards/')?read(p)+' ':read(p),c,now)).state,'PENDING');});
+test('old opening label, no direct entry, no fabricated stop',async()=>{const v=await loadOpeningForecast(read,c,new Date(m.target+'T09:00:00+08:00'));assert.equal(v.expired,true);assert.match(openingForecastLines(v)[0],/非即時行情/);assert.match(openingPlanLines({guard:null})[0],/不列進場或停損價/);const p=openingPlanLines({guard:{close:97,priorHigh:97.9,breakout:false,failedDefense:true}}).join('\n');assert.match(p,/97.9/);assert.match(p,/99.91/);assert.match(p,/近期突破曾失守/);assert.match(p,/不另造停損價/);});

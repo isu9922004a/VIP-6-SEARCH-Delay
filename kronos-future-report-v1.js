@@ -180,6 +180,8 @@ async function comparison(kind,panel){
    const raw=await text('data/research/'+entry.path);archiveSha256=await mod.sha256(raw);if(archiveSha256!==entry.sha256)throw Error('官方日線檔案尚未同步。');
   }else{const raw=await text('data/index/TAIEX.json');const idx=JSON.parse(raw);if(idx.closeDate!==asOf||idx.close!==source.close)throw Error('大盤行情尚未同步。');archiveSha256=await mod.sha256(raw);}
   const context={symbol:code,market,asOf,close:source.close,snapshotHash:m.contentSha256,historyManifestHash:await mod.sha256(ht),archiveSha256,targetDates:cal.dates.filter(d=>d>asOf).slice(0,20)};
+  const openMod=kind==='stock'?await import('./opening-forecast-v1.mjs?v=OPEN1'):null;
+  const opening=openMod?await openMod.loadOpeningForecast(text,context):null;
   const t=await mod.loadTimesfmResearch(text,context);const ch=await three.loadChronosResearch(text,context,t);
   let k=null;
   if(t.state==='READY'&&!t.kronos)try{
@@ -188,6 +190,7 @@ async function comparison(kind,panel){
   }catch(_){/* optional original comparison, do not block independent estimate */}
   if(panel._comparisonToken!==token||kind==='stock'&&stockSelectionKey()!==selection){panel.hidden=true;return;}
   progress.remove();
+  if(openMod){add('strong','明日開盤作戰卡（不等於收盤預測）');for(const line of openMod.openingForecastLines(opening))add('p',line);const a=add('a','查看進場條件、不追價及停損試算 ↗');a.href='./entry-check.html?code='+code;}
   if(t.state!=='READY'){add('p',t.reason);add('p',ch.reason);return;}
   const result=three.compareForecastModels(t,ch,k);
   add('p',`${code}｜${asOf} 盤後｜收盤 ${money(source.close)}｜核對歷史 ${t.lookback} 個交易日`);

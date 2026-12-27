@@ -16,7 +16,7 @@ export async function loadEntryBoard(readText,now=new Date(),{diagnosticCode}={}
   if(!admission)throw Error('LIQUIDITY');
   const release=await verifiedPriceRelease(readText,{date,snapshotHash:contentSha256,historyManifestHash:admission.historyManifestHash});
   if(!release)throw Error('GUARD');
-  return buildEntryBoard(market,admission,release,{diagnosticCode});
+  return {...buildEntryBoard(market,admission,release,{diagnosticCode}),snapshotHash:contentSha256,historyManifestHash:admission.historyManifestHash};
 }
 
 // Display-only explanation for one requested Bot stock. Both artifacts must
@@ -59,7 +59,7 @@ export function buildEntryBoard(market,admission,release,{diagnosticCode}={}){
     const g=e?.market===q.market&&e.state==='ALIGNED'&&e.sha256===r.historySha256&&e.sameVolume===true?e.entryGuard:null;
     const sector=q.industryName||q.industry||'未分類';
     const item={code:q.code,name:q.name,close:q.close,pct:q.pct,sector,market:q.market,
-      turnover:q.officialTradeValue,guard:null,reason:r.swing.reasons.join('、')||'價格或成交股數待核對'};
+      turnover:q.officialTradeValue,archiveSha256:r.historySha256??null,guard:null,reason:r.swing.reasons.join('、')||'價格或成交股數待核對'};
     // Some liquidity records have no individual history hash. Both releases
     // are already tied to the same manifest; reject any conflicting evidence.
     const atr=e?.atr14??e?.entryGuard?.atr14;

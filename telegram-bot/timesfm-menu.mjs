@@ -1,3 +1,4 @@
+import {loadOpeningForecast,openingForecastLines} from '../opening-forecast-v1.mjs';
 import {loadTimesfmResearch} from '../timesfm-research-v1.mjs';
 import {loadChronosResearch,compareForecastModels} from '../chronos-research-v1.mjs';
 
@@ -130,6 +131,9 @@ export async function forecastReply(cmd,{read,sha256,expectedSession,now}){
       code!=='TAIEX'&&raw.corporateActions?.some(a=>a.date>=result.inputStart&&a.date<=date))return pending(code,date,'HISTORY');
   }
   const chronos=result?.state==='READY'?await loadChronosResearch(readText,context,result):null;
-  return formatForecast(result,{code,date,close:raw.close,name:raw.name},chronos);
+  const formatted=formatForecast(result,{code,date,close:raw.close,name:raw.name},chronos);
+  if(code==='TAIEX')return formatted;
+  const opening=await loadOpeningForecast(readText,context,now);
+  return formatted+'\n\n🔮 明日開盤作戰卡\n'+openingForecastLines(opening).join('\n')+'\n👉 進場條件及停損試算：/entry '+code;
  }catch{return pending(code,date);}
 }
