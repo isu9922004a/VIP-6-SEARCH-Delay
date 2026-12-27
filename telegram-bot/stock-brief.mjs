@@ -114,15 +114,15 @@ export async function stockBrief({cmd,body='',raw={},proof={},report,trident={},
   url:site+'?stock='+code,chips,fundamental:facts};
  const release=proof.ready&&/^[a-f0-9]{64}$/.test(snapshotHash)?
   await verifiedPriceRelease(readText,{date:day,snapshotHash}):null;
+ const {view,model,volume,restricted,swing,shares,restrictions,ready,guardOK,g,review,breakout}=
+  stockEntryModel({raw,proof,release,gate,limits,extra,rating,dayCards,trident,base,snapshotHash});
  // Optional V9.64 context must never block or change the existing price/strategy evidence.
  const wantsDirection=!cmd.tab||cmd.tab==='tech';
  const [longHistory,flow]=wantsDirection?await Promise.all([
-  release?loadLongHistory(readText,{raw,proof,snapshotHash,historyManifestHash:release.historyManifestHash}):null,
+  view.state==='RESEARCH_ONLY'?loadLongHistory(readText,{raw,proof,snapshotHash,historyManifestHash:release.historyManifestHash,preferShard:true}):null,
   !cmd.tab?loadDirectionFlow(readText,{raw,proof,snapshotHash}):null
  ]):[null,null];
  const direction=wantsDirection?buildDirectionCheck({raw,proof,release,snapshotHash,flow,longHistory}):null;
- const {view,model,volume,restricted,swing,shares,restrictions,ready,guardOK,g,review,breakout}=
-  stockEntryModel({raw,proof,release,gate,limits,extra,rating,dayCards,trident,base,snapshotHash});
  const title=valid(report?.close)?head+'\n收盤 '+money(report.close)+' 元'+
   (Number.isFinite(report.pct)?'（'+(report.pct>0?'+':'')+report.pct.toFixed(2)+'%）':''):[head,body.match(/^• 收盤.+$/m)?.[0]].filter(Boolean).join('\n');
  if(view.state!=='RESEARCH_ONLY'){

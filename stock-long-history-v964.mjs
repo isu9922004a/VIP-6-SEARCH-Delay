@@ -12,7 +12,7 @@ const exUrl=(m,a,b)=>m==='TWSE'?'https://www.twse.com.tw/rwd/zh/exRight/TWT49U?s
 const checkedCalendar=(receipts,dates)=>receipts.every(r=>r?.status==='OK'&&/^\d{4}-\d{2}$/.test(r.month)&&hex(r.sha256)&&
  r.source===BASE+'?response=json&date='+r.month.replace('-','')+'01'&&Array.isArray(r.dates)&&r.dates.length&&
  r.dates.every((d,i)=>dateOk(d)&&d.startsWith(r.month+'-')&&(!i||d>r.dates[i-1])))&&
- dates.every((d,i)=>d===receipts.flatMap(r=>r.dates).filter(d=>d<=dates.at(-1)).slice(-dates.length)[i]);
+ ((available)=>dates.every((d,i)=>d===available[i]))(receipts.flatMap(r=>r.dates).filter(d=>d<=dates.at(-1)).slice(-dates.length));
 const digest=async s=>[...new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(s)))].map(n=>n.toString(16).padStart(2,'0')).join('');
 const identity=(raw,proof,snapshotHash)=>raw?.completed===true&&raw.isComplete===true&&!raw.suspended&&
  dateOk(raw.closeDate)&&/^\d{4}$/.test(raw.stock)&&['TWSE','TPEX'].includes(raw.market)&&positive(raw.close)&&
@@ -27,11 +27,15 @@ const sectorOk=s=>s&&/^\d{2}$/.test(s.industryCode)&&typeof s.name==='string'&&s
  (s.rankCohort===undefined||(Number.isInteger(s.rankCohort)&&s.rankCohort>=0&&
    (s.rankCohort===0?s.rank20===null&&s.rank60===null&&s.rs20Pct===null:
    finite(s.rs20Pct)&&finite(s.rs60Pct)&&s.rs60Cohort>=8&&[s.rank20,s.rank60].every(n=>Number.isInteger(n)&&n>=1&&n<=s.rankCohort))));
-export async function loadLongHistory(readText,{raw,proof,snapshotHash,historyManifestHash}={}){
+export async function loadLongHistory(readText,{raw,proof,snapshotHash,historyManifestHash,preferShard=false}={}){
  try{
   if(typeof readText!=='function'||!identity(raw,proof,snapshotHash))return null;
-  const {contentSha256,...p}=JSON.parse(await readText(PATH));
-  if(p.schema!=='LONG_HISTORY_V1'||p.date!==raw.closeDate||p.snapshotHash!==snapshotHash||
+  const prefix=raw.stock[0],path=preferShard?'data/long-history/shards/'+raw.market+'-'+prefix+'.json':PATH;
+  const {contentSha256,...p}=JSON.parse(await readText(path));
+  if(preferShard&&(p.schema!=='LONG_HISTORY_SHARD_V1'||p.shard?.market!==raw.market||p.shard?.prefix!==prefix||
+     !hex(p.rootContentSha256)||!p.records||Object.entries(p.records).some(([code,r])=>!/^\d{4}$/.test(code)||code[0]!==prefix||r.market!==raw.market)||
+     !Array.isArray(p.dailyHashes)||p.dailyHashes.some(r=>r.market!==raw.market)||Object.keys(p.sources??{}).some(k=>k!==raw.market)))return null;
+  if(p.schema!==(preferShard?'LONG_HISTORY_SHARD_V1':'LONG_HISTORY_V1')||p.date!==raw.closeDate||p.snapshotHash!==snapshotHash||
      !hex(p.historyManifestHash)||historyManifestHash!==undefined&&historyManifestHash!==p.historyManifestHash||
      !hex(contentSha256)||await digest(JSON.stringify(p))!==contentSha256||
      !Array.isArray(p.dates)||!p.dates.length||p.dates.length>252||p.dates.at(-1)!==p.date||
@@ -52,7 +56,7 @@ export async function loadLongHistory(readText,{raw,proof,snapshotHash,historyMa
    // The report's current-year calendar may not reach the first long-history
    // date. Validate every overlapping session; prior months have independent receipts.
    if(!calendar?.verified||!Array.isArray(calendar.dates)||calendar.dates.at(-1)!==p.date||
-      !dates.slice(-Math.min(n,calendar.dates.length)).every((d,i)=>d===calendar.dates.slice(-Math.min(n,calendar.dates.length))[i])||
+      !((tail)=>dates.slice(-tail.length).every((d,i)=>d===tail[i]))(calendar.dates.slice(-Math.min(n,calendar.dates.length)))||
       record.firstDate!==dates[0])return null;
    // Every counted session must have exactly one dated reference receipt and
    // exactly one verified action ledger for this market. No missing-day fallback.
@@ -85,6 +89,10 @@ export function verifiedLongHistoryRecord(context,{raw,proof,snapshotHash}={}){
 const fmt=n=>n.toLocaleString('zh-TW',{maximumFractionDigits:2});
 const pct=n=>n.toFixed(1)+'%';
 const rsText=(r,period)=>period+'日價格報酬 '+(r.returnPct>0?'+':'')+pct(r.returnPct)+'，同市場已核對 '+r.cohort+'/'+r.universe+' 檔中的相對強度百分位 '+Math.round(r.percentile)+'（不是 RSI、也不是勝率）';
+const highPending=(r,compact=false)=>r.stopReason==='EX_RIGHTS'?
+ '一年高點暫不判讀（期間曾除權息'+(compact?'':'，未還原價不能直接比較')+'）':
+ r.stopReason==='REFERENCE_RESET'?'一年高點暫不判讀（價格基準曾改變）':
+ '一年高點待核對'+(compact?'':'（完整一年可比資料尚未核對）');
 const bestRank=r=>r?.rs60?[r.rs60,60]:r?.rs20?[r.rs20,20]:r?.rs120?[r.rs120,120]:null;
 export function longHistoryLines(context){
  const r=context&&verified.has(context)?context.record:null;
@@ -92,7 +100,7 @@ export function longHistoryLines(context){
  const rank=bestRank(r),s=r.sector;
  const high=r.high252!==null?'近252個交易日（約52週）最高 '+fmt(r.high252)+' 元，收盤距高點 '+pct(r.distanceHighPct)+'。'+
   (r.distanceHighPct<=5?'在一年高點5%內（符合收盤距離5%條件）':r.distanceHighPct<=10?'在一年高點10%內（符合較寬鬆的10%條件）':'離一年高點超過10%')+'；接近高點不等於有效突破，仍要看收盤是否守穩。':
-  '一年高點待核對：目前連續可比 '+r.verifiedSessions+'/252 個交易日，不用短期高點冒充一年高點。';
+  highPending(r)+'：目前連續可比 '+r.verifiedSessions+'/252 個交易日，不用短期高點冒充一年高點。';
  const lines=['歷史核對｜目前連續可比較 '+r.verifiedSessions+' 個交易日；MACD、60日均價'+
   (r.verifiedSessions>=60?'已核對（MACD採最近 '+Math.min(120,r.verifiedSessions)+' 個可比較交易日）。':'待核對，不硬算。'),
   '一年高點｜'+high,
@@ -107,7 +115,7 @@ export function longHistoryLines(context){
 export function longHistoryCompact(context){
  const r=context&&verified.has(context)?context.record:null;if(!r)return '';
  const rank=bestRank(r),s=r.sector,a=[];
- if(r.high252!==null)a.push('距一年高點 '+pct(r.distanceHighPct));else a.push('一年高點待核對');
+ if(r.high252!==null)a.push('距一年高點 '+pct(r.distanceHighPct));else a.push(highPending(r,true));
  if(rank)a.push(rank[1]+'日相對強度百分位 '+Math.round(rank[0].percentile)+'（'+rank[0].cohort+'檔）');
  if(s)a.push('同產業 '+s.advancing+'/'+s.cohort+' 檔上漲');
  return a.join('｜')+'；非買賣訊號。';

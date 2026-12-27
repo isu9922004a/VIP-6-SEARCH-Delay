@@ -143,7 +143,7 @@ function nextSession(m,v,s){
  const {close,priorHigh,pressure,ma20}=m;
  const resistance=levelZone(priorHigh,priorHigh>=close&&pressure>=close?[pressure]:[],close);
  const confirm=priorHigh<close?'等回測 '+resistance+'、收盤守穩再觀察':
-  '等帶量「收盤」過 '+resistance+'再觀察，不追盤中';
+  '等帶量「收盤」過 '+resistance+'再觀察（成交量也要跟上，盤中碰到不算）';
  const open=gapThreshold(close);
  const values=(m.supports||[]).filter(n=>valid(n)&&n<close);
  const nearest=values.length?Math.max(...values):null;
@@ -153,10 +153,10 @@ function nextSession(m,v,s){
  const caution=tight?'（小於 1 日正常波幅，盤中易震盪洗出，務必看收盤）':'';
  const short=support?'短線先守 '+support+'，收盤跌破轉弱'+caution:'短線尚無明確防守區';
  const mid=valid(ma20)?(close<ma20?'已低於月線，留意能否站回 ':'中期底線看月線 ')+marked(ma20,close):'';
- const current=v.light.startsWith('🟢')?'原收盤條件符合，隔日仍須核對':v.light.startsWith('🔴')?'轉弱警戒，先不買':v.light.startsWith('🟠')?'暫不追價，先觀察':
-  v.light.startsWith('⚪')?'資料不足，先不買':s.day?'已列當沖候選，仍須盤中確認':'等待確認，先觀察';
+ const current=v.light.startsWith('🟢')?'原收盤條件符合，隔日仍須核對':v.light.startsWith('🔴')?'現在先不要買（走勢已轉弱）':v.light.startsWith('🟠')?(s.far?'現在先不要買（原計畫停損太遠）':'現在先不要買（原風險條件未過）'):
+  v.light.startsWith('⚪')?'現在先不要買（資料不足）':m.hot?'現在先不要買（短線漲太快）':s.day?'現在先不要買（當沖候選仍需盤中確認）':'現在先不要買（還在等確認）';
  const invalid=priorHigh<close?'收盤未守穩先不買':'收盤未過前高先不買';
- return ['• 還沒買｜目前：'+current+'。'+(resistance?confirm:'等收盤確認強度')+'；開高 '+money(open)+' 以上（+3% 警戒）先等拉回。'+invalid+'，仍須原風險條件通過。',
+ return ['• 還沒買｜'+current+'。'+(resistance?confirm:'等收盤確認強度')+'；開高 '+money(open)+' 以上（+3% 警戒）先等拉回。'+invalid+'，仍須原風險條件通過。',
   '• 已持有｜'+[short,mid].filter(Boolean).join('；')+'。'];
 }
 export function formatSummary(input={}){

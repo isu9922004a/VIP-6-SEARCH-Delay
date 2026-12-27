@@ -42,7 +42,10 @@ jobs:
           // A schedule or manual run retries partial historical coverage. An
           // ordinary no-op market workflow wakes only once per new snapshot.
           const {contentSha256,...body}=old??{};
-          const same=contentSha256===sha(JSON.stringify(body))&&old?.schema==='LONG_HISTORY_V1'&&old.date===m.tradeDateIso&&old.snapshotHash===m.contentSha256&&old.historyManifestHash===sha(fs.readFileSync('data/research/manifest.json'));
+          const shardsReady=['TWSE','TPEX'].every(m=>[...'123456789'].every(k=>{
+            try{const {contentSha256:h,...b}=JSON.parse(fs.readFileSync('data/long-history/shards/'+m+'-'+k+'.json'));return h===sha(JSON.stringify(b))&&b.rootContentSha256===contentSha256;}catch{return false;}
+          }));
+          const same=shardsReady&&contentSha256===sha(JSON.stringify(body))&&old?.schema==='LONG_HISTORY_V1'&&old.date===m.tradeDateIso&&old.snapshotHash===m.contentSha256&&old.historyManifestHash===sha(fs.readFileSync('data/research/manifest.json'));
           const due=ready&&(process.env.GITHUB_EVENT_NAME!=='workflow_run'||!same);
           fs.appendFileSync(process.env.GITHUB_OUTPUT,'run='+due+'\nrefresh='+(!same)+'\n');
           console.log(due?'LONG_HISTORY_DUE':ready?'LONG_HISTORY_ALREADY_CURRENT':'LONG_HISTORY_PENDING_CURRENT_RESEARCH');
@@ -78,7 +81,7 @@ jobs:
           const keep=new Set([...p.dailyHashes.map(d=>d.market+'-'+d.date+'.json'),...p.calendarReceipts.map(c=>'FMTQIK-'+c.month+'.json'),...Object.values(p.sources).flat().map(r=>r.market+'-EX-'+r.start+'-'+r.end+'.json')]);
           for(const file of fs.readdirSync(process.env.V964_REFERENCE_CACHE))if(!keep.has(file))fs.rmSync(process.env.V964_REFERENCE_CACHE+'/'+file,{force:true});
           NODE
-          git add data/long-history/latest.json
+          git add data/long-history/latest.json data/long-history/shards
           if git diff --cached --quiet; then exit 0; fi
           git config user.name 'github-actions[bot]'
           git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
@@ -89,6 +92,11 @@ jobs:
           const {contentSha256,...p}=JSON.parse(fs.readFileSync('data/long-history/latest.json'));const m=JSON.parse(fs.readFileSync('data/market/latest.json'));
           const sha=b=>createHash('sha256').update(b).digest('hex');
           if(p.date!==m.tradeDateIso||p.snapshotHash!==m.contentSha256||p.historyManifestHash!==sha(fs.readFileSync('data/research/manifest.json'))||sha(JSON.stringify(p))!==contentSha256)throw Error('Market changed during optional history verification');
+          const {makeLongHistoryShards}=await import('./scripts/build-long-history.mjs');
+          for(const [name,x] of makeLongHistoryShards({...p,contentSha256})){
+            const actual=fs.readFileSync('data/long-history/shards/'+name,'utf8');
+            if(actual!==JSON.stringify(x)+'\n')throw Error('Long-history shard mismatch '+name);
+          }
           NODE
           git push origin HEAD:main
           echo 'changed=true' >> "$GITHUB_OUTPUT"

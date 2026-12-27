@@ -31,24 +31,24 @@ export function beginnerEntryHint({raw,guard,levels=[],light,eligibleEvidence=fa
  const close=raw?.close;
  if(!eligibleEvidence||!positive(close)||!guard||guard.close!==close||!positive(guard.priorHigh)||typeof guard.watch!=='boolean'||
    !Array.isArray(guard.reasons)||guard.breakout!==(close>guard.priorHigh))return {
-   state:'PENDING',lines:['目前：同日進場／流動性條件尚待核對，先不買。','等什麼：等正式盤後資料完成，不用舊價或自行猜買點。']};
+   state:'PENDING',lines:['現在先不買｜成交量等進場條件還沒核對完成。','等什麼：等正式盤後資料完成，不用舊價或自行猜買點。']};
  const original=Array.isArray(levels)?levels:[],far=original.find(x=>x.actionState==='NO_ENTRY'&&x.stopTooFar);
  const noEntry=original.find(x=>x.actionState==='NO_ENTRY'&&x.statusText?.startsWith('只是觀察價'));
  const cancelled=original.some(x=>x.actionState==='CANCELLED');
  // These descriptions are derived, not another traffic light. Green/near
  // name is used only when the existing, hash-bound light receipt supplied it.
- const reason=guard.reasons.filter(x=>typeof x==='string'&&x.trim()).join('、');
+ const reason=guard.reasons.filter(x=>typeof x==='string'&&x.trim()).map(x=>x==='短線過熱'?'短線漲太快':x).join('、');
  let state='WAIT',current;
  if(guard.redFlag||guard.failedDefense||far||cancelled){
-  state='NO_CHASE';current='暫不追價'+(far?'：原計畫停損過遠':guard.redFlag?'：交易限制未解除':guard.failedDefense||cancelled?'：原突破曾失守':'');
+  state='NO_CHASE';current='現在先不買｜'+(far?'原計畫停損太遠，買進風險過大':guard.redFlag?'交易限制未解除':guard.failedDefense||cancelled?'原突破曾失守，不能沿用舊買點':'暫不追價');
  }else if(light?.state==='GREEN'&&!guard.watch&&!noEntry){
-  state='CHECK';current='原收盤條件符合；下一交易日仍需重新確認';
- }else if(light?.state==='NEAR'||guard.watch){current='等待確認'+(reason?'：'+reason:'');}
- else if(noEntry){state='NO_CHASE';current='暫不追價：原風險條件未過關';}
- else{current=light?.state==='NOT_LISTED'?'未列入原收盤綠／黃燈名單，先觀察':'買進資格待核對，先觀察';}
+  state='CHECK';current='今天收盤條件符合；下一交易日仍需重新確認，不直接追價';
+ }else if(light?.state==='NEAR'||guard.watch){current='現在先不買｜'+(reason?reason+'，':'')+'等待確認';}
+ else if(noEntry){state='NO_CHASE';current='現在先不買｜原風險條件未過關';}
+ else{current=light?.state==='NOT_LISTED'?'現在先不買｜未列入原收盤綠／黃燈名單':'現在先不買｜買進資格待核對';}
  const prior=guard.priorHigh,open=openingCautionPrice(close);
- const next=guard.breakout?'等拉回 '+price(prior)+' 附近，收盤守穩才重新觀察。':
-  '等帶量收盤高於 '+price(prior)+'，盤中碰到不算。';
- return {state,lines:['目前：'+current+'。','等什麼：'+next+'若開高到 '+price(open)+' 以上（+3% 警戒），先等拉回。',
- '什麼情況不買：前高沒守住、放量回落或原風險條件仍未過關，就不把觀察價當買點。若原計畫失守，取消舊計畫；不是即時買賣指令。']};
+ const next=guard.breakout?'等股價拉回 '+price(prior)+'附近，收盤守穩才重新觀察。':
+  '等收盤高於 '+price(prior)+'，成交量也要跟上；盤中碰到不算。';
+ return {state,lines:[current+'。','等什麼：'+next+'開盤若達 '+price(open)+'以上（開高3%警戒價），先等拉回。',
+ '什麼情況不買：前高沒守住、放量漲上去卻又跌回來，或原風險條件沒過，就不買。原計畫失守就取消，碰價不等於買點。']};
 }

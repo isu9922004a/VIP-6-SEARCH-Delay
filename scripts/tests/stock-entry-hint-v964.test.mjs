@@ -5,13 +5,13 @@ import {createHash} from 'node:crypto';
 const base=(close,priorHigh,opts={})=>({raw:{close},guard:{close,priorHigh,breakout:close>priorHigh,watch:false,reasons:[],...opts},eligibleEvidence:true});
 test('5388 example: wait for retest and open caution, no buy from an overheat',()=>{
  const h=beginnerEntryHint({...base(109.5,102.5,{watch:true,reasons:['短線過熱']}),light:{state:'NEAR'}});
- assert.equal(h.state,'WAIT');assert.match(h.lines.join('\n'),/等待確認：短線過熱/);
- assert.match(h.lines.join('\n'),/102\.50 元.*收盤守穩/);assert.match(h.lines.join('\n'),/113\.00 元.*3% 警戒/);
+ assert.equal(h.state,'WAIT');assert.match(h.lines.join('\n'),/現在先不買.*短線漲太快，等待確認/);
+ assert.match(h.lines.join('\n'),/102\.50 元.*收盤守穩/);assert.match(h.lines.join('\n'),/113\.00 元.*3%警戒/);
 });
 test('3042 example: wait for confirmed close and abandon original excessive risk',()=>{
  const h=beginnerEntryHint({...base(121,131),levels:[{actionState:'NO_ENTRY',stopTooFar:true}]});
- assert.equal(h.state,'NO_CHASE');assert.match(h.lines.join('\n'),/停損過遠/);
- assert.match(h.lines.join('\n'),/帶量收盤高於 131\.00 元/);assert.match(h.lines.join('\n'),/125\.00 元/);
+ assert.equal(h.state,'NO_CHASE');assert.match(h.lines.join('\n'),/現在先不買.*停損太遠/);
+ assert.match(h.lines.join('\n'),/收盤高於 131\.00 元，成交量也要跟上/);assert.match(h.lines.join('\n'),/125\.00 元/);
 });
 test('missing evidence cannot expose a price or new candidate; verified green still needs next-day confirmation',()=>{
  assert.equal(beginnerEntryHint({...base(109.5,102.5),eligibleEvidence:false}).state,'PENDING');

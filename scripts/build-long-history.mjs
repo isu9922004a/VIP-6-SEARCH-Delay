@@ -217,8 +217,42 @@ export async function build(root='data',{cacheDir=process.env.V964_REFERENCE_CAC
   dates,calendarReceipts,dailyHashes,sources,counts,records};
  return {...payload,contentSha256:sha(JSON.stringify(payload))};
 }
+// Browser may keep the canonical audit file. A cold Worker fetches exactly
+// one self-contained market/prefix shard, with no fallback to the monolith.
+export function makeLongHistoryShards(full){
+ const {contentSha256,...body}=full;
+ assert.equal(body.schema,'LONG_HISTORY_V1');assert.equal(sha(JSON.stringify(body)),contentSha256);
+ const output=new Map(),seen=new Set();
+ for(const market of boards)for(const prefix of '123456789'){
+  const records=Object.fromEntries(Object.entries(full.records).filter(([code,r])=>code[0]===prefix&&r.market===market));
+  const p={schema:'LONG_HISTORY_SHARD_V1',date:full.date,snapshotHash:full.snapshotHash,historyManifestHash:full.historyManifestHash,
+   dates:full.dates,calendarReceipts:full.calendarReceipts,
+   dailyHashes:full.dailyHashes.filter(r=>r.market===market),sources:{[market]:full.sources[market]},
+   counts:full.counts,records,rootContentSha256:contentSha256,shard:{market,prefix}};
+  for(const [code,r] of Object.entries(records)){assert.ok(!seen.has(code));assert.deepEqual(r,full.records[code]);seen.add(code);}
+  output.set(market+'-'+prefix+'.json',{...p,contentSha256:sha(JSON.stringify(p))});
+ }
+ assert.equal(seen.size,Object.keys(full.records).length,'Every record must belong to exactly one ordinary-stock market/prefix shard');
+ return output;
+}
+export async function writeLongHistoryShards(root,p){
+ const dir=resolve(root,'long-history/shards'),shards=makeLongHistoryShards(p);
+ await mkdir(dir,{recursive:true});
+ let max=0;
+ for(const [name,doc] of shards){
+  const bytes=JSON.stringify(doc)+'\n',out=resolve(dir,name);
+  max=Math.max(max,Buffer.byteLength(bytes));
+  await writeFile(out+'.tmp',bytes);await rename(out+'.tmp',out);
+  const {contentSha256,...body}=JSON.parse(await readFile(out));
+  assert.equal(sha(JSON.stringify(body)),contentSha256);assert.equal(body.rootContentSha256,p.contentSha256);
+  assert.deepEqual(body.records,doc.records);
+ }
+ console.log('LONG_SHARDS verified',shards.size,'max bytes',max);
+ return {files:shards.size,max};
+}
 if(process.argv[1]&&pathToFileURL(resolve(process.argv[1])).href===import.meta.url){
  const root=process.argv[2]||'data',out=resolve(root,'long-history/latest.json'),p=await build(root);
+ await writeLongHistoryShards(root,p);
  await mkdir(dirname(out),{recursive:true});await writeFile(out+'.tmp',JSON.stringify(p)+'\n');await rename(out+'.tmp',out);
  console.log('LONG_HISTORY',p.date,p.dates.length,p.dailyHashes.length,p.counts,'3042',p.records['3042'],'5388',p.records['5388']);
 }

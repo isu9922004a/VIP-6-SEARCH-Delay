@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {createHash} from 'node:crypto';
 import {loadLongHistory,longHistoryLines,longHistoryCompact,verifiedLongHistoryRecord} from '../../stock-long-history-v964.mjs';
-import {comparableSuffix,computeMetrics,attachComparisons,parseReferenceDay} from '../build-long-history.mjs';
+import {comparableSuffix,computeMetrics,attachComparisons,parseReferenceDay,makeLongHistoryShards} from '../build-long-history.mjs';
 import {buildDirectionCheck,directionMacd} from '../../stock-direction-v963.mjs';
 import {sourceUrl} from '../build-official-research-history.mjs';
 import {exRightsSource,exRightsSchema} from '../v935-chips-ex-rights.mjs';
@@ -95,4 +95,28 @@ test('ranks same-market comparable returns and excludes missing; sectors based o
  assert.equal(records['1111'].rs20.cohort,2);assert.equal(records['1111'].rs20.universe,3);
  assert.equal(records['1113'].rs20,null);assert.equal(records['2221'].rs20,null);
  assert.equal(records['1111'].sector.advancing,2);assert.equal(records['1111'].sector.cohort,3);
+});
+
+test('ex-rights and reference-price reset explain why a full year cannot be compared',async()=>{
+ const p=fixture(),r=p.records[code];Object.assign(r,{verifiedSessions:130,firstDate:dates.at(-130),high252:null,distanceHighPct:null,stopReason:'EX_RIGHTS'});
+ const x=await loadLongHistory(()=>encode(p),params);
+ assert.ok(x);assert.match(longHistoryLines(x).join(' '),/一年高點暫不判讀（期間曾除權息，未還原價不能直接比較）.*130\/252/);
+ assert.match(longHistoryCompact(x),/一年高點暫不判讀（期間曾除權息）/);
+ r.stopReason='REFERENCE_RESET';const y=await loadLongHistory(()=>encode(p),params);assert.match(longHistoryCompact(y),/價格基準曾改變/);
+ r.stopReason='QUOTE';const z=await loadLongHistory(()=>encode(p),params);assert.match(longHistoryLines(z).join(' '),/完整一年可比資料尚未核對/);
+});
+
+test('Worker cold-load shard: exact market/prefix, canonical digest link and identical interpretation; no monolith fallback',async()=>{
+ const p=fixture(),full={...p,contentSha256:sha(JSON.stringify(p))};
+ const shards=makeLongHistoryShards(full),expected='data/long-history/shards/TWSE-3.json';assert.equal(shards.size,18);
+ const shard=shards.get('TWSE-3.json'),original=await loadLongHistory(()=>encode(p),params),calls=[];
+ const x=await loadLongHistory(path=>{calls.push(path);assert.equal(path,expected);return JSON.stringify(shard);},{...params,preferShard:true});
+ assert.ok(x);assert.deepEqual(x.record,original.record);assert.deepEqual(longHistoryLines(x),longHistoryLines(original));assert.deepEqual(calls,[expected]);assert.equal(shard.rootContentSha256,full.contentSha256);
+ const {contentSha256,...body}=structuredClone(shard);body.records[code].ma60=999;
+ assert.equal(await loadLongHistory(()=>JSON.stringify({...body,contentSha256}),{...params,preferShard:true}),null);
+ const wrong={...body,shard:{market:'TWSE',prefix:'5'}};assert.equal(await loadLongHistory(()=>encode(wrong),{...params,preferShard:true}),null);
+ assert.equal(await loadLongHistory(()=>JSON.stringify(shards.get('TPEX-3.json')),{...params,preferShard:true}),null);
+ calls.length=0;assert.equal(await loadLongHistory(path=>{calls.push(path);throw Error('missing shard')},{...params,preferShard:true}),null);assert.deepEqual(calls,[expected]);
+ // The mobile website canonical route is unchanged.
+ assert.ok(await loadLongHistory(()=>encode(p),params));
 });
