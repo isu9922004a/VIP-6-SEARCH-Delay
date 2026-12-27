@@ -1,0 +1,143 @@
+name: TimesFM verified research-only forecasts
+on:
+  workflow_dispatch:
+  schedule:
+    # Taiwan 21:40 after official snapshots / comparable-history publication.
+    - cron: '40 13 * * 1-5'
+    # Retry only when the official close has not already received a ledger.
+    - cron: '10 15 * * 1-5'
+  push:
+    branches: [main]
+    paths:
+      - 'timesfm/**'
+      - '.github/workflows/timesfm-research.yml'
+permissions:
+  contents: write
+  pages: write
+  id-token: write
+concurrency:
+  group: timesfm-research-release
+  cancel-in-progress: false
+jobs:
+  inference:
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    outputs:
+      published: ${{ steps.publish.outputs.published }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+          fetch-depth: 1
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - id: needed
+        name: Skip already-published or non-current trading sessions
+        run: |
+          node scripts/verify-market-snapshot.mjs
+          date=$(node -p "require('./data/market/latest.json').tradeDateIso")
+          if test -f "data/timesfm/ledger/$date.json"; then
+            TIMESFM_RELEASE_TEST=data/timesfm node --test timesfm/prepare.test.mjs
+            node --input-type=module -e 'import {verifyPublication} from "./timesfm/verify-publication.mjs";console.log(verifyPublication("data/timesfm",".",false))'
+            echo "need=false" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          node timesfm/prepare.mjs /tmp/timesfm-input.json
+          node --input-type=module -e 'import {verifySources} from "./timesfm/verify-publication.mjs";import fs from "node:fs";verifySources(JSON.parse(fs.readFileSync("/tmp/timesfm-input.json")).source)'
+          echo "need=true" >> "$GITHUB_OUTPUT"
+      - uses: actions/setup-python@v5
+        if: steps.needed.outputs.need == 'true'
+        with:
+          python-version: '3.12'
+          cache: pip
+          cache-dependency-path: timesfm/requirements.txt
+      - name: Install pinned official CPU runtime
+        if: steps.needed.outputs.need == 'true'
+        run: |
+          pip install --index-url https://download.pytorch.org/whl/cpu torch==2.6.0
+          pip install -r timesfm/requirements.txt
+          (cd timesfm && PYTHONDONTWRITEBYTECODE=1 python -m unittest test_run.py)
+      - name: Download and fingerprint pinned Apache-2.0 model; run actual zero-shot inference
+        if: steps.needed.outputs.need == 'true'
+        env:
+          HF_HUB_DISABLE_TELEMETRY: '1'
+          OMP_NUM_THREADS: '4'
+        run: |
+          python timesfm/run.py --input /tmp/timesfm-input.json --output /tmp/timesfm-release --batch 8
+          node timesfm/verify-publication.mjs /tmp/timesfm-release
+          TIMESFM_RELEASE_TEST=/tmp/timesfm-release node --test timesfm/prepare.test.mjs
+      - id: publish
+        if: steps.needed.outputs.need == 'true'
+        name: Publish only while exact official sources remain current
+        run: |
+          date=$(node -p "require('/tmp/timesfm-release/source.json').asOf")
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          # No original strategy, scoring, Kronos, or official-source assets are touched.
+          git fetch --depth=1 origin main
+          git reset --hard origin/main
+          test ! -e "data/timesfm/ledger/$date.json"
+          node timesfm/verify-publication.mjs /tmp/timesfm-release
+          mkdir -p data/timesfm
+          rm -rf data/timesfm/stocks data/timesfm/receipts
+          cp -r /tmp/timesfm-release/. data/timesfm/
+          git add data/timesfm
+          git commit -m "data: verified TimesFM research forecasts $date"
+          # If a concurrent official update wins, reject this run; retry will recompute.
+          git push origin HEAD:main
+          echo "published=true" >> "$GITHUB_OUTPUT"
+  deploy:
+    needs: inference
+    if: needs.inference.outputs.published == 'true'
+    permissions:
+      contents: read
+      pages: write
+      id-token: write
+    uses: ./.github/workflows/deploy-data-pages.yml
+    with:
+      artifact-name: timesfm-research-pages
+
+  verify-live:
+    needs: deploy
+    if: needs.deploy.result == 'success'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+          fetch-depth: 1
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Confirm live Pages matches the current exact forecast bytes
+        run: |
+          node --input-type=module -e 'import {verifyPublication} from "./timesfm/verify-publication.mjs";console.log(verifyPublication("data/timesfm",".",false))'
+          base=https://isu9922004a.github.io/VIP-6-SEARCH-Delay/
+          symbol=$(node -p "Object.keys(require('./data/timesfm/manifest.json').instruments).find(c => c !== 'TAIEX') || ''")
+          test -n "$symbol"
+          files=(data/timesfm/manifest.json data/timesfm/source.json "data/timesfm/receipts/$symbol.json" "data/timesfm/stocks/$symbol.json")
+          if test -f data/timesfm/TAIEX.json; then
+            files+=(data/timesfm/TAIEX.json data/timesfm/receipts/TAIEX.json)
+          fi
+          mkdir -p /tmp/timesfm-live
+          for attempt in 1 2 3 4 5 6; do
+            ok=true
+            for file in "${files[@]}"; do
+              target="/tmp/timesfm-live/${file//\//_}"
+              if ! curl --fail --silent --show-error --location --max-time 20 -o "$target" "${base}${file}?verify=${GITHUB_RUN_ID}-${attempt}" || ! cmp -s "$file" "$target"; then
+                ok=false
+                break
+              fi
+            done
+            if "$ok"; then
+              echo "Live TimesFM files match exact verified repository bytes"
+              exit 0
+            fi
+            sleep 15
+          done
+          echo "Live TimesFM release does not match current verified repository bytes" >&2
+          exit 1

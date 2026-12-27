@@ -1,0 +1,4 @@
+timesfm==2.0.2
+numpy==2.3.5
+huggingface_hub==0.34.4
+safetensors==0.5.3

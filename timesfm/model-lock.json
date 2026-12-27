@@ -1,0 +1,13 @@
+{
+  "id": "google/timesfm-2.5-200m-pytorch",
+  "revision": "1d952420fba87f3c6dee4f240de0f1a0fbc790e3",
+  "license": "apache-2.0",
+  "packageVersion": "2.0.2",
+  "torchVersion": "2.6.0+cpu",
+  "weightsSHA256": "2f776efe6245e42b24bc4153ffdf61810140210e4bd3b01fb21f7aa779ab6ce8",
+  "weightsBytes": 925181104,
+  "configSHA256": "cd3315b760d5cc7e278d7afdf41b897031ced888fc6c115bd9b3ac0ea2c47408",
+  "maxContext": 160,
+  "horizon": 20,
+  "quantiles": [0.1, 0.5, 0.9]
+}
