@@ -17,9 +17,11 @@ const NS = 'http://www.w3.org/2000/svg';
 const chartCleanup = new WeakMap();
 const chartProgress = new WeakMap();
 const chartPriceWindow = new WeakMap();
+const chartLifeLineSignal = new WeakMap();
 
 export function setStockChartProgress(host,view) {chartProgress.get(host)?.(view);}
 export function setStockChartPriceWindow(host,value) {chartPriceWindow.get(host)?.(value);}
+export function setStockChartLifeLineSignal(host,value) {chartLifeLineSignal.get(host)?.(value);}
 
 function avg(rows, i, count, key) {
   if (i < count - 1 || i >= rows.length) return null;
@@ -142,7 +144,7 @@ const svgNode = (doc, kind, attrs = {}, value) => {
   return node;
 };
 
-function renderPlot(doc, svg, rows, width, focusIndex, selection, levels, trailing) {
+function renderPlot(doc, svg, rows, width, focusIndex, selection, levels, trailing, signal) {
   const W = Math.max(260, Math.min(960, width)), inset = 9, right = 63;
   const hasVolume = rows.some(row => row.volume != null);
   const H = hasVolume ? 290 : 227, y0 = 9, priceBottom = 173, vTop = 193, vBottom = hasVolume ? 262 : 202, end = W - right;
@@ -209,6 +211,19 @@ function renderPlot(doc, svg, rows, width, focusIndex, selection, levels, traili
     draw('line',{x1:inset,x2:end,y1:y,y2:y,stroke:item.color,class:'stock939-confirmation-level','data-pattern-level':item.id});
     if(index>=0)draw('circle',{cx:xp(index),cy:y,r:4,fill:item.color,class:'stock939-confirmation-point','data-pattern-date':item.date});
   }
+  if(signal?.marker){
+    const i=rows.findIndex(row=>row.date===signal.date);
+    if(i>=0){
+      const x=xp(i),y=yp(rows[i].close),color={LONG:'#b82539',WAIT:'#8a5900',SHORT:'#176c44'}[signal.state];
+      const tagX=Math.max(inset,Math.min(end-72,x-36)),tagY=Math.max(y0,Math.min(priceBottom-23,y-32));
+      const a={'data-lifeline-marker-date':signal.date};
+      draw('line',{x1:x,y1:y,x2:tagX+36,y2:tagY+18,stroke:color,'stroke-width':2});
+      draw('circle',{cx:x,cy:y,r:4.5,fill:'#fff',stroke:color,'stroke-width':2,...a});
+      draw('rect',{x:tagX,y:tagY,width:72,height:18,rx:3,fill:color,stroke:'#fff','stroke-width':.6,...a});
+      const text=draw('text',{x:tagX+36,y:tagY+12,'text-anchor':'middle',class:'stock939-lifeline-tag',...a},signal.label);
+      text.style.fill='#fff';
+    }
+  }
   if (!hasVolume) label((inset + end) / 2, vTop + 4, '成交量尚未核對', 'middle');
   const cursor = draw('line', { y1: y0, y2: vBottom, class: 'stock939-cursor' });
   const setCursor = i => {
@@ -217,6 +232,8 @@ function renderPlot(doc, svg, rows, width, focusIndex, selection, levels, traili
   };
   setCursor(focusIndex);
   const pointer = event => {
+    const markerDate=event.target?.getAttribute?.('data-lifeline-marker-date');
+    if(markerDate){selection(rows.findIndex(row=>row.date===markerDate));return;}
     const screen = svg.getScreenCTM();
     if (!screen) return;
     const point = svg.createSVGPoint();
@@ -231,7 +248,7 @@ function renderPlot(doc, svg, rows, width, focusIndex, selection, levels, traili
 export function mountStockChart(host, report, priceWindow = null) {
   if (!host?.ownerDocument) return null;
   chartCleanup.get(host)?.();
-  chartCleanup.delete(host);chartProgress.delete(host);chartPriceWindow.delete(host);
+  chartCleanup.delete(host);chartProgress.delete(host);chartPriceWindow.delete(host);chartLifeLineSignal.delete(host);
   const doc = host.ownerDocument;
   const el = (tag, value, className) => {
     const node = doc.createElement(tag);
@@ -267,7 +284,12 @@ export function mountStockChart(host, report, priceWindow = null) {
   stops.setAttribute('role', 'group');
   stops.setAttribute('aria-label', '移動防守線（只上不下）');
   stops.append(el('span','移動防守線'));
-  controls.append(tabs, stops);
+  const signalButton=el('button','生命線多空提示：開');
+  signalButton.type='button';signalButton.setAttribute('aria-pressed','true');
+  signalButton.className='stock939-lifeline-toggle';
+  const lifeNotice=el('p','生命線多空提示｜正在核對同日資料…','stock939-lifeline-notice research-inline');
+  lifeNotice.setAttribute('aria-live','polite');
+  controls.append(tabs, stops, signalButton);
   const chartWrap = el('div', null, 'stock939-plot');
   chartWrap.tabIndex = 0;
   chartWrap.setAttribute('role', 'group');
@@ -303,7 +325,18 @@ export function mountStockChart(host, report, priceWindow = null) {
   metric.dataset.atrMetric = 'atr14';
   metric.append(atrLabel(el('dt'), '日均波動 ATR(14)'), value);
   stats.append(metric);
-  let multiple = 0, trailing = [];
+  let multiple = 0, trailing = [],signal=null,showSignal=true;
+  function boundSignal(){
+    if(!signal||signal.code!==model.code||signal.market!==model.market||signal.date!==model.date||signal.close!==model.close)return null;
+    if(!signal.marker)return signal;
+    if(priceWindow?.record?.state!=='ALIGNED'||priceWindow.record.sameVolume!==true||
+      priceWindow.code!==model.code||priceWindow.date!==model.date||priceWindow.record.market!==model.market||
+      !Array.isArray(priceWindow.bars)||priceWindow.bars.length!==26||
+      !model.rows.slice(-26).every((b,i)=>['date','open','high','low','close','volume'].every(k=>b[k]===priceWindow.bars[i]?.[k])))return null;
+    return signal;
+  }
+  signalButton.addEventListener('click',()=>{showSignal=!showSignal;render();});
+  chartLifeLineSignal.set(host,value=>{signal=value;render();});
   const isContiguous = calendarCheck(report.tradingCalendar);
   const stopButtons = [0, 2, 3].map(n => {
     const button = n ? atrLabel(el('button'), n + '×ATR') : el('button', '關');
@@ -381,6 +414,9 @@ export function mountStockChart(host, report, priceWindow = null) {
       detail.append(el('span', '移動防守 ' + (point ? point.stop.toFixed(2) : '—') +
         (point?.broken ? '（收盤跌破）' : ''), 'stock939-stop-detail'));
     }
+    const selectedSignal=showSignal?boundSignal():null;
+    if(selectedSignal?.marker&&row.date===selectedSignal.date)
+      detail.append(el('span',selectedSignal.label+'：'+selectedSignal.reason,'stock939-lifeline-detail research-inline'));
     plot?.setCursor(index);
   }
   function render(reset = false) {
@@ -402,7 +438,14 @@ export function mountStockChart(host, report, priceWindow = null) {
     info.textContent = model.date + ' 盤後｜' + (displayed.length < range ?
       `僅有 ${displayed.length} / ${range} 根已核對日 K` : `最近 ${displayed.length} 個交易日`);
     renderedWidth = chartWrap.clientWidth || 640;
-    plot = renderPlot(doc, svg, displayed, renderedWidth, focusIndex, select, levels, trailing);
+    const displayedSignal=showSignal?boundSignal():null;
+    signalButton.setAttribute('aria-pressed',String(showSignal));
+    signalButton.textContent='生命線多空提示：'+(showSignal?'開':'關');
+    lifeNotice.hidden=!showSignal;
+    lifeNotice.dataset.lifeLineState=displayedSignal?.state??'PENDING';
+    lifeNotice.textContent='生命線多空提示｜'+(displayedSignal?displayedSignal.label+'：'+displayedSignal.reason:'同日資料待核對，暫不標記多空。')+
+      ' 僅標示最新已核對日，不回填未經核對的歷史買賣訊號。';
+    plot = renderPlot(doc, svg, displayed, renderedWidth, focusIndex, select, levels, trailing, displayedSignal);
     select(focusIndex);
   }
   chartWrap.addEventListener('keydown', event => {
@@ -413,7 +456,7 @@ export function mountStockChart(host, report, priceWindow = null) {
   });
   svg.addEventListener('pointermove', event => { if (event.pointerType === 'mouse') plot?.pointer(event); });
   svg.addEventListener('click', event => plot?.pointer(event));
-  section.append(info, controls, legend, chartWrap, progressLegend, detail, stats, atrLabel(el('p', null, 'stock939-chart-note'),
+  section.append(info, controls, legend, chartWrap, progressLegend, detail, lifeNotice, stats, atrLabel(el('p', null, 'stock939-chart-note'),
     '1 張等於 1,000 股。近 5 日均量比以今日除以前 5 個交易日均量（不含今日）。' +
       'ATR 移動防守線為只上不下之波動參考，非買賣訊號；跨除權息未還原區間可能影響數值。來源：' +
       (model.source === 'Verified official exchange daily archive' ? '交易所官方盤後封存' : model.source)));

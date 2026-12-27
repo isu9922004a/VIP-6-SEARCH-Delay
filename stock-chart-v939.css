@@ -38,3 +38,11 @@ html[data-quant943][data-site-theme=light] .stock939-chart{--stock939-stop:#ae24
 .stock939-vol-stats [data-atr-metric] dd{margin:0}
 @media(max-width:599px){.stock939-vol-stats{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:430px){.stock939-range{width:100%;font-size:.8rem}.stock939-range button{flex:1;min-width:0;padding:4px}.stock939-stops button{flex:auto}}
+.stock939-chart .stock939-lifeline-toggle{min-height:44px;padding:6px 12px;border:1px solid #b79350;border-radius:9px;background:#1b263a;color:#f4d999;font-size:.86rem;font-weight:700;cursor:pointer}
+.stock939-chart .stock939-lifeline-toggle[aria-pressed=false]{background:#34445a;color:#f4d999}
+.stock939-chart .stock939-lifeline-notice{padding:9px 10px;border-radius:8px;background:#1b263a;color:#fff;border:1px solid #58708b;line-height:1.55;font-size:.86rem}
+.stock939-chart .stock939-lifeline-notice[data-life-line-state=LONG]{border-left:5px solid #ff747d}
+.stock939-chart .stock939-lifeline-notice[data-life-line-state=WAIT]{border-left:5px solid #f4ce79}
+.stock939-chart .stock939-lifeline-notice[data-life-line-state=SHORT]{border-left:5px solid #5bd3a2}
+.stock939-plot svg text.stock939-lifeline-tag{font:700 10.5px system-ui,sans-serif;pointer-events:auto;cursor:pointer}
+.stock939-chart .stock939-lifeline-detail{flex-basis:100%;padding:6px 8px;background:#243853;color:#fff;border-radius:6px}

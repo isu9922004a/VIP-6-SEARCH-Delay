@@ -1,6 +1,7 @@
 import {latestRiskSession} from './market-risk-snapshot-v934.mjs';
 import {verifiedPriceRelease,stockConclusion,pendingConclusion} from './price-window.mjs';
 import {loadEntryLight,beginnerEntryHint} from './stock-entry-hint-v964.mjs';
+import {lifeLineSignal} from './stock-lifeline-signal-v1.mjs';
 import {loadLongHistory,longHistoryLines,longHistoryCompact} from './stock-long-history-v964.mjs';
 import {buildDirectionCheck,loadDirectionFlow} from './stock-direction-v963.mjs';
 import {stockBreakout,verifiedPattern,verifiedStage,averageRisk,downside} from './stock-breakout-v951.mjs';
@@ -115,8 +116,9 @@ export async function stockOutlook(app,code,date,close,market){
   const release=await verifiedPriceRelease(readText,{date,snapshotHash:cal.sourceSnapshotHash});
   const view=stockConclusion(raw,proof,release);
   const entryItem=release?.records?.[code];
-  view.entryHintPromise=(view.state==='RESEARCH_ONLY'&&view.canSimulate?loadEntryLight(readText,{raw,proof,release,snapshotHash:cal.sourceSnapshotHash}):Promise.resolve(null))
-   .then(light=>beginnerEntryHint({raw,guard:entryItem?.entryGuard,levels:stockEntryLevels(stage),light,eligibleEvidence:view.state==='RESEARCH_ONLY'&&view.canSimulate}));
+  const lightPromise=view.state==='RESEARCH_ONLY'&&view.canSimulate?loadEntryLight(readText,{raw,proof,release,snapshotHash:cal.sourceSnapshotHash}):Promise.resolve(null);
+  view.lifeLineSignalPromise=lightPromise.then(light=>lifeLineSignal({raw,proof,release,life,light}));
+  view.entryHintPromise=lightPromise.then(light=>beginnerEntryHint({raw,guard:entryItem?.entryGuard,levels:stockEntryLevels(stage),light,eligibleEvidence:view.state==='RESEARCH_ONLY'&&view.canSimulate}));
   view.longHistoryPromise=loadLongHistory(readText,{raw,proof,snapshotHash:cal.sourceSnapshotHash,historyManifestHash:release?.historyManifestHash});
   view.directionPromise=Promise.all([loadDirectionFlow(readText,{raw,proof,snapshotHash:cal.sourceSnapshotHash}),view.longHistoryPromise])
    .then(([flow,longHistory])=>buildDirectionCheck({raw,proof,release,flow,longHistory,snapshotHash:cal.sourceSnapshotHash}));
@@ -132,7 +134,7 @@ export async function stockOutlook(app,code,date,close,market){
   loadProgress:()=>import('./stock-pattern-progress-ui.mjs?v=V9.55-CONTEXT1').then(m=>m.patternProgress(app,raw,p))};
 }
 
-export function mountBreakout(host,app,{progressHost,onProgress,onPriceWindow,showDaytrade=false}={}){
+export function mountBreakout(host,app,{progressHost,onProgress,onPriceWindow,onLifeLineSignal,showDaytrade=false}={}){
  let active;
  function show(status,daytrade){
   const doc=host.ownerDocument;
@@ -216,6 +218,9 @@ export function mountBreakout(host,app,{progressHost,onProgress,onPriceWindow,sh
     educational.append(link);
    }
    onPriceWindow?.(education.priceWindow??null);
+   Promise.resolve(education.lifeLineSignalPromise).then(value=>{
+    if(current===active)onLifeLineSignal?.(value??null);
+   }).catch(()=>{if(current===active)onLifeLineSignal?.(null);});
   });
   host.append(educational);
  }
@@ -240,11 +245,11 @@ export function mountBreakout(host,app,{progressHost,onProgress,onPriceWindow,sh
   if(!raw){
    active=null;host.hidden=true;host.replaceChildren();
    if(progressHost){progressHost.hidden=true;progressHost.replaceChildren();}
-   onProgress?.(null);onPriceWindow?.(null);return;
+   onProgress?.(null);onPriceWindow?.(null);onLifeLineSignal?.(null);return;
   }
   if(active===raw)return;
   active=raw;
-  renderProgress(null,true);onProgress?.(null);onPriceWindow?.(null);
+  renderProgress(null,true);onProgress?.(null);onPriceWindow?.(null);onLifeLineSignal?.(null);
   const code=String(raw.stock||raw.code);
   host.hidden=false;
   host.textContent='正在核對盤後突破狀態…';

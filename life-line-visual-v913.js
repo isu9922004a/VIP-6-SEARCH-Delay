@@ -10,13 +10,21 @@ const RELEASE='V9.15',VERSION='LIFE_VISUAL_IPHONE_V913',W=1284,H=2778,M=14,FOOT=
 const C={bg:'#FFFFFF',card:'#F7F9FB',card2:'#EEF3F7',ink:'#162B3C',muted:'#596674',mint:'#155E75',green:'#137443',gold:'#946200',orange:'#B45309',risk:'#B45309',blue:'#175EA8',grid:'#CFD8E2',up:'#C52236',down:'#137443',line:'#AABDCB'};
 const finite=n=>typeof n==='number'&&Number.isFinite(n),num=n=>finite(n)?n.toFixed(2):'資料不足',date=v=>typeof v==='string'&&v.length>=10?v.slice(5).replace('-','/'):'未確認';
 async function ready(doc=globalThis.document){if(!doc?.createElement)throw Error('圖片畫布不可用');if(doc.fonts?.ready)await doc.fonts.ready;return true;}
-function build(study,{document:doc=globalThis.document,record=null,display=null,source=null,market=null,watermark=false,v916=false,technical=null}={}){
+function build(study,{document:doc=globalThis.document,record=null,display=null,source=null,market=null,watermark=false,v916=false,technical=null,lifeLineHint=null}={}){
  if(!doc?.createElement)throw Error('圖片畫布不可用');
  const m=Legacy.model(study,{record,display,source}),bars=m.bars.slice(-30),last=bars.at(-1),line=m.line;
  const intel=Info.evaluate(study,{securityMarket:source?.market||'UNKNOWN',market});
   const Structure=technical?.result?(typeof module==='object'&&module.exports?require('./lifeline-structure-draw-v936.js'):globalThis.ShitouLifelineStructureDraw936):null;
   if(technical?.result&&!Structure)throw Error('技術標籤模組未載入，請重新產生報告');
   const visible=key=>!Structure||technical.flags?.[key]!==false;
+ // Re-check identity when drawing. The original life-line model/technical
+ // report are unchanged; the optional hint is only for this exact chart.
+ const hint=lifeLineHint&&lifeLineHint.code===m.code&&lifeLineHint.market===source?.market&&lifeLineHint.date===m.date&&
+  lifeLineHint.close===m.close&&lifeLineHint.eventId===m.eventId&&
+  (!lifeLineHint.marker||lifeLineHint.price===line)?lifeLineHint:null;
+ const hintColor={LONG:'#9d1730',WAIT:'#775100',SHORT:'#10613b'};
+ const showHint=hint?.marker===true&&Object.hasOwn(hintColor,hint.state)&&visible('lifelines');
+
 
  // Extending MA lines is allowed only with the exact validated, unadjusted official
  // series matching EVERY existing completed K. The research core remains untouched.
@@ -160,7 +168,7 @@ function build(study,{document:doc=globalThis.document,record=null,display=null,
   }
   function drawChart(){
    const x=14,y=650,w=W-28,h=1061;round(x,y,w,h,18,'#FFFFFF',C.line,2);
-   title(x+21,y+14,visible('averages')?'▥ 近30日 K 線｜MA 數字代表平均天數':'▥ 近30日 K 線｜完成日收盤');
+   title(x+21,y+14,showHint?'▥ 近30日 K 線｜生命線多空觀察':visible('averages')?'▥ 近30日 K 線｜MA 數字代表平均天數':'▥ 近30日 K 線｜完成日收盤');
    const legend=[[5,C.ink],[10,C.blue],[20,C.green],[60,C.gold]];
    if(visible('averages'))legend.forEach(([n,col],i)=>{const xx=35+i*302;hr(xx,y+77,xx+29,y+77,col,6);fit('MA'+n+' '+(Structure?Structure.priceText(m.ma[n]):num(m.ma[n])),xx+37,y+63,252,Structure?29:26,Structure?col:C.ink,760,22);});
    if(!bars.length){title(45,y+250,'尚無經核對的完成日 K，暫不畫技術線。',C.risk);return;}
@@ -222,6 +230,17 @@ function build(study,{document:doc=globalThis.document,record=null,display=null,
    }
    const tagStart=Math.max(480,Math.min(690,right-580));
    if(!Structure)markers.forEach((k,i)=>{const idx=bars.findIndex(b=>b.date===k.date),bx=xAt(idx),by=scale(bars[idx].high),labelX=tagStart+i*141,yy=y+105;round(labelX,yy,131,69,12,'#EEF3F7','#AABDCB',1.5);fit(k.label,labelX+29,yy+6,100,31,C.gold,820);fit(k.date.slice(5),labelX+5,yy+41,122,21,C.ink,560,20);hr(labelX+65,yy+69,bx,by-7,'#65798B',2);round(bx-5,by-7,10,10,5,C.green,null);});
+   if(showHint){
+    const idx=bars.findIndex(b=>b.date===hint.date);
+    if(idx>=0){
+     const col=hintColor[hint.state],bx=xAt(idx),by=scale(bars[idx].close);
+     const tx=Math.max(p.x+8,Math.min(right-240,bx-116)),ty=Math.max(p.y+8,Math.min(p.y+p.h-57,by-66));
+     hr(bx,by,tx+116,ty+48,col,4);round(bx-8,by-8,16,16,8,'#FFFFFF',col,4);
+     round(tx,ty,232,48,8,col,'#FFFFFF',2);
+     fit(hint.label,tx+13,ty+7,204,30,'#FFFFFF',800,25);
+     canvas.dataset.lifeLineMarkerV1=JSON.stringify({state:hint.state,date:hint.date,code:hint.code,price:hint.price,close:hint.close,anchorX:bx,anchorY:by,label:hint.label,reason:hint.reason});
+    }
+   }
    const volTop=y+(Structure?925:816),volBottom=y+(Structure?1019:945),volHeight=volBottom-volTop;
    if(volumeVerified){
    hr(26,volTop,1145,volTop,C.grid,1);
@@ -235,7 +254,8 @@ function build(study,{document:doc=globalThis.document,record=null,display=null,
    const vs=volumeVerified?'量 '+mkVol(reportVolume.last)+'　量比 '+num(reportVolume.ratio)+'　前5日均量 '+mkVol(reportVolume.average5):'量能待核對（不使用未驗證量比）';
    fit(vs,Structure&&!volumeVerified?35:160,volLabelY+7,930,25,C.ink,660,22);
    for(const idx of [0,5,10,15,20,25,29])if(idx<bars.length){const xx=xAt(idx);fit(date(bars[idx].date),Math.max(38,xx-56),(Structure?p.y+p.h+81:y+959),102,25,C.muted,540,21);}
-   if(visible('lifelines')&&fours.length&&markers.length<fours.length)fit('部分 K3～K0 不在近30日範圍；完整歷史見第2頁。',(Structure&&!volumeVerified?735:40),y+1033,(Structure&&!volumeVerified?490:915),24,C.muted,520,22);
+   if(showHint)fit(hint.reason+'（僅本日核對）',38,y+1032,W-76,27,hintColor[hint.state],730,23);
+   else if(visible('lifelines')&&fours.length&&markers.length<fours.length)fit('部分 K3～K0 不在近30日範圍；完整歷史見第2頁。',(Structure&&!volumeVerified?735:40),y+1033,(Structure&&!volumeVerified?490:915),24,C.muted,520,22);
   }
   function page2(){
    header('第 2 / 2 頁｜K3～K0 生命線形成教學');
@@ -273,7 +293,7 @@ function build(study,{document:doc=globalThis.document,record=null,display=null,
   if(pageno===1)page1();else page2();
   if(watermark&&globalThis.ShitouReportWatermark)globalThis.ShitouReportWatermark.apply(canvas);
  };
- const snapshot={observation:obs,life913:intel,code:m.code,name:m.name,date:m.date,close:m.close,line:m.line,state:m.lifecycleState,role:m.currentRole,referenceOnly:m.referenceOnly,ma:m.ma,range:m.range,volume:m.volume,events:m.events,markers:fours.map(k=>({label:k.label,date:k.date})),source:m.source,chartBarDates:bars.map(b=>b.date),chartMa60Available:extendedMA[60].filter(finite).length};
+ const snapshot={observation:obs,life913:intel,code:m.code,name:m.name,date:m.date,close:m.close,line:m.line,state:m.lifecycleState,role:m.currentRole,referenceOnly:m.referenceOnly,ma:m.ma,range:m.range,volume:m.volume,events:m.events,markers:fours.map(k=>({label:k.label,date:k.date})),source:m.source,chartBarDates:bars.map(b=>b.date),chartMa60Available:extendedMA[60].filter(finite).length,lifeLineHint:hint,lifeLineMarker:showHint?{state:hint.state,date:hint.date,price:hint.price,label:hint.label}:null};
  const basePages=[1,2].map(i=>{
   const audit={version:VERSION,release:RUNTIME_RELEASE,width:W,height:H,page:i,pages:totalPages,title:i===1?'個股分析':'生命線形成教學',model:i===1?{...snapshot,volume:reportVolume}:snapshot,chartBars:bars.length,trophy:true,reportOnly:true,originalEventId:m.eventId,researchOnly:true,affectsEligibility:false,affectsRanking:false,automaticTrade:false};
   const filename='石頭少爺_'+RUNTIME_RELEASE+'_'+m.code+'_'+(m.date||'日期待核對').replaceAll('-','')+'_P0'+i+'_'+(i===1?'個股分析':'生命線形成教學')+'.png';

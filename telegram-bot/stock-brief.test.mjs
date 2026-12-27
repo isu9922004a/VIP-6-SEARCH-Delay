@@ -299,3 +299,88 @@ test('V9.64 novice entry guidance preserves original verdict, exact prices and c
   assert.match(line,/仍須原風險條件通過/);
  }
 });
+
+test('life-line statements are additive, date-bound, and agree with the website in actual stock queries',async t=>{
+ const {loadLifeLineSignal}=await import('../stock-lifeline-signal-v1.mjs');
+ const {stockLifeModel}=await import('./stock-lifeline-v934.mjs');
+ const {verifiedPriceRelease}=await import('../price-window.mjs');
+ const market=JSON.parse(await readFile('data/market/latest.json'));
+ const date=market.tradeDateIso;
+ if(date!=='2026-12-24')return t.skip('historical snapshot has rolled forward');
+ const text=async path=>(await readFile(path)).toString();
+ const release=await verifiedPriceRelease(text,{date,snapshotHash:market.contentSha256});
+ assert.ok(release);
+ // The generated web receipt is absent from the checked-in data tree. Seal
+ // a no-green fixture on the original verified release, never modify candidates.
+ const base={schema:'TG_LIGHTS_V1',date,snapshotHash:market.contentSha256,
+  historyManifestHash:release.historyManifestHash,
+  priceHash:createHash('sha256').update(JSON.stringify(release)).digest('hex'),
+  liquidityHash:'a'.repeat(64),restrictionHash:'b'.repeat(64),green:[],near:[]};
+ const noGreen=JSON.stringify({...base,contentSha256:createHash('sha256').update(JSON.stringify(base)).digest('hex')});
+ const run=async(code,receipt)=>{
+  const reads=[];
+  const fetcher=async u=>{
+   const key=new URL(u).pathname.split('/data/')[1];
+   if(key==='telegram-lights.json'){
+    reads.push(key);return receipt==null?new Response(null,{status:404}):new Response(receipt);
+   }
+   if(!key||key.startsWith('long-history/'))return new Response(null,{status:404});
+   try{return new Response(await readFile('data/'+key));}catch{return new Response(null,{status:404});}
+  };
+  const out=await response(parse(code),fetcher,new Date(date+'T12:00Z'));
+  const raw=JSON.parse(await text('data/research/'+date+'/'+code+'.json'));
+  const signal=await loadLifeLineSignal(async path=>path==='data/telegram-lights.json'?receipt:text(path),{
+   raw,proof:{code,date,market:raw.market,sha256:release.records[code].sha256,ready:true},
+   release,life:stockLifeModel(raw),snapshotHash:market.contentSha256});
+  // The only change in the report is a single compact explanatory line.
+  assert.equal(out.split('\n').filter(x=>x.startsWith('• 生命線｜')).length,1);
+  const line=out.split('\n').find(x=>x.startsWith('• 生命線｜'));
+  assert.ok(line.endsWith(signal.label+'：'+signal.reason));
+  assert.equal(htmlChunks(out).length,1);
+  return {out,signal,reads,line};
+ };
+ const examples=[
+  ['2385','WAIT','🟠 暫不追價｜50 分（D 級）｜前次突破失守',0],
+  ['3042','WAIT','🟠 暫不追價｜40 分（D 級）｜波段突破未觸發',0],
+  ['5388','PENDING','🟡 等待確認｜78 分（B 級）｜短線偏熱',0],
+  ['2330','PENDING','⚪ 資料不足｜先觀察',0],
+  ['6199','NONE','🟠 暫不追價｜74 分（B 級）｜波段突破待確認',0],
+  ['1416','SHORT','🔴 轉弱警戒｜25 分（D 級）｜跌破生命線',0],
+  ['1101','WAIT','🟠 暫不追價｜68 分（C 級）｜波段突破未觸發',1]
+ ];
+ for(const [code,state,verdict,reads] of examples){
+  const r=await run(code,noGreen);
+  assert.equal(r.signal.state,state,code);
+  assert.equal(r.out.split('\n')[2],verdict,code);
+  assert.equal(r.reads.length,reads,code);
+  assert.doesNotMatch(r.line,/做多確認/);
+  if(state==='SHORT')assert.match(r.line,/🟢 轉空警戒.*13\.55.*不是放空指令/);
+ }
+ const missing=await run('1101',null);
+ const present=await run('1101',noGreen);
+ assert.equal(missing.signal.requiresLight,true);
+ assert.equal(present.signal.requiresLight,false);
+ assert.equal(missing.line,present.line);
+ assert.match(missing.line,/原策略進場條件尚未確認，先不買/);
+});
+
+test('renderer displays only matching life-line explanation without altering the original verdict or entry plan',()=>{
+ const cases=[
+  ['LONG','做多確認','收盤確認，隔日仍須核對。','🔴'],
+  ['WAIT','等待確認','收盤未守穩，先不買。','🟡'],
+  ['SHORT','轉空警戒','支撐失守；不是放空指令。','🟢'],
+  ['NONE','尚無新的收盤轉折','沒有新事件。','⚪'],
+  ['PENDING','資料待核對','未核對，暫不判定。','⚪']
+ ];
+ const original=formatSummary(bullish);
+ for(const [state,label,reason,color] of cases){
+  const lifeSignal={state,label,reason,code:bullish.code,date:bullish.date,close:bullish.close};
+  const line='• 生命線｜'+color+' '+label+'：'+reason;
+  const text=formatSummary({...bullish,lifeSignal});
+  assert.ok(text.includes(line));
+  assert.equal(text.replace(line+'\n',''),original);
+  for(const bad of [{code:'9999'},{date:'2026-12-23'},{close:100}]){
+   assert.equal(formatSummary({...bullish,lifeSignal:{...lifeSignal,...bad}}),original);
+  }
+ }
+});

@@ -286,7 +286,7 @@ function dependency(name,file){
  if(root[name])return Promise.resolve(root[name]);
  if(loading.has(name))return loading.get(name);
  const pending=new Promise((resolve,reject)=>{
-  const script=d.createElement('script');script.src=new URL('./'+file+'?v='+(tech936&&(/lifeline-.*v936|life-line-visual-v913/.test(file))?root.ShitouReleaseV50.displayCode+'-READ1':cacheIdentity),d.baseURI).href;
+  const script=d.createElement('script');script.src=new URL('./'+file+'?v='+(tech936&&(/lifeline-.*v936|life-line-visual-v913/.test(file))?root.ShitouReleaseV50.displayCode+'-LIFE-SIGNAL1':cacheIdentity),d.baseURI).href;
   script.onload=()=>root[name]?resolve(root[name]):reject(Error(file+' 模組未就緒'));
   script.onerror=()=>reject(Error(file+' 載入失敗'));d.head.append(script);
  }).catch(e=>{loading.delete(name);throw e;});
@@ -351,7 +351,33 @@ async function openStock(kind,button,status){
     technical={result,flags:pref.resolve(state),mode:state.mode,volume};
    }
   }
-  pages=root.ShitouLifeVisual913.build(study,{document:d,v916:true,source:s.source,display,technical});
+  // The new label is optional and bound to the exact same completed chart.
+  // No historical trade labels are inferred from today's archive or risk list.
+  let lifeLineHint=null;
+  if(kind==='life'){
+   try{
+    const history=root.ShitouOfficialResearchHistory;
+    const raw=history?.get(s.code,s.date)??await history?.load(s.code,{date:s.date,market:s.source.market});
+    const proof=history?.proof(raw);
+    const life=root.ShitouLifeVisual972.model(study,{source:s.source});
+    const [{verifiedPriceRelease},{latestRiskSession},{loadLifeLineSignal}]=await Promise.all([
+     import('./price-window.mjs'),import('./market-risk-snapshot-v934.mjs'),import('./stock-lifeline-signal-v1.mjs')]);
+    const readText=async path=>{
+     const res=await root.fetch(new URL(path,d.baseURI),{cache:'no-store',signal:AbortSignal.timeout(6000)});
+     if(!res.ok)throw Error('COVERAGE');return res.text();
+    };
+    const [cal,index]=await Promise.all(['data/market/research-calendar.json','data/index/TAIEX.json'].map(async path=>JSON.parse(await readText(path))));
+    if(proof&&raw?.stock===s.code&&raw.closeDate===s.date&&raw.market===s.source.market&&
+      index.symbol==='TAIEX'&&index.completed===true&&index.closeDate===s.date&&index.tradingCalendar?.verified===true&&
+      latestRiskSession(index.tradingCalendar)===s.date&&cal.verified===true&&cal.sourceSnapshotDate===s.date&&
+      cal.dates.at(-1)===s.date&&/^[a-f0-9]{64}$/.test(cal.sourceSnapshotHash)){
+     const release=await verifiedPriceRelease(readText,{date:s.date,snapshotHash:cal.sourceSnapshotHash});
+     lifeLineHint=await loadLifeLineSignal(readText,{raw,proof,release,life,snapshotHash:cal.sourceSnapshotHash});
+    }
+   }catch{/* Optional annotation must never block the existing image report. */}
+  }
+  if(!sameStock(s))throw Error('查詢已變更，請重新產生圖片');
+  pages=root.ShitouLifeVisual913.build(study,{document:d,v916:true,source:s.source,display,technical,lifeLineHint});
   if(technical){
    const z=root.ShitouLifelineStructureReport936.page(technical.result,{name:study.name||s.analysis.name||s.code,code:s.code,unit:'元',document:d});
    if(z)pages.push(z);
@@ -428,7 +454,7 @@ function install(){
  if(['V9.41','V9.42','V9.43','V9.45','V9.47','V9.49','V9.50','V9.51','V9.53','V9.54','V9.55','V9.56','V9.57','V9.58','V9.59','V9.60','V9.61','V9.62','V9.63','V9.64'].includes(v))import(new URL('./etf-holdings-nav-v941.mjs',d.baseURI).href).then(m=>m.mountEtfHoldingsNav(d)).catch(error=>console.warn('ETF 入口暫未載入',error?.message));
  if(['V9.42','V9.43','V9.45','V9.47','V9.49','V9.50','V9.51','V9.53','V9.54','V9.55','V9.56','V9.57','V9.58','V9.59','V9.60','V9.61','V9.62','V9.63','V9.64'].includes(v))import(new URL('./market-reports-v942.mjs?v=V9.42',d.baseURI).href).catch(error=>console.warn('大盤圖片入口暫未載入',error?.message));
  if(['V9.42','V9.43','V9.45','V9.47','V9.49','V9.50','V9.51','V9.53','V9.54','V9.55','V9.56','V9.57','V9.58','V9.59','V9.60','V9.61','V9.62','V9.63','V9.64'].includes(v))import(new URL('./ai-screen-nav-v942.mjs',d.baseURI).href).then(m=>m.mountAiScreenNav(d)).catch(error=>console.warn('AI 篩選入口暫未載入',error?.message));
- if(['V9.39','V9.40','V9.41','V9.42','V9.43','V9.45','V9.47','V9.49','V9.50','V9.51','V9.53','V9.54','V9.55','V9.56','V9.57','V9.58','V9.59','V9.60','V9.61','V9.62','V9.63','V9.64'].includes(v))import(new URL('./stock-workspace-v939.mjs?v=V9.64-PRICE2-ATR1',d.baseURI).href).catch(error=>console.warn('個股盤後介面暫未載入',error?.message));
+ if(['V9.39','V9.40','V9.41','V9.42','V9.43','V9.45','V9.47','V9.49','V9.50','V9.51','V9.53','V9.54','V9.55','V9.56','V9.57','V9.58','V9.59','V9.60','V9.61','V9.62','V9.63','V9.64'].includes(v))import(new URL('./stock-workspace-v939.mjs?v=LIFELINE-SIGNAL1',d.baseURI).href).catch(error=>console.warn('個股盤後介面暫未載入',error?.message));
  if(['V9.40','V9.41','V9.42','V9.43','V9.45','V9.47','V9.49','V9.50','V9.51','V9.53','V9.54','V9.55','V9.56','V9.57','V9.58','V9.59','V9.60','V9.61','V9.62','V9.63','V9.64'].includes(v)){
   import(new URL('./stock-jump-v940.mjs?v=V9.43-RANKSHARE1',d.baseURI).href).then(m=>m.installStockJump(d,root)).catch(error=>console.warn('個股跳轉暫未載入',error?.message));
   import(new URL('./stock-selection-funnel-v940.mjs',d.baseURI).href).then(m=>m.installSelectionFunnel(root)).catch(error=>console.warn('選股統計暫未載入',error?.message));

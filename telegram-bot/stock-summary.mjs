@@ -171,11 +171,16 @@ export function formatSummary(input={}){
  const score=full&&listed(m.score)&&/^[SABCD]$/.test(m.grade)?m.score+' 分（'+m.grade+' 級）':'';
  const s=full?strategy(m):{},v=verdict(full?m:{},s);
  const direction=Array.isArray(m.direction?.lines)&&m.direction.lines.length===4&&m.direction.lines.every(x=>typeof x==='string')?m.direction.lines.map((x,i)=>'• '+x+(i===1&&valid(m.atr?.atr14)?' 日均波動 '+money(m.atr.atr14)+' 元（'+m.atr.label+'）。':'')):null;
+ const life=m.lifeSignal;
+ const markerColor={LONG:'🔴',WAIT:'🟡',SHORT:'🟢',NONE:'⚪',PENDING:'⚪'};
+ const lifeLine=life&&markerColor[life.state]&&life.date===day&&life.code===code&&life.close===m.close&&
+  (full||life.state==='PENDING')&&typeof life.label==='string'&&typeof life.reason==='string'?
+  '• 生命線｜'+markerColor[life.state]+' '+life.label+'：'+life.reason:'';
  const sections=[[head,quote.length?'💰 '+quote.join('｜'):'',[v.light,score,v.reason].filter(Boolean).join('｜')].filter(Boolean)];
  if(full){
-  sections.push(['🔎 現況重點',...(direction||['• 趨勢：'+trend(m)+'。']),...(typeof m.longContext==='string'&&m.longContext?['• 長期觀察｜'+m.longContext]:[]),'• 風險：'+risk(m)+'。','• 策略：'+s.text+'。'],
+  sections.push(['🔎 現況重點',...(direction||['• 趨勢：'+trend(m)+'。']),...(typeof m.longContext==='string'&&m.longContext?['• 長期觀察｜'+m.longContext]:[]),...(lifeLine?[lifeLine]:[]),'• 風險：'+risk(m)+'。','• 策略：'+s.text+'。'],
    ['📋 下一個交易日',...nextSession(m,v,s)]);
- }else sections.push([m.note||'目前資料不足，先不列進場與防守價。',...(direction?['🔎 現況重點',...direction]:[])]);
+ }else sections.push([m.note||'目前資料不足，先不列進場與防守價。',...(direction?['🔎 現況重點',...direction]:[]),...(lifeLine?[lifeLine]:[])]);
  const flow=flowLines(m.chips,m.fundamental);
  sections.push(direction?['📊 本業',flow[1]]:['📊 籌碼與本業',...flow]);
  const exit=[];

@@ -4,6 +4,7 @@ import {verifiedWindowAtr} from '../atr-risk.mjs';
 import {buildDirectionCheck,loadDirectionFlow} from '../stock-direction-v963.mjs';
 import {loadLongHistory,longHistoryLines,longHistoryCompact} from '../stock-long-history-v964.mjs';
 import {breakoutWatch} from '../breakout-watch-v949.mjs';
+import {lifeLineSignal,loadLifeLineSignal} from '../stock-lifeline-signal-v1.mjs';
 import {formatSummary,verdict,gapThreshold,disclaimer} from './stock-summary.mjs';
 import {advancedFlow} from './stock-brief-flow.mjs';
 export {gapThreshold};
@@ -39,10 +40,11 @@ export function stockKeyboard(cmd,keyboard){
 function lifeLine(raw){
  try{
   const model=stockLifeModel(raw);
-  if(!model||model.referenceOnly||model.close!==raw.close||!valid(model.line)||
-    !raw.canonicalBars.slice(-26).some(b=>b.date===model.event?.k3Date))return {};
+  if(!model)return {};
+  if(model.referenceOnly||model.close!==raw.close||!valid(model.line)||
+    !raw.canonicalBars.slice(-26).some(b=>b.date===model.event?.k3Date))return {life:model};
   const broken=model.lifecycleState==='SUPPORT_BROKEN';
-  return {broken,line:!broken&&model.currentRole==='SUPPORT'&&model.line<raw.close?model.line:null};
+  return {life:model,broken,line:!broken&&model.currentRole==='SUPPORT'&&model.line<raw.close?model.line:null};
  }catch{return {};}
 }
 function section(body,start,stop){
@@ -100,7 +102,7 @@ export function stockEntryModel({raw,proof,release,gate,limits,extra={},rating,d
   previous,ma5,ma20,close,ratio,volume:shares?last.volume:null,high:last.high,low:last.low,priorHigh:high,
   levels:extra.entryLevels,dayCards,pressure:trident.pressure,supports,hot,watch,wick,rejected,
   majorRisk:wick||guardOK&&g.redFlag||review?.status==='WAIT'&&!hot};
- return {view,model,volume,restricted,swing,shares,restrictions,ready,guardOK,g,review,breakout};
+ return {view,model,volume,restricted,swing,shares,restrictions,ready,guardOK,g,review,breakout,life:life.life};
 }
 export async function stockBrief({cmd,body='',raw={},proof={},report,trident={},extra={},rating,dayCards=[],fundamental=[],readText,snapshotHash,gate,limits}={}){
  const code=proof?.code,day=proof?.date;
@@ -114,7 +116,7 @@ export async function stockBrief({cmd,body='',raw={},proof={},report,trident={},
   url:site+'?stock='+code,chips,fundamental:facts};
  const release=proof.ready&&/^[a-f0-9]{64}$/.test(snapshotHash)?
   await verifiedPriceRelease(readText,{date:day,snapshotHash}):null;
- const {view,model,volume,restricted,swing,shares,restrictions,ready,guardOK,g,review,breakout}=
+ const {view,model,volume,restricted,swing,shares,restrictions,ready,guardOK,g,review,breakout,life}=
   stockEntryModel({raw,proof,release,gate,limits,extra,rating,dayCards,trident,base,snapshotHash});
  // Optional V9.64 context must never block or change the existing price/strategy evidence.
  const wantsDirection=!cmd.tab||cmd.tab==='tech';
@@ -128,7 +130,7 @@ export async function stockBrief({cmd,body='',raw={},proof={},report,trident={},
  if(view.state!=='RESEARCH_ONLY'){
   const note=Number.isInteger(proof.bars)&&proof.bars<63?'連續日線只有 '+proof.bars+' 天，完整趨勢需要 63 天。':
    release?.records?.[code]?.state==='EX_RIGHTS'?'近 26 日有除權息，先不跨日比較價格。':'缺少完整可比的日線，先不列進場或防守價。';
-  if(!cmd.tab)return formatSummary({...base,note,direction,close:report?.close??(body.includes('• 收盤')?raw.close:null)});
+  if(!cmd.tab)return formatSummary({...base,note,direction,lifeSignal:lifeLineSignal({raw,proof,release}),close:report?.close??(body.includes('• 收盤')?raw.close:null)});
   const b=raw.canonicalBars?.at(-1);
   const prices=cmd.tab==='tech'&&b?.date===day&&[b.open,b.high,b.low,b.close].every(valid)?
    '當日開盤 '+money(b.open)+' 元｜最高 '+money(b.high)+' 元｜最低 '+money(b.low)+' 元':'';
@@ -136,7 +138,12 @@ export async function stockBrief({cmd,body='',raw={},proof={},report,trident={},
  }
  const {previous,rejected,close,atr,ma5,ma20,priorHigh:high}=model;
  const last=raw.canonicalBars.at(-1);
- if(!cmd.tab)return formatSummary({...model,direction,longContext:longHistoryCompact(longHistory)});
+ if(!cmd.tab){
+  // Presentation only; no new evidence reads except a potential verified long marker.
+  // Reuse the already computed life-line model instead of re-evaluating the archive.
+  const lifeSignal=await loadLifeLineSignal(readText,{raw,proof,release,life,snapshotHash});
+  return formatSummary({...model,direction,longContext:longHistoryCompact(longHistory),lifeSignal});
+ }
 
  // Progressive disclosure uses the same evidence as the summary.
  const {light,reason}=verdict(model);

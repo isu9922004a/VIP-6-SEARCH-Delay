@@ -1,5 +1,5 @@
-import {mountBreakout} from './stock-breakout-ui-v951.mjs?v=V9.64-DIRECTION1';
-import {mountStockChart,setStockChartProgress,setStockChartPriceWindow} from './stock-chart-v939.mjs?v=ATR1';
+import {mountBreakout} from './stock-breakout-ui-v951.mjs?v=LIFELINE-SIGNAL1';
+import {mountStockChart,setStockChartProgress,setStockChartPriceWindow,setStockChartLifeLineSignal} from './stock-chart-v939.mjs?v=LIFELINE-SIGNAL1';
 import {mountStockTools} from './stock-tools-v939.mjs';
 import {mountStockPosition} from './stock-position-v939.mjs';
 import {stockSignalLabels} from './stock-signals-v939.mjs?v=V9.59-FLOW10';
@@ -10,7 +10,7 @@ export function installStockWorkspace(document,window){
  if(!result||!search||!top||!center||document.getElementById('stockChartHostV939'))return;
  for(const name of ['stock-workspace','stock-chart','stock-position']){
   const style=document.createElement('link');style.rel='stylesheet';
-  style.href=new URL('./'+name+'-v939.css'+(name==='stock-workspace'?'?v=V9.64-DIRECTION1':name==='stock-chart'?'?v=ATR1':''),document.baseURI).href;document.head.append(style);
+  style.href=new URL('./'+name+'-v939.css'+(name==='stock-workspace'?'?v=V9.64-DIRECTION1':name==='stock-chart'?'?v=LIFELINE-SIGNAL1':''),document.baseURI).href;document.head.append(style);
  }
  const chart=document.createElement('section');
  chart.id='stockChartHostV939';chart.className='panel stock-workspace-chart939';chart.hidden=true;
@@ -27,10 +27,11 @@ export function installStockWorkspace(document,window){
  progressHost.id='stockPatternProgress953';progressHost.className='research-inline';progressHost.hidden=true;
  progressHost.setAttribute('aria-label','型態確認進度');progressHost.setAttribute('aria-live','polite');
  card.after(progressHost);
- let progress,priceWindow;
+ let progress,priceWindow,lifeLineSignal;
  const breakout=mountBreakout(card,window,{progressHost,showDaytrade:true,
   onProgress:view=>{progress=view;setStockChartProgress(chart,view);},
-  onPriceWindow:value=>{priceWindow=value;setStockChartPriceWindow(chart,value);}
+  onPriceWindow:value=>{priceWindow=value;setStockChartPriceWindow(chart,value);},
+  onLifeLineSignal:value=>{lifeLineSignal=value;setStockChartLifeLineSignal(chart,value);}
  });
  const business=document.createElement('section');
  business.id='stockFundamental953';business.hidden=true;
@@ -73,7 +74,7 @@ export function installStockWorkspace(document,window){
   breakout(raw);
   checkBusiness({code,date,market:source?.market||raw.market});
   chart.hidden=false;
-  if(selected!==lastChart){lastChart=selected;mountStockChart(chart,selected,priceWindow);setStockChartProgress(chart,progress);}
+  if(selected!==lastChart){lastChart=selected;mountStockChart(chart,selected,priceWindow);setStockChartProgress(chart,progress);setStockChartLifeLineSignal(chart,lifeLineSignal);}
   else chart.dispatchEvent(new Event('shitou:stock-chart-layout'));
   if(raw!==lastPosition){lastPosition=raw;mountStockPosition(center,raw);}
   const ranks=[...document.querySelectorAll('.postclose-rank933[data-stock-signal-date]')].map(node=>({
