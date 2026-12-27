@@ -105,6 +105,25 @@ async function open(kind='stock',watermarked=false){if(opening)return null;openi
  const img=root.document.getElementById('imagePreviewImg')||root.document.querySelector('#simpleMarketReportDialog img');const filename=code+'_'+source.closeDate+'_新手版'+(watermarked?'_浮水印':'')+'.png';for(const link of root.document.querySelectorAll('#imageDownloadLink,#simpleMarketReportDialog a[download]'))link.download=filename;active={kind,selection,source,forecast,url:img?.src,identity:validated.identity,audit:JSON.parse(c.dataset.futureReportAudit)};status(kind,'已產生'+validated.sampleCount+'條真實路徑、未來20交易日圖片，可下載或分享。');return c;
  }catch(e){status(kind,e.message||'圖片暫時無法產生，請稍後再試。');return null;}finally{opening=false;buttons.forEach(b=>{b.disabled=false;b.removeAttribute('aria-busy');});}}
 // Separate, on-demand research comparison; original forecast image stays unchanged.
+function comparisonChart(doc,result,close){
+ const rows=result.rows,paired=result.state==='COMPARABLE',figure=doc.createElement('figure');figure.style.cssText='margin:10px 0;padding:8px 4px;background:#fff;border:1px solid #bac8d8;border-radius:8px;min-width:0';
+ const svg=doc.createElementNS('http://www.w3.org/2000/svg','svg');svg.setAttribute('viewBox','0 0 340 210');svg.setAttribute('role','img');svg.setAttribute('aria-label','未來四個交易日點位的收盤價估計比較，並非每日預測');svg.setAttribute('data-timesfm-chart',paired?'paired':'independent');svg.style.cssText='display:block;width:100%;height:auto;max-width:660px;margin:auto';figure.append(svg);
+ const create=(tag,attrs,text)=>{const el=doc.createElementNS('http://www.w3.org/2000/svg',tag);for(const [key,val] of Object.entries(attrs||{}))el.setAttribute(key,String(val));if(text!==undefined)el.textContent=text;svg.append(el);return el;};
+ const values=[close,...rows.flatMap(r=>[r.p10,r.p90,...(paired?[r.kronosMedian]:[])])],min=Math.min(...values),max=Math.max(...values),pad=Math.max((max-min)*.08,close*.002),low=min-pad,high=max+pad;
+ const x=d=>54+d*13.7,y=v=>18+(high-v)/(high-low)*148,pt=(d,v)=>`${x(d).toFixed(2)},${y(v).toFixed(2)}`;
+ const label=v=>v.toLocaleString('en-US',{maximumFractionDigits:close>=1000?0:2});
+ for(let i=0;i<4;i++){const value=high-(high-low)*i/3,yy=y(value);create('line',{x1:x(0),y1:yy,x2:x(20),y2:yy,stroke:'#d8e1ec','stroke-width':1});create('text',{x:49,y:yy+4,'text-anchor':'end','font-size':10,fill:'#344764'},label(value));}
+ create('polygon',{points:[pt(0,close),...rows.map(r=>pt(r.horizon,r.p90)),...rows.slice().reverse().map(r=>pt(r.horizon,r.p10))].join(' '),fill:'#c9e2f4','fill-opacity':.85,stroke:'#6096bc','stroke-width':.7,'data-timesfm-band':'p10-p90'});
+ create('line',{x1:x(0),y1:y(close),x2:x(20),y2:y(close),stroke:'#475569','stroke-dasharray':'2 4','stroke-width':1.5,'data-timesfm-baseline':'close'});
+ create('polyline',{points:[pt(0,close),...rows.map(r=>pt(r.horizon,r.median))].join(' '),fill:'none',stroke:'#07558c','stroke-width':2.5,'stroke-linejoin':'round','data-timesfm-line':'timesfm'});
+ if(paired)create('polyline',{points:[pt(0,close),...rows.map(r=>pt(r.horizon,r.kronosMedian))].join(' '),fill:'none',stroke:'#a65a08','stroke-width':2.3,'stroke-dasharray':'5 3','stroke-linejoin':'round','data-timesfm-line':'kronos'});
+ create('circle',{cx:x(0),cy:y(close),r:3.2,fill:'#475569'});
+ for(const r of rows){create('circle',{cx:x(r.horizon),cy:y(r.median),r:3.2,fill:'#07558c',stroke:'#fff','stroke-width':1,'data-timesfm-horizon':r.horizon});if(paired)create('rect',{x:x(r.horizon)-2.5,y:y(r.kronosMedian)-2.5,width:5,height:5,fill:'#a65a08',stroke:'#fff','stroke-width':.8,'data-kronos-horizon':r.horizon});}
+ for(const d of [0,1,3,5,20]){create('line',{x1:x(d),y1:166,x2:x(d),y2:171,stroke:'#60718a'});create('text',{x:x(d),y:d===1?194:181,'text-anchor':'middle','font-size':11,fill:'#24354b'},d===0?'今':String(d));}
+ create('text',{x:195,y:207,'text-anchor':'middle','font-size':11,fill:'#24354b'},'交易日（點位間的連線僅供閱讀）');
+ const legend=doc.createElement('figcaption');legend.style.cssText='font-size:13px;line-height:1.55;color:#18263b;padding:4px 7px';legend.textContent='藍線：TimesFM 中間價｜淺藍帶：TimesFM 可能範圍｜灰點線：今日收盤'+(paired?'｜棕虛線：Kronos 中間價（同歷史區間）':'');figure.append(legend);
+ const note=doc.createElement('p');note.style.cssText='font-size:13px;line-height:1.5;margin:4px 7px;color:#18263b';note.textContent='4個預測日期的連線，不代表中間每天結果；區間非實際保證。';figure.append(note);return figure;
+}
 async function comparison(kind,panel){
  const doc=root.document,token=Symbol('timesfm');panel._comparisonToken=token;panel.replaceChildren();panel.hidden=false;
  const add=(tag,txt,parent=panel)=>{const e=doc.createElement(tag);e.textContent=txt;parent.append(e);return e;};
@@ -141,6 +160,7 @@ async function comparison(kind,panel){
   const result=mod.compareTimesfm(t,k);
   add('p',`${code}｜${asOf} 盤後｜收盤 ${money(source.close)}｜第二模型採 ${t.lookback} 個交易日`);
   add('p',result.reason);
+  panel.append(comparisonChart(doc,result,source.close));
   const table=doc.createElement('table');table.style.cssText='width:100%;table-layout:fixed;border-collapse:collapse;font-size:14px';table.setAttribute('aria-label','兩模型未來收盤估計');panel.append(table);
   const head=doc.createElement('thead'),hr=doc.createElement('tr');head.append(hr);table.append(head);
   for(const title of ['交易日','原模型中間價','TimesFM 中間價','TimesFM 可能範圍']){const th=add('th',title,hr);th.scope='col';th.style.cssText='overflow-wrap:anywhere;text-align:left;padding:7px 3px;border-bottom:1px solid #b8c6d9';}
