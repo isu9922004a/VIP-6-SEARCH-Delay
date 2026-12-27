@@ -301,8 +301,9 @@ test('V9.64 novice entry guidance preserves original verdict, exact prices and c
 });
 
 test('life-line statements are additive, date-bound, and agree with the website in actual stock queries',async t=>{
- const {loadLifeLineSignal}=await import('../stock-lifeline-signal-v1.mjs');
+ const {lifeLineSignal,loadLifeLineSignal}=await import('../stock-lifeline-signal-v1.mjs');
  const {stockLifeModel}=await import('./stock-lifeline-v934.mjs');
+ const {stockLifeProjection}=await import('./stock-brief.mjs');
  const {verifiedPriceRelease}=await import('../price-window.mjs');
  const market=JSON.parse(await readFile('data/market/latest.json'));
  const date=market.tradeDateIso;
@@ -329,9 +330,18 @@ test('life-line statements are additive, date-bound, and agree with the website 
   };
   const out=await response(parse(code),fetcher,new Date(date+'T12:00Z'));
   const raw=JSON.parse(await text('data/research/'+date+'/'+code+'.json'));
-  const signal=await loadLifeLineSignal(async path=>path==='data/telegram-lights.json'?receipt:text(path),{
-   raw,proof:{code,date,market:raw.market,sha256:release.records[code].sha256,ready:true},
-   release,life:stockLifeModel(raw),snapshotHash:market.contentSha256});
+  const life=stockLifeModel(raw),projection=stockLifeProjection(life);
+  const args={raw,proof:{code,date,market:raw.market,sha256:release.records[code].sha256,ready:true},
+   release,life,snapshotHash:market.contentSha256};
+  assert.deepEqual(lifeLineSignal({...args,life:projection}),lifeLineSignal(args));
+  if(projection){
+   assert.equal(projection.bars?.length,26);
+   assert.equal('originalStudy' in projection,false);
+   assert.ok(JSON.stringify(projection).length<JSON.stringify(life).length);
+  }
+  if(release.records[code].state!=='ALIGNED')
+   assert.equal(lifeLineSignal({raw:{stock:raw.stock,market:raw.market,closeDate:raw.closeDate,close:raw.close}}).reason,lifeLineSignal(args).reason);
+  const signal=await loadLifeLineSignal(async path=>path==='data/telegram-lights.json'?receipt:text(path),args);
   // The only change in the report is a single compact explanatory line.
   assert.equal(out.split('\n').filter(x=>x.startsWith('• 生命線｜')).length,1);
   const line=out.split('\n').find(x=>x.startsWith('• 生命線｜'));

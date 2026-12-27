@@ -37,14 +37,28 @@ export function stockKeyboard(cmd,keyboard){
  return {inline_keyboard:rows};
 }
 
+// Keep only fields consumed by the shared signal helper. The complete visual
+// model also embeds the original study and all historical indicator arrays;
+// do not retain those across the optional long-history and chips reads.
+export function stockLifeProjection(model){
+ if(!model)return null;
+ const {code,date,close,line,lifecycleState,referenceOnly,eventId,event}=model;
+ const {side,dataAsOf,signalDate,lifeLinePrice,k3Date,k2Date,k1Date,k0Date,lastTransition}=event||{};
+ const projectedEvent=event?{side,dataAsOf,signalDate,lifeLinePrice,k3Date,k2Date,k1Date,k0Date,
+  eventId:event.eventId,lifecycleState:event.lifecycleState,referenceOnly:event.referenceOnly,
+  lastTransition:lastTransition?{transitionDate:lastTransition.transitionDate,currentState:lastTransition.currentState}:null}:null;
+ const bars=Array.isArray(model.bars)?model.bars.slice(-26).map(({date,open,high,low,close,volume})=>({date,open,high,low,close,volume})):null;
+ return {code,date,close,line,lifecycleState,referenceOnly,eventId,event:projectedEvent,bars};
+}
 function lifeLine(raw){
  try{
   const model=stockLifeModel(raw);
   if(!model)return {};
+  const life=stockLifeProjection(model);
   if(model.referenceOnly||model.close!==raw.close||!valid(model.line)||
-    !raw.canonicalBars.slice(-26).some(b=>b.date===model.event?.k3Date))return {life:model};
+    !raw.canonicalBars.slice(-26).some(b=>b.date===model.event?.k3Date))return {life};
   const broken=model.lifecycleState==='SUPPORT_BROKEN';
-  return {life:model,broken,line:!broken&&model.currentRole==='SUPPORT'&&model.line<raw.close?model.line:null};
+  return {life,broken,line:!broken&&model.currentRole==='SUPPORT'&&model.line<raw.close?model.line:null};
  }catch{return {};}
 }
 function section(body,start,stop){
@@ -126,6 +140,12 @@ export async function stockBrief({cmd,body='',raw={},proof={},report,trident={},
   await verifiedPriceRelease(readText,{date:day,snapshotHash}):null;
  const {view,model,volume,restricted,swing,shares,restrictions,ready,guardOK,g,review,breakout,life}=
   stockEntryModel({raw,proof,release,gate,limits,extra,rating,dayCards,trident,base,snapshotHash});
+ // The existing verified conclusion is already known. For an insufficient
+ // view, pass identifiers only to the pure shared helper (no repeated scan).
+ // Resolve the compact life signal before loading optional heavier assets.
+ const lifeSignal=!cmd.tab?(view.state==='RESEARCH_ONLY'?
+  await stockLifeSummarySignal(readText,{raw,proof,release,life,snapshotHash},model):
+  lifeLineSignal({raw:{stock:raw.stock,market:raw.market,closeDate:raw.closeDate,close:raw.close}})):null;
  // Optional V9.64 context must never block or change the existing price/strategy evidence.
  const wantsDirection=!cmd.tab||cmd.tab==='tech';
  const [longHistory,flow]=wantsDirection?await Promise.all([
@@ -138,7 +158,7 @@ export async function stockBrief({cmd,body='',raw={},proof={},report,trident={},
  if(view.state!=='RESEARCH_ONLY'){
   const note=Number.isInteger(proof.bars)&&proof.bars<63?'連續日線只有 '+proof.bars+' 天，完整趨勢需要 63 天。':
    release?.records?.[code]?.state==='EX_RIGHTS'?'近 26 日有除權息，先不跨日比較價格。':'缺少完整可比的日線，先不列進場或防守價。';
-  if(!cmd.tab)return formatSummary({...base,note,direction,lifeSignal:lifeLineSignal({raw,proof,release}),close:report?.close??(body.includes('• 收盤')?raw.close:null)});
+  if(!cmd.tab)return formatSummary({...base,note,direction,lifeSignal,close:report?.close??(body.includes('• 收盤')?raw.close:null)});
   const b=raw.canonicalBars?.at(-1);
   const prices=cmd.tab==='tech'&&b?.date===day&&[b.open,b.high,b.low,b.close].every(valid)?
    '當日開盤 '+money(b.open)+' 元｜最高 '+money(b.high)+' 元｜最低 '+money(b.low)+' 元':'';
@@ -146,12 +166,7 @@ export async function stockBrief({cmd,body='',raw={},proof={},report,trident={},
  }
  const {previous,rejected,close,atr,ma5,ma20,priorHigh:high}=model;
  const last=raw.canonicalBars.at(-1);
- if(!cmd.tab){
-  // Presentation only; no new evidence reads except a potential verified long marker.
-  // Reuse the already computed life-line model instead of re-evaluating the archive.
-  const lifeSignal=await stockLifeSummarySignal(readText,{raw,proof,release,life,snapshotHash},model);
-  return formatSummary({...model,direction,longContext:longHistoryCompact(longHistory),lifeSignal});
- }
+ if(!cmd.tab)return formatSummary({...model,direction,longContext:longHistoryCompact(longHistory),lifeSignal});
 
  // Progressive disclosure uses the same evidence as the summary.
  const {light,reason}=verdict(model);
