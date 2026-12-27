@@ -52,5 +52,5 @@ test('V9.65 is the public release for every entry page while data schemas stay c
 test('entry calculator presents the same release and busts the changed UI cache',()=>{
  const entry=fs.readFileSync(path.join(__dirname,'../..','entry-check.html'),'utf8');
  assert.match(entry,/<title>[^<]*V9[.]65<\/title>/);
- assert.ok(entry.includes('entry-check.mjs?v=V9.65-ATR2'));
+ assert.ok(entry.includes('entry-check.mjs?v=V9.65-OPEN1'));
 });
