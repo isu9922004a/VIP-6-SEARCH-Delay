@@ -111,6 +111,7 @@ test('A: 2385 stock and name summaries share keyboard and refuse missing price e
  assert.match(chips.out,/5 日估 \+2\.26 億元｜10 日估 \+3\.62 億元/);
  assert.ok(htmlChunks(tech.out).length===1&&htmlChunks(chips.out).length===1);
  for(const tab of ['tech','chips','plan','risk'])assert.ok(a.buttons.some(b=>b.callback_data==='/detail 2385 '+tab));
+ assert.ok(a.buttons.some(b=>b.callback_data==='/opening 2385'&&b.text.includes('明日開盤作戰卡')));
  const r=await query('/detail 2385 risk');
  assert.match(r.out,/近 10 日缺口｜沒有/);
  assert.ok(r.buttons.some(b=>b.callback_data==='/stock 2385'));

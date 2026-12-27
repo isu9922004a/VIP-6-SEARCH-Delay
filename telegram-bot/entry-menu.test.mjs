@@ -192,3 +192,28 @@ test('entry missing or conflicting evidence keeps generic fallback and diagnoses
   assert.doesNotMatch(text,/曾除權息|假設開盤|ATR/);
  }
 });
+
+test('standalone opening card uses exact stock callback, name query, and existing verified forecast',async t=>{
+ assert.deepEqual(parse('/opening 2049'),{type:'opening',code:'2049'});
+ assert.deepEqual(parse('/opening 上銀'),{type:'opening',name:'上銀'});
+ assert.deepEqual(parse('明日開盤作戰卡 上銀'),{type:'opening',name:'上銀'});
+ assert.equal(callbackCommand('/opening 2049'),'/opening 2049');
+ assert.equal(callbackCommand('/opening ../2049'),null);
+ assert.equal(parse('/opening').type,'opening_usage');
+ assert.match(await response(parse('/opening'),()=>{throw Error('unexpected read');}),/\/opening 上銀/);
+ const manifest=JSON.parse(await read('data/opening-forecast/manifest.json'));
+ if(manifest.asOf!=='2026-12-24')return t.skip('historical snapshot has rolled forward');
+ const now=new Date(Date.parse(manifest.generatedAt)+60000);
+ const cmd=parse('/opening 上銀'),out=await entryReply(cmd,read,now);
+ assert.match(out,/2049 上銀｜明日開盤作戰卡/);
+ assert.match(out,/AI 預估開盤約 395 元；可能範圍 384\.22～406\.93 元/);
+ assert.match(out,/AI 尚未優於簡單基準/);
+ assert.doesNotMatch(out,/隔日防追高｜|三 AI 走勢預測/);
+ assert.equal(out,await entryReply(parse('/opening 2049'),read,now));
+ assert.ok(keyboardFor(cmd).inline_keyboard.flat().some(b=>b.callback_data==='/stock 2049'));
+ const withheld=await entryReply(parse('/opening 2330'),read,now);
+ assert.match(withheld,/暫不列價/);
+ assert.doesNotMatch(withheld,/AI 預估開盤約/);
+ const stale=await entryReply(parse('/opening 2049'),read,new Date('2100-01-01'));
+ assert.match(stale,/暫不列價/);
+});

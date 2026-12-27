@@ -25,6 +25,9 @@ export function partialNotice(cmd,error){
  return '📌 '+code+'｜⚪ 資料不足\n當日行情與歷史資料不一致，請稍後再查。\n'+disclaimer;
 }
 export function stockKeyboard(cmd,keyboard){
+ if(cmd.type==='opening'&&/^\d{4}$/.test(cmd.code))return {inline_keyboard:[
+  [{text:'↩️ 個股摘要',callback_data:'/stock '+cmd.code},{text:'📈 隔日試算',callback_data:'/entry '+cmd.code}],
+  [{text:'🏠 主選單',callback_data:'/start'}]]};
  if(cmd.type==='entry'&&/^\d{4}$/.test(cmd.code)&&Array.isArray(keyboard?.inline_keyboard))
   return {inline_keyboard:[[{text:'↩️ '+cmd.code+' 個股摘要',callback_data:'/stock '+cmd.code}],...keyboard.inline_keyboard]};
  const c=cmd.briefCode;
@@ -34,6 +37,7 @@ export function stockKeyboard(cmd,keyboard){
  const rows=[[tab('tech'),tab('chips')],[tab('plan'),tab('risk')],
   [btn('📈 隔日試算','/entry '+c),{text:'🌐 開啟網站',url:site+'?stock='+c}],
   [btn('📈 三 AI 走勢預測','/forecast '+c)],
+  [btn('🔮 明日開盤作戰卡','/opening '+c)],
   [cmd.tab?btn('↩️ 個股摘要','/stock '+c):btn('🔄 重新查詢','/refresh '+c),btn('🏠 主選單','/start')]];
  return {inline_keyboard:rows};
 }

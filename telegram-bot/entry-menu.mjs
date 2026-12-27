@@ -15,9 +15,17 @@ export const entryButtonRows=[lightButtons,tools];
 // The dashboard registers commands from this flat list before building the keyboard.
 export const entryButtons=entryButtonRows.flat();
 const sizeHelp='/size [四位代號] 進場價 停損價 單筆最多賠幾元\n/size 100 94 10000 或 /size 2385 97 95.1 10000';
-export const entryHelp=lightHelp+'\n/entry 2385 100 試算隔日開盤價（元）\n/breadth 產業突破分布\n'+sizeHelp;
+const openingHelp='🔮 明日開盤作戰卡：/opening 2049 或 /opening 上銀；也可從個股報告直接點選。';
+export const entryHelp=openingHelp+'\n'+lightHelp+'\n/entry 2385 100 試算隔日開盤價（元）\n/breadth 產業突破分布\n'+sizeHelp;
 export function parseEntry(text){
   const s=String(text??'').trim().normalize('NFKC');
+  const opening=s.match(/^(?:\/opening(?:@\w+)?|明日開盤作戰卡|開盤預測)(?:\s+(.+))?$/i);
+  if(opening){
+    const q=opening[1]?.trim();
+    if(/^\d{4}$/.test(q??''))return {type:'opening',code:q};
+    if(q&&/^(?=.{2,24}$)[\p{Script=Han}A-Za-z0-9-]+$/u.test(q)&&/\p{Script=Han}/u.test(q))return {type:'opening',name:q};
+    return {type:'opening_usage'};
+  }
   const lights=parseLights(s);
   if(lights)return lights;
   if(/^(?:\/breadth(?:@\w+)?|產業突破分布|產業突破)$/i.test(s))return {type:'breadth'};
@@ -48,7 +56,7 @@ export function entryKeyboard(cmd,original){
   if(!extra||keyboard.some(row=>row.some(x=>x.callback_data===extra[0].callback_data)))return original;
   return {inline_keyboard:[...keyboard.slice(0,-1),...(extra===entryButtons?entryButtonRows:[extra]),...keyboard.slice(-1)]};
 }
-export const entryCallback=value=>lightCallback(value)||(typeof value==='string'&&/^\/(?:entry(?: \d{4})?|breadth|size)$/.test(value));
+export const entryCallback=value=>lightCallback(value)||(typeof value==='string'&&/^\/(?:entry(?: \d{4})?|opening(?: \d{4})?|breadth|size)$/.test(value));
 
 const amount=n=>n.toLocaleString('zh-TW',{maximumFractionDigits:2});
 async function sizeReply(cmd,readText,now){
@@ -74,7 +82,22 @@ async function sizeReply(cmd,readText,now){
   ].filter(Boolean).join('\n');
 }
 
+async function openingCard(row,readText,now,{date,snapshotHash,historyManifestHash}){
+  let prediction;
+  try{const c=await openingContext(readText,{symbol:row.code,market:row.market,asOf:date,close:row.close,snapshotHash,historyManifestHash,archiveSha256:row.archiveSha256});prediction=c&&await loadOpeningForecast(readText,c,now);}catch{}
+  return prediction;
+}
 export async function entryReply(cmd,readText,now){
+  if(cmd.type==='opening_usage')return openingHelp;
+  if(cmd.type==='opening'){
+    try{
+      const board=await loadEntryBoard(readText,now,{diagnosticCode:cmd.code});
+      const matches=board.rows.filter(r=>cmd.code?r.code===cmd.code:r.name?.normalize('NFKC')===cmd.name);
+      if(matches.length!==1)return '找不到唯一符合的股票，請核對完整股名或四位代號。\n'+openingHelp;
+      const row=matches[0];cmd.code=row.code;
+      return ['🔮 '+row.code+' '+row.name+'｜明日開盤作戰卡',...openingForecastLines(await openingCard(row,readText,now,board)),'仍須符合原風控；除權息或調整日不適用。停損請沿用個股報告原結構防守。','👉 進場條件及停損試算：/entry '+row.code,site+'?code='+row.code].join('\n');
+    }catch{return '🔮 明日開盤作戰卡｜最新交易日資料尚未核驗，暫不列價。\n'+openingHelp;}
+  }
   if(['green','near','lights_usage'].includes(cmd.type))return lightReply(cmd,readText,now);
   if(cmd.type==='size_usage')return '請輸入正數，停損價須低於進場價。\n'+sizeHelp;
   if(cmd.type==='size')return sizeReply(cmd,readText,now);
@@ -124,8 +147,7 @@ export async function entryReply(cmd,readText,now){
         lines.push('開高達 3%（本檔門檻 '+gapPrice+' 元'+approx+'）先等拉回。漲跌幅顯示四捨五入，門檻以實際價格判斷。突破後失守前高，等收盤站回。',
           '手動試算，非即時報價，並非買賣訊號。除權息或價格調整日不適用。');
       }
-      let prediction;try{const c=await openingContext(readText,{symbol:row.code,market:row.market,asOf:date,close:row.close,snapshotHash,historyManifestHash,archiveSha256:row.archiveSha256});prediction=c&&await loadOpeningForecast(readText,c,now);}catch{}
-      lines.push('🔮 明日開盤作戰卡',...openingForecastLines(prediction),...openingPlanLines(row));
+      lines.push('🔮 明日開盤作戰卡',...openingForecastLines(await openingCard(row,readText,now,{date,snapshotHash,historyManifestHash})),...openingPlanLines(row));
       lines.push(site+'?code='+row.code);
     }else{
       lines.push('核對 '+t.checked+'／'+rows.length+' 檔，收盤突破 '+t.breakout+' 檔',
