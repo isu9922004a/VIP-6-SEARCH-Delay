@@ -60,12 +60,16 @@ const out=process.argv[2];
   const drawn=await page.evaluate(save=>{
    const p=ShitouLifeViewer94.getState().pages[0],canvas=p.renderExportRegion();
    const marker=JSON.parse(canvas.dataset.lifeLineMarkerV1||'null'),audit=JSON.parse(canvas.dataset.life94Audit);
-   const info={marker,model:audit.model,canvas:save?canvas.toDataURL('image/png'):null};
+   const layout=JSON.parse(canvas.dataset.lifelineChart937||'null');
+   const info={marker,model:audit.model,layout,canvas:save?canvas.toDataURL('image/png'):null};
    canvas.width=canvas.height=1;return info;
   },!!out);
   assert.equal(drawn.marker?.state,state);assert.equal(drawn.marker.date,manifest.date);
   assert.equal(drawn.marker.code,code);assert.equal(drawn.marker.close,raw.close);
   assert.equal(drawn.marker.price,drawn.model.line);assert.ok(drawn.marker.reason);
+  const box=drawn.marker.box;assert.ok(box&&box.w>0&&box.h>0);
+  for(const original of [...(drawn.layout?.candles||[]),...(drawn.layout?.events||[]),...(drawn.layout?.extrema||[])])
+   assert.ok(!(box.x<original.x+original.w&&box.x+box.w>original.x&&box.y<original.y+original.h&&box.y+box.h>original.y),'new badge overlaps existing original annotation');
   if(out)fs.writeFileSync(path.join(out,code+'-report.png'),Buffer.from(drawn.canvas.split(',')[1],'base64'));
   console.log('LIFELINE_SIGNAL_BROWSER_PASS',code,state,drawn.marker.price);
   assert.deepEqual(errors,[]);await page.close();

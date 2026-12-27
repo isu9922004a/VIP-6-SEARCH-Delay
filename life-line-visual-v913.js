@@ -212,11 +212,13 @@ function build(study,{document:doc=globalThis.document,record=null,display=null,
    if(!Structure)for(const v of levels){hr(left,scale(v.value),right,scale(v.value),v.color,3,[13,9]);}
    ctx.restore();
    const markers=visible('lifelines')?fours.filter(e=>e.bar&&bars.some(b=>b.date===e.date)):[];
+   let hintOccupied=[];
    if(Structure){
     const ticks=Array.from({length:8},(_,i)=>({y:p.y+p.h*i/7,price:max-(max-min)*i/7}));
     const layout=Structure.compactPlan(technical.result,{bars,chart:p,xAt,yAt:scale,settings:technical.flags,
      mode:technical.mode,additionalLevels:added,markers,ticks});
     const typography=Structure.paintCompact(ctx,layout,{legendY:y+109,axisX:W-134,fillText:fit,setFont:font});
+    hintOccupied=[...layout.candles.map(t=>({...t,y:t.y-6,h:t.h+12})),...layout.events,...layout.extrema];
     canvas.dataset.lifelineChart937=JSON.stringify({plot:p,volumeVerified,levels:layout.levels,candles:layout.candles,events:layout.events,extrema:layout.extrema,ticks,axisX:W-134,railRight:typography.railRight,typography});
    }
    if(!Structure){
@@ -234,11 +236,22 @@ function build(study,{document:doc=globalThis.document,record=null,display=null,
     const idx=bars.findIndex(b=>b.date===hint.date);
     if(idx>=0){
      const col=hintColor[hint.state],bx=xAt(idx),by=scale(bars[idx].close);
-     const tx=Math.max(p.x+8,Math.min(right-240,bx-116)),ty=Math.max(p.y+8,Math.min(p.y+p.h-57,by-66));
-     hr(bx,by,tx+116,ty+48,col,4);round(bx-8,by-8,16,16,8,'#FFFFFF',col,4);
-     round(tx,ty,232,48,8,col,'#FFFFFF',2);
-     fit(hint.label,tx+13,ty+7,204,30,'#FFFFFF',800,25);
-     canvas.dataset.lifeLineMarkerV1=JSON.stringify({state:hint.state,date:hint.date,code:hint.code,price:hint.price,close:hint.close,anchorX:bx,anchorY:by,label:hint.label,reason:hint.reason});
+     // Reserve the original K3/K2/K1/K0, pivot and extreme-price labels,
+     // as well as candle bodies/wicks. Find the closest clear tag position;
+     // never erase original evidence. If the plot is full, use its title row.
+     const tx=Math.max(p.x+8,Math.min(right-240,bx-116)),minY=p.y+8,maxY=p.y+p.h-57;
+     const preferred=Math.max(minY,Math.min(maxY,by-66));
+     const candleBounds=bars.map((b,i)=>({x:xAt(i)-step*.28,y:scale(b.high),w:step*.56,h:Math.max(3,scale(b.low)-scale(b.high))}));
+     const occupied=[...hintOccupied,...candleBounds];
+     const overlaps=(a,b)=>a.x<b.x+b.w+4&&a.x+a.w+4>b.x&&a.y<b.y+b.h+4&&a.y+a.h+4>b.y;
+     const choices=[preferred,...Array.from({length:Math.ceil(p.h/24)},(_,i)=>[preferred-24*(i+1),preferred+24*(i+1)]).flat(),minY,maxY];
+     const clearY=choices.find(v=>v>=minY&&v<=maxY&&!occupied.some(q=>overlaps({x:tx,y:v,w:232,h:48},q)));
+     const box={x:finite(clearY)?tx:W-276,y:finite(clearY)?clearY:y+8,w:232,h:48};
+     const tipX=Math.max(box.x+8,Math.min(box.x+box.w-8,bx)),tipY=box.y<by?box.y+box.h:box.y;
+     hr(bx,by,tipX,tipY,col,3);round(bx-8,by-8,16,16,8,'#FFFFFF',col,4);
+     round(box.x,box.y,box.w,box.h,8,col,'#FFFFFF',2);
+     fit(hint.label,box.x+13,box.y+7,204,30,'#FFFFFF',800,25);
+     canvas.dataset.lifeLineMarkerV1=JSON.stringify({state:hint.state,date:hint.date,code:hint.code,price:hint.price,close:hint.close,anchorX:bx,anchorY:by,box,label:hint.label,reason:hint.reason});
     }
    }
    const volTop=y+(Structure?925:816),volBottom=y+(Structure?1019:945),volHeight=volBottom-volTop;
