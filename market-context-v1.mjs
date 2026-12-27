@@ -79,16 +79,16 @@ function windText(w,m){if(!w)return boardName(m)+'：同日漲跌家數待核對
 function breakText(g){
  if(!g)return '突破幅度待核對（原價量資料未通過）；先不把碰到前高當買點。';
  const result=!g.breakout?'還沒收盤站過前高 '+fmt(g.priorHigh)+' 元，現在不能算突破。':g.failedDefense?'近期突破曾失守，原計畫不能直接恢復。':g.clearance<.15?'雖收盤站過前高，但超過的距離很小，容易回到原區間。':g.volumeRatio<1.3?'收盤站過前高，但成交量尚未達研究門檻，先等確認。':'收盤站過前高，幅度和成交量都達研究條件；仍需下一交易日守穩。';
- return result+' 收盤距前高 '+sign(g.close-g.priorHigh)+' 元（'+sign(g.clearance)+' 倍日常波動），成交量為前5日平均 '+fmt(g.volumeRatio)+' 倍。'+(g.reasons.length?' 原風險：'+g.reasons.join('、')+'。':'')+' 研究門檻：突破距離至少0.15倍日常波動、成交量至少前5日均量1.3倍；尚未獨立證實提高勝率。';
+ return (g.watch?'先不要追價，原風險優先。':'')+result+(g.breakout?'':' 等收盤站上前高、成交量也跟上，再看原策略；盤中碰到不算。')+' 收盤距前高 '+sign(g.close-g.priorHigh)+' 元（'+sign(g.clearance)+' 倍日常波動），成交量為前5日平均 '+fmt(g.volumeRatio)+' 倍。'+(g.reasons.length?' 原風險：'+g.reasons.join('、')+'。':'')+' 研究門檻：突破距離至少0.15倍日常波動、成交量至少前5日均量1.3倍；尚未獨立證實提高勝率。';
 }
 function holderText(h){
  if(!h)return '集保資料待核對，不能當成沒有大戶。';
- const cmp=(x,label)=>x?label+' '+sign(x.changePP)+' 個百分點'+(x.baseChanged?'（集保股數基準改變，不判斷集中／分散）':'')+'；':' '+label+' 待累積；';
- return '截至 '+h.date+'，持有超過1,000張的集保戶共 '+fmt(h.largeHolders,0)+' 戶，占集保股數 '+fmt(h.pct)+'%。'+cmp(h.oneWeek,'比前一週')+cmp(h.fourWeek,'比四週前')+'比例不等於主力買賣，也不是持股的實際資金流向。';
+ const cmp=(x,label)=>x?label+' '+sign(x.changePP)+' 個百分點'+(x.baseChanged?'（集保股數基準改變，不判斷集中／分散）':'')+'；':' '+label+'：尚無可比資料，持續每週累積；';
+ return '截至 '+h.date+'，持有超過1,000張的集保戶共 '+fmt(h.largeHolders,0)+' 戶，占集保股數 '+fmt(h.pct)+'%。'+cmp(h.oneWeek,'比前一週')+cmp(h.fourWeek,'比四週前')+'持股比例變化不代表大戶一定有買賣，不能單靠這項決定是否買進。';
 }
 function sectorText(s){
  if(!s)return '同產業足夠樣本或成交金額待核對，不強行排名。';
- let text=s.name+'：'+boardName(s.market)+'成交金額第 '+s.rank+'/'+s.rankTotal+'（'+fmt(s.turnover/1e8,1)+' 億元）；'+s.up+'/'+s.count+' 檔上漲，'+s.down+' 檔下跌；成交金額平方根加權漲跌 '+sign(s.weightedPct)+'%。';
+ let text=s.name+'：'+boardName(s.market)+'成交金額第 '+s.rank+'/'+s.rankTotal+'（'+fmt(s.turnover/1e8,1)+' 億元）；'+s.up+'/'+s.count+' 檔上漲，'+s.down+' 檔下跌；產業綜合漲跌 '+sign(s.weightedPct)+'%（成交較活躍的股票影響較大）。';
  if(s.comparison){const c=s.comparison;text+=' 同一批 '+c.count+' 檔比較：'+c.previousDate+' 第 '+c.previousRank+' → 今日第 '+c.rank+'；成交金額 '+sign(c.turnoverChangePct)+'%。';}else text+=' 暫無同口徑前日排名。';
  return text+' 成交金額是交易熱度，不代表淨流入。';
 }
