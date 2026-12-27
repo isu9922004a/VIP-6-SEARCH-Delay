@@ -80,7 +80,7 @@ export async function entryReply(cmd,readText,now){
   if(cmd.type==='entry_usage')return '請輸入四位股票代號與正數開盤價。\n'+entryHelp;
   if(!['entry','breadth'].includes(cmd.type))return null;
   try{
-    const {date,rows,groups,totals:t,restrictionReady}=await loadEntryBoard(readText,now);
+    const {date,rows,groups,totals:t,restrictionReady}=await loadEntryBoard(readText,now,{diagnosticCode:cmd.type==='entry'?cmd.code:undefined});
     const lines=[(cmd.type==='breadth'?'產業突破分布':'隔日防追高')+'｜'+date+' 盤後'];
     if(!restrictionReady)lines.push('交易限制名單待核對。');
     if(cmd.code){
@@ -88,7 +88,8 @@ export async function entryReply(cmd,readText,now){
       if(!row)return '當日普通股資料找不到此代號，請核對後重試。';
       const g=row.guard;
       lines.push(row.code+' '+row.name+'｜收盤 '+price(row.close)+' 元');
-      if(!g)lines.push('暫不試算｜'+row.reason,'原條件或資料未通過，先不要把價位當買點。');
+      if(!g)lines.push('暫不試算｜'+(row.priceDiagnostic?.reason||row.reason),
+        ...(row.priceDiagnostic?.note?[row.priceDiagnostic.note]:[]),'原條件或資料未通過，先不要把價位當買點。');
       else{
         // Display only: use the existing official guard and scenario decision; no new entry rules.
         const volDiff=Math.round(Math.abs(g.volumeRatio-1)*100);

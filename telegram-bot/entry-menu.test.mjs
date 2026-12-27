@@ -127,3 +127,68 @@ test('beginner wording distinguishes actual close-breakout and not-yet-touched p
  assert.match(text,/尚未收盤突破前高/);
  assert.doesNotMatch(text,/盤中碰到或超過前高/);
 });
+
+test('entry explains official ex-rights date and calendar count without changing guard or other commands',async t=>{
+ const market=JSON.parse(await read('data/market/latest.json'));
+ const release=JSON.parse(await read('data/price-check/latest.json'));
+ if(market.tradeDateIso!=='2026-12-24'||release.snapshotHash!==market.contentSha256)return t.skip('official fixture has rolled forward');
+ const now=new Date(release.date+'T10:00Z'),reply=cmd=>entryReply(parse(cmd),read,now);
+ for(const cmd of ['/entry 2330','/entry 2330 2120']){
+  const text=await reply(cmd);
+  assert.match(text,/收盤 2120 元/);
+  assert.match(text,/暫不試算｜近期曾除權息，價格基準不同/);
+  assert.match(text,/12\/10 曾除權息，之後已過 10 個交易日（系統需核對最近 26 個交易日價格基準一致）/);
+  assert.match(text,/成交量門檻已通過。不是查不到今日行情/);
+  assert.doesNotMatch(text,/假設開盤|ATR|已核對 10 根/);
+ }
+ const plain=await loadEntryBoard(read,now),diagnostic=await loadEntryBoard(read,now,{diagnosticCode:'2330'});
+ const target=diagnostic.rows.find(r=>r.code==='2330');
+ assert.equal(target.reason,'價格或成交股數待核對');
+ assert.equal(target.guard,null);assert.ok(target.priceDiagnostic);
+ delete target.priceDiagnostic;
+ assert.deepEqual(diagnostic,plain);
+ for(const code of ['2345','2474','3701']){
+  const e=release.records[code];
+  if(e?.state!=='EX_RIGHTS')continue;
+  const latest=release.sources[e.market].flatMap(r=>r.rows).filter(([,c])=>c===code).map(([d])=>d).sort().at(-1);
+  const expected=release.dates.filter(d=>d>latest).length;
+  assert.ok((await reply('/entry '+code)).includes(latest.slice(5).replace('-','/')+' 曾除權息，之後已過 '+expected+' 個交易日'));
+ }
+ assert.match(await reply('/entry 1437'),/當日成交量未達 1,000 張/);
+ assert.doesNotMatch(await reply('/entry 1437'),/曾除權息/);
+ assert.match(await reply('/entry 9999'),/找不到此代號/);
+ assert.doesNotMatch(await reply('/size 2330 2120 2100 10000'),/近期曾除權息|已過 10/);
+ assert.doesNotMatch(await reply('/breadth'),/近期曾除權息|已過 10/);
+});
+
+test('entry missing or conflicting evidence keeps generic fallback and diagnoses only verified states',async t=>{
+ const market=JSON.parse(await read('data/market/latest.json')),release=JSON.parse(await read('data/price-check/latest.json'));
+ const now=new Date(release.date+'T10:00Z');
+ if(market.tradeDateIso!=='2026-12-24'||release.snapshotHash!==market.contentSha256)return t.skip('official fixture has rolled forward');
+ const official=release.records['2385'];
+ assert.equal(official.state,'ALIGNED');
+ const {contentSha256,...body}=release;
+ const reply=async (record,cmd='/entry 2385 100')=>{
+  const records={...body.records};
+  if(record)records['2385']=record;else delete records['2385'];
+  const payload={...body,records},hash=createHash('sha256').update(JSON.stringify(payload)).digest('hex');
+  return entryReply(parse(cmd),p=>p==='data/price-check/latest.json'?JSON.stringify({...payload,contentSha256:hash}):read(p),now);
+ };
+ for(const [state,why] of Object.entries({
+  HISTORY:'最近 26 個交易日的連續價格資料不足',
+  REFERENCE:'官方交易參考價資料不足',
+  RESET:'官方交易參考價與前一交易日收盤不同',
+  QUOTE:'逐日行情尚未與官方資料核對一致',
+  EX_PENDING:'官方除權息紀錄尚待核對'
+ })){
+  const text=await reply({...official,state});
+  assert.ok(text.includes('暫不試算｜'+why));assert.doesNotMatch(text,/假設開盤|ATR/);
+ }
+ assert.match(await reply({...official,sameVolume:false}),/暫不試算｜近期成交股數尚未核對一致/);
+ assert.match(await reply({...official,entryGuard:null}),/暫不試算｜原試算所需的價格、成交量或風控資料仍待核對/);
+ for(const record of [null,{...official,state:'EX_RIGHTS'},{...official,state:'RESET',sha256:'0'.repeat(64)},{...official,state:'QUOTE',market:'TPEX'}]){
+  const text=await reply(record);
+  assert.match(text,/暫不試算｜價格或成交股數待核對/);
+  assert.doesNotMatch(text,/曾除權息|假設開盤|ATR/);
+ }
+});
