@@ -12,7 +12,36 @@ const sameBar=(a,b)=>a&&b&&['date','open','high','low','close','volume'].every(k
 const hex=x=>typeof x==='string'&&/^[0-9a-f]{64}$/.test(x);
 const mean=a=>a.reduce((s,v)=>s+v,0)/a.length;
 
-export function lifeLineSignal({raw,proof,release,life,light}={}){
+// Request-local verified conclusion reuse. Only the genuine view returned
+// here and the exact evidence objects are eligible; all other calls use
+// the original strict verification path. The key is weak and never published.
+const checkedViews=new WeakMap();
+export function checkedLifePriceView(raw,proof,release){
+ const view=stockConclusion(raw,proof,release);
+ if(view.state==='RESEARCH_ONLY'){
+  checkedViews.set(view,{raw,proof,release,bars:raw.canonicalBars.slice(-26).map(({date,open,high,low,close,volume})=>({date,open,high,low,close,volume})),
+   sha:proof.sha256,date:raw.closeDate,code:raw.stock,market:raw.market,close:raw.close,
+   actions:raw.corporateActions,sources:release.sources,ledger:release.sources[raw.market]});
+ }
+ return view;
+}
+function checkedLifeBars(view,raw,proof,release){
+ const c=checkedViews.get(view),item=release?.records?.[raw?.stock];
+ if(!c||c.raw!==raw||c.proof!==proof||c.release!==release||view.state!=='RESEARCH_ONLY'||
+    view.date!==c.date||proof.sha256!==c.sha||proof.date!==c.date||proof.code!==c.code||proof.market!==c.market||
+    raw.closeDate!==c.date||raw.stock!==c.code||raw.market!==c.market||raw.close!==c.close||
+    release.date!==c.date||item?.market!==c.market||item.state!=='ALIGNED'||item.sha256!==c.sha||
+    raw.corporateActions!==c.actions||release.sources!==c.sources||release.sources?.[c.market]!==c.ledger||
+    raw.completed!==true||raw.isComplete!==true||raw.suspended||raw.volumeUnit!=='shares'||
+    raw.corporateActionUnresolved||raw.priceAdjustmentConsistent===false||
+    raw.priceAdjustment?.verified!==true||raw.priceAdjustment.basis!=='UNADJUSTED_OFFICIAL_OHLC'||
+    release.sources?.[c.market]?.some(r=>r.rows.some(([,code])=>code===c.code))||
+    raw.corporateActions?.some(e=>!e?.date||e.date>=c.bars[0].date&&e.date<=c.date)||
+    !c.bars.every((b,i)=>sameBar(b,raw.canonicalBars?.[raw.canonicalBars.length-26+i])&&
+     sameBar(b,raw.dailySeries?.[raw.dailySeries.length-26+i])))return null;
+ return c.bars;
+}
+export function lifeLineSignal({raw,proof,release,life,light,view}={}){
  const date=raw?.closeDate,code=raw?.stock,market=raw?.market,close=raw?.close;
  const result=(state,reason,price=null,requiresLight=false)=>({
   state,date,code,market,close,label:labels[state],reason,price,
@@ -21,9 +50,9 @@ export function lifeLineSignal({raw,proof,release,life,light}={}){
  });
  const pending=reason=>result('PENDING',reason);
  try{
-  const b=verifiedEducationBars(raw),item=release?.records?.[code];
+  const checked=checkedLifeBars(view,raw,proof,release),b=checked||verifiedEducationBars(raw),item=release?.records?.[code];
   if(!b||proof?.ready===false||raw.dailySeries.length<63||!hex(proof.sha256)||proof.sha256!==item?.sha256||
-    stockConclusion(raw,proof,release).state!=='RESEARCH_ONLY')
+    (!checked&&stockConclusion(raw,proof,release).state!=='RESEARCH_ONLY'))
    return pending('近26日官方價格基準尚未核對，暫不判定多空。');
   if(item.sameVolume!==true)return pending('成交股數尚未核對，暫不標示多空。');
   const z=b.at(-1),prev=b.at(-2),avg=mean(b.slice(-6,-1).map(x=>x.volume));
@@ -79,11 +108,11 @@ export function lifeLineSignal({raw,proof,release,life,light}={}){
  }catch{return pending('同日生命線與價格證據待核對，暫不判定多空。');}
 }
 
-export async function loadLifeLineSignal(readText,{raw,proof,release,life,snapshotHash}={}){
- const result=lifeLineSignal({raw,proof,release,life});
+export async function loadLifeLineSignal(readText,{raw,proof,release,life,snapshotHash,view}={}){
+ const result=lifeLineSignal({raw,proof,release,life,view});
  if(!result.requiresLight)return result;
  const light=await loadEntryLight(readText,{raw,proof,release,snapshotHash});
- return lifeLineSignal({raw,proof,release,life,light});
+ return lifeLineSignal({raw,proof,release,life,light,view});
 }
 
 // Consumers must not draw a result on a different symbol, date, price or event.

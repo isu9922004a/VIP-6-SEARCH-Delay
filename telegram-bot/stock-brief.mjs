@@ -1,10 +1,10 @@
 // Presentation only. The five labels never change a strategy, score or candidate.
-import {verifiedPriceRelease,stockConclusion,pendingConclusion} from '../price-window.mjs';
+import {verifiedPriceRelease,pendingConclusion} from '../price-window.mjs';
 import {verifiedWindowAtr} from '../atr-risk.mjs';
 import {buildDirectionCheck,loadDirectionFlow} from '../stock-direction-v963.mjs';
 import {loadLongHistory,longHistoryLines,longHistoryCompact} from '../stock-long-history-v964.mjs';
 import {breakoutWatch} from '../breakout-watch-v949.mjs';
-import {lifeLineSignal,loadLifeLineSignal} from '../stock-lifeline-signal-v1.mjs';
+import {checkedLifePriceView,lifeLineSignal,loadLifeLineSignal} from '../stock-lifeline-signal-v1.mjs';
 import {formatSummary,verdict,gapThreshold,disclaimer} from './stock-summary.mjs';
 import {advancedFlow} from './stock-brief-flow.mjs';
 export {gapThreshold};
@@ -80,12 +80,13 @@ export function conditionDiagnostic({breakout,rejected,swing,restrictions,restri
 // unchanged verdict. A local non-green result can never be promoted by this
 // overlay, so avoid an extra request/hash on that already-blocked path.
 export async function stockLifeSummarySignal(readText,args,model){
- if(verdict(model).light!=='🟢 條件符合')
-  return lifeLineSignal({...args,light:{state:'LOCAL_RISK_BLOCKED'}});
+ const first=lifeLineSignal(args);
+ if(!first.requiresLight)return first;
+ if(verdict(model).light!=='🟢 條件符合')return {...first,requiresLight:false};
  return loadLifeLineSignal(readText,args);
 }
 function verifiedView(raw,proof,release){
- try{return stockConclusion(raw,proof,release);}catch{return pendingConclusion();}
+ try{return checkedLifePriceView(raw,proof,release);}catch{return pendingConclusion();}
 }
 // Both interactive reports and the daily lists use the same verified evidence and risk flags.
 export function stockEntryModel({raw,proof,release,gate,limits,extra={},rating,dayCards=[],trident={},base={},snapshotHash}){
@@ -144,7 +145,7 @@ export async function stockBrief({cmd,body='',raw={},proof={},report,trident={},
  // view, pass identifiers only to the pure shared helper (no repeated scan).
  // Resolve the compact life signal before loading optional heavier assets.
  const lifeSignal=!cmd.tab?(view.state==='RESEARCH_ONLY'?
-  await stockLifeSummarySignal(readText,{raw,proof,release,life,snapshotHash},model):
+  await stockLifeSummarySignal(readText,{raw,proof,release,life,snapshotHash,view},model):
   lifeLineSignal({raw:{stock:raw.stock,market:raw.market,closeDate:raw.closeDate,close:raw.close}})):null;
  // Optional V9.64 context must never block or change the existing price/strategy evidence.
  const wantsDirection=!cmd.tab||cmd.tab==='tech';

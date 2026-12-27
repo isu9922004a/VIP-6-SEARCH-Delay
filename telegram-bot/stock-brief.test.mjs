@@ -301,7 +301,7 @@ test('V9.64 novice entry guidance preserves original verdict, exact prices and c
 });
 
 test('life-line statements are additive, date-bound, and agree with the website in actual stock queries',async t=>{
- const {lifeLineSignal,loadLifeLineSignal}=await import('../stock-lifeline-signal-v1.mjs');
+ const {checkedLifePriceView,lifeLineSignal,loadLifeLineSignal}=await import('../stock-lifeline-signal-v1.mjs');
  const {stockLifeModel}=await import('./stock-lifeline-v934.mjs');
  const {stockLifeProjection}=await import('./stock-brief.mjs');
  const {verifiedPriceRelease}=await import('../price-window.mjs');
@@ -334,6 +334,11 @@ test('life-line statements are additive, date-bound, and agree with the website 
   const args={raw,proof:{code,date,market:raw.market,sha256:release.records[code].sha256,ready:true},
    release,life,snapshotHash:market.contentSha256};
   assert.deepEqual(lifeLineSignal({...args,life:projection}),lifeLineSignal(args));
+  const view=checkedLifePriceView(raw,args.proof,release);
+  assert.deepEqual(lifeLineSignal({...args,life:projection,view}),lifeLineSignal(args));
+  assert.equal(lifeLineSignal({...args,view,proof:{...args.proof,date:'2026-12-23'}}).state,'PENDING');
+  assert.equal(lifeLineSignal({...args,view,raw:{...raw,closeDate:'2026-12-23'}}).state,'PENDING');
+  assert.equal(lifeLineSignal({...args,view:{...view},release:{...release,date:'2026-12-23'}}).state,'PENDING');
   if(projection){
    assert.equal(projection.bars?.length,26);
    assert.equal('originalStudy' in projection,false);
@@ -375,10 +380,29 @@ test('life-line statements are additive, date-bound, and agree with the website 
  assert.equal(missing.reads.length,0);
  const {stockLifeSummarySignal}=await import('./stock-brief.mjs');
  const raw=JSON.parse(await text('data/research/'+date+'/1101.json'));
+
  const args={raw,proof:{code:'1101',date,market:raw.market,sha256:release.records['1101'].sha256,ready:true},
   release,life:stockLifeModel(raw),snapshotHash:market.contentSha256};
  // The genuine raw/guard evidence could warrant an extra check, but a
  // synthetic local-green model is insufficient without the sealed receipt.
+ // A genuine cached view is not a license to reuse changed evidence.
+ const altered=structuredClone(raw),proofCopy={...args.proof},itemCopy={...release.records['1101']};
+ const releaseCopy={...release,records:{...release.records,'1101':itemCopy}};
+ const cached=checkedLifePriceView(altered,proofCopy,releaseCopy);
+ const cachedArgs={...args,raw:altered,proof:proofCopy,release:releaseCopy,view:cached};
+ assert.equal(lifeLineSignal(cachedArgs).state,'WAIT');
+ proofCopy.date='2026-12-23';
+ assert.equal(lifeLineSignal(cachedArgs).state,'PENDING');
+ proofCopy.date=date;
+ itemCopy.state='EX_RIGHTS';
+ assert.equal(lifeLineSignal(cachedArgs).state,'PENDING');
+ itemCopy.state='ALIGNED';
+ const oldActions=altered.corporateActions;
+ altered.corporateActions=[...(oldActions||[]),{date}];
+ assert.equal(lifeLineSignal(cachedArgs).state,'PENDING');
+ altered.corporateActions=oldActions;
+ altered.canonicalBars.at(-2).high+=1;
+ assert.equal(lifeLineSignal(cachedArgs).state,'PENDING');
  let reads=0;
  const localGreen=await stockLifeSummarySignal(async()=>{reads++;return noGreen;},args,bullish);
  assert.equal(reads,1); assert.equal(localGreen.state,'WAIT');
