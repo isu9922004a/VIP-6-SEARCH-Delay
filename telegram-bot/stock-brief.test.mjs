@@ -4,7 +4,7 @@ import {createHash} from 'node:crypto';
 import {readFile} from 'node:fs/promises';
 import {parse,keyboardFor,response,callbackCommand} from './core.mjs';
 import {atrSummary} from '../atr-risk.mjs';
-import {gapThreshold} from './stock-brief.mjs';
+import {gapThreshold,conditionDiagnostic} from './stock-brief.mjs';
 import {formatSummary,levelZone,disclaimer} from './stock-summary.mjs';
 import {htmlChunks} from './transport-v930.mjs';
 
@@ -80,7 +80,7 @@ test('A: 2385 stock and name summaries share keyboard and refuse missing price e
  const query=async(text,receipt)=>{
   const cmd=parse(text),fetcher=async u=>{
    const key=new URL(u).pathname.split('/data/')[1];
-   if(!key||receipt===null&&key==='price-check/latest.json')return new Response(null,{status:404});
+   if(!key||key==='long-history/latest.json'||receipt===null&&key==='price-check/latest.json')return new Response(null,{status:404});
    if(receipt&&key==='price-check/latest.json')return new Response(receipt);
    try{return new Response(await read(key));}catch{return new Response(null,{status:404});}
   };
@@ -207,5 +207,84 @@ test('V9.63 direction agreement never changes an existing red or orange verdict'
   assert.equal(after.split('\n')[2],before.split('\n')[2]);
   assert.match(after,/三項方向一致偏多/);
   assert.doesNotMatch(after,/🟢 條件符合/);
+ }
+});
+
+test('V9.64 long context never admits candidates or invents an unavailable price direction',()=>{
+ const level={id:'BREAKOUT',actionState:'NO_ENTRY',signalStatus:'CONFIRMED',triggerPrice:100,stopPrice:95,stopTooFar:false};
+ const base={...bullish,levels:[level],rating:{risk:'medium'},hot:true};
+ const legacy=formatSummary(base);
+ const msg=formatSummary({...base,longContext:'距一年高點 4%；同市場相對強度前10%，不是買點。'});
+ assert.equal(msg.split('\n')[2],legacy.split('\n')[2]);
+ assert.match(msg,/長期觀察｜距一年高點 4%/);
+ assert.doesNotMatch(msg,/🟢 條件符合|波段突破已達標/);
+ assert.match(msg,/突破後能否站穩仍待確認/);
+ assert.match(msg,/突破條件已達，不代表風險通過/);
+ assert.doesNotMatch(formatSummary({...base,verified:false,longContext:'錯誤資料'}),/錯誤資料|長期觀察/);
+ assert.doesNotMatch(formatSummary({...base,longContext:null}),/長期觀察/);
+ assert.equal(htmlChunks(msg).length,1);
+});
+
+test('V9.64 condition diagnosis uses existing evidence and labels pending separately',()=>{
+ assert.match(conditionDiagnostic(),/前高待核對；流動性待核對；官方限制名單待核對；防追高待核對/);
+ const x=conditionDiagnostic({breakout:false,rejected:true,swing:{pass:false,status:'FAIL'},restrictions:true,restricted:true,guardOK:true,g:{watch:true}});
+ assert.match(x,/盤中碰到前高、收盤未過；波段流動性未通過；列在官方限制名單；防追高仍待確認/);
+ const ok=conditionDiagnostic({breakout:true,swing:{pass:true},restrictions:true,restricted:false,guardOK:true,g:{watch:false},review:{status:'CLEAR'}});
+ assert.match(ok,/收盤已過前5日高點；波段流動性通過；未見官方限制名單；原防追高條件通過/);
+ assert.match(ok,/並非新增買點/);
+});
+
+test('V9.64 verified long-history release changes only context in actual stock queries',async t=>{
+ const read=path=>readFile('data/'+path);
+ const history=await read('long-history/latest.json').catch(()=>null);
+ if(!history)return t.skip('optional long-history release not present');
+ const m=JSON.parse(await read('market/latest.json')),p=JSON.parse(history);
+ if(m.tradeDateIso!=='2026-12-24'||p.date!==m.tradeDateIso||p.snapshotHash!==m.contentSha256)return t.skip('official fixture has rolled forward');
+ const query=async(text,long=history)=>{
+  const cmd=parse(text),fetcher=async u=>{
+   const key=new URL(u).pathname.split('/data/')[1];
+   if(!key)return new Response(null,{status:404});
+   if(key==='long-history/latest.json')return long?new Response(long):new Response(null,{status:404});
+   try{return new Response(await read(key));}catch{return new Response(null,{status:404});}
+  };
+  return response(cmd,fetcher,new Date(m.tradeDateIso+'T12:00Z'));
+ };
+ for(const code of ['5388','3042']){
+  const old=await query(code,null),enhanced=await query(code),record=p.records[code];
+  assert.ok(record.verifiedSessions>=60,code+' has actual official comparable history');
+  assert.equal(enhanced.split('\n')[2],old.split('\n')[2]);
+  for(const prefix of ['• 風險：','• 策略：','• 還沒買｜','• 已持有｜'])
+   assert.equal(enhanced.split('\n').find(x=>x.startsWith(prefix)),old.split('\n').find(x=>x.startsWith(prefix)));
+  assert.match(enhanced,/MACD柱/);
+  assert.match(enhanced,/長期觀察｜/);
+  assert.match(enhanced,/相對強度百分位/);
+  assert.ok(enhanced.length<1050&&htmlChunks(enhanced).length===1);
+  const tech=await query('/detail '+code+' tech');
+  assert.match(tech,/歷史核對｜目前連續可比較/);
+  assert.match(tech,/原條件檢查｜/);
+  if(record.high252===null)assert.match(tech,/一年高點待核對/);
+  else assert.match(tech,/近252個交易日/);
+  const changed=JSON.parse(history);changed.records[code].ma60+=1; // content hash must no longer match
+  assert.equal(await query(code,JSON.stringify(changed)),old);
+ }
+ const adjusted=await query('1437');
+ assert.match(adjusted,/近 26 日有除權息/);
+ assert.doesNotMatch(adjusted,/MACD柱|60日均價|日均波動|長期觀察/);
+});
+
+test('V9.64 novice entry guidance preserves original verdict, exact prices and conditional language',()=>{
+ const cases=[
+  [{...bullish,hot:true},'🟡 等待確認','目前：等待確認，先觀察','等回測 100.00（-1.0%）、收盤守穩再觀察','收盤未守穩先不買'],
+  [{...bullish,close:98,grade:'D'},'🟠 暫不追價','目前：暫不追價，先觀察','等帶量「收盤」過 100.00（+2.0%）再觀察','收盤未過前高先不買'],
+  [{...bullish,lifeBroken:true},'🔴 轉弱警戒','目前：轉弱警戒，先不買','等回測 100.00（-1.0%）','收盤未守穩先不買'],
+ ];
+ for(const [m,verdict,current,price,invalid] of cases){
+  const msg=formatSummary(m),line=msg.split('\n').find(x=>x.startsWith('• 還沒買｜'));
+  assert.ok(msg.split('\n')[2].startsWith(verdict));
+  assert.ok(line.includes(current),line);
+  assert.ok(line.includes(price),line);
+  assert.ok(line.includes(invalid),line);
+  assert.match(line,/開高 [\d.]+ 以上（\+3% 警戒）先等拉回/);
+  assert.match(line,/仍須原風險條件通過/);
  }
 });

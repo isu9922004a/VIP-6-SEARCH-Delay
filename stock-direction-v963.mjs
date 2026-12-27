@@ -1,5 +1,6 @@
 // V9.63 說明專用。既有策略、買點、停損、評分、排名與燈號不變。
 // Daily completed-session evidence only. Data unavailable is not zero or a signal.
+import {verifiedLongHistoryRecord} from './stock-long-history-v964.mjs';
 import {verifiedEducationBars} from './stock-education-v961.mjs';
 import {verifiedPriceWindow,trendSmoothness} from './postclose-context-v955.mjs';
 
@@ -73,11 +74,11 @@ const polarity=(a,b)=>a>0&&b>0?'BULL':a<0&&b<0?'BEAR':'MIXED';
 const labels={BULL:'偏多',BEAR:'偏弱',MIXED:'分歧／待確認',PENDING:'資料待核對',PRELIMINARY:'初步觀察'};
 const card=(state,text,extra={})=>({state,label:labels[state],text,verified:['BULL','BEAR','MIXED'].includes(state),...extra});
 const pending=()=>card('PENDING','同日可比資料尚未核對，不判斷方向。');
-function momentumCard(bars,long){
+function momentumCard(bars,long,record){
  if(!bars)return pending();
  const rsi5=directionRsi(bars,5),rsi14=directionRsi(bars,14),r=polarity(rsi5-50,rsi14-50);
  const prefix='RSI5 '+rsi5.toFixed(1)+'／RSI14 '+rsi14.toFixed(1)+'（近26個已核對交易日）；';
- const m=directionMacd(long);
+ const m=record?.macd??directionMacd(long);
  if(!m)return card('PRELIMINARY',prefix+(r==='BULL'?'RSI偏多':r==='BEAR'?'RSI偏弱':'短線與較長動能不一致')+'；MACD需至少60個可比交易日，待核對。',{rsi5,rsi14,macd:null});
  // Require both DIF and histogram polarity; shrinking below zero is cooling,
  // not reversal to bullish. RSI and MACD disagreement stays mixed.
@@ -85,11 +86,11 @@ function momentumCard(bars,long){
  const state=r===macdSide&&r!=='MIXED'?r:'MIXED';
  return card(state,prefix+'MACD柱 '+fmt(m.hist)+'，'+(cool?'空方力道降溫，不等於轉多':macdSide==='BULL'?'動能偏多':macdSide==='BEAR'?'動能偏弱':'方向分歧')+'。',{rsi5,rsi14,macd:m});
 }
-function trendCard(bars,long){
+function trendCard(bars,long,record){
  if(!bars)return pending();
  const close=bars.at(-1).close,ma5=mean(bars.slice(-5).map(x=>x.close)),ma20=mean(bars.slice(-20).map(x=>x.close)),prior20=mean(bars.slice(-21,-1).map(x=>x.close));
  const state=close>ma5&&close>ma20&&ma20>prior20?'BULL':close<ma5&&close<ma20&&ma20<prior20?'BEAR':'MIXED';
- const ma60=long?mean(long.slice(-60).map(x=>x.close)):null;
+ const ma60=record?.ma60??(long?mean(long.slice(-60).map(x=>x.close)):null);
  const smooth=trendSmoothness(bars);
  const text='收盤 '+fmt(close)+' 元，5日均價 '+fmt(ma5)+'、20日均價 '+fmt(ma20)+'（'+(ma20>prior20?'向上':ma20<prior20?'向下':'持平')+'）；'+
   (state==='BULL'?'收盤站上兩條均線且月線向上。':state==='BEAR'?'收盤低於兩條均線且月線向下。':'均線或月線方向不一致，仍在整理。')+
@@ -107,7 +108,7 @@ function chipsCard(raw,proof,flow,snapshotHash){
    (opposite?'今日方向和累計相反，轉向仍需觀察。':state==='MIXED'?(five<0&&ten>0?'最近5天偏賣，拉長到10天仍偏買，方向還不一致。':five>0&&ten<0?'最近5天偏買，拉長到10天仍偏賣，方向還不一致。':'兩個期間方向不同或相抵。'):'兩個期間方向一致。')+' 這是買賣超，不代表持股變動。',{today,five,ten});
 }
 
-export function buildDirectionCheck({raw,proof,release,flow,snapshotHash=release?.snapshotHash}={}){
+export function buildDirectionCheck({raw,proof,release,flow,longHistory,snapshotHash=release?.snapshotHash}={}){
  const bars=priceBars(raw,proof,release,snapshotHash);
  // A 26-day ALIGNED record is not evidence that the older 60+ sessions are
  // comparable. Long history is usable only with independently verified
@@ -117,7 +118,8 @@ export function buildDirectionCheck({raw,proof,release,flow,snapshotHash=release
   const x=verifiedPriceWindow(raw);
   if(x?.actionsVerified&&x.bars.length>=60&&x.bars.slice(-26).every((b,i)=>['date','open','high','low','close'].every(k=>b[k]===bars[i][k])))long=x.bars;
  }
- const momentum=momentumCard(bars,long),trend=trendCard(bars,long),chips=chipsCard(raw,proof,flow,snapshotHash);
+ const record=bars?verifiedLongHistoryRecord(longHistory,{raw,proof,snapshotHash}):null;
+ const momentum=momentumCard(bars,long,record),trend=trendCard(bars,long,record),chips=chipsCard(raw,proof,flow,snapshotHash);
  const cards=[momentum,trend,chips],verified=cards.filter(c=>c.verified).length;
  const all=verified===3&&['BULL','BEAR'].includes(momentum.state)&&cards.every(c=>c.state===momentum.state);
  const summary={state:all?momentum.state:verified===3?'MIXED':'PENDING',verifiedCount:verified,

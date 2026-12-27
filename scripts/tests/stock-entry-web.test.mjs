@@ -82,6 +82,7 @@ test('V9.63 web renders the same official 3042 direction model without replacing
  const {createHash}=await import('node:crypto');
  const {verifiedPriceRelease}=await import('../../price-window.mjs');
  const {buildDirectionCheck,loadDirectionFlow}=await import('../../stock-direction-v963.mjs');
+ const {loadLongHistory,longHistoryCompact}=await import('../../stock-long-history-v964.mjs');
  const root=new URL('../../',import.meta.url),read=p=>readFile(new URL(p,root),'utf8');
  const m=JSON.parse(await read('data/market/latest.json'));
  if(m.tradeDateIso!=='2026-12-24')return t.skip('archival example has rolled forward');
@@ -89,7 +90,8 @@ test('V9.63 web renders the same official 3042 direction model without replacing
  const proof={date:raw.closeDate,code:raw.stock,market:raw.market,sha256:createHash('sha256').update(bytes).digest('hex')};
  const release=await verifiedPriceRelease(read,{date:raw.closeDate,snapshotHash:m.contentSha256});
  const flow=await loadDirectionFlow(read,{raw,proof,snapshotHash:m.contentSha256});
- const expected=buildDirectionCheck({raw,proof,release,flow});
+ const longHistory=await loadLongHistory(read,{raw,proof,snapshotHash:m.contentSha256,historyManifestHash:release?.historyManifestHash});
+ const expected=buildDirectionCheck({raw,proof,release,flow,longHistory});
  // Use the actual app entrypoint against local immutable fixtures. Latest
  // session check intentionally remains the real calendar check.
  const host=makeHost();
@@ -111,6 +113,11 @@ test('V9.63 web renders the same official 3042 direction model without replacing
  if(latestRiskSession(index.tradingCalendar)===raw.closeDate){
   assert.deepEqual(find(section,'strong').map(n=>n.textContent),expected.lines.slice(0,3).map(x=>x.split('：')[0]));
   assert.equal(texts(section,'p').at(-1),expected.lines[3]);
+  await tick();
+  const context=find(host,'section').find(x=>x.dataset.longHistoryV964);
+  assert.ok(context);
+  if(longHistory){assert.equal(context.dataset.longHistoryV964,'VERIFIED');assert.equal(texts(context,'p')[0],longHistoryCompact(longHistory));}
+  else assert.equal(context.dataset.longHistoryV964,'PENDING');
  }else assert.match(texts(section,'p').at(-1),/尚未確認同向/);
  assert.equal(find(host,'article').length,2);
  assert.equal(find(host,'article')[0].dataset.entry,'BREAKOUT');

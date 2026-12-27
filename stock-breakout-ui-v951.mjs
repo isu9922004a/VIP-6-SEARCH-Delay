@@ -1,5 +1,7 @@
 import {latestRiskSession} from './market-risk-snapshot-v934.mjs';
 import {verifiedPriceRelease,stockConclusion,pendingConclusion} from './price-window.mjs';
+import {loadEntryLight,beginnerEntryHint} from './stock-entry-hint-v964.mjs';
+import {loadLongHistory,longHistoryLines,longHistoryCompact} from './stock-long-history-v964.mjs';
 import {buildDirectionCheck,loadDirectionFlow} from './stock-direction-v963.mjs';
 import {stockBreakout,verifiedPattern,verifiedStage,averageRisk,downside} from './stock-breakout-v951.mjs';
 import {describe} from './pattern-guide-v948.mjs';
@@ -112,8 +114,12 @@ export async function stockOutlook(app,code,date,close,market){
   if(!cal.verified||cal.sourceSnapshotDate!==date||cal.dates.at(-1)!==date||!/^[a-f0-9]{64}$/.test(cal.sourceSnapshotHash))return pendingConclusion();
   const release=await verifiedPriceRelease(readText,{date,snapshotHash:cal.sourceSnapshotHash});
   const view=stockConclusion(raw,proof,release);
-  view.directionPromise=loadDirectionFlow(readText,{raw,proof,snapshotHash:cal.sourceSnapshotHash})
-   .then(flow=>buildDirectionCheck({raw,proof,release,flow,snapshotHash:cal.sourceSnapshotHash}));
+  const entryItem=release?.records?.[code];
+  view.entryHintPromise=(view.state==='RESEARCH_ONLY'&&view.canSimulate?loadEntryLight(readText,{raw,proof,release,snapshotHash:cal.sourceSnapshotHash}):Promise.resolve(null))
+   .then(light=>beginnerEntryHint({raw,guard:entryItem?.entryGuard,levels:stockEntryLevels(stage),light,eligibleEvidence:view.state==='RESEARCH_ONLY'&&view.canSimulate}));
+  view.longHistoryPromise=loadLongHistory(readText,{raw,proof,snapshotHash:cal.sourceSnapshotHash,historyManifestHash:release?.historyManifestHash});
+  view.directionPromise=Promise.all([loadDirectionFlow(readText,{raw,proof,snapshotHash:cal.sourceSnapshotHash}),view.longHistoryPromise])
+   .then(([flow,longHistory])=>buildDirectionCheck({raw,proof,release,flow,longHistory,snapshotHash:cal.sourceSnapshotHash}));
   // Share only this stock's verified 26 sessions. Never fetch a second release
   // for the chart or infer adjustment coverage from the full unadjusted archive.
   if(view.state==='RESEARCH_ONLY')view.priceWindow={
@@ -146,6 +152,10 @@ export function mountBreakout(host,app,{progressHost,onProgress,onPriceWindow,sh
   const directionHeading=el('h3','多空三項確認');
   directionHost.append(directionHeading,el('p','正在核對同日動能、趨勢與法人資料…'));
   host.append(directionHost);
+  const longHost=el('section','');longHost.className='research-inline stock-long-history-v964';
+  longHost.setAttribute('aria-label','長期強弱白話診斷');longHost.setAttribute('aria-live','polite');
+  const longHeading=el('h3','長期強弱白話診斷');
+  longHost.append(longHeading,el('p','正在核對較長歷史行情與同產業資料…'));host.append(longHost);
   if(status.notes){
    const more=el('details','');
    more.append(el('summary','看突破狀態與風險提醒'),...status.notes.map(n=>el('p',n)));
@@ -155,6 +165,10 @@ export function mountBreakout(host,app,{progressHost,onProgress,onPriceWindow,sh
    });
    host.append(more);
   }else host.append(el('p',status.detail));
+  const hintHost=el('section','');hintHost.className='research-inline';
+  hintHost.setAttribute('aria-label','新手進場提示');hintHost.setAttribute('aria-live','polite');
+  const hintHeading=el('h3','新手進場提示');
+  hintHost.append(hintHeading,el('p','正在核對今日條件與隔日觀察價…'));host.append(hintHost);
   if(daytrade)host.append(daytrade);
   host.append(entryPanel(el,status.entryLevels??stockEntryLevels(null),status.swingPullback??describeSwingPullbackProgress()));
   const educational=el('section','');educational.className='research-inline';
@@ -180,6 +194,19 @@ export function mountBreakout(host,app,{progressHost,onProgress,onPriceWindow,sh
    });
    const aggregate=el('p',direction.lines[3]);aggregate.className='stock-direction-summary-v963';
    directionHost.replaceChildren(directionHeading,cards,aggregate);
+   Promise.resolve(education.longHistoryPromise).catch(()=>null).then(value=>{
+    if(current!==active)return;
+    const details=el('details','');
+    const lines=longHistoryLines(value),compact=longHistoryCompact(value);
+    details.append(el('summary','看一年高點、相對強度與產業排名'),...lines.map(line=>el('p',line)));
+    longHost.dataset.longHistoryV964=value?'VERIFIED':'PENDING';
+    longHost.replaceChildren(longHeading,el('p',compact||lines[0]),details);
+   });
+   });
+   Promise.resolve(education.entryHintPromise).catch(()=>null).then(value=>{
+    if(current!==active)return;
+    const hint=value??beginnerEntryHint();
+    hintHost.dataset.entryHintV964=hint.state;hintHost.replaceChildren(hintHeading,...hint.lines.map(line=>el('p',line)));
    });
    educational.dataset.educationV961=education.state;
    educational.replaceChildren(heading,...education.lines.map(line=>el('p',line)));

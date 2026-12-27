@@ -1,0 +1,103 @@
+name: Verify long-horizon stock context
+on:
+  workflow_dispatch:
+  workflow_run:
+    workflows: ['Update TWSE TPEx market snapshot']
+    branches: [main]
+    types: [completed]
+  schedule:
+    - cron: '45 10 * * 1-5'
+permissions:
+  contents: read
+concurrency:
+  group: official-long-history-v964
+  cancel-in-progress: false
+jobs:
+  verify:
+    if: github.event_name != 'workflow_run' || github.event.workflow_run.conclusion == 'success'
+    runs-on: ubuntu-latest
+    timeout-minutes: 50
+    permissions:
+      contents: write
+    outputs:
+      changed: ${{ steps.publish.outputs.changed }}
+    steps:
+      - uses: actions/checkout@v4
+        with: {ref: main}
+      - uses: actions/setup-node@v4
+        with: {node-version: '24'}
+      - name: Identify market date
+        id: session
+        run: echo "date=$(node -p "require('./data/market/latest.json').tradeDateIso")" >> "$GITHUB_OUTPUT"
+      - name: Skip redundant market workflow wakes
+        id: due
+        run: |
+          node --input-type=module - <<'NODE'
+          import fs from 'node:fs';import {createHash} from 'node:crypto';
+          const sha=b=>createHash('sha256').update(b).digest('hex');
+          const m=JSON.parse(fs.readFileSync('data/market/latest.json'));
+          const prev=JSON.parse(fs.readFileSync('data/research/manifest.json'));
+          let old=null;try{old=JSON.parse(fs.readFileSync('data/long-history/latest.json'))}catch{}
+          const ready=prev.date===m.tradeDateIso&&prev.snapshotContentSha256===m.contentSha256;
+          // A schedule or manual run retries partial historical coverage. An
+          // ordinary no-op market workflow wakes only once per new snapshot.
+          const {contentSha256,...body}=old??{};
+          const same=contentSha256===sha(JSON.stringify(body))&&old?.schema==='LONG_HISTORY_V1'&&old.date===m.tradeDateIso&&old.snapshotHash===m.contentSha256&&old.historyManifestHash===sha(fs.readFileSync('data/research/manifest.json'));
+          const due=ready&&(process.env.GITHUB_EVENT_NAME!=='workflow_run'||!same);
+          fs.appendFileSync(process.env.GITHUB_OUTPUT,'run='+due+'\nrefresh='+(!same)+'\n');
+          console.log(due?'LONG_HISTORY_DUE':ready?'LONG_HISTORY_ALREADY_CURRENT':'LONG_HISTORY_PENDING_CURRENT_RESEARCH');
+          NODE
+      # Keep official raw dated source responses, not a stale display result.
+      # All cached bytes undergo the identical date/schema/reference validation.
+      - uses: actions/cache@v4
+        if: steps.due.outputs.run == 'true'
+        with:
+          path: /tmp/v964-reference
+          key: official-long-history-v964-ref-${{ steps.session.outputs.date }}-${{ github.run_id }}
+          restore-keys: official-long-history-v964-ref-
+      - name: Test and verify independent history
+        id: publish
+        if: steps.due.outputs.run == 'true'
+        env:
+          V964_REFERENCE_CACHE: /tmp/v964-reference
+        run: |
+          set -euo pipefail
+          node --test scripts/tests/stock-long-history-v964.test.mjs
+          if [[ "${{ steps.due.outputs.refresh }}" == true ]]; then
+            date="${{ steps.session.outputs.date }}"
+            rm -f "$V964_REFERENCE_CACHE/TWSE-$date.json" "$V964_REFERENCE_CACHE/TPEX-$date.json"
+            # The current session's ex-rights ledger may have been corrected.
+            rm -f "$V964_REFERENCE_CACHE"/TWSE-EX-*-"$date".json "$V964_REFERENCE_CACHE"/TPEX-EX-*-"$date".json
+          fi
+          node scripts/build-long-history.mjs
+          # Reference cache is excluded from source and website. Retain only
+          # exact source dates needed by this rolling history/ledger.
+          node --input-type=module - <<'NODE'
+          import fs from 'node:fs';
+          const p=JSON.parse(fs.readFileSync('data/long-history/latest.json'));
+          const keep=new Set([...p.dailyHashes.map(d=>d.market+'-'+d.date+'.json'),...p.calendarReceipts.map(c=>'FMTQIK-'+c.month+'.json'),...Object.values(p.sources).flat().map(r=>r.market+'-EX-'+r.start+'-'+r.end+'.json')]);
+          for(const file of fs.readdirSync(process.env.V964_REFERENCE_CACHE))if(!keep.has(file))fs.rmSync(process.env.V964_REFERENCE_CACHE+'/'+file,{force:true});
+          NODE
+          git add data/long-history/latest.json
+          if git diff --cached --quiet; then exit 0; fi
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git commit -m "data: independently verify long-history price context"
+          git pull --rebase origin main
+          node --input-type=module - <<'NODE'
+          import fs from 'node:fs';import {createHash} from 'node:crypto';
+          const {contentSha256,...p}=JSON.parse(fs.readFileSync('data/long-history/latest.json'));const m=JSON.parse(fs.readFileSync('data/market/latest.json'));
+          const sha=b=>createHash('sha256').update(b).digest('hex');
+          if(p.date!==m.tradeDateIso||p.snapshotHash!==m.contentSha256||p.historyManifestHash!==sha(fs.readFileSync('data/research/manifest.json'))||sha(JSON.stringify(p))!==contentSha256)throw Error('Market changed during optional history verification');
+          NODE
+          git push origin HEAD:main
+          echo 'changed=true' >> "$GITHUB_OUTPUT"
+  deploy:
+    needs: verify
+    if: needs.verify.outputs.changed == 'true'
+    permissions:
+      contents: read
+      pages: write
+      id-token: write
+    uses: ./.github/workflows/deploy-data-pages.yml
+    with: {artifact-name: verified-long-history}

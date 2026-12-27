@@ -83,7 +83,7 @@ function strategy(m){
    const cap=valid(next.maxStopPct)?'，超過 '+next.maxStopPct+'% 上限':'';
    why+=' 到停損 '+money(next.stopPrice)+' 約 '+distance(next.triggerPrice,next.stopPrice)+' 太遠'+cap;
   }else if(next.actionState==='NO_ENTRY'){
-   why=name+progress+'，觀察價 '+money(next.triggerPrice)+'，風險條件未過';
+   why=(phase==='CONFIRMED'?name+'條件已達，不代表風險通過':name+progress)+'，觀察價 '+money(next.triggerPrice)+'，風險條件未過';
   }else why+='，仍需量價確認';
  }
  return {text:'當沖／波段／回測皆觀望（'+why+'）',far:!!tooFar,farReason};
@@ -135,11 +135,11 @@ function risk(m){
  if(m.wick)return '放量留下長上影，留意上方賣壓';
  if(m.majorRisk)return '突破後買盤轉弱，等回測守穩';
  if(m.rating?.risk==='low')return '突破後已站穩，留意回測是否守住';
- if(m.rating?.risk==='medium')return '突破後仍在確認，留意能否連續守穩';
+ if(m.rating?.risk==='medium')return '突破後能否站穩仍待確認，留意能否連續守穩';
  if(m.watch)return '量價確認尚未完成，留意拉回';
  return m.close>m.priorHigh?'新突破仍需回測確認':'目前沒有新的收盤突破';
 }
-function nextSession(m){
+function nextSession(m,v,s){
  const {close,priorHigh,pressure,ma20}=m;
  const resistance=levelZone(priorHigh,priorHigh>=close&&pressure>=close?[pressure]:[],close);
  const confirm=priorHigh<close?'等回測 '+resistance+'、收盤守穩再觀察':
@@ -153,7 +153,10 @@ function nextSession(m){
  const caution=tight?'（小於 1 日正常波幅，盤中易震盪洗出，務必看收盤）':'';
  const short=support?'短線先守 '+support+'，收盤跌破轉弱'+caution:'短線尚無明確防守區';
  const mid=valid(ma20)?(close<ma20?'已低於月線，留意能否站回 ':'中期底線看月線 ')+marked(ma20,close):'';
- return ['• 還沒買｜'+(resistance?confirm:'等收盤確認強度')+'；開高 '+money(open)+' 以上（+3% 警戒）先等拉回。',
+ const current=v.light.startsWith('🟢')?'原收盤條件符合，隔日仍須核對':v.light.startsWith('🔴')?'轉弱警戒，先不買':v.light.startsWith('🟠')?'暫不追價，先觀察':
+  v.light.startsWith('⚪')?'資料不足，先不買':s.day?'已列當沖候選，仍須盤中確認':'等待確認，先觀察';
+ const invalid=priorHigh<close?'收盤未守穩先不買':'收盤未過前高先不買';
+ return ['• 還沒買｜目前：'+current+'。'+(resistance?confirm:'等收盤確認強度')+'；開高 '+money(open)+' 以上（+3% 警戒）先等拉回。'+invalid+'，仍須原風險條件通過。',
   '• 已持有｜'+[short,mid].filter(Boolean).join('；')+'。'];
 }
 export function formatSummary(input={}){
@@ -170,8 +173,8 @@ export function formatSummary(input={}){
  const direction=Array.isArray(m.direction?.lines)&&m.direction.lines.length===4&&m.direction.lines.every(x=>typeof x==='string')?m.direction.lines.map((x,i)=>'• '+x+(i===1&&valid(m.atr?.atr14)?' 日均波動 '+money(m.atr.atr14)+' 元（'+m.atr.label+'）。':'')):null;
  const sections=[[head,quote.length?'💰 '+quote.join('｜'):'',[v.light,score,v.reason].filter(Boolean).join('｜')].filter(Boolean)];
  if(full){
-  sections.push(['🔎 現況重點',...(direction||['• 趨勢：'+trend(m)+'。']),'• 風險：'+risk(m)+'。','• 策略：'+s.text+'。'],
-   ['📋 下一個交易日',...nextSession(m)]);
+  sections.push(['🔎 現況重點',...(direction||['• 趨勢：'+trend(m)+'。']),...(typeof m.longContext==='string'&&m.longContext?['• 長期觀察｜'+m.longContext]:[]),'• 風險：'+risk(m)+'。','• 策略：'+s.text+'。'],
+   ['📋 下一個交易日',...nextSession(m,v,s)]);
  }else sections.push([m.note||'目前資料不足，先不列進場與防守價。',...(direction?['🔎 現況重點',...direction]:[])]);
  const flow=flowLines(m.chips,m.fundamental);
  sections.push(direction?['📊 本業',flow[1]]:['📊 籌碼與本業',...flow]);

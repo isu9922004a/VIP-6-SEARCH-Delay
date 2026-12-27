@@ -2,6 +2,7 @@
 import {verifiedPriceRelease,stockConclusion,pendingConclusion} from '../price-window.mjs';
 import {verifiedWindowAtr} from '../atr-risk.mjs';
 import {buildDirectionCheck,loadDirectionFlow} from '../stock-direction-v963.mjs';
+import {loadLongHistory,longHistoryLines,longHistoryCompact} from '../stock-long-history-v964.mjs';
 import {breakoutWatch} from '../breakout-watch-v949.mjs';
 import {formatSummary,verdict,gapThreshold,disclaimer} from './stock-summary.mjs';
 import {advancedFlow} from './stock-brief-flow.mjs';
@@ -50,6 +51,14 @@ function section(body,start,stop){
  const s=body.slice(idx);
  const end=s.search(stop);
  return (end<0?s:s.slice(0,end)).trim();
+}
+// Expose only existing checked conditions; this helper is presentation only.
+export function conditionDiagnostic({breakout,rejected,swing,restrictions,restricted,guardOK,g,review}={}){
+ const price=breakout===true?'收盤已過前5日高點':rejected===true?'盤中碰到前高、收盤未過':breakout===false?'收盤未過前5日高點':'前高待核對';
+ const liquid=swing?.pass===true?'波段流動性通過':swing?.status==='FAIL'?'波段流動性未通過':'流動性待核對';
+ const limit=restrictions?(restricted?'列在官方限制名單':'未見官方限制名單'):'官方限制名單待核對';
+ const guard=!guardOK?'防追高待核對':g.watch||review?.status==='WAIT'?'防追高仍待確認':review?.status==='CLEAR'?'原防追高條件通過':'防追高待核對';
+ return '原條件檢查｜'+[price,liquid,limit,guard].join('；')+'。仍須依上方燈號及原策略，並非新增買點。';
 }
 function verifiedView(raw,proof,release){
  try{return stockConclusion(raw,proof,release);}catch{return pendingConclusion();}
@@ -105,7 +114,13 @@ export async function stockBrief({cmd,body='',raw={},proof={},report,trident={},
   url:site+'?stock='+code,chips,fundamental:facts};
  const release=proof.ready&&/^[a-f0-9]{64}$/.test(snapshotHash)?
   await verifiedPriceRelease(readText,{date:day,snapshotHash}):null;
- const direction=!cmd.tab||cmd.tab==='tech'?buildDirectionCheck({raw,proof,release,snapshotHash,flow:!cmd.tab?await loadDirectionFlow(readText,{raw,proof,snapshotHash}):null}):null;
+ // Optional V9.64 context must never block or change the existing price/strategy evidence.
+ const wantsDirection=!cmd.tab||cmd.tab==='tech';
+ const [longHistory,flow]=wantsDirection?await Promise.all([
+  release?loadLongHistory(readText,{raw,proof,snapshotHash,historyManifestHash:release.historyManifestHash}):null,
+  !cmd.tab?loadDirectionFlow(readText,{raw,proof,snapshotHash}):null
+ ]):[null,null];
+ const direction=wantsDirection?buildDirectionCheck({raw,proof,release,snapshotHash,flow,longHistory}):null;
  const {view,model,volume,restricted,swing,shares,restrictions,ready,guardOK,g,review,breakout}=
   stockEntryModel({raw,proof,release,gate,limits,extra,rating,dayCards,trident,base,snapshotHash});
  const title=valid(report?.close)?head+'\n收盤 '+money(report.close)+' 元'+
@@ -121,7 +136,7 @@ export async function stockBrief({cmd,body='',raw={},proof={},report,trident={},
  }
  const {previous,rejected,close,atr,ma5,ma20,priorHigh:high}=model;
  const last=raw.canonicalBars.at(-1);
- if(!cmd.tab)return formatSummary({...model,direction});
+ if(!cmd.tab)return formatSummary({...model,direction,longContext:longHistoryCompact(longHistory)});
 
  // Progressive disclosure uses the same evidence as the summary.
  const {light,reason}=verdict(model);
@@ -153,8 +168,8 @@ export async function stockBrief({cmd,body='',raw={},proof={},report,trident={},
   const levelsText=section(body,'🧭 關鍵價位',/\n━|\n📖/);
   const grade=body.match(/^🏆 .+$/m)?.[0];
   const quality=body.match(/^(?:▸ )?SNR [\d.]+／TNR [\d.]+/m)?.[0];
-  const metrics=(extra.market||'').split('\n').filter(x=>!x.includes('走勢階段')&&(!x.includes('量比')||shares));
-  return [title,headline,grade,direction?.lines?.[0],'5 日均價 '+money(ma5)+' 元｜20 日均價 '+money(ma20)+' 元',test,volume,
+  const metrics=(extra.market||'').split('\n').filter(x=>!x.includes('走勢階段')&&!x.includes('60 天均價（MA60）')&&(!x.includes('量比')||shares));
+  return [title,headline,grade,direction?.lines?.[0],direction?.lines?.[1],...longHistoryLines(longHistory),conditionDiagnostic({breakout,rejected,swing,restrictions,restricted,guardOK,g,review}),test,volume,
    atr&&'ATR(14) 日均波動：'+money(atr.atr14)+' 元（'+atr.atrPct.toFixed(1)+'%・'+atr.label+'），只量波動，不猜漲跌。',
    shares?levelsText:'成交股數待核對，暫不列量價支撐。',metrics.join('\n'),quality,
    '近26日 RSI 以26個已核對交易日起算；若舊指標採較長未還原日線，數值可能略有差異，除權息仍可能影響比較。'].filter(Boolean).join('\n\n');

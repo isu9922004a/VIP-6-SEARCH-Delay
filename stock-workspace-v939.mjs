@@ -1,4 +1,4 @@
-import {mountBreakout} from './stock-breakout-ui-v951.mjs?v=V9.63-DIRECTION1';
+import {mountBreakout} from './stock-breakout-ui-v951.mjs?v=V9.64-DIRECTION1';
 import {mountStockChart,setStockChartProgress,setStockChartPriceWindow} from './stock-chart-v939.mjs?v=ATR1';
 import {mountStockTools} from './stock-tools-v939.mjs';
 import {mountStockPosition} from './stock-position-v939.mjs';
@@ -10,7 +10,7 @@ export function installStockWorkspace(document,window){
  if(!result||!search||!top||!center||document.getElementById('stockChartHostV939'))return;
  for(const name of ['stock-workspace','stock-chart','stock-position']){
   const style=document.createElement('link');style.rel='stylesheet';
-  style.href=new URL('./'+name+'-v939.css'+(name==='stock-workspace'?'?v=V9.63-DIRECTION1':name==='stock-chart'?'?v=ATR1':''),document.baseURI).href;document.head.append(style);
+  style.href=new URL('./'+name+'-v939.css'+(name==='stock-workspace'?'?v=V9.64-DIRECTION1':name==='stock-chart'?'?v=ATR1':''),document.baseURI).href;document.head.append(style);
  }
  const chart=document.createElement('section');
  chart.id='stockChartHostV939';chart.className='panel stock-workspace-chart939';chart.hidden=true;
