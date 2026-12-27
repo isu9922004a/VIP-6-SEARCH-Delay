@@ -49,7 +49,7 @@ const rows=[
  [{text:'🌐 開啟完整網頁版',url:SITE}]
 ];
 export const mainKeyboard={inline_keyboard:rows};
-export function callbackCommand(value){if(parseDetail(value)||entryCallback(value))return value;return typeof value==='string'&&(navButtons.some(b=>b.callback_data===value)||rows.some(row=>row.some(b=>b.callback_data===value))||/^\/stock \d{4,6}$/.test(value)||/^\/refresh \d{4,6}$/.test(value))?value:null;}
+export function callbackCommand(value){if(parseDetail(value)||entryCallback(value)||typeof value==='string'&&/^\/forecast \d{4}$/.test(value))return value;return typeof value==='string'&&(navButtons.some(b=>b.callback_data===value)||rows.some(row=>row.some(b=>b.callback_data===value))||/^\/stock \d{4,6}$/.test(value)||/^\/refresh \d{4,6}$/.test(value))?value:null;}
 export function keyboardFor(cmd){return stockKeyboard(cmd,entryKeyboard(cmd,baseKeyboard(cmd)));}
 function baseKeyboard(cmd){
  if (['start','help','strategy_menu'].includes(cmd.type)) return mainKeyboard;

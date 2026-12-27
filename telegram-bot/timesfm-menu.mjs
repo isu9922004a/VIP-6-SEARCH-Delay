@@ -2,20 +2,23 @@ import {loadTimesfmResearch,compareTimesfm} from '../timesfm-research-v1.mjs';
 
 // Independent optional route: never touches ranking, original forecast, or a stock report.
 export const forecastButton={text:'📈 雙 AI 走勢預測',callback_data:'/forecast'};
-export const forecastHelp='雙 AI 走勢預測：/forecast 查加權指數；/forecast 2385 查個股（僅四位股票代號）。';
+export const forecastHelp='雙 AI 走勢預測：/forecast 查加權指數；/forecast 中磊、/forecast 2385 或「雙AI預測 中磊」查個股。';
 export function parseForecast(text){
  const s=String(text??'').trim().normalize('NFKC');
- if(s==='雙AI走勢預測'||s==='雙 AI 走勢預測')return {type:'forecast',code:'TAIEX'};
- if(!/^\/forecast(?:@[a-z0-9_]+)?(?:\s|$)/i.test(s))return null;
- const m=s.match(/^\/forecast(?:@[a-z0-9_]+)?(?:\s+(\d{4}|TAIEX))?$/i);
- return m?{type:'forecast',code:(m[1]??'TAIEX').toUpperCase()}:{type:'forecast_help'};
+ const m=s.match(/^\/forecast(?:@[a-z0-9_]+)?(?:\s+(.+))?$/i)||s.match(/^雙\s*AI\s*(?:走勢)?預測(?:\s+(.+))?$/i);
+ if(!m)return /^\/forecast(?:@[a-z0-9_]+)?(?:\s|$)/i.test(s)?{type:'forecast_help'}:null;
+ const q=m[1]??'TAIEX';
+ if(/^(?:\d{4}|TAIEX)$/i.test(q))return {type:'forecast',code:q.toUpperCase()};
+ if(q==='加權指數'||q==='大盤')return {type:'forecast',code:'TAIEX'};
+ if(/^(?=.{2,24}$)[\p{Script=Han}A-Za-z0-9-]+$/u.test(q)&&/\p{Script=Han}/u.test(q))return {type:'forecast',name:q};
+ return {type:'forecast_help'};
 }
 const hex=s=>typeof s==='string'&&/^[a-f0-9]{64}$/.test(s);
 const positive=n=>Number.isFinite(n)&&n>0;
 const fmt=n=>Number(n).toLocaleString('zh-TW',{maximumFractionDigits:2});
 const unit=c=>c==='TAIEX'?' 點':' 元';
 const SITE='https://isu9922004a.github.io/VIP-6-SEARCH-Delay/';
-const link=code=>code==='TAIEX'?SITE+'market-outlook.html':SITE+'?stock='+code;
+const link=code=>code==='TAIEX'?SITE+'market-outlook.html':/^\d{4}$/.test(code)?SITE+'?stock='+code:SITE;
 const warning='這只是 AI 依歷史資料推演的可能收盤價；區間不是實際保證機率，兩個模型同方向也不代表高勝率。不改原選股、評分或進出場條件。';
 const reasonLabel=r=>{
  const key=String(r??'').toUpperCase();
@@ -54,7 +57,8 @@ export function formatForecast(result,{code,date,close,name}){
 export async function forecastReply(cmd,{read,sha256,expectedSession,now}){
  if(cmd.type==='forecast_help')return forecastHelp;
  if(cmd.type!=='forecast')return null;
- const code=cmd.code;if(code!=='TAIEX'&&!/^\d{4}$/.test(code??''))return forecastHelp;
+ let code=cmd.code??cmd.name;const nameQuery=cmd.name;
+ if(!nameQuery&&code!=='TAIEX'&&!/^\d{4}$/.test(code??''))return forecastHelp;
  let date;
  try{
   const ix=await read('data/index/TAIEX.json'),index=ix.data;
@@ -70,6 +74,11 @@ export async function forecastReply(cmd,{read,sha256,expectedSession,now}){
   if(cal?.verified!==true||cal.sourceSnapshotDate!==date||!hex(cal.sourceSnapshotHash)||cal.dates?.at(-1)!==date)return pending(code,date);
   const {data:m,bytes}=await read('data/research/manifest.json');
   if(m.schema!=='OFFICIAL_RESEARCH_MANIFEST_V1'||m.verified!==true||m.date!==date||m.snapshotContentSha256!==cal.sourceSnapshotHash)return pending(code,date);
+  if(nameQuery){
+   const matches=Object.entries(m.stocks||{}).filter(([id,e])=>/^\d{4}$/.test(id)&&e?.code===id&&['TWSE','TPEX'].includes(e.market)&&typeof e.name==='string'&&e.name.normalize('NFKC')===nameQuery);
+   if(matches.length!==1)return '找不到唯一符合的股票名稱「'+nameQuery+'」。請輸入完整股名或股票代號，例如 /forecast 中磊。';
+   code=matches[0][0];
+  }
   const historyManifestHash=await sha256(bytes);
   let raw=index,archiveSha256;
   if(code==='TAIEX')archiveSha256=await sha256(ix.bytes);
