@@ -1,0 +1,58 @@
+name: Publish daily strategy changes and official reminders
+on:
+  workflow_dispatch:
+  schedule:
+    # Independent of the core market chain; retry as dated releases finish.
+    - cron: '45 10,12,14 * * *'
+permissions:
+  contents: read
+concurrency:
+  group: daily-changes-v1
+  cancel-in-progress: false
+jobs:
+  build:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    outputs:
+      changed: ${{ steps.publish.outputs.changed }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+      - uses: actions/setup-node@v4
+        with: {node-version: '24'}
+      - name: Test and build independent official-date ledger
+        id: publish
+        run: |
+          set -euo pipefail
+          node --test scripts/tests/daily-changes-v1.test.mjs
+          rc=0
+          node scripts/build-daily-changes-v1.mjs . || rc=$?
+          if [[ $rc -eq 3 ]]; then
+            echo 'Independent daily changes are pending; the existing market update is unaffected.'
+            exit 0
+          elif [[ $rc -ne 0 ]]; then
+            exit "$rc"
+          fi
+          node scripts/verify-daily-changes-v1.mjs .
+          git add data/daily-changes/latest.json data/daily-changes/snapshots
+          if git diff --cached --quiet; then exit 0; fi
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git commit -m "data: refresh dated daily strategy changes and official reminders"
+          git pull --rebase origin main
+          node scripts/verify-daily-changes-v1.mjs .
+          git push origin HEAD:main
+          echo 'changed=true' >> "$GITHUB_OUTPUT"
+  deploy:
+    needs: build
+    if: needs.build.outputs.changed == 'true'
+    permissions:
+      contents: read
+      pages: write
+      id-token: write
+    uses: ./.github/workflows/deploy-data-pages.yml
+    with: {artifact-name: verified-daily-changes}

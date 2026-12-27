@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>每日變化｜石頭少爺 Agent</title>
+<link rel="stylesheet" href="./daily-changes-v1.css">
+<link rel="icon" href="data:,">
+</head>
+<body>
+<main>
+<header>
+  <nav><a href="./">← 返回石頭少爺總覽</a> <a href="./quant-strategies.html">選股共振</a></nav>
+  <h1>每日變化｜新手白話版 <small id="change-release"></small></h1>
+  <p>看哪檔股票今天新進榜、移出榜、還在榜，以及法人買賣方向和官方事件。有資料缺漏時先說明原因，不當成買賣訊號。</p>
+</header>
+<section class="guide" aria-label="重要說明">
+  <strong>先看這裡：入榜不是買點。</strong>
+  <p>兩天完整、規則相同才計算進出榜；只有今天的完整榜單叫「建立基準」，資料不完整則不能比較。策略和籌碼均為盤後資料，不是明天的預測。</p>
+  <p>價位提醒僅沿用原策略及同日已核對的前高、開高警戒與防守參考。盤中碰價不算收盤確認；開高過警戒價先不要追。不提供未核對的停損價。</p>
+</section>
+<p id="change-status" class="status" role="status" aria-live="polite">正在核對最新完成交易日…</p>
+<div role="group" class="tabs" aria-label="每日變化分頁">
+  <button type="button" data-change-tab="strategy" aria-pressed="true">14 套榜單變化</button>
+  <button type="button" data-change-tab="chips" aria-pressed="false">法人轉向</button>
+  <button type="button" data-change-tab="events" aria-pressed="false">官方事件</button>
+</div>
+<label for="change-search">查股票代號或名稱</label>
+<div class="search">
+  <input id="change-search" type="search" placeholder="例如 2330、台積電" maxlength="24">
+  <button type="button" id="change-clear">清除</button>
+</div>
+<div id="change-results" aria-live="polite"></div>
+<footer>只作盤後研究與風險提醒，沒有自動下單。Telegram 可輸入 <code>/changes</code>，或 <code>/changes 2330</code> 查個股。</footer>
+</main>
+<script src="./version-v50.js?v=V9.65-CHANGES1"></script>
+<script type="module" src="./daily-changes-ui-v1.mjs"></script>
+</body></html>
