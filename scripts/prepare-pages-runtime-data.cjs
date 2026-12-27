@@ -21,5 +21,14 @@ if(require.main===module){
    path.join(__dirname,'build-custom-screener.mjs'),path.join(site,'data/custom-screener/latest.json')],
    {stdio:'inherit',env:{...process.env,CUSTOM_SCREENER_ALLOW_PENDING:'1'}});
  if(result.error||result.status)console.warn('CUSTOM_SCREENER_PENDING: staged build unavailable');
+ // A market release can precede price verification. Never carry a prior list forward.
+ const lightsPath=path.join(site,'data/telegram-lights.json');
+ fs.rmSync(lightsPath,{force:true});
+ const lights=require('node:child_process').spawnSync(process.execPath,[
+   path.join(__dirname,'build-telegram-lights.mjs'),site,lightsPath],{stdio:'inherit'});
+ if(lights.error||lights.status!==0){
+   fs.rmSync(lightsPath,{force:true});
+   console.warn('TELEGRAM_LIGHTS_PENDING: waiting for aligned stock reports');
+ }
 }
 module.exports={prepare};

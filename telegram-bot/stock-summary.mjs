@@ -58,14 +58,18 @@ function intradayText(card){
 
 // An observation can be too far from its stop before a signal exists.
 // Use the original decision, never infer confirmation from the price alone.
-function strategy(m){
+export function waveSetups(m){
  const levels=Array.isArray(m.levels)?m.levels.filter(Boolean):[];
  const hits=m.ready?levels.filter(r=>paired(r)&&r.actionState==='CLOSE_CONDITIONS_MET'&&r.triggerPrice<m.close):[];
+ const next=levels.filter(r=>paired(r)&&['NO_ENTRY','WAIT_CLOSE'].includes(r.actionState))
+  .sort((a,b)=>Math.abs(a.triggerPrice-m.close)-Math.abs(b.triggerPrice-m.close))[0];
+ return {hits,next};
+}
+function strategy(m){
+ const {hits,next}=waveSetups(m);
  const day=(Array.isArray(m.dayCards)?m.dayCards:[]).map(intradayText).filter(Boolean);
  const lines=[...hits.map(waveHit),...day];
  if(lines.length)return {text:lines.join('；'),passed:!!hits.length,day:!!day.length};
- const next=levels.filter(r=>paired(r)&&['NO_ENTRY','WAIT_CLOSE'].includes(r.actionState))
-  .sort((a,b)=>Math.abs(a.triggerPrice-m.close)-Math.abs(b.triggerPrice-m.close))[0];
  const tooFar=next?.actionState==='NO_ENTRY'&&(next.stopTooFar??next.statusText?.includes('太遠'));
  const name=next?.id==='RETEST'?'回測':'突破';
  const phase=next?.signalStatus;

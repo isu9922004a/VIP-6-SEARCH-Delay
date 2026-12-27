@@ -39,13 +39,15 @@ function appendBeginnerRiskHints961(reply,raw,proof,fetcher,snapshotHash){
 }
 `;
  }else {
-  assert.match(source,/const menuVersion = "quant-(?:4-price-window|5-atr-size)";/);
+  assert.match(source,/const menuVersion = "quant-(?:4-price-window|5-atr-size|6-entry-lists)";/);
  }
  for(const name of ['atr-risk','entry-board','entry-guard','stock-education-v961','price-window','strategy-liquidity-v957',
      'breakout-watch-v949','market-risk-snapshot-v934','strategy-breakout-review-v958']){
    copyFileSync(new URL('../'+name+'.mjs',import.meta.url),join(directory,name+'.mjs'));
  }
- const menu=readFileSync(new URL('../telegram-bot/entry-menu.mjs',import.meta.url),'utf8');
- writeFileSync(join(directory,'entry-menu.mjs'),menu.replaceAll("from '../","from './"));
+ for(const file of ['entry-menu.mjs','entry-lists.mjs']){
+  const module=readFileSync(new URL('../telegram-bot/'+file,import.meta.url),'utf8');
+  writeFileSync(join(directory,file),module.replaceAll("from '../","from './"));
+ }
  writeFileSync(file,source);
 }

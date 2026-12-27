@@ -53,30 +53,11 @@ function section(body,start,stop){
 function verifiedView(raw,proof,release){
  try{return stockConclusion(raw,proof,release);}catch{return pendingConclusion();}
 }
-export async function stockBrief({cmd,body='',raw={},proof={},report,trident={},extra={},rating,dayCards=[],fundamental=[],readText,snapshotHash,gate,limits}={}){
- const code=proof?.code,day=proof?.date;
- if(!cmd||!/^\d{4}$/.test(code))return body;
- cmd.briefCode=code; // Request-local, including lookups by exact company name.
- const head='📌 '+code+' '+raw.name+'｜'+day+' 盤後';
- const chips=section(body,'🏦 三大法人',/\n━|\n📝/ )||extra.institution||'法人資料待核對。';
- const facts=Array.isArray(fundamental)&&fundamental.length?fundamental.join('\n'):section(body,'🏢 本業確認卡',/\n━|\n🧭/);
- if(cmd.tab==='chips')return head+'\n\n'+advancedFlow(chips,facts);
- const base={code,name:raw.name,date:day,close:report?.close,pct:report?.pct,industry:extra.industry,
-  url:site+'?stock='+code,chips,fundamental:facts};
- const release=proof.ready&&/^[a-f0-9]{64}$/.test(snapshotHash)?
-  await verifiedPriceRelease(readText,{date:day,snapshotHash}):null;
+// Both interactive reports and the daily lists use the same verified evidence and risk flags.
+export function stockEntryModel({raw,proof,release,gate,limits,extra={},rating,dayCards=[],trident={},base={},snapshotHash}){
+ const {code,date:day}=proof;
  const view=verifiedView(raw,proof,release);
- const title=valid(report?.close)?head+'\n收盤 '+money(report.close)+' 元'+
-  (Number.isFinite(report.pct)?'（'+(report.pct>0?'+':'')+report.pct.toFixed(2)+'%）':''):[head,body.match(/^• 收盤.+$/m)?.[0]].filter(Boolean).join('\n');
- if(view.state!=='RESEARCH_ONLY'){
-  const note=Number.isInteger(proof.bars)&&proof.bars<63?'連續日線只有 '+proof.bars+' 天，完整趨勢需要 63 天。':
-   release?.records?.[code]?.state==='EX_RIGHTS'?'近 26 日有除權息，先不跨日比較價格。':'缺少完整可比的日線，先不列進場或防守價。';
-  if(!cmd.tab)return formatSummary({...base,note,close:report?.close??(body.includes('• 收盤')?raw.close:null)});
-  const b=raw.canonicalBars?.at(-1);
-  const prices=cmd.tab==='tech'&&b?.date===day&&[b.open,b.high,b.low,b.close].every(valid)?
-   '當日開盤 '+money(b.open)+' 元｜最高 '+money(b.high)+' 元｜最低 '+money(b.low)+' 元':'';
-  return [title,'⚪ 資料不足｜暫不判斷進場',note,prices,'可另查法人籌碼與本業資料。'].filter(Boolean).join('\n');
- }
+ if(view.state!=='RESEARCH_ONLY')return {view};
  const receipt=release.records[code],bars=raw.canonicalBars.slice(-26),last=bars.at(-1);
  const atr=verifiedWindowAtr(bars,receipt);
  const close=last.close,high=Math.max(...bars.slice(-6,-1).map(b=>b.high));
@@ -109,6 +90,35 @@ export async function stockBrief({cmd,body='',raw={},proof={},report,trident={},
   previous,ma5,ma20,close,ratio,volume:shares?last.volume:null,high:last.high,low:last.low,priorHigh:high,
   levels:extra.entryLevels,dayCards,pressure:trident.pressure,supports,hot,watch,wick,rejected,
   majorRisk:wick||guardOK&&g.redFlag||review?.status==='WAIT'&&!hot};
+ return {view,model,volume,restricted,swing,shares,restrictions,ready,guardOK,g,review,breakout};
+}
+export async function stockBrief({cmd,body='',raw={},proof={},report,trident={},extra={},rating,dayCards=[],fundamental=[],readText,snapshotHash,gate,limits}={}){
+ const code=proof?.code,day=proof?.date;
+ if(!cmd||!/^\d{4}$/.test(code))return body;
+ cmd.briefCode=code; // Request-local, including lookups by exact company name.
+ const head='📌 '+code+' '+raw.name+'｜'+day+' 盤後';
+ const chips=section(body,'🏦 三大法人',/\n━|\n📝/ )||extra.institution||'法人資料待核對。';
+ const facts=Array.isArray(fundamental)&&fundamental.length?fundamental.join('\n'):section(body,'🏢 本業確認卡',/\n━|\n🧭/);
+ if(cmd.tab==='chips')return head+'\n\n'+advancedFlow(chips,facts);
+ const base={code,name:raw.name,date:day,close:report?.close,pct:report?.pct,industry:extra.industry,
+  url:site+'?stock='+code,chips,fundamental:facts};
+ const release=proof.ready&&/^[a-f0-9]{64}$/.test(snapshotHash)?
+  await verifiedPriceRelease(readText,{date:day,snapshotHash}):null;
+ const {view,model,volume,restricted,swing,shares,restrictions,ready,guardOK,g,review,breakout}=
+  stockEntryModel({raw,proof,release,gate,limits,extra,rating,dayCards,trident,base,snapshotHash});
+ const title=valid(report?.close)?head+'\n收盤 '+money(report.close)+' 元'+
+  (Number.isFinite(report.pct)?'（'+(report.pct>0?'+':'')+report.pct.toFixed(2)+'%）':''):[head,body.match(/^• 收盤.+$/m)?.[0]].filter(Boolean).join('\n');
+ if(view.state!=='RESEARCH_ONLY'){
+  const note=Number.isInteger(proof.bars)&&proof.bars<63?'連續日線只有 '+proof.bars+' 天，完整趨勢需要 63 天。':
+   release?.records?.[code]?.state==='EX_RIGHTS'?'近 26 日有除權息，先不跨日比較價格。':'缺少完整可比的日線，先不列進場或防守價。';
+  if(!cmd.tab)return formatSummary({...base,note,close:report?.close??(body.includes('• 收盤')?raw.close:null)});
+  const b=raw.canonicalBars?.at(-1);
+  const prices=cmd.tab==='tech'&&b?.date===day&&[b.open,b.high,b.low,b.close].every(valid)?
+   '當日開盤 '+money(b.open)+' 元｜最高 '+money(b.high)+' 元｜最低 '+money(b.low)+' 元':'';
+  return [title,'⚪ 資料不足｜暫不判斷進場',note,prices,'可另查法人籌碼與本業資料。'].filter(Boolean).join('\n');
+ }
+ const {previous,rejected,close,atr,ma5,ma20,priorHigh:high}=model;
+ const last=raw.canonicalBars.at(-1);
  if(!cmd.tab)return formatSummary(model);
 
  // Progressive disclosure uses the same evidence as the summary.

@@ -18,4 +18,4 @@ extendStockBrief(directory);
 extendStockSummary(directory);
 // Refresh setMyCommands on the next interaction, after the bundle checks.
 const reviewed=readFileSync(file,'utf8');
-writeFileSync(file,reviewed.replace('const menuVersion = "quant-4-price-window";','const menuVersion = "quant-5-atr-size";'));
+writeFileSync(file,reviewed.replace(/const menuVersion = "quant-(?:4-price-window|5-atr-size)";/,'const menuVersion = "quant-6-entry-lists";'));

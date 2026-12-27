@@ -1,18 +1,24 @@
+import {lightButtons,lightHelp,lightCallback,parseLights,lightReply,lightKeyboard} from './entry-lists.mjs';
 import {atrFromValue,positionSize} from '../atr-risk.mjs';
 import {openingCheck} from '../entry-guard.mjs';
 import {loadEntryBoard,price,gapLabel} from '../entry-board.mjs';
 import {readConclusion,pendingConclusion} from '../price-window.mjs';
 
 const site='https://isu9922004a.github.io/VIP-6-SEARCH-Delay/entry-check.html';
-export const entryButtons=[
+const tools=[
   {text:'隔日防追高',callback_data:'/entry'},
   {text:'產業突破分布',callback_data:'/breadth'},
   {text:'部位試算',callback_data:'/size'}
 ];
+export const entryButtonRows=[lightButtons,tools];
+// The dashboard registers commands from this flat list before building the keyboard.
+export const entryButtons=entryButtonRows.flat();
 const sizeHelp='/size [四位代號] 進場價 停損價 單筆最多賠幾元\n/size 100 94 10000 或 /size 2385 97 95.1 10000';
-export const entryHelp='/entry 2385 100 試算隔日開盤價（元）\n/breadth 產業突破分布\n'+sizeHelp;
+export const entryHelp=lightHelp+'\n/entry 2385 100 試算隔日開盤價（元）\n/breadth 產業突破分布\n'+sizeHelp;
 export function parseEntry(text){
   const s=String(text??'').trim().normalize('NFKC');
+  const lights=parseLights(s);
+  if(lights)return lights;
   if(/^(?:\/breadth(?:@\w+)?|產業突破分布|產業突破)$/i.test(s))return {type:'breadth'};
   if(/^(?:\/size(?:@\w+)?|部位試算)(?:\s|$)/i.test(s)){
     const args=s.split(/\s+/).slice(1);
@@ -29,16 +35,19 @@ export function parseEntry(text){
   return {type:'entry',code:m[1],open:m[2]?Number(m[2]):null};
 }
 export function entryKeyboard(cmd,original){
+  if(['green','near','lights_usage'].includes(cmd.type))return lightKeyboard(cmd);
   const keyboard=original?.inline_keyboard;
   if(!Array.isArray(keyboard))return original;
+  if(keyboard.includes(entryButtons))
+    return {inline_keyboard:keyboard.flatMap(row=>row===entryButtons?entryButtonRows:[row])};
   let extra;
   if(cmd.type==='stock'&&/^\d{4}$/.test(cmd.code))extra=[{text:'隔日防追高 '+cmd.code,callback_data:'/entry '+cmd.code}];
   if(cmd.type==='strategy'||cmd.type==='ai'||cmd.type==='nhook_ma10'||cmd.type==='course_filters'||cmd.type==='consensus')
     extra=entryButtons;
   if(!extra||keyboard.some(row=>row.some(x=>x.callback_data===extra[0].callback_data)))return original;
-  return {inline_keyboard:[...keyboard.slice(0,-1),extra,...keyboard.slice(-1)]};
+  return {inline_keyboard:[...keyboard.slice(0,-1),...(extra===entryButtons?entryButtonRows:[extra]),...keyboard.slice(-1)]};
 }
-export const entryCallback=value=>typeof value==='string'&&/^\/(?:entry(?: \d{4})?|breadth|size)$/.test(value);
+export const entryCallback=value=>lightCallback(value)||(typeof value==='string'&&/^\/(?:entry(?: \d{4})?|breadth|size)$/.test(value));
 
 const amount=n=>n.toLocaleString('zh-TW',{maximumFractionDigits:2});
 async function sizeReply(cmd,readText,now){
@@ -65,6 +74,7 @@ async function sizeReply(cmd,readText,now){
 }
 
 export async function entryReply(cmd,readText,now){
+  if(['green','near','lights_usage'].includes(cmd.type))return lightReply(cmd,readText,now);
   if(cmd.type==='size_usage')return '請輸入正數，停損價須低於進場價。\n'+sizeHelp;
   if(cmd.type==='size')return sizeReply(cmd,readText,now);
   if(cmd.type==='entry_usage')return '請輸入四位股票代號與正數開盤價。\n'+entryHelp;

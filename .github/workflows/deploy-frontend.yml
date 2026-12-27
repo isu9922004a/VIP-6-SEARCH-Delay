@@ -33,6 +33,12 @@ on:
       - 'data/consensus/**'
       - 'data/perf-5d/**'
       - 'scripts/build-price-check.mjs'
+      - 'scripts/prepare-pages-runtime-data.cjs'
+      - 'scripts/build-telegram-lights.mjs'
+      - 'scripts/verify-telegram-lights.mjs'
+      - 'telegram-bot/stock-brief.mjs'
+      - 'telegram-bot/stock-summary.mjs'
+      - 'telegram-bot/entry-lists.mjs'
       - 'atr-risk.mjs'
       - 'entry-check.*'
       - 'entry-board.mjs'
@@ -109,6 +115,7 @@ jobs:
       - name: Verify original features, new strategies, release identity and script dependencies
         run: |
           node --test scripts/tests/strategy-breakout-review-v958.test.mjs scripts/tests/course-filters-v960.test.mjs scripts/tests/research-market-fallback-v828.test.cjs
+          node --test telegram-bot/entry-lists.test.mjs scripts/tests/telegram-lights.test.mjs
           node scripts/validate-v930.cjs
           node scripts/tests/n-hook-ma10-ui.test.mjs
           node --test atr-risk.test.mjs scripts/tests/v935-chips-ex-rights.test.mjs scripts/tests/price-window.test.mjs scripts/tests/entry-guard.test.mjs scripts/tests/stock-education-v961.test.mjs scripts/tests/stock-pattern-progress-ui.test.mjs scripts/tests/stock-chart-v939.test.mjs scripts/tests/stock-daytrade-pricecards-ui.test.mjs scripts/tests/postclose-pricecard-v1.test.mjs scripts/tests/stock-entry-web.test.mjs scripts/tests/swing-pullback-progress-v1.test.mjs scripts/tests/stock-swing-pullback-web.test.mjs
@@ -206,6 +213,8 @@ jobs:
             sleep 10
           done
           exit 1
+      - name: Verify both Telegram lists against the published Pages data
+        run: node scripts/verify-telegram-lights.mjs
       - run: npm ci
       - name: Verify live price evidence and opening scenarios on phone and desktop
         env:
