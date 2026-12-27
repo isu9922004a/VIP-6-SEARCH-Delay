@@ -84,7 +84,7 @@ function strategy(m){
 export function verdict(m={},s=strategy(m)){
  const label=(light,reason)=>({light,reason});
  if(!m.verified||!valid(m.close))return label('⚪ 資料不足','先觀察');
- if(m.lifeBroken||m.stage==='BEAR')return label('🔴 偏空避開',m.lifeBroken?'跌破生命線':'空頭排列');
+ if(m.lifeBroken||m.stage==='BEAR')return label('🔴 轉弱警戒',m.lifeBroken?'跌破生命線':'空頭排列');
  if(m.previous?.failed||m.rating?.risk==='high'||m.rejected||m.grade==='D'||s.far||m.blocked||m.majorRisk){
   const why=m.previous?.failed?'前次突破失守':m.rejected?'前高未守穩':m.rating?.risk==='high'?'假突破風險高':
    m.blocked?'交易或量能受限':s.far?'停損距離過遠':m.grade==='D'?'型態偏弱':'追價風險高';
@@ -92,8 +92,8 @@ export function verdict(m={},s=strategy(m)){
  }
  if(!m.ready||!m.grade)return label('⚪ 資料不足','先觀察');
  if(m.hot||m.watch||m.rating?.risk==='medium'||!s.passed)
-  return label('🟡 偏多觀察',m.hot?'短線偏熱':s.day?'等盤中確認':'等待站穩');
- return label('🟢 條件成熟','收盤條件通過');
+  return label('🟡 等待確認',m.hot?'短線偏熱':s.day?'等盤中確認':'等待站穩');
+ return label('🟢 條件符合','收盤條件通過');
 }
 
 function trend(m){

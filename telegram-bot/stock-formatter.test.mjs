@@ -140,7 +140,7 @@ test('only structural support strictly closer than one ATR gets the close-only r
   ma5:99,ma20:98,grade:'A',score:85,atr:{atr14:1,label:'平穩'},
   levels:[{id:'BREAKOUT',actionState:'CLOSE_CONDITIONS_MET',triggerPrice:98,stopPrice:94}]};
  const close=formatSummary({...model,supports:[99,99.2]});
- assert.match(close,/🟢 條件成熟｜85 分/);
+ assert.match(close,/🟢 條件符合｜85 分/);
  assert.match(close,/• 趨勢：.*日均波動 1\.00 元（平穩）/);
  assert.match(close,/已持有｜短線先守 99\.00～99\.20.*小於 1 日正常波幅，盤中易震盪洗出，務必看收盤.*月線 98\.00/);
  for(const supports of [[],[99],[98.5],[101]])assert.doesNotMatch(formatSummary({...model,supports}),/洗出/);

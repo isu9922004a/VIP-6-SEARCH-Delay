@@ -17,15 +17,15 @@ const bullish={
 };
 test('B: only an existing confirmed setup can be green. Show trigger, stop and percentage',()=>{
  const msg=formatSummary(bullish);
- assert.match(msg,/🟢 條件成熟｜85 分（A 級）/);
+ assert.match(msg,/🟢 條件符合｜85 分（A 級）/);
  assert.match(msg,/波段突破已達標.*收盤高於 100\.00.*1\.2 倍.*停損 95\.00.*-5%/);
  assert.match(msg,/1,235 張/);
  assert.doesNotMatch(msg,/皆觀望/);
  for(const [patch,color] of [
-  [{lifeBroken:true},'🔴 偏空避開'],[{stage:'BEAR'},'🔴 偏空避開'],
+  [{lifeBroken:true},'🔴 轉弱警戒'],[{stage:'BEAR'},'🔴 轉弱警戒'],
   [{rating:{risk:'high'}},'🟠 暫不追價'],[{grade:'D'},'🟠 暫不追價'],
   [{blocked:true},'🟠 暫不追價'],[{rejected:true},'🟠 暫不追價'],
-  [{hot:true},'🟡 偏多觀察'],[{levels:[]},'🟡 偏多觀察'],
+  [{hot:true},'🟡 等待確認'],[{levels:[]},'🟡 等待確認'],
   [{ready:false},'⚪ 資料不足'],[{verified:false},'⚪ 資料不足']
  ])assert.ok(formatSummary({...bullish,...patch}).split('\n')[2].startsWith(color),JSON.stringify(patch));
 });
@@ -33,7 +33,7 @@ test('intraday and retest pass through their own statuses, no fabricated stop',(
  const card={title:'當沖做多',status:'待盤中確認',entry:104,stop:100};
  const msg=formatSummary({...bullish,dayCards:[card],levels:[]});
  assert.match(msg,/當沖做多候選.*104\.00.*停損 100\.00.*-3\.8%/);
- assert.doesNotMatch(msg,/🟢 條件成熟/);
+ assert.doesNotMatch(msg,/🟢 條件符合/);
  const retest=formatSummary({...bullish,levels:[{...bullish.levels[0],id:'RETEST'}]});
  assert.match(retest,/波段回測已達標.*拉回守穩/);
  const short=formatSummary({...bullish,levels:[],dayCards:[{title:'當沖做空',status:'已列入候選，待盤中確認'}]});
@@ -174,5 +174,5 @@ test('A: a recovered defense never becomes a new success, and targets stay off t
   levels:[{id:'BREAKOUT',actionState:'NO_ENTRY',triggerPrice:101.5,stopPrice:90.3,statusText:'只是觀察價：從觸發價到停損參考價太遠，不宜當成買點。'}]});
  for(const text of ['🟠 暫不追價','50 分（D 級）','2,133 張','原突破仍失效','96.30～96.50','100.00 以上','月線 95.10（-2.0%）','-11% 太遠'])
   assert.equal(report.split(text).length,2,text);
- assert.doesNotMatch(report,/119\.21|延伸參考價|🟢 條件成熟/);
+ assert.doesNotMatch(report,/119\.21|延伸參考價|🟢 條件符合/);
 });
