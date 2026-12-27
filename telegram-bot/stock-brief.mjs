@@ -33,7 +33,7 @@ export function stockKeyboard(cmd,keyboard){
  const tab=k=>btn(tabs[k],'/detail '+c+' '+k);
  const rows=[[tab('tech'),tab('chips')],[tab('plan'),tab('risk')],
   [btn('📈 隔日試算','/entry '+c),{text:'🌐 開啟網站',url:site+'?stock='+c}],
-  [btn('📈 雙 AI 走勢預測','/forecast '+c)],
+  [btn('📈 三 AI 走勢預測','/forecast '+c)],
   [cmd.tab?btn('↩️ 個股摘要','/stock '+c):btn('🔄 重新查詢','/refresh '+c),btn('🏠 主選單','/start')]];
  return {inline_keyboard:rows};
 }

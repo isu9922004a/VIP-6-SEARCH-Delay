@@ -1,0 +1,119 @@
+name: Chronos-3 Mini verified same-window research
+on:
+  workflow_dispatch:
+  schedule:
+    # Taiwan 23:10, after TimesFM and aligned Kronos; retry 23:40.
+    - cron: '10 15 * * 1-5'
+    - cron: '40 15 * * 1-5'
+permissions:
+  contents: read
+concurrency:
+  group: chronos-research-release
+  cancel-in-progress: false
+jobs:
+  inference:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    permissions:
+      contents: write
+    outputs:
+      published: ${{ steps.publish.outputs.published }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+          fetch-depth: 1
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - id: needed
+        name: Require current official proof and preserve already-frozen ledgers
+        run: |
+          node scripts/verify-market-snapshot.mjs
+          date=$(node -p "require('./data/market/latest.json').tradeDateIso")
+          if test -f "data/chronos/ledger/$date.json"; then
+            CHRONOS_RELEASE_TEST=data/chronos node --test chronos-research/verify.test.mjs
+            node chronos-research/verify.mjs data/chronos --historic
+            echo "need=false" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          node chronos-research/prepare.mjs /tmp/chronos-input.json
+          echo "need=true" >> "$GITHUB_OUTPUT"
+      - uses: actions/setup-python@v5
+        if: steps.needed.outputs.need == 'true'
+        with:
+          python-version: '3.12'
+          cache: pip
+          cache-dependency-path: chronos-research/requirements.txt
+      - name: Install CPU runtime and fingerprint official Apache-2.0 checkpoint
+        if: steps.needed.outputs.need == 'true'
+        run: |
+          pip install --index-url https://download.pytorch.org/whl/cpu torch==2.7.1
+          pip install -r chronos-research/requirements.txt
+          (cd chronos-research && PYTHONDONTWRITEBYTECODE=1 python -m unittest test_run.py)
+          bash chronos-research/fetch-weights.sh /tmp/chronos-model
+      - name: Real independent direct model quantile inference
+        if: steps.needed.outputs.need == 'true'
+        env:
+          HF_HUB_OFFLINE: '1'
+          OMP_NUM_THREADS: '4'
+        run: |
+          python chronos-research/run.py --input /tmp/chronos-input.json --output /tmp/chronos-release --model-dir /tmp/chronos-model
+          node chronos-research/verify.mjs /tmp/chronos-release --audit
+          CHRONOS_RELEASE_TEST=/tmp/chronos-release node --test chronos-research/verify.test.mjs
+      - id: publish
+        if: steps.needed.outputs.need == 'true'
+        name: Publish exact current source and immutable dated evidence
+        run: |
+          date=$(node -p "require('/tmp/chronos-release/source.json').asOf")
+          git fetch --depth=1 origin main
+          git reset --hard origin/main
+          test ! -e "data/chronos/ledger/$date.json"
+          node chronos-research/verify.mjs /tmp/chronos-release
+          mkdir -p data/chronos
+          rm -rf data/chronos/stocks data/chronos/receipts data/chronos/TAIEX.json
+          cp -r /tmp/chronos-release/. data/chronos/
+          git add data/chronos
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git commit -m "data: verified Chronos 3 Mini research forecasts $date"
+          git push origin HEAD:main
+          echo "published=true" >> "$GITHUB_OUTPUT"
+  deploy:
+    needs: inference
+    if: needs.inference.outputs.published == 'true'
+    permissions:
+      contents: read
+      pages: write
+      id-token: write
+    uses: ./.github/workflows/deploy-data-pages.yml
+    with:
+      artifact-name: chronos-research-pages
+  verify-live:
+    needs: deploy
+    if: needs.deploy.result == 'success'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+      - name: Verify live Pages exact current manifest, audit and representative receipt bytes
+        run: |
+          base=https://isu9922004a.github.io/VIP-6-SEARCH-Delay/
+          d=$(node -p "require('./data/chronos/manifest.json').asOf")
+          c=$(node -p "Object.keys(require('./data/chronos/manifest.json').instruments).find(c => c !== 'TAIEX') || ''")
+          files=(data/chronos/manifest.json data/chronos/source.json "data/chronos/audit/$d.json")
+          if test -n "$c"; then files+=("data/chronos/receipts/$c.json" "data/chronos/stocks/$c.json"); fi
+          if test -f data/chronos/TAIEX.json; then files+=(data/chronos/TAIEX.json data/chronos/receipts/TAIEX.json); fi
+          mkdir -p /tmp/chronos-live
+          for attempt in 1 2 3 4 5 6; do
+            ok=true
+            for file in "${files[@]}"; do
+              out="/tmp/chronos-live/${file//\\//_}"
+              if ! curl -fLsS --max-time 20 -o "$out" "${base}${file}?verify=${GITHUB_RUN_ID}-${attempt}" || ! cmp -s "$file" "$out"; then ok=false; break; fi
+            done
+            if "$ok"; then echo 'Live exact verified Chronos bytes'; exit 0; fi
+            sleep 15
+          done
+          exit 1

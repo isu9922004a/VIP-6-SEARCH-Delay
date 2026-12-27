@@ -1,0 +1,47 @@
+{
+  "schema": "shitou-chronos-market-audit-v1",
+  "verifiedAt": "2026-12-27T15:02:21.796Z",
+  "asOf": "2026-12-24",
+  "sourceCount": 1959,
+  "timesfmReady": 288,
+  "existingKronosPairs": 284,
+  "originalKronosPairs": 50,
+  "addedKronosPairs": 234,
+  "alignedManifestSha256": "612acd9c6ec55ebc1b1fafd76a311ad75a13b8e441fc37b78bfa5eaca2ec9295",
+  "timesfmManifestSha256": "2a6665000ce796d471cdd9c29ee7095bfa574f6ef0905e750fc8dab1e00a030d",
+  "chronosReady": 288,
+  "chronosUnavailable": 1671,
+  "verifiedTripleCount": 284,
+  "attempted": 288,
+  "unavailableReasons": {
+    "TIMESFM_LIQUIDITY_NOT_VERIFIED_PASS": 1655,
+    "TIMESFM_EX_RIGHTS": 14,
+    "TIMESFM_MODEL_OUTPUT_INVALID": 1,
+    "TIMESFM_REPORT": 1
+  },
+  "manifestSha256": "468fb43e400da82631da5e708b94cc16420ccb16a8323b06b1e72c913606fe48",
+  "sourceSha256": "89e2228511e3ef3d80581564fd547be0e0a9ea37e2c85a8aa4680aab52afa796",
+  "model": {
+    "id": "amazon/chronos-3-mini",
+    "revision": "beab35ff4ac40b6a0c1c814cc2911c87af64cc2f",
+    "license": "apache-2.0",
+    "weightsSHA256": "dc42c2b3f18cfac3838af76fc325a54a88ddf44b170268a80f719b133504ca4c",
+    "weightsBytes": 92882932,
+    "configSHA256": "3cef5aa4c2a8621292c12b2918b43a817a303efca30af38859726c4245a7b014",
+    "packageVersion": "3.0.0",
+    "torchVersion": "2.7.1+cpu",
+    "transformersVersion": "5.27.1",
+    "quantileLevels": [
+      0.1,
+      0.5,
+      0.9
+    ],
+    "contextLimit": 160,
+    "horizon": 20
+  },
+  "coverageAtGeneration": true,
+  "researchOnly": true,
+  "performanceValidated": false,
+  "tradeAllowed": false,
+  "note": "模型直接輸出第10/50/90百分位；並非實際勝率或80%獲利機率。原策略、Kronos與TimesFM不變。"
+}

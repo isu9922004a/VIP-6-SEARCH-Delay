@@ -53,7 +53,7 @@ export async function loadTimesfmResearch(readText,context={}){
   if(f.schema!=='shitou-timesfm-research-v1'||f.state!=='READY'||!identity(f)||f.researchOnly!==true||f.performanceValidated!==false||f.tradeAllowed!==false||!Number.isInteger(f.lookback)||f.lookback<60||f.lookback>252||!iso(f.inputStart)||f.inputStart>=asOf||f.inputEnd!==asOf||f.close!==close||!validDates(f.targetDates,asOf)||!same(f.targetDates,targetDates)||!validRows(f.horizons,f.targetDates)||m?.id!==MODEL||m.revision!==REVISION||m.weightsSHA256!==WEIGHTS||m.packageVersion!=='2.0.2'||e?.schema!=='timesfm-execution-v1'||e.backend!=='PYTORCH_TIMESFM_2_5'||e.simulation!==false||e.completed!==true||!hex(e.inputSHA256)||!hex(e.outputSHA256)||e.modelWeightsSHA256!==m.weightsSHA256||!Number.isFinite(Date.parse(e.generatedAt)))return pending('第二模型版本、執行證據、視窗或預測數值未通過核對。');
   const k=f.kronos;const checkedKronos=k?.model==='NeoQuasar/Kronos-small'&&k.revision===KRONOS_REVISION&&/^[a-f0-9]{8}$/.test(f.historySignature)&&k.historySignature===f.historySignature&&hex(k.sha256)&&k.sameWindow===true&&k.lookback===f.lookback&&k.inputStart===f.inputStart&&k.inputEnd===f.inputEnd&&validRows(k.horizons,f.targetDates)?k:null;
   const aligned=checkedKronos??await loadAlignedKronos(readText,f,receipt,identity);
-  return {...f,kronos:aligned,currentClose:close};
+  return {...f,kronos:aligned,currentClose:close,artifactSha256:receipt.sha256};
  }catch{return pending('尚無同日第二模型資料，先看原本的走勢研究。');}
 }
 const direction=(value,close)=>value>close*1.003?'UP':value<close*.997?'DOWN':'FLAT';

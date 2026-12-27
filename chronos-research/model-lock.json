@@ -1,0 +1,5 @@
+{
+ "id":"amazon/chronos-3-mini","revision":"beab35ff4ac40b6a0c1c814cc2911c87af64cc2f","license":"apache-2.0",
+ "weightsSHA256":"dc42c2b3f18cfac3838af76fc325a54a88ddf44b170268a80f719b133504ca4c","weightsBytes":92882932,
+ "configSHA256":"3cef5aa4c2a8621292c12b2918b43a817a303efca30af38859726c4245a7b014","packageVersion":"3.0.0","torchVersion":"2.7.1+cpu","transformersVersion":"5.27.1","quantileLevels":[0.1,0.5,0.9],"contextLimit":160,"horizon":20
+}

@@ -119,7 +119,7 @@
 #imagePreviewModal .image-modal-close { flex: none; white-space: nowrap; }
 #imagePreviewModal #imageDownloadLink,
 #imagePreviewModal #imageShareButton { flex: 1 1 125px; }
-#imagePreviewModal #imageDownloadLink:not([href]) { opacity: .55; }
+#imagePreviewModal #imageDownloadLink:not([href]) { opacity: .55; pointer-events: none; }
 #imagePreviewModal #imageShareButton { background: #087f5b; color: #fff; }
 #imagePreviewModal .r45-preview-actions { flex: 1 0 100%; }
 #imagePreviewModal .r45-preview-actions :is(strong, span) { font-size: 13px; }
