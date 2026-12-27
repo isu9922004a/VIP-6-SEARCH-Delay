@@ -30,7 +30,9 @@ export function stockEntryLevels(research) {
   const triggerPrice = Math.floor((s.triggerPrice + buffer) * 100 + 1e-8) / 100;
   if (!positive(triggerPrice) || stopPrice >= triggerPrice) return none('買進與防守價不成對，先不提供價位。');
   const riskFromTrigger = (triggerPrice-stopPrice)/triggerPrice*100;
-  const statusText = positive(research.parameters.maxStopPct) && riskFromTrigger > research.parameters.maxStopPct
+  const maxStopPct=research.parameters.maxStopPct;
+  const stopTooFar=positive(maxStopPct) && riskFromTrigger > maxStopPct;
+  const statusText = stopTooFar
    ? '只是觀察價：從觸發價到停損參考價太遠，不宜當成買點。'
    : s.riskDecision === 'BLOCKED' ? '只是觀察價：風險條件沒過關，不宜當成買點。'
    : s.riskDecision !== 'ACCEPTABLE_FOR_EVALUATION' ? '只是觀察價：上方空間或風險尚未確認。'
@@ -44,6 +46,8 @@ export function stockEntryLevels(research) {
   const actionText=observation?'風險或條件未通過，先不買。':
    actionState==='CLOSE_CONDITIONS_MET'?'本次收盤條件符合；下一交易日仍需重新核對，不直接追價。':
    '尚未達收盤條件，先不買；條件都符合才重新評估。';
-  return {id,label,triggerPrice,stopPrice,statusText,confirmationText,actionState,actionText};
+  // Preserve the technical phase even if the hypothetical entry fails a risk check.
+  return {id,label,triggerPrice,stopPrice,statusText,confirmationText,actionState,actionText,
+   signalStatus:s.signalStatus,stopTooFar,maxStopPct};
  });
 }

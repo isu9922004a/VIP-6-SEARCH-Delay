@@ -176,3 +176,26 @@ test('A: a recovered defense never becomes a new success, and targets stay off t
   assert.equal(report.split(text).length,2,text);
  assert.doesNotMatch(report,/119\.21|延伸參考價|🟢 條件符合/);
 });
+
+test('separate wave confirmation from stop risk without changing the light or admitting blocked setups',()=>{
+ const level={id:'BREAKOUT',actionState:'NO_ENTRY',triggerPrice:100,stopPrice:90,
+  maxStopPct:8,stopTooFar:true,statusText:'僅供觀察'};
+ for(const [signalStatus,reason,close] of [
+  ['WAIT_TRIGGER','波段突破未觸發',99],
+  ['PENDING_CONFIRMATION','波段突破待確認',101],
+  ['CONFIRMED','波段突破已確認，停損過遠',101]
+ ]){
+  const m={...bullish,close,levels:[{...level,signalStatus}]};
+  const text=formatSummary(m);
+  assert.equal(text.split('\n')[2],'🟠 暫不追價｜85 分（A 級）｜'+reason);
+  assert.match(text,/突破觀察價 100\.00 到停損 90\.00 約 -10% 太遠，超過 8% 上限/);
+  assert.doesNotMatch(text,/🟢 條件符合|波段突破已達標/);
+  assert.match(formatSummary({...m,lifeBroken:true}),/🔴 轉弱警戒.*跌破生命線/);
+  assert.match(formatSummary({...m,previous:{failed:'2026-12-23',line:98}}),/🟠 暫不追價.*前次突破失守/);
+ }
+ const retest={...level,id:'RETEST',signalStatus:'PENDING_CONFIRMATION'};
+ assert.match(formatSummary({...bullish,levels:[retest]}),/波段回測待確認/);
+ assert.match(formatSummary({...bullish,levels:[retest,...bullish.levels]}),/🟢 條件符合/);
+ const legacy={...level,stopTooFar:undefined,statusText:'停損太遠'};
+ assert.match(formatSummary({...bullish,levels:[legacy]}),/🟠 暫不追價.*停損距離過遠/);
+});

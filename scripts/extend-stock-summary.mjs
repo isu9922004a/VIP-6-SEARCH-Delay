@@ -48,9 +48,23 @@ export function extendStockSummary(directory){
  }else {
   // Only the menu revision may differ in a previously upgraded bundle.
   const reviewed=source.replace('const menuVersion = "quant-5-atr-size";','const menuVersion = "quant-4-price-window";');
-  assert.equal(digest(reviewed),'7f82583b1f1690c148712cf1ec6ef76f730ae9d50df500ccf2448cf290b5c279','Unreviewed summary bundle');
-  assert.equal(digest(template),'47ea1c9edb412eb34b2102928f67cbe90f2175f9c4a05901c4aa5a0efef4e4d4','Unreviewed formatter');
+  const v962=digest(source)==='86dc85d5ce24c7410653ec4b50c6791be463b68f937770a266f4c4019f2683c5';
+  assert.ok(v962||digest(reviewed)==='7f82583b1f1690c148712cf1ec6ef76f730ae9d50df500ccf2448cf290b5c279','Unreviewed summary bundle');
  }
+ // The production formatter embeds the shared levels module. Replace only that
+ // block on a reviewed revision so the phase travels with its own stop price.
+ const bundle=readFileSync(pattern,'utf8');
+ const prior='47ea1c9edb412eb34b2102928f67cbe90f2175f9c4a05901c4aa5a0efef4e4d4';
+ const updated='d3c319f12db564e414cd9cf113b71935642b62e92843260da9c0656881a0181b';
+ if(digest(bundle)===prior){
+  const start=bundle.indexOf('// Presentation only: the prices and statuses');
+  const end=bundle.indexOf('\nreturn {stockEntryLevels,stockEntryNotice};',start);
+  assert.ok(start>=0&&end>start);
+  const levels=readFileSync(new URL('../stock-entry-levels.mjs',import.meta.url),'utf8').replaceAll('export ','');
+  const next=bundle.slice(0,start)+levels+bundle.slice(end);
+  assert.equal(digest(next),updated,'Unexpected stock entry formatter');
+  writeFileSync(pattern,next);
+ }else assert.equal(digest(bundle),updated,'Unreviewed formatter');
  for(const name of ['industry-label.mjs','stock-summary.mjs','stock-brief-flow.mjs'])
   copyFileSync(new URL('../telegram-bot/'+name,import.meta.url),join(directory,name));
 }

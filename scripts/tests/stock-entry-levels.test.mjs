@@ -66,3 +66,18 @@ test('December 11 archive: rejected breakout never erases or borrows a distinct 
  assert.match(r.statusText,/只是觀察價/);
  assert.match(r.confirmationText,/拉回前次突破/);
 });
+
+test('preserve the signal phase when a hypothetical stop exceeds the configured limit',()=>{
+ for(const signalStatus of ['WAIT_TRIGGER','PENDING_CONFIRMATION','CONFIRMED']){
+  const scenario={...plan('BREAKOUT',99.75,91.99),signalStatus};
+  const [wide]=stockEntryLevels(model(scenario));
+  assert.equal(wide.triggerPrice,100);
+  assert.equal(wide.maxStopPct,8);
+  assert.equal(wide.stopTooFar,true);
+  assert.equal(wide.signalStatus,signalStatus);
+  assert.equal(wide.actionState,'NO_ENTRY');
+  const [edge]=stockEntryLevels(model({...scenario,riskReward:{status:'KNOWN',stop:92}}));
+  assert.equal(edge.stopTooFar,false);
+  assert.equal(edge.actionState,signalStatus==='CONFIRMED'?'CLOSE_CONDITIONS_MET':'WAIT_CLOSE');
+ }
+});

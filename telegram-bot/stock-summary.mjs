@@ -56,7 +56,8 @@ function intradayText(card){
   '，距觸發價 '+distance(card.entry,card.stop)+'）';
 }
 
-// Use the original actionState and risk text. Distance is display-only, never a new stop cutoff.
+// An observation can be too far from its stop before a signal exists.
+// Use the original decision, never infer confirmation from the price alone.
 function strategy(m){
  const levels=Array.isArray(m.levels)?m.levels.filter(Boolean):[];
  const hits=m.ready?levels.filter(r=>paired(r)&&r.actionState==='CLOSE_CONDITIONS_MET'&&r.triggerPrice<m.close):[];
@@ -65,15 +66,23 @@ function strategy(m){
  if(lines.length)return {text:lines.join('；'),passed:!!hits.length,day:!!day.length};
  const next=levels.filter(r=>paired(r)&&['NO_ENTRY','WAIT_CLOSE'].includes(r.actionState))
   .sort((a,b)=>Math.abs(a.triggerPrice-m.close)-Math.abs(b.triggerPrice-m.close))[0];
- const tooFar=next?.actionState==='NO_ENTRY'&&next.statusText?.includes('太遠');
+ const tooFar=next?.actionState==='NO_ENTRY'&&(next.stopTooFar??next.statusText?.includes('太遠'));
  const name=next?.id==='RETEST'?'回測':'突破';
+ const phase=next?.signalStatus;
+ const progress=phase==='WAIT_TRIGGER'?'未觸發':phase==='PENDING_CONFIRMATION'?'待確認':
+  phase==='CONFIRMED'?'已確認':'';
+ const farReason=progress?'波段'+name+progress+(phase==='CONFIRMED'?'，停損過遠':''):'停損距離過遠';
  let why=m.blocked?'交易限制或成交量未過關':!m.ready?'尚無符合條件的計畫':'仍缺收盤確認';
  if(m.ready&&next){
-  why='下個'+name+'觀察 '+money(next.triggerPrice);
-  if(tooFar)why+='，但距停損 '+money(next.stopPrice)+' 約 '+distance(next.triggerPrice,next.stopPrice)+' 太遠';
-  else why+=next.actionState==='NO_ENTRY'?'，風險條件未過':'，仍需量價確認';
+  why=name+'觀察價 '+money(next.triggerPrice);
+  if(tooFar){
+   const cap=valid(next.maxStopPct)?'，超過 '+next.maxStopPct+'% 上限':'';
+   why+=' 到停損 '+money(next.stopPrice)+' 約 '+distance(next.triggerPrice,next.stopPrice)+' 太遠'+cap;
+  }else if(next.actionState==='NO_ENTRY'){
+   why=name+progress+'，觀察價 '+money(next.triggerPrice)+'，風險條件未過';
+  }else why+='，仍需量價確認';
  }
- return {text:'當沖／波段／回測皆觀望（'+why+'）',far:!!tooFar};
+ return {text:'當沖／波段／回測皆觀望（'+why+'）',far:!!tooFar,farReason};
 }
 
 // Map existing flags only. No rescoring, signal changes or invented grade thresholds.
@@ -87,7 +96,7 @@ export function verdict(m={},s=strategy(m)){
  if(m.lifeBroken||m.stage==='BEAR')return label('🔴 轉弱警戒',m.lifeBroken?'跌破生命線':'空頭排列');
  if(m.previous?.failed||m.rating?.risk==='high'||m.rejected||m.grade==='D'||s.far||m.blocked||m.majorRisk){
   const why=m.previous?.failed?'前次突破失守':m.rejected?'前高未守穩':m.rating?.risk==='high'?'假突破風險高':
-   m.blocked?'交易或量能受限':s.far?'停損距離過遠':m.grade==='D'?'型態偏弱':'追價風險高';
+   m.blocked?'交易或量能受限':s.far?(s.farReason||'停損距離過遠'):m.grade==='D'?'型態偏弱':'追價風險高';
   return label('🟠 暫不追價',why);
  }
  if(!m.ready||!m.grade)return label('⚪ 資料不足','先觀察');
@@ -106,7 +115,7 @@ function trend(m){
  const heat=m.hot?(bias==='短線偏強'?'但偏熱':'，短線偏熱'):'';
  const rsi=listed(rsi5)?'（RSI5 '+rsi5.toFixed(1)+'）':'';
  const range=valid(low)&&valid(high)?'今日 '+money(low)+'～'+money(high):'';
- const result=close>priorHigh?'收盤突破前高':high>=priorHigh?'收盤沒站上前高':'收盤仍低於前高';
+ const result=close>priorHigh?'收盤突破前 5 日高點':high>=priorHigh?'收盤沒站上前 5 日高點':'收盤仍低於前 5 日高點';
  const volatility=valid(m.atr?.atr14)?'日均波動 '+money(m.atr.atr14)+' 元（'+m.atr.label+'）':'';
  return [side&&side+' 日均線，'+bias+heat+rsi,[range,valid(priorHigh)&&result].filter(Boolean).join('，'),volatility].filter(Boolean).join('；');
 }
