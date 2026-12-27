@@ -88,21 +88,39 @@ export async function entryReply(cmd,readText,now){
       if(!row)return '當日普通股資料找不到此代號，請核對後重試。';
       const g=row.guard;
       lines.push(row.code+' '+row.name+'｜收盤 '+price(row.close)+' 元');
-      if(!g)lines.push('暫不試算｜'+row.reason);
+      if(!g)lines.push('暫不試算｜'+row.reason,'原條件或資料未通過，先不要把價位當買點。');
       else{
-        lines.push('前 5 日高 '+price(g.priorHigh)+' 元｜量比 '+price(g.volumeRatio)+' 倍',
-          '收盤位置 '+Math.round(g.position*100)+'%｜上影 '+Math.round(g.wick*100)+'%',
-          (g.watch?'先觀察｜':'')+row.reason);
+        // Display only: use the existing official guard and scenario decision; no new entry rules.
+        const volDiff=Math.round(Math.abs(g.volumeRatio-1)*100);
+        const volNote=volDiff===0?'與前 5 日平均接近':'比前 5 日平均'+(g.volumeRatio>1?'多':'少')+'約 '+volDiff+'%';
+        const pos=Math.round(g.position*100),wick=Math.round(g.wick*100);
+        const flat=g.high===g.close&&g.position===0;
+        const posNote=flat?'今日高低價相同，不判讀位置':pos<50?'收在當日高低價範圍的下半部':pos>50?'收在當日高低價範圍的上半部':'收在當日高低價範圍的中間附近';
+        const wickNote=wick===0?'幾乎沒有上影':'佔今日高低價差，盤中上摸的高點沒守住';
+        lines.push('📌 目前：'+(g.watch?'先觀察，現在先不要買':g.breakout?'收盤突破，等回測守穩':'尚待型態確認，先觀察'),
+          '原判斷｜'+row.reason,
+          '📊 今天怎麼走',
+          '前 5 日高 '+price(g.priorHigh)+' 元｜量比 '+price(g.volumeRatio)+' 倍（'+volNote+'）',
+          '收盤位置 '+pos+'%（'+posNote+'）｜上影 '+wick+'%（'+wickNote+'）');
+        const prior='前高 '+price(g.priorHigh)+' 元';
+        lines.push(g.breakout?'接下來等回測'+prior+'並守穩，再核對原風控；不是直接買進。':
+          (g.high>=g.priorHigh?'盤中碰到或超過'+prior+'，但收盤沒站上。':'尚未收盤突破'+prior+'。')+
+          '等收盤站上'+prior+'，再核對量能與原風控；盤中碰到不算。');
+        if(g.failedDefense)lines.push('先前突破曾失守，不能把一次反彈當成確認。');
         const atr=g.atr14>0?atrFromValue(row.close,g.atr14):null;
-        if(atr)lines.push('日均波動 ATR(14) '+atr.atr14.toFixed(2)+' 元（'+atr.atrPct.toFixed(1)+'%・'+atr.label+'）'+
-          (atr.stop2x?'｜2×ATR 參考 '+atr.stop2x.toFixed(2)+' 元':''));
+        if(atr)lines.push('平常一天大約震盪 '+atr.atr14.toFixed(2)+' 元（近 14 日 ATR(14)，相當於收盤價 '+atr.atrPct.toFixed(1)+'%・'+atr.label+'）。只量波動，不猜明天漲跌。'+
+          (atr.stop2x?'2 倍波動約 '+(atr.atr14*2).toFixed(2)+' 元：收盤 '+price(row.close)+' 元減去約 '+(atr.atr14*2).toFixed(2)+' 元，等於約 '+atr.stop2x.toFixed(2)+' 元。只是波動距離參考，不是買點、原防守價或建議停損。':''));
         if(cmd.open!==null){
           const answer=openingCheck(g,cmd.open);
           if(!answer)return '請核對試算價格。\n'+entryHelp;
-          lines.push('假設開盤 '+cmd.open+' 元（'+gapLabel(answer.gapPct)+'）',
-            [answer.label,...answer.reasons].join('｜'));
-        }else lines.push('輸入 /entry '+row.code+' '+row.close+' 可自行更換開盤價試算。');
-        lines.push('開高達 3% 先等拉回。突破後失守前高，等收盤站回。','手動試算，非即時報價。除權息或價格調整日不適用。');
+          lines.push('🧮 隔日假設開盤 '+cmd.open+' 元（'+gapLabel(answer.gapPct)+'）',
+            '試算結果｜'+[answer.label,...answer.reasons].join('｜')+
+            '。'+(answer.watch?'先不要買。':'仍需確認，不代表可以直接買。'));
+        }else lines.push('輸入 /entry '+row.code+' '+row.close+' 可自行更換假設開盤價試算。');
+        const gapPrice=Number((g.close*1.03).toFixed(5)),roundGap=Math.round(gapPrice);
+        const approx=gapPrice>=10&&gapPrice!==roundGap&&Math.abs(gapPrice-roundGap)<.15?'，約 '+roundGap+' 元':'';
+        lines.push('開高達 3%（本檔門檻 '+gapPrice+' 元'+approx+'）先等拉回。漲跌幅顯示四捨五入，門檻以實際價格判斷。突破後失守前高，等收盤站回。',
+          '手動試算，非即時報價，並非買賣訊號。除權息或價格調整日不適用。');
       }
       lines.push(site+'?code='+row.code);
     }else{

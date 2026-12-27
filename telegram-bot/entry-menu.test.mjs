@@ -66,9 +66,9 @@ test('entry and size share the price release, keeping legacy stocks and skipping
  assert.doesNotMatch(await reply(size),/ATR/);
  record.atr14=g.atr14=3.0098;
  const withAtr=await reply(entry);
- assert.equal(withAtr.replace(/日均波動 ATR[^\n]+\n/,''),old);
- assert.match(withAtr,/日均波動 ATR\(14\) 3\.01 元/);
- if(code==='2385'&&g.close===97)assert.match(withAtr,/3\.1%・適中）｜2×ATR 參考 90\.98 元/);
+ assert.equal(withAtr.replace(/平常一天大約震盪[^\n]+\n/,''),old);
+ assert.match(withAtr,/平常一天大約震盪 3\.01 元/);
+ if(code==='2385'&&g.close===97)assert.match(withAtr,/3\.1%・適中）.*等於約 90\.98 元/);
  assert.match(await reply(size),/最多約 5,263 股[\s\S]*0\.6 倍 ATR.*洗出/);
  delete record.entryGuard;
  assert.match(await reply(size),/0\.6 倍 ATR.*洗出/);
@@ -76,4 +76,54 @@ test('entry and size share the price release, keeping legacy stocks and skipping
  record.state='EX_RIGHTS';
  assert.doesNotMatch(await reply(entry),/ATR/);
  assert.doesNotMatch(await reply(size),/ATR/);
+});
+
+test('beginner entry report retains exact verified 2385 metrics, risk and unrounded open threshold',async t=>{
+ const market=JSON.parse(await read('data/market/latest.json'));
+ const release=JSON.parse(await read('data/price-check/latest.json'));
+ if(market.tradeDateIso!=='2026-12-24'||release.snapshotHash!==market.contentSha256)return t.skip('official fixture has rolled forward');
+ const now=new Date(release.date+'T10:00Z'),reply=cmd=>entryReply(parse(cmd),read,now);
+ const noOpen=await reply('/entry 2385');
+ assert.match(noOpen,/收盤 97 元/);
+ assert.match(noOpen,/前 5 日高 97\.9 元｜量比 1\.03 倍（比前 5 日平均多約 3%）/);
+ assert.match(noOpen,/收盤位置 41%（收在當日高低價範圍的下半部）｜上影 59%/);
+ assert.match(noOpen,/現在先不要買/);
+ assert.match(noOpen,/盤中碰到或超過前高 97\.9 元，但收盤沒站上/);
+ assert.match(noOpen,/等收盤站上前高 97\.9 元，再核對量能與原風控；盤中碰到不算/);
+ assert.match(noOpen,/先前突破曾失守/);
+ assert.match(noOpen,/平常一天大約震盪 3\.01 元（近 14 日 ATR\(14\)，相當於收盤價 3\.1%・適中）/);
+ assert.match(noOpen,/只量波動，不猜明天漲跌/);
+ assert.match(noOpen,/2 倍波動約 6\.02 元：收盤 97 元減去約 6\.02 元，等於約 90\.98 元.*不是買點、原防守價或建議停損/);
+ assert.match(noOpen,/輸入 \/entry 2385 97/);
+ assert.match(noOpen,/開高達 3%（本檔門檻 99\.91 元，約 100 元）/);
+ assert.match(noOpen,/手動試算，非即時報價，並非買賣訊號。除權息或價格調整日不適用/);
+ const scenario=async open=>(await reply('/entry 2385 '+open)).split('\n').find(l=>l.startsWith('試算結果｜'));
+ assert.doesNotMatch(await scenario(97),/開高達 3%/);
+ assert.doesNotMatch(await scenario(99.90999),/開高達 3%/);
+ assert.match(await scenario(99.91),/開高達 3%，等拉回/);
+ assert.match(await scenario(100),/開高達 3%，等拉回/);
+ assert.match(await reply('/entry 2385 100'),/假設開盤 100 元（\+3\.09%）/);
+ const invalid=await reply('/entry 2385 0');
+ assert.match(invalid,/請輸入四位股票代號與正數開盤價/);
+ assert.doesNotMatch(invalid,/前 5 日高|實際買點/);
+ const excluded=await reply('/entry 1437 30.25');
+ assert.match(excluded,/暫不試算/);
+ assert.doesNotMatch(excluded,/ATR|假設開盤|量比/);
+});
+
+test('beginner wording distinguishes actual close-breakout and not-yet-touched prior high',async t=>{
+ const market=JSON.parse(await read('data/market/latest.json')),now=new Date(market.tradeDateIso+'T10:00Z');
+ const release=JSON.parse(await read('data/price-check/latest.json'));
+ if(market.tradeDateIso!=='2026-12-24'||release.snapshotHash!==market.contentSha256)return t.skip('official fixture has rolled forward');
+ const reply=cmd=>entryReply(parse(cmd),read,now);
+ const breakout=await reply('/entry 5388 109.5');
+ assert.match(breakout,/短線過熱/);
+ assert.match(breakout,/接下來等回測前高 102\.5 元並守穩，再核對原風控/);
+ assert.doesNotMatch(breakout,/盤中碰到或超過前高 102\.5 元，但收盤沒站上/);
+ assert.match(breakout,/平常一天大約震盪 4\.66 元/);
+ const board=await loadEntryBoard(read,now),untouched=board.rows.find(r=>r.guard&&!r.guard.breakout&&r.guard.high<r.guard.priorHigh);
+ assert.ok(untouched);
+ const text=await reply('/entry '+untouched.code+' '+untouched.close);
+ assert.match(text,/尚未收盤突破前高/);
+ assert.doesNotMatch(text,/盤中碰到或超過前高/);
 });
