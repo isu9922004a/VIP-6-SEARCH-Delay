@@ -180,8 +180,8 @@ async function comparison(kind,panel){
    const raw=await text('data/research/'+entry.path);archiveSha256=await mod.sha256(raw);if(archiveSha256!==entry.sha256)throw Error('官方日線檔案尚未同步。');
   }else{const raw=await text('data/index/TAIEX.json');const idx=JSON.parse(raw);if(idx.closeDate!==asOf||idx.close!==source.close)throw Error('大盤行情尚未同步。');archiveSha256=await mod.sha256(raw);}
   const context={symbol:code,market,asOf,close:source.close,snapshotHash:m.contentSha256,historyManifestHash:await mod.sha256(ht),archiveSha256,targetDates:cal.dates.filter(d=>d>asOf).slice(0,20)};
-  const openMod=kind==='stock'?await import('./opening-forecast-v1.mjs?v=OPEN1'):null;
-  const opening=openMod?await openMod.loadOpeningForecast(text,context):null;
+  let openMod=null,opening=null;
+  if(kind==='stock')try{openMod=await import('./opening-forecast-v1.mjs?v=OPEN1');opening=await openMod.loadOpeningForecast(text,context);}catch{/* optional opening module must not block the original closing report */}
   const t=await mod.loadTimesfmResearch(text,context);const ch=await three.loadChronosResearch(text,context,t);
   let k=null;
   if(t.state==='READY'&&!t.kronos)try{
