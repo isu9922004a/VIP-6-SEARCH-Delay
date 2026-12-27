@@ -30,7 +30,7 @@ jobs:
       - name: Package the current site and data without development files
         run: |
           mkdir -p /tmp/verified-site
-          tar --exclude=./.git --exclude=./.github --exclude=./evidence --exclude=./scripts --exclude=./third_party --exclude=./kronos --exclude=./node_modules -cf - . | tar -xf - -C /tmp/verified-site
+          tar --exclude=./.git --exclude=./.github --exclude=./evidence --exclude=./scripts --exclude=./third_party --exclude=./kronos --exclude=./kronos-aligned --exclude=./node_modules -cf - . | tar -xf - -C /tmp/verified-site
           # Publish the same byte-preserving split verified by V9.24 CI.
           # Keep the canonical source in git for historic strategy byte guards.
           node scripts/build-frontend-v924.cjs /tmp/verified-site --defer-future

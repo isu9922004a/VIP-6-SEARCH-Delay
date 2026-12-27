@@ -1,0 +1,178 @@
+name: Kronos same verified-window comparison research
+on:
+  workflow_dispatch:
+  schedule:
+    # Taiwan 22:40 and 23:35, after independently generated TimesFM release.
+    - cron: '40 14 * * 1-5'
+    - cron: '35 15 * * 1-5'
+permissions:
+  contents: read
+concurrency:
+  group: kronos-aligned-research
+  cancel-in-progress: false
+jobs:
+  prepare:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    outputs:
+      needed: ${{ steps.plan.outputs.needed }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - id: plan
+        run: |
+          node scripts/verify-market-snapshot.mjs
+          node kronos-aligned/prepare.mjs /tmp/aligned-input.json
+          n=$(node kronos-aligned/verify.mjs missing /tmp/aligned-input.json data/timesfm-kronos /tmp/aligned-missing.json)
+          if [ "$n" = 0 ]; then
+            echo "needed=false" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          echo "needed=true" >> "$GITHUB_OUTPUT"
+      - uses: actions/upload-artifact@v4
+        if: steps.plan.outputs.needed == 'true'
+        with:
+          name: aligned-input
+          path: /tmp/aligned-*.json
+          retention-days: 2
+  infer:
+    needs: prepare
+    if: needs.prepare.outputs.needed == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15]
+    env:
+      HF_HOME: /tmp/aligned-hf
+      HF_HUB_DISABLE_TELEMETRY: '1'
+      OMP_NUM_THREADS: '2'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+      - uses: actions/download-artifact@v4
+        with:
+          name: aligned-input
+          path: /tmp/aligned-input
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+          cache: pip
+          cache-dependency-path: kronos/requirements.txt
+      - run: |
+          pip install torch==2.7.1 --index-url https://download.pytorch.org/whl/cpu
+          pip install -r kronos/requirements.txt
+          bash kronos-aligned/fetch-weights.sh
+          (cd kronos-aligned && python -m unittest test_run.py)
+      - run: |
+          mkdir -p /tmp/aligned-result
+          HF_HUB_OFFLINE=1 python kronos-aligned/run.py --input /tmp/aligned-input/aligned-missing.json --output /tmp/aligned-result --threads 2 --shards 16 --shard ${{ matrix.shard }}
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: aligned-result-${{ matrix.shard }}
+          path: /tmp/aligned-result
+          if-no-files-found: ignore
+          retention-days: 2
+  publish:
+    needs: [prepare, infer]
+    if: always() && needs.prepare.outputs.needed == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: write
+    outputs:
+      published: ${{ steps.commit.outputs.published }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - uses: actions/download-artifact@v4
+        with:
+          name: aligned-input
+          path: /tmp/aligned-input
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: aligned-result-*
+          merge-multiple: true
+          path: /tmp/aligned-new
+      - id: commit
+        name: Validate all actual results and preserve prior immutable records
+        run: |
+          node scripts/verify-market-snapshot.mjs
+          git fetch --depth=1 origin main
+          git reset --hard origin/main
+          node kronos-aligned/verify.mjs stage /tmp/aligned-input/aligned-input.json /tmp/aligned-new data/timesfm-kronos /tmp/aligned-stage
+          ALIGNED_TEST_RELEASE=/tmp/aligned-stage ALIGNED_TEST_INPUT=/tmp/aligned-input/aligned-input.json node --test kronos-aligned/verify.test.mjs
+          node kronos-aligned/audit.mjs > /tmp/aligned-audit20.json
+          node kronos-aligned/audit-one.mjs > /tmp/aligned-audit1.json
+          node kronos-aligned/audit-release.mjs /tmp/aligned-audit20.json /tmp/aligned-audit1.json /tmp/aligned-stage
+          # This release is independent from original Kronos and the frozen TimesFM ledger.
+          mkdir -p data/timesfm-kronos
+          rm -rf data/timesfm-kronos/receipts data/timesfm-kronos/stocks data/timesfm-kronos/TAIEX.json
+          cp -r /tmp/aligned-stage/. data/timesfm-kronos/
+          git add data/timesfm-kronos
+          if git diff --cached --quiet; then exit 0; fi
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git commit -m "data: verified same-window Kronos research"
+          # A concurrent official-source change wins; reject stale publication.
+          git push origin HEAD:main
+          echo "published=true" >> "$GITHUB_OUTPUT"
+  deploy:
+    needs: publish
+    if: needs.publish.outputs.published == 'true'
+    permissions:
+      contents: read
+      pages: write
+      id-token: write
+    uses: ./.github/workflows/deploy-data-pages.yml
+    with:
+      artifact-name: kronos-aligned-pages
+
+  verify-live:
+    needs: deploy
+    if: needs.deploy.result == 'success'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+      - name: Verify exact current Pages release bytes
+        run: |
+          base=https://isu9922004a.github.io/VIP-6-SEARCH-Delay/
+          date=$(node -p "require('./data/timesfm-kronos/manifest.json').asOf")
+          files=(data/timesfm-kronos/manifest.json "data/timesfm-kronos/audit/$date.json")
+          if test -d data/timesfm-kronos/receipts; then
+            receipt=$(find data/timesfm-kronos/receipts -name '*.json' -print -quit)
+            if test -n "$receipt"; then
+              stock=$(node -e 'const f=require("fs");console.log(JSON.parse(f.readFileSync(process.argv[1])).path)' "$receipt")
+              files+=("$receipt" "$stock")
+            fi
+          fi
+          mkdir -p /tmp/aligned-live
+          for attempt in 1 2 3 4 5 6; do
+            ok=true
+            for file in "${files[@]}"; do
+              out="/tmp/aligned-live/${file//\//_}"
+              if ! curl --fail --silent --show-error --location --max-time 20 -o "$out" "${base}${file}?verify=${GITHUB_RUN_ID}-${attempt}" || ! cmp -s "$file" "$out"; then
+                ok=false
+                break
+              fi
+            done
+            if "$ok"; then echo 'Live comparison evidence matches verified repository bytes'; exit 0; fi
+            sleep 15
+          done
+          exit 1

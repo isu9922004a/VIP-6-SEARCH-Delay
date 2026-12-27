@@ -44,6 +44,7 @@ on:
       - 'timesfm-research-v1.test.mjs'
       - 'kronos-future-report-v1.js'
       - 'data/timesfm/**'
+      - 'data/timesfm-kronos/**'
       - 'scripts/tests/timesfm-research-browser.cjs'
       - 'entry-check.*'
       - 'entry-board.mjs'
@@ -213,7 +214,7 @@ jobs:
                 if ! curl --silent --show-error --fail --max-time 10 "$site/$route?release=$GITHUB_RUN_ID-$attempt" -o /tmp/v931-live-page ||
                    ! grep -Fq "version-v50.js?v=$release-RELEASE1" /tmp/v931-live-page ||
                    ! grep -Fq "$wave_script" /tmp/v931-live-page ||
-                   ! grep -Fq "kronos-future-report-v1.js?v=V8.8-NATIVE4-TIMESFM" /tmp/v931-live-page; then
+                   ! grep -Fq "kronos-future-report-v1.js?v=V8.8-NATIVE4-TIMESFM-ALIGNED1" /tmp/v931-live-page; then
                   echo "Waiting for Pages to serve $route for $release"
                   matched=false
                   break

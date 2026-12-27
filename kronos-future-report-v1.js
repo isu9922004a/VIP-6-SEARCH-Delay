@@ -155,7 +155,7 @@ async function comparison(kind,panel){
  add('strong','第二模型比較｜Google TimesFM 2.5');const progress=add('p','正在核對同日官方行情與模型資料…');
  let selection=null;
  try{
-  const mod=await import('./timesfm-research-v1.mjs?v=20261227');
+  const mod=await import('./timesfm-research-v1.mjs?v=20261227-ALIGNED1');
   const text=async(path)=>{const r=await root.fetch(new URL('./'+path,doc.baseURI),{cache:'no-store',signal:AbortSignal.timeout(15000)});if(!r.ok)throw Error('資料尚未同步');return r.text();};
   let source;
   if(kind==='stock'){selection=stockSelectionKey();panel._selection=selection;const p=stockPayload();source=root.ShitouResearchIntegration?.prepareStockQuery?await root.ShitouResearchIntegration.prepareStockQuery(p.source):p.source;}
@@ -184,7 +184,12 @@ async function comparison(kind,panel){
   if(t.state!=='READY'){add('p',t.reason);return;}
   const result=mod.compareTimesfm(t,k);
   add('p',`${code}｜${asOf} 盤後｜收盤 ${money(source.close)}｜第二模型採 ${t.lookback} 個交易日`);
+  const direction=(p)=>p>source.close*1.003?'偏漲':p<source.close*.997?'偏跌':'接近持平';
+  const plain=n=>{const row=result.rows.find(r=>r.horizon===n);if(!row)return '資料待核對';if(result.state!=='COMPARABLE')return 'TimesFM 預估'+direction(row.median)+'，尚未確認兩套模型同向';const a=direction(row.median),b=direction(row.kronosMedian);return a===b?'兩套AI都預估'+a:'TimesFM '+a+'，Kronos '+b+'；兩套AI方向不一致';};
+  add('strong','AI 白話總結');
+  add('p','下個交易日：'+plain(1)+'。20個交易日後：'+plain(20)+'。');
   add('p',result.reason);
+  add('p',result.state==='COMPARABLE'?'模型核對：2/2 套，均採相同'+t.lookback+'個已核對交易日。':'模型核對：只有 TimesFM 使用本次已核對視窗，原 Kronos 不作同向確認。');
   panel.append(comparisonChart(doc,result,source.close));
   const table=doc.createElement('table');table.style.cssText='width:100%;table-layout:fixed;border-collapse:collapse;font-size:14px';table.setAttribute('aria-label','兩模型未來收盤估計');table.dataset.timesfmTable='true';panel.append(table);
   const head=doc.createElement('thead'),hr=doc.createElement('tr');head.append(hr);table.append(head);

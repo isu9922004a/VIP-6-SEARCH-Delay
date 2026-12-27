@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {parse,response,keyboardFor,commands,callbackCommand,help} from './core.mjs';
+import {formatForecast} from './timesfm-menu.mjs';
 import {readFile} from 'node:fs/promises';
 const now=new Date('2026-12-27T12:00:00Z');
 test('optional route, command and single dedicated button',async()=>{
@@ -57,4 +58,34 @@ test('old date cannot display second model, and does not fetch a receipt',async(
  const result=await response(parse('/forecast'),fetcher,new Date('2026-12-28T08:00:00Z'));
  assert.match(result,/2026-12-28/); assert.match(result,/暫不列價/);
  assert.equal(paths.length,1);
+});
+
+test('beginner forecast explains direction, percentages and model verification without inventing prices',()=>{
+ const horizons=[
+  {horizon:1,date:'2026-12-28',p10:95.25,median:97.22,p90:99.48},
+  {horizon:3,date:'2026-12-30',p10:94.38,median:97.52,p90:101.27},
+  {horizon:5,date:'2027-01-04',p10:93.96,median:97.94,p90:103.26},
+  {horizon:20,date:'2027-01-25',p10:95.64,median:102.43,p90:111.42}
+ ];
+ const opts={code:'2385',date:'2026-12-24',close:97,name:'群光'};
+ const source={state:'READY',lookback:131,horizons,currentClose:97};
+ const one=formatForecast(source,opts);
+ assert.match(one,/AI 白話總結[\s\S]*下一個交易日：TimesFM 預估接近持平/);
+ assert.match(one,/97\.22 元（\+0\.23%，接近持平）/);
+ assert.match(one,/97\.52 元（\+0\.54%，小幅偏漲）/);
+ assert.match(one,/102\.43 元（\+5\.60%，偏漲）/);
+ assert.match(one,/1\/2 套/);assert.doesNotMatch(one,/・Kronos：/);
+ const short=formatForecast({...source,lookback:60},opts);assert.match(short,/只有 60 個交易日，Kronos 至少需要63個/);
+ const paired={...source,kronos:{sameWindow:true,lookback:131,horizons:horizons.map((h,i)=>({...h,median:i?98:94,p10:90,p90:104}))}};
+ const dual=formatForecast(paired,opts);
+ assert.match(dual,/下一個交易日：TimesFM 接近持平，Kronos 偏跌；兩套AI方向不一致/);
+ assert.match(dual,/Kronos：94 元（-3\.09%，偏跌）/);
+ assert.match(dual,/2\/2 套/);
+ assert.match(dual,/AI 預估偏漲，不代表現在就可以買/);
+ assert.match(dual,/區間不是保證行情、停損價或獲利目標/);
+ assert.ok(dual.length<1600);
+ const pending=formatForecast({state:'PENDING',reason:'EX_RIGHTS'},opts);
+ assert.match(pending,/目前還不能提供已核對的預估收盤價/);
+ assert.match(pending,/除權息/);
+ assert.doesNotMatch(pending,/97\.22/);
 });

@@ -19,7 +19,7 @@ const fmt=n=>Number(n).toLocaleString('zh-TW',{maximumFractionDigits:2});
 const unit=c=>c==='TAIEX'?' 點':' 元';
 const SITE='https://isu9922004a.github.io/VIP-6-SEARCH-Delay/';
 const link=code=>code==='TAIEX'?SITE+'market-outlook.html':/^\d{4}$/.test(code)?SITE+'?stock='+code:SITE;
-const warning='這只是 AI 依歷史資料推演的可能收盤價；區間不是實際保證機率，兩個模型同方向也不代表高勝率。不改原選股、評分或進出場條件。';
+const warning='※ AI 預估不是買賣訊號；區間不是保證行情、停損價或獲利目標。原選股條件與風控不變。';
 const reasonLabel=r=>{
  const key=String(r??'').toUpperCase();
  if(/EX_RIGHTS|CORPORATE|REFERENCE_RESET|除權息/.test(key))return '近期曾除權息或價格基準改變，可比較歷史資料不足，先不硬算。';
@@ -29,29 +29,52 @@ const reasonLabel=r=>{
 };
 const pending=(code,date,reason)=>[
  '📈 '+(code==='TAIEX'?'加權指數':code)+'｜雙 AI 走勢預測',date?'盤後日期：'+date:'盤後日期待核對',
- 'TimesFM：'+reasonLabel(reason),'Kronos：未完成同日雙模型核對，不將舊預測當成今天結果。',
- '※ '+warning,forecastHelp,link(code)
+ '',
+ '💡 白話總結：目前還不能提供已核對的預估收盤價。',
+ '原因：'+reasonLabel(reason),
+ '沒有預測不代表股票一定會漲或跌；不使用舊資料冒充最新預測。',
+ warning,forecastHelp,link(code)
 ].join('\n');
+const pctFromClose=(median,close)=>(median/close-1)*100;
+const pctText=p=>{const n=Math.round(p*100)/100;return (n>0?'+':'')+n.toFixed(2)+'%';};
+const modelDirection=(median,close)=>median>close*1.003?(median<close*1.01?'小幅偏漲':'偏漲'):median<close*.997?(median>close*.99?'小幅偏跌':'偏跌'):'接近持平';
+const plainDirection=label=>({'同向偏多':'兩套AI都預估偏漲','同向偏弱':'兩套AI都預估偏跌','同向近持平':'兩套AI都預估接近持平','方向不一致':'兩套AI方向不一致，尚無一致看法'})[label]||'尚不能比較兩套AI';
 export function formatForecast(result,{code,date,close,name}){
- if(result?.state!=='READY')return pending(code,date,result?.reason);
+ if(result?.state!=='READY'||!positive(close))return pending(code,date,result?.reason);
  const u=unit(code),k=result.kronos;
+ const missingReason=result.lookback<63?'同一段資料只有 '+result.lookback+' 個交易日，Kronos 至少需要63個，先不硬算。':'Kronos 相同歷史期間資料或推論尚未通過核對。';
  const comparison=compareTimesfm(result);
  const same=comparison.state==='COMPARABLE';
+ const pairLabel=n=>plainDirection(comparison.rows.find(r=>r.horizon===n)?.direction);
+ const horizon=n=>result.horizons.find(r=>r.horizon===n);
+ const singleLabel=n=>'TimesFM 預估'+modelDirection(horizon(n).median,close);
+ const summary=n=>{
+  if(!same)return singleLabel(n);
+  const row=comparison.rows.find(r=>r.horizon===n),other=k?.horizons?.find(r=>r.horizon===n);
+  if(row?.direction==='方向不一致'&&other)return 'TimesFM '+modelDirection(horizon(n).median,close)+'，Kronos '+modelDirection(other.median,close)+'；兩套AI方向不一致';
+  return pairLabel(n);
+ };
  const lines=['📈 '+(code==='TAIEX'?'加權指數':code+' '+(name||''))+'｜雙 AI 走勢預測',
- date+' 盤後｜實際收盤 '+fmt(close)+u,
- 'TimesFM 2.5：使用最近 '+result.lookback+' 個已核對、可比較交易日。',
- k?'Kronos：使用 '+k.lookback+' 個交易日。'+(same?'兩個模型採相同歷史期間。':'歷史期間不同，僅分開看結果，不算雙模型一致。'):'Kronos 尚未完成同日預測與資料核對，先不比較。',
- '👇 未來交易日可能收盤價（不是當日最高、最低價）'];
+ '📅 '+date+' 盤後｜實際收盤 '+fmt(close)+u,
+ '',
+ '💡 AI 白話總結',
+ '・下一個交易日：'+summary(1)+'。',
+ '・20 個交易日後：'+summary(20)+'。',
+ same?'兩套模型使用同一段已核對歷史資料。':'現在只有 TimesFM 通過本次預測核對，不能說兩套AI都看好或看壞。',
+ '',
+ '👇 未來可能的收盤價（不是盤中最高、最低價）'];
+ const desc=r=>fmt(r.median)+u+'（'+pctText(pctFromClose(r.median,close))+'，'+modelDirection(r.median,close)+'）';
+ const range=r=>fmt(r.p10)+'～'+fmt(r.p90)+u;
  for(const h of result.horizons){
-  const other=k?.horizons?.find(x=>x.horizon===h.horizon&&x.date===h.date);
-  const desc=r=>fmt(r.median)+u+'｜區間 '+fmt(r.p10)+'～'+fmt(r.p90)+u;
-  lines.push(h.horizon+' 個交易日後（'+h.date+'）','・TimesFM '+desc(h),other?'・Kronos '+desc(other):'・Kronos 待核對');
-  if(same&&other){
-   const label=comparison.rows.find(r=>r.horizon===h.horizon)?.direction;
-   if(label)lines.push('  兩模型中間值：'+label+'，不是買賣訊號。');
-  }
+  const other=same?k?.horizons?.find(x=>x.horizon===h.horizon&&x.date===h.date):null;
+  lines.push('',h.horizon+' 個交易日後（'+h.date+'）',
+   '・TimesFM：'+desc(h),'  模型區間：'+range(h));
+  if(other)lines.push('・Kronos：'+desc(other),'  模型區間：'+range(other),'  '+pairLabel(h.horizon)+'。');
  }
- lines.push('💡 白話：中間值是模型預估的中心；區間越寬，變動範圍越大。實際收盤仍可能超出區間。','※ '+warning,forecastHelp,link(code));
+ lines.push('','⚠️ 新手該怎麼看？',
+  'AI 預估偏漲，不代表現在就可以買；仍須等原策略確認突破、成交量及停損風險。區間越寬，預估的不確定性越大，實際收盤仍可能超出區間。',
+  '🤖 模型核對：'+(same?'2/2 套，均使用 '+result.lookback+' 個已核對交易日。':'1/2 套（TimesFM，'+result.lookback+' 個已核對交易日）。'+missingReason),
+  warning,'🔗 完整圖表：'+link(code));
  return lines.join('\n');
 }
 export async function forecastReply(cmd,{read,sha256,expectedSession,now}){
