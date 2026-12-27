@@ -89,21 +89,21 @@ test('A: 2385 stock and name summaries share keyboard and refuse missing price e
  };
  const a=await query('群光');
  assert.equal(a.out,(await query('2385')).out);
- assert.ok(a.out.length<750);assert.equal(htmlChunks(a.out).length,1);
+ assert.ok(a.out.length<1050);assert.equal(htmlChunks(a.out).length,1);
  assert.match(a.out,/2385 群光（電子-零組件）/);
  assert.match(a.out,/收盤 97\.00 元（\+1\.15%）｜量約 2,133 張（5 日均量 1\.03 倍）/);
  assert.match(a.out,/🟠 暫不追價｜50 分（D 級）｜前次突破失守/);
- assert.match(a.out,/5\/20\/60 日均線.*RSI5 71\.5.*98\.70/);
+ assert.match(a.out,/動能｜初步觀察：RSI5.*RSI14.*MACD.*待核對/);
  assert.match(a.out,/12\/23.*96\.40.*站回.*假突破高風險/);
  assert.match(a.out,/當沖／波段／回測皆觀望.*101\.50.*90\.30.*-11% 太遠/);
  assert.match(a.out,/97\.90（\+0\.9%）.*100\.00 以上（\+3%/);
  assert.match(a.out,/96\.30～96\.50（-0\.7%～-0\.5%）.*月線 95\.10（-2\.0%）/);
- assert.match(a.out,/三大法人連 7 買.*\+326.*\+2,350 張.*土洋對作/);
+ assert.match(a.out,/籌碼｜偏買：三大法人合計：今日 \+325\.792 張、近5日 \+2,350\.489 張、近10日 \+3,790\.267 張/);
  assert.match(a.out,/營收年減 23\.57%，Q3 營益率 6\.36%（年減 3\.15 個百分點），基本面偏弱/);
  assert.match(a.out,/隔日試算 \/entry 2385 97\n🔗 .*\?stock=2385/);
  assert.ok(a.out.endsWith(disclaimer));
- assert.doesNotMatch(a.out,/119\.21|延伸參考價|N 字|SNR|TNR|待核對|暫不作判斷|NaN|undefined|\d\.\d+ 張/);
- for(const label of ['🔎 現況重點','趨勢：','風險：','策略：','還沒買｜','已持有｜','📊 籌碼與本業','96.40','97.90','※'])
+ assert.doesNotMatch(a.out,/119\.21|延伸參考價|N 字|暫不作判斷|NaN|undefined/);
+ for(const label of ['🔎 現況重點','動能｜','趨勢｜','籌碼｜','合併觀察｜','風險：','策略：','還沒買｜','已持有｜','📊 本業','96.40','97.90','※'])
   assert.equal(a.out.split(label).length,2,label);
  const tech=await query('/detail 2385 tech');
  assert.match(tech.out,/三叉戟壓力線[\s\S]*基準 K 棒 K3[\s\S]*突破起點 B .*回檔低點 C .*底線防守 A[\s\S]*119\.21[\s\S]*SNR 0\.43／TNR 0\.40/);
@@ -126,17 +126,17 @@ test('A: 2385 stock and name summaries share keyboard and refuse missing price e
  delete receipt.atr14;
  delete receipt.entryGuard.atr14;
  const legacy=(await query('2385',sealed())).out;
- assert.ok(legacy.length<700);
+ assert.ok(legacy.length<1050);
  assert.doesNotMatch(legacy,/日均波動|洗出/);
  const atr=atrSummary(raw.canonicalBars.slice(-26));
  receipt.entryGuard.atr14=Number(atr.atr14.toFixed(4));
  const verified=sealed();
  const summary=(await query('2385',verified)).out;
- assert.ok(summary.length<750);
+ assert.ok(summary.length<1050);
  assert.equal(htmlChunks(summary).length,1);
  assert.equal(summary.split('\n').length,legacy.split('\n').length);
  assert.equal(summary.split('\n')[2],legacy.split('\n')[2]);
- assert.match(summary,/• 趨勢：.*日均波動 3\.01 元（適中）/);
+ assert.match(summary,/• 趨勢｜.*日均波動 3\.01 元（適中）/);
  assert.match(summary,/已持有｜短線先守 96\.30～96\.50.*小於 1 日正常波幅.*務必看收盤.*月線 95\.10/);
  assert.doesNotMatch(summary,/×ATR|延伸參考價|\/size/);
  const advanced=(await query('/detail 2385 tech',verified)).out;
@@ -198,4 +198,14 @@ test('separate wave confirmation from stop risk without changing the light or ad
  assert.match(formatSummary({...bullish,levels:[retest,...bullish.levels]}),/🟢 條件符合/);
  const legacy={...level,stopTooFar:undefined,statusText:'停損太遠'};
  assert.match(formatSummary({...bullish,levels:[legacy]}),/🟠 暫不追價.*停損距離過遠/);
+});
+
+test('V9.63 direction agreement never changes an existing red or orange verdict',()=>{
+ const direction={lines:['動能｜偏多','趨勢｜偏多','籌碼｜偏買','合併觀察｜三項方向一致偏多']};
+ for(const patch of [{grade:'D',rating:{risk:'high'}},{lifeBroken:true},{rejected:true},{blocked:true}]){
+  const before=formatSummary({...bullish,...patch}),after=formatSummary({...bullish,...patch,direction});
+  assert.equal(after.split('\n')[2],before.split('\n')[2]);
+  assert.match(after,/三項方向一致偏多/);
+  assert.doesNotMatch(after,/🟢 條件符合/);
+ }
 });

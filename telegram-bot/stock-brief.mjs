@@ -1,6 +1,7 @@
 // Presentation only. The five labels never change a strategy, score or candidate.
 import {verifiedPriceRelease,stockConclusion,pendingConclusion} from '../price-window.mjs';
 import {verifiedWindowAtr} from '../atr-risk.mjs';
+import {buildDirectionCheck,loadDirectionFlow} from '../stock-direction-v963.mjs';
 import {breakoutWatch} from '../breakout-watch-v949.mjs';
 import {formatSummary,verdict,gapThreshold,disclaimer} from './stock-summary.mjs';
 import {advancedFlow} from './stock-brief-flow.mjs';
@@ -104,6 +105,7 @@ export async function stockBrief({cmd,body='',raw={},proof={},report,trident={},
   url:site+'?stock='+code,chips,fundamental:facts};
  const release=proof.ready&&/^[a-f0-9]{64}$/.test(snapshotHash)?
   await verifiedPriceRelease(readText,{date:day,snapshotHash}):null;
+ const direction=!cmd.tab||cmd.tab==='tech'?buildDirectionCheck({raw,proof,release,snapshotHash,flow:!cmd.tab?await loadDirectionFlow(readText,{raw,proof,snapshotHash}):null}):null;
  const {view,model,volume,restricted,swing,shares,restrictions,ready,guardOK,g,review,breakout}=
   stockEntryModel({raw,proof,release,gate,limits,extra,rating,dayCards,trident,base,snapshotHash});
  const title=valid(report?.close)?head+'\n收盤 '+money(report.close)+' 元'+
@@ -111,7 +113,7 @@ export async function stockBrief({cmd,body='',raw={},proof={},report,trident={},
  if(view.state!=='RESEARCH_ONLY'){
   const note=Number.isInteger(proof.bars)&&proof.bars<63?'連續日線只有 '+proof.bars+' 天，完整趨勢需要 63 天。':
    release?.records?.[code]?.state==='EX_RIGHTS'?'近 26 日有除權息，先不跨日比較價格。':'缺少完整可比的日線，先不列進場或防守價。';
-  if(!cmd.tab)return formatSummary({...base,note,close:report?.close??(body.includes('• 收盤')?raw.close:null)});
+  if(!cmd.tab)return formatSummary({...base,note,direction,close:report?.close??(body.includes('• 收盤')?raw.close:null)});
   const b=raw.canonicalBars?.at(-1);
   const prices=cmd.tab==='tech'&&b?.date===day&&[b.open,b.high,b.low,b.close].every(valid)?
    '當日開盤 '+money(b.open)+' 元｜最高 '+money(b.high)+' 元｜最低 '+money(b.low)+' 元':'';
@@ -119,7 +121,7 @@ export async function stockBrief({cmd,body='',raw={},proof={},report,trident={},
  }
  const {previous,rejected,close,atr,ma5,ma20,priorHigh:high}=model;
  const last=raw.canonicalBars.at(-1);
- if(!cmd.tab)return formatSummary(model);
+ if(!cmd.tab)return formatSummary({...model,direction});
 
  // Progressive disclosure uses the same evidence as the summary.
  const {light,reason}=verdict(model);
@@ -152,10 +154,10 @@ export async function stockBrief({cmd,body='',raw={},proof={},report,trident={},
   const grade=body.match(/^🏆 .+$/m)?.[0];
   const quality=body.match(/^(?:▸ )?SNR [\d.]+／TNR [\d.]+/m)?.[0];
   const metrics=(extra.market||'').split('\n').filter(x=>!x.includes('走勢階段')&&(!x.includes('量比')||shares));
-  return [title,headline,grade,'5 日均價 '+money(ma5)+' 元｜20 日均價 '+money(ma20)+' 元',test,volume,
+  return [title,headline,grade,direction?.lines?.[0],'5 日均價 '+money(ma5)+' 元｜20 日均價 '+money(ma20)+' 元',test,volume,
    atr&&'ATR(14) 日均波動：'+money(atr.atr14)+' 元（'+atr.atrPct.toFixed(1)+'%・'+atr.label+'），只量波動，不猜漲跌。',
    shares?levelsText:'成交股數待核對，暫不列量價支撐。',metrics.join('\n'),quality,
-   '近 26 日已核對價格。更長週期沿用未還原日線，除權息仍可能影響比較。'].filter(Boolean).join('\n\n');
+   '近26日 RSI 以26個已核對交易日起算；若舊指標採較長未還原日線，數值可能略有差異，除權息仍可能影響比較。'].filter(Boolean).join('\n\n');
  }
- return formatSummary(model);
+ return formatSummary({...model,direction});
 }

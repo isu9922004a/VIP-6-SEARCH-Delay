@@ -1,5 +1,6 @@
 import {latestRiskSession} from './market-risk-snapshot-v934.mjs';
 import {verifiedPriceRelease,stockConclusion,pendingConclusion} from './price-window.mjs';
+import {buildDirectionCheck,loadDirectionFlow} from './stock-direction-v963.mjs';
 import {stockBreakout,verifiedPattern,verifiedStage,averageRisk,downside} from './stock-breakout-v951.mjs';
 import {describe} from './pattern-guide-v948.mjs';
 
@@ -111,6 +112,8 @@ export async function stockOutlook(app,code,date,close,market){
   if(!cal.verified||cal.sourceSnapshotDate!==date||cal.dates.at(-1)!==date||!/^[a-f0-9]{64}$/.test(cal.sourceSnapshotHash))return pendingConclusion();
   const release=await verifiedPriceRelease(readText,{date,snapshotHash:cal.sourceSnapshotHash});
   const view=stockConclusion(raw,proof,release);
+  view.directionPromise=loadDirectionFlow(readText,{raw,proof,snapshotHash:cal.sourceSnapshotHash})
+   .then(flow=>buildDirectionCheck({raw,proof,release,flow,snapshotHash:cal.sourceSnapshotHash}));
   // Share only this stock's verified 26 sessions. Never fetch a second release
   // for the chart or infer adjustment coverage from the full unadjusted archive.
   if(view.state==='RESEARCH_ONLY')view.priceWindow={
@@ -136,6 +139,13 @@ export function mountBreakout(host,app,{progressHost,onProgress,onPriceWindow,sh
    host.append(summary);
   }
   host.append(title);
+  const directionHost=el('section','');
+  directionHost.className='stock-direction-v963 research-inline';
+  directionHost.setAttribute('aria-label','多空三項確認');
+  directionHost.setAttribute('aria-live','polite');
+  const directionHeading=el('h3','多空三項確認');
+  directionHost.append(directionHeading,el('p','正在核對同日動能、趨勢與法人資料…'));
+  host.append(directionHost);
   if(status.notes){
    const more=el('details','');
    more.append(el('summary','看突破狀態與風險提醒'),...status.notes.map(n=>el('p',n)));
@@ -156,6 +166,21 @@ export function mountBreakout(host,app,{progressHost,onProgress,onPriceWindow,sh
   Promise.resolve(status.loadConclusion?.()).catch(()=>null).then(value=>{
    if(current!==active)return;
    const education=value??pendingConclusion();
+   Promise.resolve(education.directionPromise).catch(()=>null).then(result=>{
+   if(current!==active)return;
+   const direction=result??buildDirectionCheck();
+   directionHost.dataset.directionV963=direction.summary.state;
+   const cards=el('div','');cards.className='stock-direction-grid-v963';
+   [direction.momentum,direction.trend,direction.chips].forEach((axis,i)=>{
+    const panel=el('div','');panel.className='stock-direction-card-v963';
+    panel.dataset.directionState=axis.state;
+    const [head,...body]=direction.lines[i].split('：');
+    panel.append(el('strong',head),el('p',body.join('：')));
+    cards.append(panel);
+   });
+   const aggregate=el('p',direction.lines[3]);aggregate.className='stock-direction-summary-v963';
+   directionHost.replaceChildren(directionHeading,cards,aggregate);
+   });
    educational.dataset.educationV961=education.state;
    educational.replaceChildren(heading,...education.lines.map(line=>el('p',line)));
    if(education.canSimulate){

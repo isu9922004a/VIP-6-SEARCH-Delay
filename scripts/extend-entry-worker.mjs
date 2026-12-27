@@ -41,7 +41,7 @@ function appendBeginnerRiskHints961(reply,raw,proof,fetcher,snapshotHash){
  }else {
   assert.match(source,/const menuVersion = "quant-(?:4-price-window|5-atr-size|6-entry-lists)";/);
  }
- for(const name of ['atr-risk','entry-board','entry-guard','stock-education-v961','price-window','strategy-liquidity-v957',
+ for(const name of ['atr-risk','entry-board','entry-guard','stock-education-v961','stock-direction-v963','postclose-context-v955','price-window','strategy-liquidity-v957',
      'breakout-watch-v949','market-risk-snapshot-v934','strategy-breakout-review-v958']){
    copyFileSync(new URL('../'+name+'.mjs',import.meta.url),join(directory,name+'.mjs'));
  }

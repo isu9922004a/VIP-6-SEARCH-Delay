@@ -50,7 +50,8 @@ export function extendStockSummary(directory){
   const normalized=source.replace('const menuVersion = "quant-6-entry-lists";','const menuVersion = "quant-5-atr-size";');
   const reviewed=normalized.replace('const menuVersion = "quant-5-atr-size";','const menuVersion = "quant-4-price-window";');
   const v962=digest(normalized)==='86dc85d5ce24c7410653ec4b50c6791be463b68f937770a266f4c4019f2683c5';
-  assert.ok(v962||digest(reviewed)==='7f82583b1f1690c148712cf1ec6ef76f730ae9d50df500ccf2448cf290b5c279','Unreviewed summary bundle');
+  const v963=digest(normalized)==='65543a659c30401064cdcbf7b37ffe27ad3948a192cdd0093d7b915e0f68a692';
+  assert.ok(v963||v962||digest(reviewed)==='7f82583b1f1690c148712cf1ec6ef76f730ae9d50df500ccf2448cf290b5c279','Unreviewed summary bundle');
  }
  // The production formatter embeds the shared levels module. Replace only that
  // block on a reviewed revision so the phase travels with its own stop price.

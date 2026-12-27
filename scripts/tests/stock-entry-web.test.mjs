@@ -76,3 +76,43 @@ test('V9.61 beginner section shows missing company-action evidence without chang
  assert.match(texts(find(host,'section').find(x=>x.dataset.educationV961),'p')[0],/歷史價格待核對/);
  render(null);assert.equal(host.children.length,0);
 });
+
+test('V9.63 web renders the same official 3042 direction model without replacing the old entry guard',async t=>{
+ const {readFile}=await import('node:fs/promises');
+ const {createHash}=await import('node:crypto');
+ const {verifiedPriceRelease}=await import('../../price-window.mjs');
+ const {buildDirectionCheck,loadDirectionFlow}=await import('../../stock-direction-v963.mjs');
+ const root=new URL('../../',import.meta.url),read=p=>readFile(new URL(p,root),'utf8');
+ const m=JSON.parse(await read('data/market/latest.json'));
+ if(m.tradeDateIso!=='2026-12-24')return t.skip('archival example has rolled forward');
+ const bytes=await read('data/research/2026-12-24/3042.json'),raw=JSON.parse(bytes);
+ const proof={date:raw.closeDate,code:raw.stock,market:raw.market,sha256:createHash('sha256').update(bytes).digest('hex')};
+ const release=await verifiedPriceRelease(read,{date:raw.closeDate,snapshotHash:m.contentSha256});
+ const flow=await loadDirectionFlow(read,{raw,proof,snapshotHash:m.contentSha256});
+ const expected=buildDirectionCheck({raw,proof,release,flow});
+ // Use the actual app entrypoint against local immutable fixtures. Latest
+ // session check intentionally remains the real calendar check.
+ const host=makeHost();
+ const render=mountBreakout(host,{ShitouOfficialResearchHistory:{get:()=>raw,proof:()=>proof},
+  ShitouUnifiedAnalysis:analysis,document:{baseURI:'https://stock.test/'},fetch:async url=>{
+   try{return new Response(await read(new URL(url).pathname.slice(1)));}catch{return new Response(null,{status:404});}
+  }});
+ render(raw);
+ let section;
+ for(let n=0;n<80;n++){
+  await new Promise(resolve=>setTimeout(resolve,10));
+  section=find(host,'section').find(x=>x.dataset.directionV963);
+  if(section)break;
+ }
+ assert.ok(section);
+ // When historical CI is run after the next completed session, fail closed.
+ const {latestRiskSession}=await import('../../market-risk-snapshot-v934.mjs');
+ const index=JSON.parse(await read('data/index/TAIEX.json'));
+ if(latestRiskSession(index.tradingCalendar)===raw.closeDate){
+  assert.deepEqual(find(section,'strong').map(n=>n.textContent),expected.lines.slice(0,3).map(x=>x.split('：')[0]));
+  assert.equal(texts(section,'p').at(-1),expected.lines[3]);
+ }else assert.match(texts(section,'p').at(-1),/尚未確認同向/);
+ assert.equal(find(host,'article').length,2);
+ assert.equal(find(host,'article')[0].dataset.entry,'BREAKOUT');
+ render(null);assert.equal(host.children.length,0);
+});

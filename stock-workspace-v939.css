@@ -57,3 +57,12 @@ html[data-site-theme="original"] #stockPatternProgress953{background:#142037;col
 #stockBreakout951 .swing-pullback-progress{margin:6px 0 0;padding:10px 12px;border:1px solid #7892aa80;border-radius:10px;background:#7892aa0c;color:inherit;font:inherit}
 #stockBreakout951 .swing-pullback-progress p{color:inherit!important;font-size:15px}
 #stockBreakout951 .swing-pullback-progress .pullback-disclaimer{font-size:13px}
+
+/* V9.63 observation only; explicit high contrast in day/night themes. */
+.stock-direction-v963{margin:1rem 0;min-width:0}
+.stock-direction-v963 h3{font-size:1.1rem;margin:.2rem 0 .6rem}
+.stock-direction-grid-v963{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,15rem),1fr));gap:.55rem}
+.stock-direction-card-v963{min-width:0;overflow-wrap:anywhere;background:#1b2332;color:#f3e2b8;border:1px solid #9a8154;border-radius:.7rem;padding:.85rem}
+.stock-direction-card-v963 strong,.stock-direction-card-v963 p{color:#f3e2b8!important;font-size:1rem;line-height:1.55}
+.stock-direction-card-v963 p{margin:.35rem 0 0}
+.stock-direction-summary-v963{line-height:1.65;font-weight:600}

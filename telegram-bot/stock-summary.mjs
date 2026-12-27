@@ -167,13 +167,14 @@ export function formatSummary(input={}){
  const full=m.verified&&[m.close,m.ma5,m.ma20,m.priorHigh,m.high,m.low].every(valid);
  const score=full&&listed(m.score)&&/^[SABCD]$/.test(m.grade)?m.score+' 分（'+m.grade+' 級）':'';
  const s=full?strategy(m):{},v=verdict(full?m:{},s);
+ const direction=Array.isArray(m.direction?.lines)&&m.direction.lines.length===4&&m.direction.lines.every(x=>typeof x==='string')?m.direction.lines.map((x,i)=>'• '+x+(i===1&&valid(m.atr?.atr14)?' 日均波動 '+money(m.atr.atr14)+' 元（'+m.atr.label+'）。':'')):null;
  const sections=[[head,quote.length?'💰 '+quote.join('｜'):'',[v.light,score,v.reason].filter(Boolean).join('｜')].filter(Boolean)];
  if(full){
-  sections.push(['🔎 現況重點','• 趨勢：'+trend(m)+'。','• 風險：'+risk(m)+'。','• 策略：'+s.text+'。'],
+  sections.push(['🔎 現況重點',...(direction||['• 趨勢：'+trend(m)+'。']),'• 風險：'+risk(m)+'。','• 策略：'+s.text+'。'],
    ['📋 下一個交易日',...nextSession(m)]);
- }else sections.push([m.note||'目前資料不足，先不列進場與防守價。']);
+ }else sections.push([m.note||'目前資料不足，先不列進場與防守價。',...(direction?['🔎 現況重點',...direction]:[])]);
  const flow=flowLines(m.chips,m.fundamental);
- sections.push(['📊 籌碼與本業',...flow]);
+ sections.push(direction?['📊 本業',flow[1]]:['📊 籌碼與本業',...flow]);
  const exit=[];
  if(/^\d{4}$/.test(code)&&valid(m.close))exit.push('👉 隔日試算 /entry '+code+' '+Number(m.close.toFixed(2)));
  if(typeof m.url==='string'&&m.url.length<=256&&/^https:\/\/[^\s<>]+$/.test(m.url))exit.push('🔗 完整圖表報告：'+m.url);
