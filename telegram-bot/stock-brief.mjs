@@ -62,6 +62,14 @@ export function conditionDiagnostic({breakout,rejected,swing,restrictions,restri
  const guard=!guardOK?'防追高待核對':g.watch||review?.status==='WAIT'?'防追高仍待確認':review?.status==='CLEAR'?'原防追高條件通過':'防追高待核對';
  return '原條件檢查｜'+[price,liquid,limit,guard].join('；')+'。仍須依上方燈號及原策略，並非新增買點。';
 }
+// The published green receipt itself is built from stockEntryModel and the
+// unchanged verdict. A local non-green result can never be promoted by this
+// overlay, so avoid an extra request/hash on that already-blocked path.
+export async function stockLifeSummarySignal(readText,args,model){
+ if(verdict(model).light!=='🟢 條件符合')
+  return lifeLineSignal({...args,light:{state:'LOCAL_RISK_BLOCKED'}});
+ return loadLifeLineSignal(readText,args);
+}
 function verifiedView(raw,proof,release){
  try{return stockConclusion(raw,proof,release);}catch{return pendingConclusion();}
 }
@@ -141,7 +149,7 @@ export async function stockBrief({cmd,body='',raw={},proof={},report,trident={},
  if(!cmd.tab){
   // Presentation only; no new evidence reads except a potential verified long marker.
   // Reuse the already computed life-line model instead of re-evaluating the archive.
-  const lifeSignal=await loadLifeLineSignal(readText,{raw,proof,release,life,snapshotHash});
+  const lifeSignal=await stockLifeSummarySignal(readText,{raw,proof,release,life,snapshotHash},model);
   return formatSummary({...model,direction,longContext:longHistoryCompact(longHistory),lifeSignal});
  }
 

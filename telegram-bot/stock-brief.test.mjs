@@ -346,7 +346,7 @@ test('life-line statements are additive, date-bound, and agree with the website 
   ['2330','PENDING','⚪ 資料不足｜先觀察',0],
   ['6199','NONE','🟠 暫不追價｜74 分（B 級）｜波段突破待確認',0],
   ['1416','SHORT','🔴 轉弱警戒｜25 分（D 級）｜跌破生命線',0],
-  ['1101','WAIT','🟠 暫不追價｜68 分（C 級）｜波段突破未觸發',1]
+  ['1101','WAIT','🟠 暫不追價｜68 分（C 級）｜波段突破未觸發',0]
  ];
  for(const [code,state,verdict,reads] of examples){
   const r=await run(code,noGreen);
@@ -362,6 +362,24 @@ test('life-line statements are additive, date-bound, and agree with the website 
  assert.equal(present.signal.requiresLight,false);
  assert.equal(missing.line,present.line);
  assert.match(missing.line,/原策略進場條件尚未確認，先不買/);
+ assert.equal(missing.reads.length,0);
+ const {stockLifeSummarySignal}=await import('./stock-brief.mjs');
+ const raw=JSON.parse(await text('data/research/'+date+'/1101.json'));
+ const args={raw,proof:{code:'1101',date,market:raw.market,sha256:release.records['1101'].sha256,ready:true},
+  release,life:stockLifeModel(raw),snapshotHash:market.contentSha256};
+ // The genuine raw/guard evidence could warrant an extra check, but a
+ // synthetic local-green model is insufficient without the sealed receipt.
+ let reads=0;
+ const localGreen=await stockLifeSummarySignal(async()=>{reads++;return noGreen;},args,bullish);
+ assert.equal(reads,1); assert.equal(localGreen.state,'WAIT');
+ const localBlocked=await stockLifeSummarySignal(async()=>{reads++;return noGreen;},args,{...bullish,blocked:true});
+ assert.equal(reads,1); assert.equal(localBlocked.state,'WAIT');
+ const fakeGreen={...base,green:[{code:'1101',plans:[{id:'BREAKOUT',triggerPrice:23.8,stopPrice:23}]}]};
+ const greenText=JSON.stringify({...fakeGreen,contentSha256:createHash('sha256').update(JSON.stringify(fakeGreen)).digest('hex')});
+ const bothGreen=await stockLifeSummarySignal(async()=>{reads++;return greenText;},args,bullish);
+ assert.equal(reads,2);assert.equal(bothGreen.state,'LONG');
+ const stillBlocked=await stockLifeSummarySignal(async()=>{reads++;return greenText;},args,{...bullish,blocked:true});
+ assert.equal(reads,2);assert.equal(stillBlocked.state,'WAIT');
 });
 
 test('renderer displays only matching life-line explanation without altering the original verdict or entry plan',()=>{
