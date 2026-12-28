@@ -1,34 +1,11 @@
 {
   "schema": "BOLLINGER_SQUEEZE_V1",
-  "asOf": "2026-12-24",
-  "marketSha256": "9329b2a21fc77ef6f4265d76e5c108d318359c466b40017c2c11d47470eb9bde",
-  "universe": 1958,
-  "evaluated": 1676,
+  "asOf": "2026-12-28",
+  "marketSha256": "5b4a3fab39bb182a342329b740664d0446e739f0762f40e0fa2598054ed78490",
+  "universe": 1955,
+  "evaluated": 1672,
   "complete": false,
-  "candidates": [
-    {
-      "code": "1476",
-      "name": "儒鴻",
-      "market": "TWSE",
-      "industry": "紡織纖維",
-      "close": 386.5,
-      "ma20": 385.8,
-      "bbWidthPct": 9.55,
-      "bbPercentile": 1.67,
-      "volRatio5v20": 0.61,
-      "distHigh60Pct": 4.69,
-      "avgTurnover5Yi": 4.37,
-      "atr14": 15.29,
-      "stopLoss": 378.08,
-      "tag": "NORMAL",
-      "label": "上方還有漲幅空間",
-      "high60": 405.5,
-      "rr": 2.26,
-      "lowRrWarning": false,
-      "redFlag": false,
-      "safetyLabel": "✅ 目前無官方異常警示"
-    }
-  ],
-  "totalQualified": 1,
+  "candidates": [],
+  "totalQualified": 0,
   "note": "找出股價橫盤壓縮、成交量變小、還站穩月線且離前高不遠的股票，常出現在起漲前夕。"
 }
