@@ -3,18 +3,10 @@
   "symbol": "TAIEX",
   "market": "TWSE_INDEX",
   "name": "臺灣加權股價指數",
-  "closeDate": "2026-12-24",
-  "close": 38040.02,
+  "closeDate": "2026-12-28",
+  "close": 37870.34,
   "completed": true,
   "dailySeries": [
-    {
-      "date": "2026-07-02",
-      "open": 46833.89,
-      "high": 46910.31,
-      "low": 45981.89,
-      "close": 46744.16,
-      "volume": 11740053658
-    },
     {
       "date": "2026-07-03",
       "open": 46545.14,
@@ -965,7 +957,15 @@
       "high": 38215.63,
       "low": 37460.48,
       "close": 38040.02,
-      "volume": 7982455702
+      "volume": 7991929712
+    },
+    {
+      "date": "2026-12-28",
+      "open": 37965.71,
+      "high": 38220.84,
+      "low": 37208.29,
+      "close": 37870.34,
+      "volume": 7871991020
     }
   ],
   "dailySeriesMeta": {
@@ -973,10 +973,10 @@
     "requestedBars": 120,
     "minRecommendedBars": 60,
     "returnedBars": 120,
-    "taiexOhlcRowsAvailable": 480,
-    "fmtqikVolumeRowsAvailable": 162,
-    "firstDate": "2026-07-02",
-    "lastDate": "2026-12-24",
+    "taiexOhlcRowsAvailable": 481,
+    "fmtqikVolumeRowsAvailable": 163,
+    "firstDate": "2026-07-03",
+    "lastDate": "2026-12-28",
     "ascending": true,
     "onlyCompletedBars": true,
     "readyForTrident": true,
@@ -1265,7 +1265,7 @@
     "futureSessionPolicy": "官方年度API已更新下一年度；本年度沿用有來源指紋的既有核驗交易日曆，並核對當期實際交易日",
     "sourceSha256": "fb3c71ce62aa4819e58d422fa08be383161a830230f84e9a50560e019eee577c",
     "historicalSource": "https://www.twse.com.tw/exchangeReport/FMTQIK",
-    "historicalSnapshotHash": "9329b2a21fc77ef6f4265d76e5c108d318359c466b40017c2c11d47470eb9bde",
+    "historicalSnapshotHash": "5b4a3fab39bb182a342329b740664d0446e739f0762f40e0fa2598054ed78490",
     "annualSourceStatus": "VERIFIED_SAME_YEAR_CACHE",
     "officialEndpointCoverageYear": "2027",
     "nextYearEvidence": {
@@ -1287,10 +1287,9 @@
   "sourceReceipt": {
     "url": "https://shitou-taiwanmarket-api.d318426.workers.dev/?market=TAIEX",
     "officialRecovery": null,
-    "retrievedAt": "2026-12-24T07:25:07.482Z",
-    "sha256": "d54dea9a4ec6716842c7721ed6b4797bd219aeb9772adc207b751fe8094ea722",
+    "retrievedAt": "2026-12-28T16:23:01.144Z",
+    "sha256": "00c8f69488aa885686016e18970293e1e9668bba859a31c7855644cc88b722ff",
     "confirmedShares": {
-      "2026-11-06": 19339729647,
       "2026-11-09": 12160730783,
       "2026-11-10": 12827159729,
       "2026-11-11": 11518562054,
@@ -1324,7 +1323,8 @@
       "2026-12-21": 9893014311,
       "2026-12-22": 9861485569,
       "2026-12-23": 11690813461,
-      "2026-12-24": 7982455702
+      "2026-12-24": 7991929712,
+      "2026-12-28": 7871991020
     },
     "shareChecks": [
       {
@@ -1335,7 +1335,7 @@
       {
         "month": "2026-12",
         "url": "https://www.twse.com.tw/exchangeReport/FMTQIK?response=json&date=20261201",
-        "sha256": "e5fc373967af26a40b166e20bcfc6a7a4e76f79cc649a79f67dc3ba4696c79b0"
+        "sha256": "8f8334b35e67b6ae9be3ce55f63ac87d6579cdd496602c40636ef027e122ede2"
       }
     ]
   }
