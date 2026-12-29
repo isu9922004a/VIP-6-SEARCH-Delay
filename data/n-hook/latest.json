@@ -1,14 +1,48 @@
 {
   "schema": "N_HOOK_MA10_V1",
-  "asOf": "2026-12-28",
-  "marketSha256": "5b4a3fab39bb182a342329b740664d0446e739f0762f40e0fa2598054ed78490",
-  "universe": 1955,
-  "evaluated": 1665,
+  "asOf": "2026-12-29",
+  "marketSha256": "d13655fef251cc0da6aea605de57e1b437815010bc43dfbd8306204065300033",
+  "universe": 1964,
+  "evaluated": 1666,
   "complete": false,
   "unavailableReasons": {
-    "DAILY_ARCHIVE_NOT_READY": 283,
-    "INSUFFICIENT_DAILY_BARS": 7
+    "DAILY_ARCHIVE_NOT_READY": 296,
+    "INSUFFICIENT_DAILY_BARS": 2
   },
-  "candidates": [],
+  "candidates": [
+    {
+      "code": "2354",
+      "name": "鴻準",
+      "market": "TWSE",
+      "close": 48.05,
+      "ma10": 46.910000000000004,
+      "priorLow": 46.65,
+      "priorMa10": 46.615,
+      "priorHigh": 47.95,
+      "peakHigh": 49
+    },
+    {
+      "code": "4576",
+      "name": "大銀微系統",
+      "market": "TWSE",
+      "close": 301.5,
+      "ma10": 279.9,
+      "priorLow": 273.5,
+      "priorMa10": 272.2,
+      "priorHigh": 294,
+      "peakHigh": 321
+    },
+    {
+      "code": "6263",
+      "name": "普萊德",
+      "market": "TPEX",
+      "close": 218.5,
+      "ma10": 196.65,
+      "priorLow": 190,
+      "priorMa10": 191.9,
+      "priorHigh": 209,
+      "peakHigh": 234.5
+    }
+  ],
   "note": "僅供盤後研究，非買賣建議；此濾網不是沙拉官方公式，未經績效回測。"
 }
