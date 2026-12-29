@@ -169,8 +169,8 @@ function parseCompanies(rows, market, sessions) {
   return { companies, reportDate };
 }
 
-function parseHalts(rows, market, date, retrievedAt, marketCalendar) {
-  if (!Array.isArray(rows) || !withinCollectionWindow(date, new Date(retrievedAt), marketCalendar)) throw Error('官方停牌資料時間未對齊');
+function parseHalts(rows, market, date, retrievedAt, marketCalendar, inWindow = withinCollectionWindow) {
+  if (!Array.isArray(rows) || !inWindow(date, new Date(retrievedAt), marketCalendar)) throw Error('官方停牌資料時間未對齊');
   if (market === 'TPEX') {
     if (!rows.length || rows.some(row => iso(row.Date) !== date || !Object.hasOwn(row, 'SuspensionOfTrading'))) {
       throw Error('櫃買停牌資料日期或欄位缺漏');
@@ -467,8 +467,15 @@ export async function captureCompanyPointInTime(root, target, fetcher=fetch, now
   return true;
 }
 
+// Breadth uses the three same-session receipts per exchange and 21 sessions
+// for the range statistics. It has no dependency on the MACD warm-up period.
+export function breadthWindow(date,now) {
+  return Core.validDate(date) && +now >= Date.parse(date+'T15:00:00+08:00') &&
+    +now <= Date.parse(date+'T23:59:59.999+08:00');
+}
+
 export async function collect(root, fetcher = fetch, now = new Date(), {
-  captureBreadth=false,companyReplayZip=null,companyCacheRead=null,companyCacheWrite=null
+  breadthOnly=false,captureBreadth=false,companyReplayZip=null,companyCacheRead=null,companyCacheWrite=null
 } = {}) {
   const [calendar, snapshot, suspensionEvidence] = await Promise.all([
     json(path.join(root, 'data/market/research-calendar.json')),
@@ -476,12 +483,13 @@ export async function collect(root, fetcher = fetch, now = new Date(), {
     json(path.join(root, 'config/verified-stock-trading-suspensions.json')).catch(error=>{if(error.code==='ENOENT')return null;throw error;})
   ]);
   const date = snapshot.tradeDateIso;
-  const sessions = calendar.dates?.slice(-Core.HISTORY_SESSIONS) ?? [];
+  const inWindow = breadthOnly ? breadthWindow : withinCollectionWindow;
+  const sessions = calendar.dates?.slice(breadthOnly ? -21 : -Core.HISTORY_SESSIONS) ?? [];
   if (!Core.validDate(date) || snapshot.marketCoverageReady !== true || calendar.verified !== true ||
       calendar.source !== 'https://www.twse.com.tw/exchangeReport/FMTQIK' ||
       calendar.sourceSnapshotHash !== snapshot.contentSha256 ||
       calendar.sourceSnapshotDate !== date || sessions.at(-1) !== date ||
-      !withinCollectionWindow(date, now, snapshot.marketCalendar)) {
+      !inWindow(date, now, snapshot.marketCalendar)) {
     throw Error('等候已完成且仍在盤後收集時段的上市櫃官方快照與交易日曆');
   }
 
@@ -554,12 +562,12 @@ export async function collect(root, fetcher = fetch, now = new Date(), {
   const suspensionNoticesUsed = [];
   const quoteIdentities=new Set(snapshot.rows.map(q=>q.market+':'+q.code));
   const reviewed = suspensionEvidence?.schema==='VERIFIED_STOCK_TRADING_SUSPENSIONS_V1'&&Array.isArray(suspensionEvidence.notices)?suspensionEvidence.notices:[];
-  const quoteStates = captureBreadth ? new Map() : null;
+  const quoteStates = (breadthOnly || captureBreadth) ? new Map() : null;
   for (const market of markets) {
     try {
       const { quotes, companies: companyFeed, status } = feeds[market];
       if (!quotes || !companyFeed || !status) continue;
-      if ([quotes, companyFeed, status].some(feed => !withinCollectionWindow(date, new Date(feed.receipt.retrievedAt), snapshot.marketCalendar))) {
+      if ([quotes, companyFeed, status].some(feed => !inWindow(date, new Date(feed.receipt.retrievedAt), snapshot.marketCalendar))) {
         throw Error('官方資料未於訊號日取得');
       }
       const { companies, reportDate } = companyFeed.verified ?? parseCompanies(companyFeed.rows, market, sessions);
@@ -575,7 +583,7 @@ export async function collect(root, fetcher = fetch, now = new Date(), {
           }
         }
       }
-      const halted = parseHalts(status.rows, market, date, status.receipt.retrievedAt, snapshot.marketCalendar);
+      const halted = parseHalts(status.rows, market, date, status.receipt.retrievedAt, snapshot.marketCalendar, inWindow);
       receipts.find(receipt => receipt.market === market && receipt.dataset === 'companies').date = reportDate;
       receipts.find(receipt => receipt.market === market && receipt.dataset === 'quotes').date = date;
       receipts.find(receipt => receipt.market === market && receipt.dataset === 'status').date = date;
@@ -640,6 +648,12 @@ export async function collect(root, fetcher = fetch, now = new Date(), {
       errors.push(market + ' 市場快照有 ' + missing.length + ' 檔代號未涵蓋：' +
         missing.slice(0, 10).map(row => row.code).join('、'));
     }
+  }
+  if (breadthOnly) {
+    if (errors.length) throw Error(errors.join('、'));
+    const breadth = buildPostmarketBreadth({date,snapshotHash:snapshot.contentSha256,sessions,receipts,universe,quoteStates});
+    if (!breadth?.markets.TWSE || !breadth?.markets.TPEX) throw Error('上市或上櫃普通股身分或來源未核對');
+    return {breadth,volumeRevisions,suspensionNoticesUsed};
   }
   const recoverySources = await reconcileMissingHistory(universe, sessions, histories, fetcher);
   const result = Core.scan(universe, sessions, errors.sort());

@@ -1,0 +1,86 @@
+name: Publish verified official postmarket breadth
+on:
+  workflow_dispatch:
+  workflow_call:
+  schedule:
+    # Fallback only. Official company and halt receipts must be captured on the session date.
+    - cron: '18 8,11,13,14 * * 1-5'
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+concurrency:
+  group: postmarket-breadth
+  cancel-in-progress: false
+jobs:
+  update:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    outputs:
+      publish: ${{ steps.save.outputs.publish }}
+      digest: ${{ steps.save.outputs.digest }}
+    steps:
+      - uses: actions/checkout@v4
+        with: {ref: main}
+      - uses: actions/setup-node@v4
+        with: {node-version: '24'}
+      - run: node --test scripts/tests/postmarket-breadth*.test.mjs
+      - id: collect
+        run: node scripts/update-postmarket-breadth.mjs
+      - id: save
+        if: steps.collect.outputs.state != 'WAITING'
+        env:
+          STATE: ${{ steps.collect.outputs.state }}
+        run: |
+          set -euo pipefail
+          if [[ "$STATE" == BUILT ]]; then
+            git add data/postmarket-breadth/
+            git config user.name 'github-actions[bot]'
+            git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+            git commit -m 'data: verify same-session TWSE and TPEx breadth'
+            for attempt in 1 2 3; do
+              git pull --rebase origin main
+              node scripts/update-postmarket-breadth.mjs --verify
+              git push origin HEAD:main && break
+              if [[ $attempt == 3 ]]; then exit 1; fi
+              sleep 3
+            done
+          else
+            node scripts/update-postmarket-breadth.mjs --verify
+          fi
+          file=data/postmarket-breadth/latest.json
+          if [[ "$STATE" == EXISTS ]] &&
+            curl --silent --fail --max-time 15 "https://isu9922004a.github.io/VIP-6-SEARCH-Delay/$file?run=$GITHUB_RUN_ID" -o /tmp/live-breadth &&
+            cmp -s /tmp/live-breadth "$file"; then
+            echo '同日資料已存在，正式網站內容一致' >> "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
+          echo "digest=$(sha256sum "$file" | cut -d ' ' -f 1)" >> "$GITHUB_OUTPUT"
+          echo 'publish=true' >> "$GITHUB_OUTPUT"
+  deploy:
+    needs: update
+    if: needs.update.outputs.publish == 'true'
+    uses: ./.github/workflows/deploy-data-pages.yml
+    with: {artifact-name: verified-postmarket-breadth}
+  verify-live:
+    needs: [update, deploy]
+    runs-on: ubuntu-latest
+    timeout-minutes: 4
+    steps:
+      - env:
+          EXPECTED: ${{ needs.update.outputs.digest }}
+        run: |
+          set -euo pipefail
+          for attempt in {1..6}; do
+            if curl --silent --fail --max-time 15 "https://isu9922004a.github.io/VIP-6-SEARCH-Delay/data/postmarket-breadth/latest.json?run=$GITHUB_RUN_ID-$attempt" -o /tmp/live &&
+              echo "$EXPECTED  /tmp/live" | sha256sum --check; then
+              echo "已發布，於 $(date -u -Iseconds) 核對正式廣度檔案一致" >> "$GITHUB_STEP_SUMMARY"
+              exit 0
+            fi
+            sleep 8
+          done
+          echo '::error::廣度已入庫，但正式發布未完成'
+          exit 1
