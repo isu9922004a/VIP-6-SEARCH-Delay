@@ -1,11 +1,12 @@
 // Display-only status. Never uses Actions run colour as proof, never changes a strategy.
 import {CHANGE_NAMES} from "./daily-changes-v1.mjs";
+import {marketWind} from "./market-context-v1.mjs";
 const iso=x=>typeof x==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(x)&&Number.isFinite(Date.parse(x))&&new Date(x).toISOString().slice(0,10)===x;
 const hex=x=>typeof x==='string'&&/^[a-f0-9]{64}$/.test(x);
 const validTime=x=>typeof x==='string'&&Number.isFinite(Date.parse(x));
 const sha=async t=>Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(t))),x=>x.toString(16).padStart(2,'0')).join('');
 const count=x=>Number.isInteger(x)&&x>=0?x:null;
-const entries=x=>x&&typeof x==='object'?Object.keys(x).length:0;
+const entries=x=>x&&typeof x==='object'&&!Array.isArray(x)?Object.keys(x).length:null;
 const cut=(target)=>Date.parse(target+'T08:30:00+08:00');
 const tp=new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Taipei',year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',hourCycle:'h23'});
 export function expectedStatusDate(index,now=new Date()){
@@ -13,7 +14,9 @@ export function expectedStatusDate(index,now=new Date()){
  if(index?.symbol!=='TAIEX'||cal?.verified!==true||!Number.isFinite(+now)||!Array.isArray(cal.dates)||!cal.dates.length||cal.dates.some((d,i)=>!iso(d)||i&&d<=cal.dates[i-1]))return null;
  const p=Object.fromEntries(tp.formatToParts(now).map(x=>[x.type,x.value]));
  const today=p.year+'-'+p.month+'-'+p.day;
- if(!String(cal.coverageYear).split('-').includes(p.year))return null;
+ const next=cal.nextYearEvidence;
+ const crossYear=next?.year===p.year&&iso(next.start)&&iso(next.end)&&today>=next.start&&today<=next.end&&hex(next.twse?.sourceSha256)&&hex(next.tpex?.sourceSha256)&&next.twse?.source==='https://openapi.twse.com.tw/v1/holidaySchedule/holidaySchedule'&&/^https:\/\/dsp\.tpex\.org\.tw\//.test(next.tpex?.source??'');
+ if((!String(cal.coverageYear).split('-').includes(p.year)&&!crossYear)||cal.dates.at(-1)<today)return null;
  // Even if the index close itself is stale, the verified calendar determines what is due.
  return cal.dates.filter(d=>d<today||d===today&&Number(p.hour)*60+Number(p.minute)>=900).at(-1)??null;
 }
@@ -41,6 +44,7 @@ export function classifyPublication({date,expected,sourceValid,partial=false,for
  if(!sourceValid)return {...base,reason:'資料日期一致，但來源或完整度尚未核對'};
  if(forecastTarget){
    if(!iso(forecastTarget)||forecastTarget<=expected||!Number.isFinite(cut(forecastTarget)))return {...base,reason:'下一交易日尚未核對'};
+   if(!actualTimestamp(publicReceipt,now)||Date.parse(publicReceipt)>=cut(forecastTarget)||(base.generatedAt&&Date.parse(publicReceipt)<Date.parse(base.generatedAt)))publicReceipt=null;
    if(base.generatedAt&&Date.parse(base.generatedAt)>=cut(forecastTarget))return {...base,state:'EXPIRED',reason:'產生時間已晚於開盤前截止；僅供歷史研究'};
    if(+now>=cut(forecastTarget))return {...base,state:'EXPIRED',publishedAt:publicReceipt??null,reason:publicReceipt?'已過開盤前截止；先前預測僅供歷史研究':'公開時間未核對或已過截止，今天沒有可用的新預測，暫不作進場參考'};
    if(!publicReceipt)return {...base,state:'PUBLISHED_UNPROVEN',reason:'同日研究資料已可讀，開盤前正式發布時間待核對；非進場參考'};
@@ -73,22 +77,26 @@ export async function loadDataStatus(readText,now=new Date()){
  const result=[];
  async function row(id,ok,{partial=false,forecast=false,target,reason,amount}={}){
    const d=docs[id],date=dateFor(id,d),a=auditOK?audit.features?.[id]:null;
+   if(forecast&&!iso(target))target=index?.tradingCalendar?.dates?.find(d=>d>expected);
    // A timestamp alone is not evidence. Audit claims must bind exact currently readable manifest bytes.
    const receipt=a&&raw[id]&&hex(a.sha256)&&a.sha256===await sha(raw[id])&&actualTimestamp(a.publishedAt,now)&&(!forecast||(iso(target)&&Date.parse(a.publishedAt)<cut(target)))?a.publishedAt:null;
    const item=classifyPublication({date,expected,sourceValid:!!ok,partial,forecastTarget:forecast?target||'INVALID':null,publicReceipt:receipt,generatedAt:d?.generatedAt,now,reason});
    if(item.state==='PENDING'&&a&&['RUNNING','FAILED','PUBLISH_PENDING','WAITING'].includes(a.state)){
     item.state=a.state;item.reason=auditReason(a.reason)||item.reason;
    }
-   if(forecast&&item.state!=='CURRENT'&&item.state!=='PUBLISHED_UNPROVEN'&&iso(target)&&+now>=cut(target)){
+   const expectedTarget=index?.tradingCalendar?.dates?.find(d=>d>expected);
+   if(forecast&&item.state!=='CURRENT'&&item.state!=='PUBLISHED_UNPROVEN'&&iso(expectedTarget)&&+now>=cut(expectedTarget)){
     item.state='EXPIRED';item.reason='已過開盤前截止；今天沒有可用的新預測，暫不作進場參考';
    }
-   result.push({id,label:labels[id],...item,target:iso(target)?target:null,amount:count(amount)});
+   result.push({id,label:labels[id],...item,target:iso(target)?target:null,amount:count(amount),lastSuccessDate:iso(a?.lastSuccessDate)&&a.lastSuccessDate<=expected?a.lastSuccessDate:null});
  }
  await row('market',marketOK,{amount:m?.rows?.length});
  await row('index',index?.completed===true&&index?.dailySeries?.at(-1)?.date===expected&&index?.dailySeries?.at(-1)?.close===index?.close);
- await row('research',marketOK&&r?.verified===true&&r?.schema==='OFFICIAL_RESEARCH_MANIFEST_V1'&&r.snapshotContentSha256===snapshotHash&&r.universe===m.rows.length,{amount:r?.universe});
+ await row('research',marketOK&&r?.verified===true&&r?.schema==='OFFICIAL_RESEARCH_MANIFEST_V1'&&r.snapshotContentSha256===snapshotHash&&r.universe===m.rows.length,{partial:r?.counts?.PENDING>0,amount:r?.counts?.READY??r?.universe});
  for(const [id,schema] of [['liquidity','STRATEGY_LIQUIDITY_V957'],['price','PRICE_WINDOW_V1'],['long','LONG_HISTORY_V1']]){
-  const d=docs[id];await row(id,d?.schema===schema&&alignedHist(d)&&await sealed(d),{amount:entries(d?.records)});
+  const d=docs[id],cov=id==='liquidity'?d?.counts?.swing?.PASS:id==='price'?d?.counts?.ALIGNED:d?.counts?.macd;
+  const partial=id==='liquidity'?(d?.counts?.swing?.DATA>0||d?.counts?.daytrade?.DATA>0):Number.isInteger(cov)&&cov<(m?.rows?.length??0);
+  await row(id,d?.schema===schema&&alignedHist(d)&&await sealed(d),{partial,amount:cov,reason:id==='liquidity'?'通過波段流動性門檻的檔數；其餘依原風控判斷':id==='price'?'已核對可比較價格及 ATR 的檔數；除權息／資料不足仍略過':'可核對 MACD／60日線的檔數；不表示全檔皆有252日歷史'});
  }
  const ch=docs.institutional;
  await row('institutional',ch?.schema==='V930_CHIPS_MANIFEST_V1'&&marketOK&&ch.sourceSnapshotHash===snapshotHash&&ch.verified===true&&ch.productionReady===true&&ch.releaseApproved===true,{partial:ch?.missing>0,amount:ch?.matched});
@@ -97,9 +105,10 @@ export async function loadDataStatus(readText,now=new Date()){
  await row('daily',dailyOK,{partial:!Array.isArray(daily?.strategies)||daily.strategies.some(x=>x.status!=='COMPARABLE'),reason:'逐套比較與法人／事件完整度請看原每日變動頁'});
  const context=docs.context,body=docs.contextBody;
  const contextOK=context?.schema==='MARKET_CONTEXT_RESEARCH_V1'&&alignedMarket(context)&&body?.date===context.date&&body?.snapshotHash===snapshotHash&&hex(context?.market?.sha256)&&raw.contextBody&&context.market.sha256===await sha(raw.contextBody);
- await row('context',contextOK,{partial:!(body?.wind?.TWSE&&body?.wind?.TPEX)||!body?.counts?.breakout||!body?.counts?.holders,amount:body?.counts?.universe,reason:'包含突破檢查、大額持股、產業熱度與大盤順逆風，依各項核對結果顯示'});
+ await row('context',contextOK,{partial:!(body?.wind?.TWSE&&body?.wind?.TPEX)||!Number.isInteger(body?.counts?.breakout)||!Number.isInteger(body?.counts?.holders)||!body?.counts?.oneWeek||!body?.counts?.fourWeek,amount:body?.counts?.universe,reason:'包含突破檢查、大額持股、產業熱度與大盤順逆風，依各項核對結果顯示'});
  const b=docs.breadth;
- await row('breadth',b?.schema==='OFFICIAL_POSTMARKET_BREADTH_V1'&&alignedHist(b)&&!!b?.markets?.TWSE&&!!b?.markets?.TPEX&&await sealed(b));
+ const wind=marketWind(b,snapshotHash,expected);
+ await row('breadth',b?.schema==='OFFICIAL_POSTMARKET_BREADTH_V1'&&alignedHist(b)&&!!wind.TWSE&&!!wind.TPEX&&await sealed(b));
  const k=docs.kronos,kf=docs.kronosFuture,ks=docs.kronosStatus;
  await row('kronos',k?.schema==='shitou-kronos-catalog-v1'&&marketOK&&!!k.targetDate&&entries(k.stocks)>0,{forecast:true,target:k?.targetDate,amount:entries(k?.stocks),reason:'原模型研究，非買賣指令'});
  await row('kronosFuture',kf?.schema==='shitou-kronos-future-catalog-v1'&&marketOK&&ks?.state==='READY'&&ks?.stage==='VERIFIED_LIVE'&&ks?.modelDate===expected&&ks?.identity===kf.identity,
@@ -120,7 +129,11 @@ export async function loadDataStatus(readText,now=new Date()){
    const q=docs[id];await row(id,q?.schema===schema&&marketRef(q),{partial:q?.complete!==true,amount:q?.evaluated});
  }
  const dt=docs.daytrade;
- await row('daytrade',dt?.rules==='nextday-daytrade-v1'&&marketRef(dt)&&hex(dt.contentSha256));
+ let daytradeOK=false;
+ if(dt?.rules==='nextday-daytrade-v1'&&dt.date===expected&&marketRef(dt)&&hex(dt.contentSha256)&&dt.path==='data/nextday-daytrade/archive/'+expected+'-'+dt.contentSha256+'.json'){
+  try{const body=await readText(dt.path),d=JSON.parse(body);daytradeOK=await sha(body)===dt.contentSha256&&d.marketSha256===snapshotHash&&d.scan?.complete===true;}catch{}
+ }
+ await row('daytrade',daytradeOK);
  const strategies=Object.entries(CHANGE_NAMES).map(([key,label])=>{const x=dailyOK?daily.strategies?.find(y=>y.id===Number(key)):null;return {id:Number(key),label,date:daily?.date??null,state:x?.status==='COMPARABLE'?'可比較':x?.status==='FIRST_SEEN'?'今日基準已建立':x?.status==='INCOMPARABLE'?'已封存，但兩日不可比較':'每日變動待核對'};});
  return {expected,checkedAt:now.toISOString(),features:result,strategies};
 }
@@ -130,7 +143,7 @@ export const timeText=stamp=>validTime(stamp)?tp.format(new Date(stamp)).replace
 export function statusLine(f){
  const date=f.date?'｜資料 '+f.date:'｜資料日期待核對';
  const time=f.publishedAt?'｜公開核對 '+timeText(f.publishedAt):f.generatedAt?'｜生成 '+timeText(f.generatedAt):'';
- return stateText(f.state)+'｜'+f.label+date+(f.amount===null?'':'｜'+f.amount.toLocaleString('zh-TW')+' 檔')+time+'\n  '+f.reason;
+ return stateText(f.state)+'｜'+f.label+date+(f.amount===null?'':'｜'+f.amount.toLocaleString('zh-TW')+' 檔')+time+(f.lastSuccessDate&&f.lastSuccessDate!==f.date?'｜上次成功 '+f.lastSuccessDate:'')+'\n  '+f.reason;
 }
 export function statusLines(s){
  return ['📅 資料狀態｜石頭少爺 V9.65','應更新至：'+(s.expected??'官方交易日曆待核對'),'本次查核：'+timeText(s.checkedAt),'以下日期為正式網站資料；生成時間≠正式發布時間。',...s.features.map(statusLine),'原14套策略｜每日變動封存（不是今日候選排名）',...s.strategies.map(x=>x.id+'｜'+x.label+'：'+x.state)];
