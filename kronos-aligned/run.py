@@ -19,7 +19,7 @@ def save(p,o):
     tmp.write_bytes(b);tmp.replace(p)
     return hashlib.sha256(b).hexdigest()
 def before_target(target):
-    return datetime.datetime.now(datetime.timezone.utc)<datetime.datetime.fromisoformat(target+'T00:00:00+08:00')
+    return datetime.datetime.now(datetime.timezone.utc)<datetime.datetime.fromisoformat(target+'T08:30:00+08:00')
 def gate(c,calendar):
     bars,future=prepare_future(c['source'],calendar)
     if signature(bars)!=c['historySignature'] or len(bars)!=c['lookback'] or bars[0]['date']!=c['inputStart'] or bars[-1]['date']!=c['inputEnd'] or future!=c['targetDates']:

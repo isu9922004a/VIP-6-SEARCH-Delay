@@ -2,6 +2,10 @@ name: Publish verified official postmarket breadth
 on:
   workflow_dispatch:
   workflow_call:
+    inputs:
+      defer-deploy:
+        type: boolean
+        default: false
   schedule:
     # Fallback only. Official company and halt receipts must be captured on the session date.
     - cron: '18 8,11,13,14 * * 1-5'
@@ -62,7 +66,7 @@ jobs:
           echo 'publish=true' >> "$GITHUB_OUTPUT"
   deploy:
     needs: update
-    if: needs.update.outputs.publish == 'true'
+    if: needs.update.outputs.publish == 'true' && !inputs.defer-deploy
     uses: ./.github/workflows/deploy-data-pages.yml
     with: {artifact-name: verified-postmarket-breadth}
   verify-live:

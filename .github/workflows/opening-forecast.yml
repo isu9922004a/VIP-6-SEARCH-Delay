@@ -1,5 +1,10 @@
 name: Verified next-session opening gap research
 on:
+  workflow_call:
+    inputs:
+      defer-deploy:
+        type: boolean
+        default: false
   workflow_dispatch:
   schedule:
     - cron: '00 14 * * 1-5'
@@ -70,7 +75,7 @@ jobs:
           echo "published=true" >> "$GITHUB_OUTPUT"
   deploy:
     needs: forecast
-    if: needs.forecast.outputs.published == 'true'
+    if: needs.forecast.outputs.published == 'true' && !inputs.defer-deploy
     permissions:
       contents: read
       pages: write

@@ -1,5 +1,10 @@
 name: Publish verified market context and weekly TDCC research
 on:
+  workflow_call:
+    inputs:
+      defer-deploy:
+        type: boolean
+        default: false
   workflow_dispatch:
   schedule:
     - cron: '55 12,14,15 * * 1-5'
@@ -40,7 +45,7 @@ jobs:
           echo 'changed=true' >> "$GITHUB_OUTPUT"
   deploy:
     needs: build
-    if: needs.build.outputs.changed == 'true'
+    if: needs.build.outputs.changed == 'true' && !inputs.defer-deploy
     permissions:
       contents: read
       pages: write

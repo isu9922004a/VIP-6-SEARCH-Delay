@@ -1,5 +1,10 @@
 name: Chronos-3 Mini verified same-window research
 on:
+  workflow_call:
+    inputs:
+      defer-deploy:
+        type: boolean
+        default: false
   workflow_dispatch:
   schedule:
     # Taiwan 23:10, after TimesFM and aligned Kronos; retry 23:40.
@@ -81,7 +86,7 @@ jobs:
           echo "published=true" >> "$GITHUB_OUTPUT"
   deploy:
     needs: inference
-    if: needs.inference.outputs.published == 'true'
+    if: needs.inference.outputs.published == 'true' && !inputs.defer-deploy
     permissions:
       contents: read
       pages: write
