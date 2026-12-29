@@ -46,7 +46,7 @@ test('institutional daily lookups are bounded, retain original candidate priorit
 test('market edge only reuses current verified snapshot, expires, bypasses and never serves stale success',async()=>{
  const W=(await import('../../market-worker.mjs')).default;
  const originalFetch=globalThis.fetch,OriginalDate=globalThis.Date,cacheDesc=Object.getOwnPropertyDescriptor(globalThis,'caches');
- const snapshot=JSON.parse(read('data/market/archive/2026-11-13.json'));
+ const snapshot=JSON.parse(read('scripts/fixtures/market-2026-11-13.json'));
  let clock=OriginalDate.parse('2026-11-13T11:00:00Z'),calls=0,puts=0,fail=false;
  const entries=new Map(),pending=[];
  const ctx={waitUntil(p){pending.push(p)}};

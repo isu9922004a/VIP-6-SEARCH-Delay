@@ -22,7 +22,9 @@ on:
     - cron: '27 23 * * 0-4'
 permissions:
   contents: write
-  actions: read
+  actions: write
+  pages: write
+  id-token: write
 concurrency:
   group: market-data-update
   cancel-in-progress: false
@@ -118,6 +120,17 @@ jobs:
             if git push origin HEAD:main; then exit 0; fi
           done
           exit 1
+  wake-derived:
+    needs: [prepare, update-market-snapshot]
+    if: always() && needs.prepare.result == 'success' && needs.update-market-snapshot.result == 'success'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions: {contents: read, actions: write}
+    steps:
+      - name: Start independent derived coordinator after committed official data
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh workflow run postclose-derived.yml --repo "$GITHUB_REPOSITORY" --ref main
   forecast:
     needs: [prepare, update-market-snapshot]
     if: always() && needs.prepare.result == 'success' && (needs.prepare.outputs.action == 'MODEL' || needs.update-market-snapshot.result == 'success')
