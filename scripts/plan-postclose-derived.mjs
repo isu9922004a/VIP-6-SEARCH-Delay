@@ -27,7 +27,7 @@ export function planDerived({market,history,historyHash,calendar,index,price,lon
   daily:!same(daily)||!Array.isArray(daily?.strategies)||daily.strategies.some(x=>x.status==='PENDING'),quant:!same(quant),
   timesfm:forecastOpen&&indexReady&&!tReady,aligned:forecastOpen&&indexReady&&(!aReady||!tReady),
   chronos:forecastOpen&&indexReady&&!historySame(chronos),
-  opening:forecastOpen&&!historySame(opening),reason:'官方來源已核對；只啟動需要的衍生任務'};
+  opening:forecastOpen&&indexReady&&!historySame(opening),reason:'官方來源已核對；只啟動需要的衍生任務'};
 }
 export function readPlan(root='.',now=new Date()){
  const read=p=>{try{return JSON.parse(readFileSync(resolve(root,p),'utf8'));}catch{return null;}};

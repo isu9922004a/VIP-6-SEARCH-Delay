@@ -81,6 +81,11 @@ jobs:
     if: always() && needs.plan.outputs.current == 'true' && (needs.price.result == 'success' || needs.quant.result == 'success' || needs.daily.result == 'success' || needs.context.result == 'success' || needs.breadth.result == 'success')
     uses: ./.github/workflows/deploy-data-pages.yml
     with: {artifact-name: postclose-derived-data}
+  data-pages-retry:
+    needs: [plan,data-pages]
+    if: always() && needs.plan.outputs.current == 'true' && (needs.data-pages.result == 'failure' || needs.data-pages.result == 'cancelled')
+    uses: ./.github/workflows/deploy-data-pages.yml
+    with: {artifact-name: postclose-derived-data-retry}
   timesfm:
     needs: [plan,long]
     if: always() && needs.plan.outputs.current == 'true' && needs.plan.outputs.timesfm == 'true' && (needs.long.result == 'success' || needs.long.result == 'skipped')
@@ -123,12 +128,12 @@ jobs:
     uses: ./.github/workflows/chronos-research.yml
     with: {defer-deploy: true}
   model-pages:
-    needs: [plan,early-model-pages,data-pages,aligned,chronos]
+    needs: [plan,early-model-pages,data-pages,data-pages-retry,aligned,chronos]
     if: always() && needs.plan.outputs.current == 'true' && (needs.aligned.result == 'success' || needs.chronos.result == 'success')
     uses: ./.github/workflows/deploy-data-pages.yml
     with: {artifact-name: postclose-comparison-models}
   audit:
-    needs: [plan,price,long,breadth,quant,daily,context,timesfm,opening,aligned,chronos,data-pages,early-model-pages,model-pages,early-audit]
+    needs: [plan,price,long,breadth,quant,daily,context,timesfm,opening,aligned,chronos,data-pages,data-pages-retry,early-model-pages,model-pages,early-audit]
     if: always() && needs.plan.outputs.current == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 12
