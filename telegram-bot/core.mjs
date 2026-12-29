@@ -1,3 +1,4 @@
+import {loadDataStatus,statusLines} from '../postclose-status-v965.mjs';
 import {parseObserve,observeButton,observeCommand,observeHelp,observeCallback,observeKeyboard,observeReply} from './market-context-menu.mjs';
 import {parseChanges,changesButton,changesHelp,changesCommand,changesReply,changesCallback,changesKeyboard} from './changes-menu.mjs';
 import {parseForecast,forecastButton,forecastHelp,forecastReply} from './timesfm-menu.mjs';
@@ -464,10 +465,15 @@ export async function manualDailyRanks(date,fetcher=runtimeFetch){
 export async function response(cmd,fetcher=runtimeFetch,now=new Date(),retryFetch){
  if(cmd.type==='help'||cmd.type==='start')return help;
  if(cmd.type==='strategy_menu')return strategyMenu;
+ // Prefer fresh public data rather than an older Worker binding/cache for the status report.
+ if(cmd.type==='status'){
+  const overview=await loadDataStatus(async path=>new TextDecoder().decode((await read(path,retryFetch||fetcher)).bytes),now);
+  return [...statusLines(overview),SITE+'data-status-v965.html'].join('\n');
+ }
  if(cmd.type==='observe'||cmd.type==='observe_help')return observeReply(cmd,{readText:async path=>new TextDecoder().decode((await read(path,retryFetch||fetcher)).bytes),now});
  if(cmd.type==='changes'||cmd.type==='changes_help')return changesReply(cmd,{readText:async path=>new TextDecoder().decode((await read(path,retryFetch||fetcher)).bytes),now});
  if(cmd.type==='forecast'||cmd.type==='forecast_help')return forecastReply(cmd,{read:path=>read(path,retryFetch||fetcher),sha256,expectedSession,now});
- const daily=cmd.type==='daily'||cmd.type==='status';
+ const daily=cmd.type==='daily';
  const reportFetch=(daily&&retryFetch)||fetcher;
  try{
   const entry=await entryReply(cmd,async path=>new TextDecoder().decode((await read(path,retryFetch||fetcher)).bytes),now);
@@ -482,10 +488,6 @@ export async function response(cmd,fetcher=runtimeFetch,now=new Date(),retryFetc
    const count=ranks.filter(x=>x.ready).length;
    const complete=ranks.filter(x=>x.complete).length;
    const status='盤後日期：'+market.date+'\n同日正式榜單：'+count+'/6 套已核驗（完整 '+complete+'、部分 '+(count-complete)+'）';
-   if(cmd.type==='status'){
-    const statuses=ranks.map(x=>x.strategy+'｜'+x.name+'：'+(x.ready?(x.complete?'完整市場核驗':'部分市場核驗'):'尚未核驗'));
-    return [status,...statuses,SITE].join('\n');
-   }
    return guideReport(['盤後日報｜'+status,market.text,...ranks.map(x=>x.text)].join('\n\n'),market.date,reportFetch,{daily:true});
   }
   if(cmd.type==='stock')return await getStock(cmd.code,market.date,fetcher,cmd);

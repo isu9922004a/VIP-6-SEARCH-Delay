@@ -1,0 +1,15 @@
+<!doctype html>
+<html lang="zh-Hant-TW">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>資料狀態｜石頭少爺 Agent V9.65</title>
+<style>
+:root{color-scheme:light;background:#f4f7fb;color:#15253c;font:16px/1.55 system-ui,sans-serif}body{margin:0}main{max-width:900px;margin:auto;padding:18px}h1{font-size:1.5rem;margin:.8rem 0 .4rem}h2{font-size:1.15rem;margin:1.5rem 0 .5rem}.top{display:flex;flex-wrap:wrap;gap:8px}a,button{background:#162438;color:#ffe2a1;border:1px solid #3b506d;border-radius:9px;padding:10px 14px;font:inherit;text-decoration:none;font-weight:650;cursor:pointer}.muted{color:#506080}.summary{padding:14px;border:1px solid #d1dae6;border-radius:14px;background:white}.rows{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(260px,100%),1fr));gap:10px;margin:12px 0}.card{background:white;border:1px solid #d1dae6;border-left:5px solid #ba790c;border-radius:11px;padding:12px;overflow-wrap:anywhere}.card[data-state="CURRENT"]{border-left-color:#25714a}.card[data-state="FAILED"]{border-left-color:#a82e36}.label{font-weight:750;margin:0}.details{font-size:.9rem;margin:.3rem 0 0}.strategy{margin:.3rem 0;padding:6px 10px;border-bottom:1px solid #cad6e2}button:disabled{opacity:.6;cursor:wait}
+</style>
+</head><body><main><div class="top"><a href="./">返回石頭少爺首頁</a><button id="refresh" type="button">重新核對</button></div>
+<h1>📅 盤後資料狀態</h1><div class="summary" id="summary" role="status" aria-live="polite">正在核對官方交易日曆與正式網站資料。</div>
+<p class="muted">只有同一交易日且來源一致的正式資料才能標示已更新；資料不足的個別股票仍可能無法查詢。AI 預測與模型研究不等於買進訊號。</p>
+<h2>各功能資料日期</h2><div id="features" class="rows"></div>
+<h2>原 14 套策略｜每日變動封存</h2><p class="muted">兩日完整且同口徑才可比較。這裡不是當日候選排名，原策略條件不變。</p><div id="strategies"></div>
+<p class="muted">生成時間和正式公開時間不同；沒有核對過公開時間就不宣稱準時。預測逾開盤前截止，暫不作進場參考。</p>
+</main><script type="module" src="./data-status-v965-ui.mjs"></script></body></html>

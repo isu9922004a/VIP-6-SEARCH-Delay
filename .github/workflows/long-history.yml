@@ -1,5 +1,10 @@
 name: Verify long-horizon stock context
 on:
+  workflow_call:
+    inputs:
+      defer-deploy:
+        type: boolean
+        default: false
   workflow_dispatch:
   workflow_run:
     workflows: ['Update TWSE TPEx market snapshot']
@@ -46,7 +51,7 @@ jobs:
             try{const {contentSha256:h,...b}=JSON.parse(fs.readFileSync('data/long-history/shards/'+m+'-'+k+'.json'));return h===sha(JSON.stringify(b))&&b.rootContentSha256===contentSha256;}catch{return false;}
           }));
           const same=shardsReady&&contentSha256===sha(JSON.stringify(body))&&old?.schema==='LONG_HISTORY_V1'&&old.date===m.tradeDateIso&&old.snapshotHash===m.contentSha256&&old.historyManifestHash===sha(fs.readFileSync('data/research/manifest.json'));
-          const due=ready&&(process.env.GITHUB_EVENT_NAME!=='workflow_run'||!same);
+          const due=ready&&((process.env.GITHUB_EVENT_NAME!=='workflow_run' && '${{ inputs.defer-deploy }}'!=='true')||!same);
           fs.appendFileSync(process.env.GITHUB_OUTPUT,'run='+due+'\nrefresh='+(!same)+'\n');
           console.log(due?'LONG_HISTORY_DUE':ready?'LONG_HISTORY_ALREADY_CURRENT':'LONG_HISTORY_PENDING_CURRENT_RESEARCH');
           NODE
@@ -102,7 +107,7 @@ jobs:
           echo 'changed=true' >> "$GITHUB_OUTPUT"
   deploy:
     needs: verify
-    if: needs.verify.outputs.changed == 'true'
+    if: needs.verify.outputs.changed == 'true' && !inputs.defer-deploy
     permissions:
       contents: read
       pages: write

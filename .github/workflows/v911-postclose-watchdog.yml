@@ -20,7 +20,7 @@ on:
     - cron: '47 10-14 * * 1'
 permissions:
   contents: write
-  actions: read
+  actions: write
   pages: write
   id-token: write
 jobs:

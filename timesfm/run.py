@@ -57,6 +57,8 @@ def main():
     source=data["source"]
     dates=source["targetDates"]
     assert len(dates)==20 and all(d>source["asOf"] for d in dates) and dates==sorted(set(dates))
+    deadline=dt.datetime.fromisoformat(dates[0]+"T08:30:00+08:00")
+    assert dt.datetime.now(dt.timezone.utc)<deadline,"FORECAST_DEADLINE_EXPIRED"
     assert md.version("timesfm")==LOCK["packageVersion"]
     import torch
     import timesfm
@@ -84,6 +86,7 @@ def main():
     unavailable=dict(data["unavailable"])
     candidates=data["candidates"]
     for offset in range(0,len(candidates),args.batch):
+        assert dt.datetime.now(dt.timezone.utc)<deadline,"FORECAST_DEADLINE_EXPIRED"
         group=candidates[offset:offset+args.batch]
         values=[]
         for x in group:
@@ -96,7 +99,7 @@ def main():
         with torch.inference_mode():
             _,q=model.forecast(horizon=20,inputs=list(values))
         elapsed=time.monotonic()-started
-        assert len(q)==len(group)
+        assert len(q)==len(group) and dt.datetime.now(dt.timezone.utc)<deadline
         for x,a,pred in zip(group,values,q):
             c=x["symbol"]
             ident={k:x[k] for k in ("symbol","market","asOf","snapshotHash","historyManifestHash","archiveSha256")}
@@ -121,6 +124,7 @@ def main():
             catalog[c]={"path":path,"sha256":hash_,"market":x["market"],"asOf":x["asOf"]}
             ledger.append(body)
         print(f"Inference {min(offset+args.batch,len(candidates))}/{len(candidates)}; READY={len(catalog)} batch={elapsed:.2f}s",flush=True)
+    assert dt.datetime.now(dt.timezone.utc)<deadline,"FORECAST_DEADLINE_EXPIRED"
     if not catalog:
         raise RuntimeError("No actual forecasts; preserving existing publication")
     for c,record in unavailable.items():

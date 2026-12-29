@@ -1,5 +1,10 @@
 name: Publish daily strategy changes and official reminders
 on:
+  workflow_call:
+    inputs:
+      defer-deploy:
+        type: boolean
+        default: false
   workflow_dispatch:
   schedule:
     # Independent of the core market chain; retry as dated releases finish.
@@ -49,7 +54,7 @@ jobs:
           echo 'changed=true' >> "$GITHUB_OUTPUT"
   deploy:
     needs: build
-    if: needs.build.outputs.changed == 'true'
+    if: needs.build.outputs.changed == 'true' && !inputs.defer-deploy
     permissions:
       contents: read
       pages: write

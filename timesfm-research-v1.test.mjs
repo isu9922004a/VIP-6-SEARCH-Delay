@@ -29,7 +29,7 @@ test('supplemental Kronos only opens an independently sealed identical official 
  const paired=await readPair();assert.equal(paired.kronos.source,'ALIGNED_KRONOS_SUPPLEMENT');assert.equal(paired.kronos.horizons[0].median,94);
  assert.equal(compareTimesfm(paired).state,'COMPARABLE');assert.equal(compareTimesfm(paired).rows[0].direction,'方向不一致');
  for(const [kc,rc,missing] of [[{lookback:160},{}],[{historySignature:'22222222'},{}],[{timesfmSha256:h},{}],[{state:'PENDING'},{}],
-  [{execution:{...k.execution,simulation:true}},{}],[{execution:{...k.execution,generatedAt:'2026-12-28T00:00:00+08:00'}},{}],
+  [{execution:{...k.execution,simulation:true}},{}],[{execution:{...k.execution,generatedAt:'2026-12-28T08:30:00+08:00'}},{}],
   [{execution:{...k.execution,inputCutoff:'2026-12-23T13:30:00+08:00'}},{}],[{execution:{...k.execution,sampleCount:1}},{}],[{execution:{...k.execution,validCloseSampleCount:149}},{}],[{execution:{...k.execution,validSampleCount:149}},{}],[{execution:{...k.execution,invalidOhlcCount:3001}},{}],
   [{execution:{...k.execution,modelWeightsSHA256:h}},{}],[{tradeAllowed:true},{}],[{targetDates:[...targetDates].reverse()},{}],
   [{},{sha256:h}],[{},{timesfmSha256:h}],[{},{path:'../fake.json'}],[{},{asOf:'2026-12-23'}],[{},{},true]]){

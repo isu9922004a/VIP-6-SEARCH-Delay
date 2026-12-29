@@ -1,5 +1,10 @@
 name: Publish Strategy 11, 12 and 5D Performance
 on:
+  workflow_call:
+    inputs:
+      defer-deploy:
+        type: boolean
+        default: false
   workflow_dispatch:
   workflow_run:
     workflows: ['Update TWSE TPEx market snapshot']
@@ -41,6 +46,7 @@ jobs:
           git pull --rebase origin main
           git push origin HEAD:main
   deploy:
+    if: "!inputs.defer-deploy"
     needs: build
     permissions:
       contents: read

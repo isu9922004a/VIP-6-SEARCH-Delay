@@ -1,5 +1,10 @@
 name: Verify 26-session stock price windows
 on:
+  workflow_call:
+    inputs:
+      defer-deploy:
+        type: boolean
+        default: false
   workflow_dispatch:
   push:
     branches: [main]
@@ -37,7 +42,7 @@ jobs:
         id: publish
         run: |
           set -euo pipefail
-          if [[ "$GITHUB_EVENT_NAME" == workflow_run && -f data/price-check/latest.json ]] && node --input-type=module - <<'NODE'
+          if [[ ( "$GITHUB_EVENT_NAME" == workflow_run || "${{ inputs.defer-deploy }}" == true ) && -f data/price-check/latest.json ]] && node --input-type=module - <<'NODE'
           import fs from 'node:fs';
           import {createHash} from 'node:crypto';
           const sha=b=>createHash('sha256').update(b).digest('hex');
@@ -66,7 +71,7 @@ jobs:
           echo 'changed=true' >> "$GITHUB_OUTPUT"
   deploy:
     needs: verify
-    if: needs.verify.outputs.changed == 'true'
+    if: needs.verify.outputs.changed == 'true' && !inputs.defer-deploy
     permissions:
       contents: read
       pages: write

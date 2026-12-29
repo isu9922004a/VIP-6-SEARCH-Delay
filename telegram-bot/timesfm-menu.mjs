@@ -132,8 +132,10 @@ export async function forecastReply(cmd,{read,sha256,expectedSession,now}){
   }
   const chronos=result?.state==='READY'?await loadChronosResearch(readText,context,result):null;
   const formatted=formatForecast(result,{code,date,close:raw.close,name:raw.name},chronos);
-  if(code==='TAIEX')return formatted;
+  const ended=Number(now)>=Date.parse(targetDates[0]+'T08:30:00+08:00');
+  const display=ended?'⚠️ 已過開盤前截止，以下僅供先前研究，不作今天進場參考。\n\n'+formatted:formatted;
+  if(code==='TAIEX')return display;
   const opening=await loadOpeningForecast(readText,context,now);
-  return formatted+'\n\n🔮 明日開盤作戰卡\n'+openingForecastLines(opening).join('\n')+'\n👉 進場條件及停損試算：/entry '+code;
+  return display+'\n\n🔮 明日開盤作戰卡\n'+openingForecastLines(opening).join('\n')+'\n👉 進場條件及停損試算：/entry '+code;
  }catch{return pending(code,date);}
 }

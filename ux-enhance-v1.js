@@ -4,7 +4,19 @@
  */
 (function (root) {
   'use strict';
-  if (typeof document === 'undefined' || !root.ShitouStrategyEnhanceV1) return;
+  if (typeof document === 'undefined') return;
+  // Display-only navigation; independent of market indicator rendering.
+  function addDataStatusLink() {
+    const anchor=document.getElementById('reloadPageButton');
+    if (!anchor || document.getElementById('postcloseDataStatusLink')) return;
+    const link=document.createElement('a');
+    link.id='postcloseDataStatusLink'; link.className='mini-btn';
+    link.href='./data-status-v965.html'; link.textContent='📅 資料狀態';
+    anchor.insertAdjacentElement('afterend',link);
+  }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded',addDataStatusLink);
+  else addDataStatusLink();
+  if (!root.ShitouStrategyEnhanceV1) return;
 
   const S = root.ShitouStrategyEnhanceV1;
   const esc = (s) =>

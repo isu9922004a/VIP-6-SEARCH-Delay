@@ -3,10 +3,12 @@
 import {readFileSync,writeFileSync} from 'node:fs';
 import {resolve} from 'node:path';
 import {createHash} from 'node:crypto';
+import {assertForecastDeadline} from '../forecast-deadline.mjs';
 import {prepare,comparableBars} from '../timesfm/prepare.mjs';
 const sha=b=>createHash('sha256').update(b).digest('hex');
 export async function prepareOpening(root='.'){
  const p=await prepare(root,process.env.TIMESFM_ARCHIVE_FALLBACK);
+ assertForecastDeadline(p.source.targetDates[0]);
  const read=p=>readFileSync(resolve(root,p));
  const market=JSON.parse(read('data/market/latest.json'));
  const manifest=JSON.parse(read('data/research/manifest.json'));

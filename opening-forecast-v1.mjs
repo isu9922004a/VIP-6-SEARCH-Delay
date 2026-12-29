@@ -49,7 +49,7 @@ export function openingForecastLines(v){
  if(v?.state!=='READY')return ['AI 預估開盤價：暫不列價，資料或模型核驗未完成（不沿用舊資料）。'];
  const s=v.validation,better=s.maeGapPct<s.flatMaeGapPct&&s.maeGapPct<s.medianMaeGapPct;
  return [
-  (v.expired?'已到開盤前試撮時段（以下是先前預測，非即時行情）｜':'下一交易日｜')+v.target,
+  (v.expired?'今天沒有可用的新開盤預測；以下僅為歷史估計，非即時行情，不作進場參考｜':'下一交易日｜')+v.target,
   'AI 預估開盤約 '+fmt(v.median)+' 元；可能範圍 '+fmt(v.p10)+'～'+fmt(v.p90)+' 元（不是收盤預測）。',
   '單純用前次收盤估計：'+fmt(v.close)+' 元。',
   '歷史測試 '+s.stocks+' 檔／'+s.dates+' 日／'+s.examples+' 筆：AI平均誤差 '+s.maeGapPct.toFixed(3)+'%，昨收基準 '+s.flatMaeGapPct.toFixed(3)+'%。'+(better?'這段歷史測試較低，仍未有長期獨立驗證。':'AI 尚未優於簡單基準，不可用預測價直接進場。'),

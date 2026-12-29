@@ -12,7 +12,7 @@ def write(p,v):
     p.parent.mkdir(parents=True,exist_ok=True)
     b=(json.dumps(v,ensure_ascii=False,separators=(',',':'),allow_nan=False)+'\n').encode()
     p.write_bytes(b);return digest(b)
-def cutoff(date):return dt.datetime.fromisoformat(date+'T00:00:00+08:00')
+def cutoff(date):return dt.datetime.fromisoformat(date+'T08:30:00+08:00')
 def now():return dt.datetime.now(dt.timezone.utc)
 def extract(raw,levels,dates):
     a=np.asarray(raw,dtype='<f4')

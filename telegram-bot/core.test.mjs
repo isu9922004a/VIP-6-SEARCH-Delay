@@ -84,7 +84,9 @@ test('stock name and daily use verified archive only',async t=>{
  for(const n of [1,3])assert.match(daily,new RegExp(`^📌 ${n}｜[^\n]+ 盤後\n正式榜單尚未核驗`,'m'));
  assert.doesNotMatch(daily,/\\n/);
  const status=await response(parse('/status'),f,now);
- assert.match(status,/(?:\n[1-6]｜[^\n]+){6}\nhttps:/);
+ assert.match(status,/應更新至：/);
+ for(let n=1;n<=14;n++)assert.match(status,new RegExp('\\n'+n+'｜[^\\n]+'));
+ assert.match(status,/data-status-v965\.html$/);
 });
 test('a fresh partial daily report reads the history manifest once for all six ranks',async t=>{
  const {readFile}=await import('node:fs/promises');

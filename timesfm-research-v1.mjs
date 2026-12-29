@@ -23,7 +23,7 @@ async function loadAlignedKronos(readText,f,parentReceipt,identity){
   const body=await readText(expectedPath);
   if(typeof body!=='string'||body.length>150000||await sha256(body)!==r.sha256)return null;
   const k=JSON.parse(body),e=k.execution;
-  const cutoff=Date.parse(f.asOf+'T13:30:00+08:00'),beforeTarget=Date.parse(f.targetDates[0]+'T00:00:00+08:00');
+  const cutoff=Date.parse(f.asOf+'T13:30:00+08:00'),beforeTarget=Date.parse(f.targetDates[0]+'T08:30:00+08:00');
   if(k.schema!=='shitou-timesfm-kronos-aligned-v1'||k.state!=='READY'||!identity(k)||
      k.timesfmSha256!==parentReceipt.sha256||k.historySignature!==f.historySignature||
      k.lookback!==f.lookback||k.inputStart!==f.inputStart||k.inputEnd!==f.inputEnd||k.sameWindow!==true||

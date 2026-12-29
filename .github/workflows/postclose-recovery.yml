@@ -11,7 +11,7 @@ on:
   schedule:
     # Independent heartbeat; official calendar prevents weekend/holiday guessing.
     - cron: '21,51 6-23 * * *'
-permissions: {contents: write, actions: read, pages: write, id-token: write}
+permissions: {contents: write, actions: write, pages: write, id-token: write}
 concurrency:
   group: postclose-recovery
   cancel-in-progress: false

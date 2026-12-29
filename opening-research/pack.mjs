@@ -2,6 +2,7 @@ import {readFileSync,writeFileSync,mkdirSync} from 'node:fs';
 import {resolve,dirname} from 'node:path';
 import {createHash} from 'node:crypto';
 import assert from 'node:assert/strict';
+import {assertForecastDeadline} from '../forecast-deadline.mjs';
 import {validOpeningRecord,loadOpeningForecast} from '../opening-forecast-v1.mjs';
 const [,,inputPath,outPath]=process.argv;
 const x=JSON.parse(readFileSync(inputPath,'utf8')),root=resolve(outPath);
@@ -9,6 +10,7 @@ const manifest=JSON.parse(readFileSync('data/research/manifest.json','utf8')),mt
 const sha=b=>createHash('sha256').update(b).digest('hex'), mh=sha(readFileSync('data/research/manifest.json'));
 assert.equal(x.asOf,mt.tradeDateIso);assert.equal(x.snapshotHash,mt.contentSha256);assert.equal(x.historyManifestHash,mh);
 const cal=JSON.parse(readFileSync('data/kronos/calendar.json','utf8'));assert.equal(x.target,cal.dates.find(d=>d>x.asOf));assert.equal(x.calendarSha256,sha(readFileSync('data/kronos/calendar.json')));
+assertForecastDeadline(x.target);
 const data=Object.entries(x.records),unavail=Object.keys(x.unavailable);assert.equal(new Set([...data.map(([k])=>k),...unavail]).size,Object.keys(manifest.stocks).length);
 const shared={asOf:x.asOf,target:x.target,snapshotHash:x.snapshotHash,historyManifestHash:x.historyManifestHash};
 const shards={},all={};

@@ -1,5 +1,10 @@
 name: Kronos same verified-window comparison research
 on:
+  workflow_call:
+    inputs:
+      defer-deploy:
+        type: boolean
+        default: false
   workflow_dispatch:
   schedule:
     # Taiwan 22:40 and 23:35, after independently generated TimesFM release.
@@ -130,7 +135,7 @@ jobs:
           echo "published=true" >> "$GITHUB_OUTPUT"
   deploy:
     needs: publish
-    if: needs.publish.outputs.published == 'true'
+    if: needs.publish.outputs.published == 'true' && !inputs.defer-deploy
     permissions:
       contents: read
       pages: write
