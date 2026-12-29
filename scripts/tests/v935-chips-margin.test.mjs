@@ -60,3 +60,14 @@ test('production can omit pending credit, but strict mode and altered data remai
  await assert.rejects(marginForPublication({...opts,
   fetcher:async url=>Response.json(url.includes('tpex')?{...tp,date:'20261203'}:pending)},true),/日期不符/);
 });
+
+test('TPEx abbreviated heading retains exact schema, identity, both dates and uniqueness',()=>{
+ const doc=structuredClone(tp),table=doc.tables[0];
+ table.title='融資融券餘額';
+ assert.deepEqual(parseOfficialMargin(doc,'TPEX',date).get('1240'),[11,11,0,0]);
+ for(const patch of [{title:'融資融券餘額（估計）'},{date:'115/12/03'},
+  {fields:table.fields.slice(1)},{data:[...table.data,...table.data]}])
+  assert.throws(()=>parseOfficialMargin({...doc,tables:[{...table,...patch}]},'TPEX',date));
+ assert.throws(()=>parseOfficialMargin(doc,'TWSE',date));
+ assert.throws(()=>parseOfficialMargin(doc,'TPEX',base));
+});

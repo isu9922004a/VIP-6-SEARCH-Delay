@@ -19,7 +19,12 @@ export function parseOfficialMargin(doc,market,date){
  if(market==='TWSE'){
    assert.deepEqual(t.groups?.slice(0,3),[{title:'股票',span:2},{title:'融資',span:6},{title:'融券',span:6}]);
    assert.ok(t.title.startsWith(roc.replace('/','年').replace('/','月')+'日 融資融券彙總'));
- }else{assert.equal(t.date,roc);assert.equal(t.title,'上櫃股票融資融券餘額');}
+ }else{
+   // TPEx also serves the abbreviated heading. Keep the exact two dates
+   // and all 20 ordered column names mandatory for either report layout.
+   assert.equal(t.date,roc);
+   assert.ok(['上櫃股票融資融券餘額','融資融券餘額'].includes(t.title),'上櫃信用報表名稱不符');
+ }
  const out=new Map(),seen=new Set(),idx=market==='TWSE'?[5,6,11,12]:[2,6,10,14];
  assert.ok(Array.isArray(t.data)&&t.data.length>0,'信用交易報告缺個股明細');
  for(const row of t.data){
