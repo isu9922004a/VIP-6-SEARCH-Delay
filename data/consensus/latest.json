@@ -4,6 +4,18 @@
   "marketSha256": "d13655fef251cc0da6aea605de57e1b437815010bc43dfbd8306204065300033",
   "activeStrategies": [
     {
+      "name": "1｜主升段",
+      "count": 0
+    },
+    {
+      "name": "2｜隔日當沖",
+      "count": 0
+    },
+    {
+      "name": "3｜強勢飆股",
+      "count": 8
+    },
+    {
       "name": "4｜主力生命線",
       "count": 0
     },
@@ -13,7 +25,7 @@
     },
     {
       "name": "6｜強化 MACD+",
-      "count": 0
+      "count": 8
     },
     {
       "name": "10｜10天均線N字勾",
@@ -29,7 +41,74 @@
     }
   ],
   "redFlagCheckReady": true,
-  "totalMatches": 0,
-  "candidates": [],
+  "totalMatches": 3,
+  "candidates": [
+    {
+      "code": "3596",
+      "name": "智易",
+      "market": "TWSE",
+      "industry": "通信網路業",
+      "close": 210,
+      "pct": -2.1,
+      "hitCount": 2,
+      "strategies": [
+        "3｜強勢飆股",
+        "12｜高檔旗形"
+      ],
+      "stopLoss": 193.13,
+      "tag": "NEAR_RESISTANCE",
+      "label": "離前高壓力太近，小心遇壓",
+      "high60": 220,
+      "rr": 0.59,
+      "lowRrWarning": true,
+      "redFlag": false,
+      "safetyLabel": "✅ 目前無官方異常警示",
+      "plainSummary": "同時被 2 種選股方法看中（3｜強勢飆股、12｜高檔旗形）"
+    },
+    {
+      "code": "5212",
+      "name": "凌網",
+      "market": "TPEX",
+      "industry": "資訊服務業",
+      "close": 80.4,
+      "pct": 1.9,
+      "hitCount": 2,
+      "strategies": [
+        "3｜強勢飆股",
+        "12｜高檔旗形"
+      ],
+      "stopLoss": 71.2,
+      "tag": "NEAR_RESISTANCE",
+      "label": "離前高壓力太近，小心遇壓",
+      "high60": 92.1,
+      "rr": 1.27,
+      "lowRrWarning": true,
+      "redFlag": false,
+      "safetyLabel": "✅ 目前無官方異常警示",
+      "plainSummary": "同時被 2 種選股方法看中（3｜強勢飆股、12｜高檔旗形）"
+    },
+    {
+      "code": "5388",
+      "name": "中磊",
+      "market": "TWSE",
+      "industry": "通信網路業",
+      "close": 113,
+      "pct": 0.44,
+      "hitCount": 2,
+      "strategies": [
+        "3｜強勢飆股",
+        "12｜高檔旗形"
+      ],
+      "stopLoss": 104.58,
+      "tag": "NEAR_RESISTANCE",
+      "label": "離前高壓力太近，小心遇壓",
+      "high60": 114.5,
+      "rr": 0.18,
+      "lowRrWarning": true,
+      "redFlag": false,
+      "safetyLabel": "✅ 目前無官方異常警示",
+      "plainSummary": "同時被 2 種選股方法看中（3｜強勢飆股、12｜高檔旗形）"
+    }
+  ],
   "note": "這裡列出今天「同時被 2 種以上選股方法挑中」的股票，並自動幫你檢查有沒有官方注意／處置紅燈。"
 }
