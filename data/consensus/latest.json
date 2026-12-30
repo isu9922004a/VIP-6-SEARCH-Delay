@@ -4,8 +4,20 @@
   "marketSha256": "13c29242bcec77745592ca6129fe23989f5d48393bbd74e012562827303664aa",
   "activeStrategies": [
     {
-      "name": "4｜主力生命線",
+      "name": "1｜主升段",
       "count": 0
+    },
+    {
+      "name": "2｜隔日當沖",
+      "count": 0
+    },
+    {
+      "name": "3｜強勢飆股",
+      "count": 7
+    },
+    {
+      "name": "4｜主力生命線",
+      "count": 5
     },
     {
       "name": "5｜帶量突破月線",
@@ -13,7 +25,7 @@
     },
     {
       "name": "6｜強化 MACD+",
-      "count": 0
+      "count": 8
     },
     {
       "name": "10｜10天均線N字勾",

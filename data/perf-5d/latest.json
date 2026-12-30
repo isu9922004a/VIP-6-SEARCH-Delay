@@ -48,9 +48,9 @@
     "results": [
       {
         "strategy": 1,
-        "archivedDays": 16,
-        "partialDays": 13,
-        "missingRankDays": 14,
+        "archivedDays": 17,
+        "partialDays": 14,
+        "missingRankDays": 13,
         "signals": 0,
         "horizons": {
           "t1": {
@@ -123,9 +123,9 @@
       },
       {
         "strategy": 2,
-        "archivedDays": 16,
+        "archivedDays": 17,
         "partialDays": 0,
-        "missingRankDays": 14,
+        "missingRankDays": 13,
         "signals": 0,
         "horizons": {
           "t1": {
@@ -198,10 +198,10 @@
       },
       {
         "strategy": 3,
-        "archivedDays": 16,
-        "partialDays": 16,
-        "missingRankDays": 14,
-        "signals": 105,
+        "archivedDays": 17,
+        "partialDays": 17,
+        "missingRankDays": 13,
+        "signals": 112,
         "horizons": {
           "t1": {
             "baseline": {
@@ -223,7 +223,7 @@
             "skipped": 26,
             "breakoutSamples": 50,
             "missing": 18,
-            "immature": 0
+            "immature": 7
           },
           "t3": {
             "baseline": {
@@ -245,7 +245,7 @@
             "skipped": 25,
             "breakoutSamples": 43,
             "missing": 19,
-            "immature": 13
+            "immature": 20
           },
           "t5": {
             "baseline": {
@@ -267,16 +267,16 @@
             "skipped": 24,
             "breakoutSamples": 42,
             "missing": 19,
-            "immature": 19
+            "immature": 26
           }
         }
       },
       {
         "strategy": 4,
-        "archivedDays": 16,
-        "partialDays": 16,
-        "missingRankDays": 14,
-        "signals": 23,
+        "archivedDays": 17,
+        "partialDays": 17,
+        "missingRankDays": 13,
+        "signals": 26,
         "horizons": {
           "t1": {
             "baseline": {
@@ -298,7 +298,7 @@
             "skipped": 2,
             "breakoutSamples": 0,
             "missing": 9,
-            "immature": 0
+            "immature": 3
           },
           "t3": {
             "baseline": {
@@ -320,7 +320,7 @@
             "skipped": 2,
             "breakoutSamples": 0,
             "missing": 9,
-            "immature": 0
+            "immature": 3
           },
           "t5": {
             "baseline": {
@@ -342,16 +342,16 @@
             "skipped": 2,
             "breakoutSamples": 0,
             "missing": 9,
-            "immature": 1
+            "immature": 4
           }
         }
       },
       {
         "strategy": 5,
-        "archivedDays": 16,
-        "partialDays": 16,
-        "missingRankDays": 14,
-        "signals": 36,
+        "archivedDays": 17,
+        "partialDays": 17,
+        "missingRankDays": 13,
+        "signals": 40,
         "horizons": {
           "t1": {
             "baseline": {
@@ -373,7 +373,7 @@
             "skipped": 8,
             "breakoutSamples": 15,
             "missing": 4,
-            "immature": 0
+            "immature": 4
           },
           "t3": {
             "baseline": {
@@ -395,7 +395,7 @@
             "skipped": 8,
             "breakoutSamples": 14,
             "missing": 4,
-            "immature": 4
+            "immature": 8
           },
           "t5": {
             "baseline": {
@@ -417,16 +417,16 @@
             "skipped": 8,
             "breakoutSamples": 13,
             "missing": 3,
-            "immature": 6
+            "immature": 10
           }
         }
       },
       {
         "strategy": 6,
-        "archivedDays": 16,
+        "archivedDays": 17,
         "partialDays": 0,
-        "missingRankDays": 14,
-        "signals": 61,
+        "missingRankDays": 13,
+        "signals": 69,
         "horizons": {
           "t1": {
             "baseline": {
@@ -448,7 +448,7 @@
             "skipped": 26,
             "breakoutSamples": 9,
             "missing": 8,
-            "immature": 0
+            "immature": 8
           },
           "t3": {
             "baseline": {
@@ -470,7 +470,7 @@
             "skipped": 22,
             "breakoutSamples": 8,
             "missing": 8,
-            "immature": 10
+            "immature": 18
           },
           "t5": {
             "baseline": {
@@ -492,14 +492,14 @@
             "skipped": 22,
             "breakoutSamples": 8,
             "missing": 8,
-            "immature": 10
+            "immature": 18
           }
         }
       }
     ],
     "scope": "歷史封存前8名（第1至6套），部分榜單另計。其餘策略沒有同口徑封存，不產生假樣本。",
     "note": "假設成交，非實際績效。以訊號日前5日高點辨識收盤突破；隔日高開3%以上、低開跌破突破價或盤中越前高但收盤未站上，列入不追價對照。只採同市同代號連續官方快照，價格基準不連續或未成熟的樣本不計。",
-    "contentSha256": "ea49b182c962ca712efa3f0be1f5bac7e849dab9f33a9ca8096c242daa710186"
+    "contentSha256": "9f29010e5821a0f4a8077d9190a36227481eb6984425fc9f7687cd968a8afd5c"
   },
   "asOf": "2026-12-30",
   "marketSha256": "13c29242bcec77745592ca6129fe23989f5d48393bbd74e012562827303664aa",
