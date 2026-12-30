@@ -30,3 +30,14 @@ test('green job does not imply public data; only matching bytes before deadline 
  assert.equal(publicationState({...base,live:local,previous:early,now:new Date('2026-12-30T09:00:00+08:00')}).state,'PUBLISHED');
  assert.equal(publicationState({...base,live:{...local,sha:'y'},previous:early}).state,'PUBLISH_PENDING');
 });
+
+import {readFileSync} from 'node:fs';
+test('status Pages publishes a successful changed audit even after intentionally skipped ancestors',()=>{
+ const workflow=readFileSync(new URL('../../.github/workflows/postclose-derived.yml',import.meta.url),'utf8');
+ const lane=workflow.split('\n  status-pages:\n')[1];
+ assert.ok(lane,'status-pages job exists');
+ assert.match(lane,/^    needs: audit$/m);
+ // An explicit status check disables the implicit success() across skipped ancestors.
+ assert.match(lane,/^    if: \$\{\{ !cancelled\(\) && needs\.audit\.result == 'success' && needs\.audit\.outputs\.changed == 'true' \}\}$/m);
+ assert.match(lane,/^    uses: \.\/\.github\/workflows\/deploy-data-pages\.yml$/m);
+});

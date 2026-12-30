@@ -172,6 +172,7 @@ jobs:
           exit 1
   status-pages:
     needs: audit
-    if: needs.audit.outputs.changed == 'true'
+    # A valid audit may follow intentional skips; only an audited successful change deploys.
+    if: ${{ !cancelled() && needs.audit.result == 'success' && needs.audit.outputs.changed == 'true' }}
     uses: ./.github/workflows/deploy-data-pages.yml
     with: {artifact-name: verified-postclose-status}
