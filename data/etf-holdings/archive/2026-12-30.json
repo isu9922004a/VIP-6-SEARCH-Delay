@@ -1,0 +1,2798 @@
+{
+  "schema": "ETF_HOLDINGS_DIFF_V941",
+  "asOf": "2026-12-30",
+  "previousDate": "2026-12-29",
+  "generatedAt": "2026-12-30T18:02:17.985Z",
+  "trackedCount": 96,
+  "updatedCount": 9,
+  "funds": [
+    {
+      "code": "00406A",
+      "name": "主動中信台灣收益",
+      "category": "active",
+      "status": "ready",
+      "source": {
+        "name": "中信投信｜申購買回清單：股票實際持股",
+        "url": "https://www.ctbcinvestments.com/Etf/Buyback"
+      },
+      "asOf": "2026-12-30",
+      "previousDate": "2026-12-29",
+      "changes": [
+        {
+          "code": "2308",
+          "name": "台達電",
+          "kind": "add",
+          "beforeShares": 4703000,
+          "afterShares": 4873000,
+          "deltaShares": 170000,
+          "close": 1090,
+          "estimatedNTD": 185300000
+        },
+        {
+          "code": "2383",
+          "name": "台光電",
+          "kind": "add",
+          "beforeShares": 3550000,
+          "afterShares": 3650000,
+          "deltaShares": 100000,
+          "close": 3415,
+          "estimatedNTD": 341500000
+        },
+        {
+          "code": "3037",
+          "name": "欣興",
+          "kind": "add",
+          "beforeShares": 5078000,
+          "afterShares": 7078000,
+          "deltaShares": 2000000,
+          "close": 631,
+          "estimatedNTD": 1262000000
+        },
+        {
+          "code": "3231",
+          "name": "緯創",
+          "kind": "reduce",
+          "beforeShares": 2800000,
+          "afterShares": 1300000,
+          "deltaShares": -1500000,
+          "close": 149.5,
+          "estimatedNTD": -224250000
+        },
+        {
+          "code": "3533",
+          "name": "嘉澤",
+          "kind": "add",
+          "beforeShares": 275000,
+          "afterShares": 412000,
+          "deltaShares": 137000,
+          "close": 1760,
+          "estimatedNTD": 241120000
+        },
+        {
+          "code": "3661",
+          "name": "世芯-KY",
+          "kind": "add",
+          "beforeShares": 320000,
+          "afterShares": 480000,
+          "deltaShares": 160000,
+          "close": 3920,
+          "estimatedNTD": 627200000
+        },
+        {
+          "code": "6669",
+          "name": "緯穎",
+          "kind": "add",
+          "beforeShares": 1371711,
+          "afterShares": 1524711,
+          "deltaShares": 153000,
+          "close": 1650,
+          "estimatedNTD": 252450000
+        },
+        {
+          "code": "6715",
+          "name": "嘉基",
+          "kind": "reduce",
+          "beforeShares": 953000,
+          "afterShares": 573000,
+          "deltaShares": -380000,
+          "close": 178,
+          "estimatedNTD": -67640000
+        }
+      ]
+    },
+    {
+      "code": "00980A",
+      "name": "主動野村臺灣優選",
+      "category": "active",
+      "status": "ready",
+      "source": {
+        "name": "野村投信｜基金持股股數",
+        "url": "https://www.nomurafunds.com.tw/ETFWEB/product-description?fundNo=00980A&tab=Shareholding"
+      },
+      "asOf": "2026-12-30",
+      "previousDate": "2026-12-29",
+      "changes": []
+    },
+    {
+      "code": "00981A",
+      "name": "主動統一台股增長",
+      "category": "active",
+      "status": "pending",
+      "source": {
+        "name": "臺灣證券交易所 ETF e添富",
+        "url": "https://www.twse.com.tw/zh/ETFortune/etfInfo/00981A"
+      },
+      "reason": "尚未建立可核驗的基金持股股數來源",
+      "changes": []
+    },
+    {
+      "code": "00982A",
+      "name": "主動群益台灣強棒",
+      "category": "active",
+      "status": "ready",
+      "source": {
+        "name": "群益投信｜基金投資組合",
+        "url": "https://www.capitalfund.com.tw/etf/product/detail/399/portfolio"
+      },
+      "asOf": "2026-12-30",
+      "previousDate": "2026-12-29",
+      "changes": [
+        {
+          "code": "2316",
+          "name": "楠梓電",
+          "kind": "add",
+          "beforeShares": 10449000,
+          "afterShares": 10499000,
+          "deltaShares": 50000,
+          "close": 142.5,
+          "estimatedNTD": 7125000
+        },
+        {
+          "code": "3037",
+          "name": "欣興",
+          "kind": "new",
+          "beforeShares": 0,
+          "afterShares": 300000,
+          "deltaShares": 300000,
+          "close": 631,
+          "estimatedNTD": 189300000
+        }
+      ]
+    },
+    {
+      "code": "00984A",
+      "name": "主動安聯台灣高息",
+      "category": "active",
+      "status": "pending",
+      "source": {
+        "name": "臺灣證券交易所 ETF e添富",
+        "url": "https://www.twse.com.tw/zh/ETFortune/etfInfo/00984A"
+      },
+      "reason": "尚未建立可核驗的基金持股股數來源",
+      "changes": []
+    },
+    {
+      "code": "00985A",
+      "name": "主動野村台灣50",
+      "category": "active",
+      "status": "ready",
+      "source": {
+        "name": "野村投信｜基金持股股數",
+        "url": "https://www.nomurafunds.com.tw/ETFWEB/product-description?fundNo=00985A&tab=Shareholding"
+      },
+      "asOf": "2026-12-30",
+      "previousDate": "2026-12-29",
+      "changes": [
+        {
+          "code": "1605",
+          "name": "華新",
+          "kind": "add",
+          "beforeShares": 8295000,
+          "afterShares": 10864000,
+          "deltaShares": 2569000,
+          "close": 29.6,
+          "estimatedNTD": 76042400
+        },
+        {
+          "code": "2327",
+          "name": "國巨*",
+          "kind": "add",
+          "beforeShares": 1334000,
+          "afterShares": 1842000,
+          "deltaShares": 508000,
+          "close": 338.5,
+          "estimatedNTD": 171958000
+        },
+        {
+          "code": "2353",
+          "name": "宏碁",
+          "kind": "add",
+          "beforeShares": 9877000,
+          "afterShares": 11656000,
+          "deltaShares": 1779000,
+          "close": 30.65,
+          "estimatedNTD": 54526350
+        },
+        {
+          "code": "2376",
+          "name": "技嘉",
+          "kind": "add",
+          "beforeShares": 2129000,
+          "afterShares": 2218000,
+          "deltaShares": 89000,
+          "close": 259,
+          "estimatedNTD": 23051000
+        },
+        {
+          "code": "3036",
+          "name": "文曄",
+          "kind": "reduce",
+          "beforeShares": 3618000,
+          "afterShares": 2661000,
+          "deltaShares": -957000,
+          "close": 207,
+          "estimatedNTD": -198099000
+        },
+        {
+          "code": "3702",
+          "name": "大聯大",
+          "kind": "reduce",
+          "beforeShares": 3839000,
+          "afterShares": 2153000,
+          "deltaShares": -1686000,
+          "close": 88.6,
+          "estimatedNTD": -149379600
+        },
+        {
+          "code": "3711",
+          "name": "日月光投控",
+          "kind": "reduce",
+          "beforeShares": 1889000,
+          "afterShares": 1444000,
+          "deltaShares": -445000,
+          "close": 514,
+          "estimatedNTD": -228730000
+        },
+        {
+          "code": "6446",
+          "name": "藥華藥",
+          "kind": "exit",
+          "beforeShares": 84000,
+          "afterShares": 0,
+          "deltaShares": -84000,
+          "close": 1425,
+          "estimatedNTD": -119700000
+        },
+        {
+          "code": "6488",
+          "name": "環球晶",
+          "kind": "add",
+          "beforeShares": 689000,
+          "afterShares": 1050000,
+          "deltaShares": 361000,
+          "close": 571,
+          "estimatedNTD": 206131000
+        },
+        {
+          "code": "4938",
+          "name": "和碩",
+          "kind": "new",
+          "beforeShares": 0,
+          "afterShares": 3347000,
+          "deltaShares": 3347000,
+          "close": 94.5,
+          "estimatedNTD": 316291500
+        }
+      ]
+    },
+    {
+      "code": "00987A",
+      "name": "主動台新優勢成長",
+      "category": "active",
+      "status": "pending",
+      "source": {
+        "name": "臺灣證券交易所 ETF e添富",
+        "url": "https://www.twse.com.tw/zh/ETFortune/etfInfo/00987A"
+      },
+      "reason": "尚未建立可核驗的基金持股股數來源",
+      "changes": []
+    },
+    {
+      "code": "00991A",
+      "name": "主動復華未來50",
+      "category": "active",
+      "status": "pending",
+      "source": {
+        "name": "臺灣證券交易所 ETF e添富",
+        "url": "https://www.twse.com.tw/zh/ETFortune/etfInfo/00991A"
+      },
+      "reason": "尚未建立可核驗的基金持股股數來源",
+      "changes": []
+    },
+    {
+      "code": "00992A",
+      "name": "主動群益科技創新",
+      "category": "active",
+      "status": "ready",
+      "source": {
+        "name": "群益投信｜基金投資組合",
+        "url": "https://www.capitalfund.com.tw/etf/product/detail/500/portfolio"
+      },
+      "asOf": "2026-12-30",
+      "previousDate": "2026-12-29",
+      "changes": [
+        {
+          "code": "3036",
+          "name": "文曄",
+          "kind": "reduce",
+          "beforeShares": 2922000,
+          "afterShares": 2058000,
+          "deltaShares": -864000,
+          "close": 207,
+          "estimatedNTD": -178848000
+        }
+      ]
+    },
+    {
+      "code": "0050",
+      "name": "元大台灣50",
+      "category": "passive",
+      "status": "ready",
+      "source": {
+        "name": "元大投信每日持股",
+        "url": "https://www.yuantaetfs.com/product/detail/0050/ratio"
+      },
+      "asOf": "2026-12-30",
+      "previousDate": "2026-12-29",
+      "changes": [
+        {
+          "code": "1216",
+          "name": "統一",
+          "kind": "add",
+          "beforeShares": 139169219,
+          "afterShares": 139200155,
+          "deltaShares": 30936,
+          "close": 78,
+          "estimatedNTD": 2413008
+        },
+        {
+          "code": "1301",
+          "name": "台塑",
+          "kind": "add",
+          "beforeShares": 116312775,
+          "afterShares": 116338635,
+          "deltaShares": 25860,
+          "close": 60.2,
+          "estimatedNTD": 1556772
+        },
+        {
+          "code": "1303",
+          "name": "南亞",
+          "kind": "add",
+          "beforeShares": 138734595,
+          "afterShares": 138765435,
+          "deltaShares": 30840,
+          "close": 194,
+          "estimatedNTD": 5982960
+        },
+        {
+          "code": "2059",
+          "name": "川湖",
+          "kind": "add",
+          "beforeShares": 1553260,
+          "afterShares": 1553596,
+          "deltaShares": 336,
+          "close": 6250,
+          "estimatedNTD": 2100000
+        },
+        {
+          "code": "2301",
+          "name": "光寶科",
+          "kind": "add",
+          "beforeShares": 55083145,
+          "afterShares": 55095385,
+          "deltaShares": 12240,
+          "close": 226,
+          "estimatedNTD": 2766240
+        },
+        {
+          "code": "2303",
+          "name": "聯電",
+          "kind": "add",
+          "beforeShares": 328516447,
+          "afterShares": 328589479,
+          "deltaShares": 73032,
+          "close": 84,
+          "estimatedNTD": 6134688
+        },
+        {
+          "code": "2308",
+          "name": "台達電",
+          "kind": "add",
+          "beforeShares": 54383849,
+          "afterShares": 54395933,
+          "deltaShares": 12084,
+          "close": 1090,
+          "estimatedNTD": 13171560
+        },
+        {
+          "code": "2317",
+          "name": "鴻海",
+          "kind": "add",
+          "beforeShares": 343898382,
+          "afterShares": 343974834,
+          "deltaShares": 76452,
+          "close": 225.5,
+          "estimatedNTD": 17239926
+        },
+        {
+          "code": "2327",
+          "name": "國巨*",
+          "kind": "add",
+          "beforeShares": 44351146,
+          "afterShares": 44360998,
+          "deltaShares": 9852,
+          "close": 338.5,
+          "estimatedNTD": 3334902
+        },
+        {
+          "code": "2330",
+          "name": "台積電",
+          "kind": "add",
+          "beforeShares": 687754156,
+          "afterShares": 687906700,
+          "deltaShares": 152544,
+          "close": 2175,
+          "estimatedNTD": 331783200
+        },
+        {
+          "code": "2344",
+          "name": "華邦電",
+          "kind": "add",
+          "beforeShares": 87125891,
+          "afterShares": 87145259,
+          "deltaShares": 19368,
+          "close": 101.5,
+          "estimatedNTD": 1965852
+        },
+        {
+          "code": "2345",
+          "name": "智邦",
+          "kind": "add",
+          "beforeShares": 14165523,
+          "afterShares": 14168667,
+          "deltaShares": 3144,
+          "close": 1705,
+          "estimatedNTD": 5360520
+        },
+        {
+          "code": "2357",
+          "name": "華碩",
+          "kind": "add",
+          "beforeShares": 19008357,
+          "afterShares": 19012581,
+          "deltaShares": 4224,
+          "close": 800,
+          "estimatedNTD": 3379200
+        },
+        {
+          "code": "2360",
+          "name": "致茂",
+          "kind": "add",
+          "beforeShares": 10381276,
+          "afterShares": 10383580,
+          "deltaShares": 2304,
+          "close": 940,
+          "estimatedNTD": 2165760
+        },
+        {
+          "code": "2368",
+          "name": "金像電",
+          "kind": "add",
+          "beforeShares": 10064315,
+          "afterShares": 10066547,
+          "deltaShares": 2232,
+          "close": 622,
+          "estimatedNTD": 1388304
+        },
+        {
+          "code": "2382",
+          "name": "廣達",
+          "kind": "add",
+          "beforeShares": 79172746,
+          "afterShares": 79190338,
+          "deltaShares": 17592,
+          "close": 289,
+          "estimatedNTD": 5084088
+        },
+        {
+          "code": "2383",
+          "name": "台光電",
+          "kind": "add",
+          "beforeShares": 8187111,
+          "afterShares": 8188923,
+          "deltaShares": 1812,
+          "close": 3415,
+          "estimatedNTD": 6187980
+        },
+        {
+          "code": "2395",
+          "name": "研華",
+          "kind": "add",
+          "beforeShares": 12984896,
+          "afterShares": 12987776,
+          "deltaShares": 2880,
+          "close": 805,
+          "estimatedNTD": 2318400
+        },
+        {
+          "code": "2408",
+          "name": "南亞科",
+          "kind": "add",
+          "beforeShares": 36329892,
+          "afterShares": 36337968,
+          "deltaShares": 8076,
+          "close": 283.5,
+          "estimatedNTD": 2289546
+        },
+        {
+          "code": "2412",
+          "name": "中華電",
+          "kind": "add",
+          "beforeShares": 107452553,
+          "afterShares": 107476433,
+          "deltaShares": 23880,
+          "close": 175,
+          "estimatedNTD": 4179000
+        },
+        {
+          "code": "2454",
+          "name": "聯發科",
+          "kind": "add",
+          "beforeShares": 41462750,
+          "afterShares": 41471966,
+          "deltaShares": 9216,
+          "close": 3720,
+          "estimatedNTD": 34283520
+        },
+        {
+          "code": "2603",
+          "name": "長榮",
+          "kind": "add",
+          "beforeShares": 30595263,
+          "afterShares": 30602055,
+          "deltaShares": 6792,
+          "close": 269.5,
+          "estimatedNTD": 1830444
+        },
+        {
+          "code": "2880",
+          "name": "華南金",
+          "kind": "add",
+          "beforeShares": 261500907,
+          "afterShares": 261559047,
+          "deltaShares": 58140,
+          "close": 36,
+          "estimatedNTD": 2093040
+        },
+        {
+          "code": "2881",
+          "name": "富邦金",
+          "kind": "add",
+          "beforeShares": 234924234,
+          "afterShares": 234959050,
+          "deltaShares": 34816,
+          "close": 128,
+          "estimatedNTD": 4456448
+        },
+        {
+          "code": "2882",
+          "name": "國泰金",
+          "kind": "add",
+          "beforeShares": 268602597,
+          "afterShares": 268662309,
+          "deltaShares": 59712,
+          "close": 94.7,
+          "estimatedNTD": 5654726.4
+        },
+        {
+          "code": "2883",
+          "name": "凱基金",
+          "kind": "add",
+          "beforeShares": 443528305,
+          "afterShares": 443626909,
+          "deltaShares": 98604,
+          "close": 29.3,
+          "estimatedNTD": 2889097.2
+        },
+        {
+          "code": "2884",
+          "name": "玉山金",
+          "kind": "add",
+          "beforeShares": 450121903,
+          "afterShares": 450221983,
+          "deltaShares": 100080,
+          "close": 36.85,
+          "estimatedNTD": 3687948
+        },
+        {
+          "code": "2885",
+          "name": "元大金",
+          "kind": "add",
+          "beforeShares": 322958230,
+          "afterShares": 323030026,
+          "deltaShares": 71796,
+          "close": 59.4,
+          "estimatedNTD": 4264682.4
+        },
+        {
+          "code": "2886",
+          "name": "兆豐金",
+          "kind": "add",
+          "beforeShares": 332878818,
+          "afterShares": 332952822,
+          "deltaShares": 74004,
+          "close": 43.15,
+          "estimatedNTD": 3193272.6
+        },
+        {
+          "code": "2887",
+          "name": "台新新光金",
+          "kind": "add",
+          "beforeShares": 660017887,
+          "afterShares": 660164635,
+          "deltaShares": 146748,
+          "close": 31.5,
+          "estimatedNTD": 4622562
+        },
+        {
+          "code": "2890",
+          "name": "永豐金",
+          "kind": "add",
+          "beforeShares": 381671185,
+          "afterShares": 381756037,
+          "deltaShares": 84852,
+          "close": 32.45,
+          "estimatedNTD": 2753447.4
+        },
+        {
+          "code": "2891",
+          "name": "中信金",
+          "kind": "add",
+          "beforeShares": 498254833,
+          "afterShares": 498365605,
+          "deltaShares": 110772,
+          "close": 58.3,
+          "estimatedNTD": 6458007.6
+        },
+        {
+          "code": "2892",
+          "name": "第一金",
+          "kind": "add",
+          "beforeShares": 315433122,
+          "afterShares": 315503250,
+          "deltaShares": 70128,
+          "close": 32.35,
+          "estimatedNTD": 2268640.8
+        },
+        {
+          "code": "3008",
+          "name": "大立光",
+          "kind": "add",
+          "beforeShares": 2643183,
+          "afterShares": 2643759,
+          "deltaShares": 576,
+          "close": 4210,
+          "estimatedNTD": 2424960
+        },
+        {
+          "code": "3017",
+          "name": "奇鋐",
+          "kind": "add",
+          "beforeShares": 9012223,
+          "afterShares": 9014215,
+          "deltaShares": 1992,
+          "close": 2440,
+          "estimatedNTD": 4860480
+        },
+        {
+          "code": "3037",
+          "name": "欣興",
+          "kind": "add",
+          "beforeShares": 38706819,
+          "afterShares": 38715423,
+          "deltaShares": 8604,
+          "close": 631,
+          "estimatedNTD": 5429124
+        },
+        {
+          "code": "3045",
+          "name": "台灣大",
+          "kind": "add",
+          "beforeShares": 40266509,
+          "afterShares": 40275461,
+          "deltaShares": 8952,
+          "close": 129,
+          "estimatedNTD": 1154808
+        },
+        {
+          "code": "3231",
+          "name": "緯創",
+          "kind": "add",
+          "beforeShares": 91713784,
+          "afterShares": 91734172,
+          "deltaShares": 20388,
+          "close": 149.5,
+          "estimatedNTD": 3048006
+        },
+        {
+          "code": "3443",
+          "name": "創意",
+          "kind": "add",
+          "beforeShares": 2397601,
+          "afterShares": 2398129,
+          "deltaShares": 528,
+          "close": 6855,
+          "estimatedNTD": 3619440
+        },
+        {
+          "code": "3653",
+          "name": "健策",
+          "kind": "add",
+          "beforeShares": 2453485,
+          "afterShares": 2454025,
+          "deltaShares": 540,
+          "close": 5570,
+          "estimatedNTD": 3007800
+        },
+        {
+          "code": "3665",
+          "name": "貿聯-KY",
+          "kind": "add",
+          "beforeShares": 5151330,
+          "afterShares": 5152470,
+          "deltaShares": 1140,
+          "close": 1205,
+          "estimatedNTD": 1373700
+        },
+        {
+          "code": "3711",
+          "name": "日月光投控",
+          "kind": "add",
+          "beforeShares": 93446444,
+          "afterShares": 93467216,
+          "deltaShares": 20772,
+          "close": 514,
+          "estimatedNTD": 10676808
+        },
+        {
+          "code": "4904",
+          "name": "遠傳",
+          "kind": "add",
+          "beforeShares": 49963082,
+          "afterShares": 49974182,
+          "deltaShares": 11100,
+          "close": 103,
+          "estimatedNTD": 1143300
+        },
+        {
+          "code": "4958",
+          "name": "臻鼎-KY",
+          "kind": "add",
+          "beforeShares": 22736767,
+          "afterShares": 22741819,
+          "deltaShares": 5052,
+          "close": 269.5,
+          "estimatedNTD": 1361514
+        },
+        {
+          "code": "5880",
+          "name": "合庫金",
+          "kind": "add",
+          "beforeShares": 302203272,
+          "afterShares": 302270460,
+          "deltaShares": 67188,
+          "close": 24.45,
+          "estimatedNTD": 1642746.6
+        },
+        {
+          "code": "6446",
+          "name": "藥華藥",
+          "kind": "add",
+          "beforeShares": 8898181,
+          "afterShares": 8900149,
+          "deltaShares": 1968,
+          "close": 1425,
+          "estimatedNTD": 2804400
+        },
+        {
+          "code": "6505",
+          "name": "台塑化",
+          "kind": "add",
+          "beforeShares": 32313614,
+          "afterShares": 32320790,
+          "deltaShares": 7176,
+          "close": 82.1,
+          "estimatedNTD": 589149.6
+        },
+        {
+          "code": "6669",
+          "name": "緯穎",
+          "kind": "add",
+          "beforeShares": 8733485,
+          "afterShares": 8735417,
+          "deltaShares": 1932,
+          "close": 1650,
+          "estimatedNTD": 3187800
+        },
+        {
+          "code": "7769",
+          "name": "鴻勁",
+          "kind": "add",
+          "beforeShares": 1605868,
+          "afterShares": 1606216,
+          "deltaShares": 348,
+          "close": 2490,
+          "estimatedNTD": 866520
+        },
+        {
+          "code": "8046",
+          "name": "南電",
+          "kind": "add",
+          "beforeShares": 7057562,
+          "afterShares": 7059122,
+          "deltaShares": 1560,
+          "close": 491,
+          "estimatedNTD": 765960
+        }
+      ]
+    },
+    {
+      "code": "0052",
+      "name": "富邦科技",
+      "category": "passive",
+      "status": "pending",
+      "source": {
+        "name": "臺灣證券交易所 ETF e添富",
+        "url": "https://www.twse.com.tw/zh/ETFortune/etfInfo/0052"
+      },
+      "reason": "尚未建立可核驗的基金持股股數來源",
+      "changes": []
+    },
+    {
+      "code": "0056",
+      "name": "元大高股息",
+      "category": "passive",
+      "status": "ready",
+      "source": {
+        "name": "元大投信每日持股",
+        "url": "https://www.yuantaetfs.com/product/detail/0056/ratio"
+      },
+      "asOf": "2026-12-30",
+      "previousDate": "2026-12-29",
+      "changes": [
+        {
+          "code": "1102",
+          "name": "亞泥",
+          "kind": "add",
+          "beforeShares": 157986625,
+          "afterShares": 158598145,
+          "deltaShares": 611520,
+          "close": 31.75,
+          "estimatedNTD": 19415760
+        },
+        {
+          "code": "1216",
+          "name": "統一",
+          "kind": "add",
+          "beforeShares": 260164330,
+          "afterShares": 261185050,
+          "deltaShares": 1020720,
+          "close": 78,
+          "estimatedNTD": 79616160
+        },
+        {
+          "code": "1303",
+          "name": "南亞",
+          "kind": "reduce",
+          "beforeShares": 170067215,
+          "afterShares": 167797775,
+          "deltaShares": -2269440,
+          "close": 194,
+          "estimatedNTD": -440271360
+        },
+        {
+          "code": "1513",
+          "name": "中興電",
+          "kind": "add",
+          "beforeShares": 23856560,
+          "afterShares": 23943680,
+          "deltaShares": 87120,
+          "close": 145,
+          "estimatedNTD": 12632400
+        },
+        {
+          "code": "2027",
+          "name": "大成鋼",
+          "kind": "add",
+          "beforeShares": 114987685,
+          "afterShares": 115425565,
+          "deltaShares": 437880,
+          "close": 47.45,
+          "estimatedNTD": 20777406
+        },
+        {
+          "code": "2105",
+          "name": "正新",
+          "kind": "exit",
+          "beforeShares": 2270038,
+          "afterShares": 0,
+          "deltaShares": -2270038,
+          "close": 27.95,
+          "estimatedNTD": -63447562.1
+        },
+        {
+          "code": "2301",
+          "name": "光寶科",
+          "kind": "add",
+          "beforeShares": 109461070,
+          "afterShares": 110330590,
+          "deltaShares": 869520,
+          "close": 226,
+          "estimatedNTD": 196511520
+        },
+        {
+          "code": "2303",
+          "name": "聯電",
+          "kind": "add",
+          "beforeShares": 250951926,
+          "afterShares": 253674166,
+          "deltaShares": 2722240,
+          "close": 84,
+          "estimatedNTD": 228668160
+        },
+        {
+          "code": "2317",
+          "name": "鴻海",
+          "kind": "add",
+          "beforeShares": 125697242,
+          "afterShares": 126978042,
+          "deltaShares": 1280800,
+          "close": 225.5,
+          "estimatedNTD": 288820400
+        },
+        {
+          "code": "2324",
+          "name": "仁寶",
+          "kind": "add",
+          "beforeShares": 208400913,
+          "afterShares": 209193393,
+          "deltaShares": 792480,
+          "close": 26.45,
+          "estimatedNTD": 20961096
+        },
+        {
+          "code": "2344",
+          "name": "華邦電",
+          "kind": "add",
+          "beforeShares": 188338538,
+          "afterShares": 189088058,
+          "deltaShares": 749520,
+          "close": 101.5,
+          "estimatedNTD": 76076280
+        },
+        {
+          "code": "2347",
+          "name": "聯強",
+          "kind": "add",
+          "beforeShares": 81615385,
+          "afterShares": 81942145,
+          "deltaShares": 326760,
+          "close": 75.1,
+          "estimatedNTD": 24539676
+        },
+        {
+          "code": "2353",
+          "name": "宏碁",
+          "kind": "add",
+          "beforeShares": 147451192,
+          "afterShares": 148010752,
+          "deltaShares": 559560,
+          "close": 30.65,
+          "estimatedNTD": 17150514
+        },
+        {
+          "code": "2356",
+          "name": "英業達",
+          "kind": "add",
+          "beforeShares": 164517808,
+          "afterShares": 165164488,
+          "deltaShares": 646680,
+          "close": 41.05,
+          "estimatedNTD": 26546214
+        },
+        {
+          "code": "2357",
+          "name": "華碩",
+          "kind": "add",
+          "beforeShares": 36676895,
+          "afterShares": 36815135,
+          "deltaShares": 138240,
+          "close": 800,
+          "estimatedNTD": 110592000
+        },
+        {
+          "code": "2376",
+          "name": "技嘉",
+          "kind": "add",
+          "beforeShares": 23122231,
+          "afterShares": 23214031,
+          "deltaShares": 91800,
+          "close": 259,
+          "estimatedNTD": 23776200
+        },
+        {
+          "code": "2377",
+          "name": "微星",
+          "kind": "add",
+          "beforeShares": 41310681,
+          "afterShares": 41471241,
+          "deltaShares": 160560,
+          "close": 126.5,
+          "estimatedNTD": 20310840
+        },
+        {
+          "code": "2379",
+          "name": "瑞昱",
+          "kind": "add",
+          "beforeShares": 26131993,
+          "afterShares": 26229913,
+          "deltaShares": 97920,
+          "close": 917,
+          "estimatedNTD": 89792640
+        },
+        {
+          "code": "2382",
+          "name": "廣達",
+          "kind": "add",
+          "beforeShares": 147727272,
+          "afterShares": 149243232,
+          "deltaShares": 1515960,
+          "close": 289,
+          "estimatedNTD": 438112440
+        },
+        {
+          "code": "2385",
+          "name": "群光",
+          "kind": "add",
+          "beforeShares": 34416433,
+          "afterShares": 34558993,
+          "deltaShares": 142560,
+          "close": 103,
+          "estimatedNTD": 14683680
+        },
+        {
+          "code": "2408",
+          "name": "南亞科",
+          "kind": "add",
+          "beforeShares": 118769670,
+          "afterShares": 119222910,
+          "deltaShares": 453240,
+          "close": 283.5,
+          "estimatedNTD": 128493540
+        },
+        {
+          "code": "2449",
+          "name": "京元電子",
+          "kind": "add",
+          "beforeShares": 62416263,
+          "afterShares": 63064183,
+          "deltaShares": 647920,
+          "close": 168,
+          "estimatedNTD": 108850560
+        },
+        {
+          "code": "2474",
+          "name": "可成",
+          "kind": "add",
+          "beforeShares": 26394843,
+          "afterShares": 26489763,
+          "deltaShares": 94920,
+          "close": 204.5,
+          "estimatedNTD": 19411140
+        },
+        {
+          "code": "2603",
+          "name": "長榮",
+          "kind": "add",
+          "beforeShares": 105820818,
+          "afterShares": 106223778,
+          "deltaShares": 402960,
+          "close": 269.5,
+          "estimatedNTD": 108597720
+        },
+        {
+          "code": "2618",
+          "name": "長榮航",
+          "kind": "add",
+          "beforeShares": 262236023,
+          "afterShares": 263241383,
+          "deltaShares": 1005360,
+          "close": 47.5,
+          "estimatedNTD": 47754600
+        },
+        {
+          "code": "2645",
+          "name": "長榮航太",
+          "kind": "add",
+          "beforeShares": 13924171,
+          "afterShares": 13979011,
+          "deltaShares": 54840,
+          "close": 169,
+          "estimatedNTD": 9267960
+        },
+        {
+          "code": "2880",
+          "name": "華南金",
+          "kind": "reduce",
+          "beforeShares": 34980436,
+          "afterShares": 11661000,
+          "deltaShares": -23319436,
+          "close": 36,
+          "estimatedNTD": -839499696
+        },
+        {
+          "code": "2883",
+          "name": "凱基金",
+          "kind": "add",
+          "beforeShares": 617086277,
+          "afterShares": 619406597,
+          "deltaShares": 2320320,
+          "close": 29.3,
+          "estimatedNTD": 67985376
+        },
+        {
+          "code": "2884",
+          "name": "玉山金",
+          "kind": "add",
+          "beforeShares": 439505032,
+          "afterShares": 441142792,
+          "deltaShares": 1637760,
+          "close": 36.85,
+          "estimatedNTD": 60351456
+        },
+        {
+          "code": "2885",
+          "name": "元大金",
+          "kind": "add",
+          "beforeShares": 332816533,
+          "afterShares": 334094173,
+          "deltaShares": 1277640,
+          "close": 59.4,
+          "estimatedNTD": 75891816
+        },
+        {
+          "code": "2886",
+          "name": "兆豐金",
+          "kind": "reduce",
+          "beforeShares": 27760339,
+          "afterShares": 9254000,
+          "deltaShares": -18506339,
+          "close": 43.15,
+          "estimatedNTD": -798548527.85
+        },
+        {
+          "code": "2887",
+          "name": "台新新光金",
+          "kind": "add",
+          "beforeShares": 519050499,
+          "afterShares": 521058699,
+          "deltaShares": 2008200,
+          "close": 31.5,
+          "estimatedNTD": 63258300
+        },
+        {
+          "code": "2890",
+          "name": "永豐金",
+          "kind": "add",
+          "beforeShares": 645691457,
+          "afterShares": 648191777,
+          "deltaShares": 2500320,
+          "close": 32.45,
+          "estimatedNTD": 81135384
+        },
+        {
+          "code": "2891",
+          "name": "中信金",
+          "kind": "add",
+          "beforeShares": 407172545,
+          "afterShares": 408744665,
+          "deltaShares": 1572120,
+          "close": 58.3,
+          "estimatedNTD": 91654596
+        },
+        {
+          "code": "3005",
+          "name": "神基",
+          "kind": "add",
+          "beforeShares": 30647578,
+          "afterShares": 30769498,
+          "deltaShares": 121920,
+          "close": 126,
+          "estimatedNTD": 15361920
+        },
+        {
+          "code": "3023",
+          "name": "信邦",
+          "kind": "add",
+          "beforeShares": 11806974,
+          "afterShares": 11854014,
+          "deltaShares": 47040,
+          "close": 300.5,
+          "estimatedNTD": 14135520
+        },
+        {
+          "code": "3034",
+          "name": "聯詠",
+          "kind": "add",
+          "beforeShares": 29548710,
+          "afterShares": 29661990,
+          "deltaShares": 113280,
+          "close": 439.5,
+          "estimatedNTD": 49786560
+        },
+        {
+          "code": "3036",
+          "name": "文曄",
+          "kind": "add",
+          "beforeShares": 65501053,
+          "afterShares": 65899213,
+          "deltaShares": 398160,
+          "close": 207,
+          "estimatedNTD": 82419120
+        },
+        {
+          "code": "3044",
+          "name": "健鼎",
+          "kind": "add",
+          "beforeShares": 25529221,
+          "afterShares": 25627021,
+          "deltaShares": 97800,
+          "close": 500,
+          "estimatedNTD": 48900000
+        },
+        {
+          "code": "3045",
+          "name": "台灣大",
+          "kind": "add",
+          "beforeShares": 149358543,
+          "afterShares": 149928183,
+          "deltaShares": 569640,
+          "close": 129,
+          "estimatedNTD": 73483560
+        },
+        {
+          "code": "3231",
+          "name": "緯創",
+          "kind": "add",
+          "beforeShares": 174511153,
+          "afterShares": 175516273,
+          "deltaShares": 1005120,
+          "close": 149.5,
+          "estimatedNTD": 150265440
+        },
+        {
+          "code": "3702",
+          "name": "大聯大",
+          "kind": "add",
+          "beforeShares": 80424011,
+          "afterShares": 80743091,
+          "deltaShares": 319080,
+          "close": 88.6,
+          "estimatedNTD": 28270488
+        },
+        {
+          "code": "3706",
+          "name": "神達",
+          "kind": "add",
+          "beforeShares": 71631299,
+          "afterShares": 74071099,
+          "deltaShares": 2439800,
+          "close": 70.3,
+          "estimatedNTD": 171517940
+        },
+        {
+          "code": "4904",
+          "name": "遠傳",
+          "kind": "add",
+          "beforeShares": 174118410,
+          "afterShares": 174768690,
+          "deltaShares": 650280,
+          "close": 103,
+          "estimatedNTD": 66978840
+        },
+        {
+          "code": "4938",
+          "name": "和碩",
+          "kind": "add",
+          "beforeShares": 130291758,
+          "afterShares": 130775238,
+          "deltaShares": 483480,
+          "close": 94.5,
+          "estimatedNTD": 45688860
+        },
+        {
+          "code": "5269",
+          "name": "祥碩",
+          "kind": "add",
+          "beforeShares": 3360408,
+          "afterShares": 3497808,
+          "deltaShares": 137400,
+          "close": 1180,
+          "estimatedNTD": 162132000
+        },
+        {
+          "code": "5876",
+          "name": "上海商銀",
+          "kind": "add",
+          "beforeShares": 229509441,
+          "afterShares": 230373321,
+          "deltaShares": 863880,
+          "close": 49.1,
+          "estimatedNTD": 42416508
+        },
+        {
+          "code": "6213",
+          "name": "聯茂",
+          "kind": "add",
+          "beforeShares": 9554299,
+          "afterShares": 9798499,
+          "deltaShares": 244200,
+          "close": 432,
+          "estimatedNTD": 105494400
+        },
+        {
+          "code": "6239",
+          "name": "力成",
+          "kind": "add",
+          "beforeShares": 36050015,
+          "afterShares": 36187535,
+          "deltaShares": 137520,
+          "close": 195,
+          "estimatedNTD": 26816400
+        },
+        {
+          "code": "6285",
+          "name": "啟碁",
+          "kind": "add",
+          "beforeShares": 24140880,
+          "afterShares": 24235560,
+          "deltaShares": 94680,
+          "close": 271.5,
+          "estimatedNTD": 25705620
+        },
+        {
+          "code": "6505",
+          "name": "台塑化",
+          "kind": "add",
+          "beforeShares": 132816111,
+          "afterShares": 136453071,
+          "deltaShares": 3636960,
+          "close": 82.1,
+          "estimatedNTD": 298594416
+        },
+        {
+          "code": "6669",
+          "name": "緯穎",
+          "kind": "add",
+          "beforeShares": 18310805,
+          "afterShares": 18735645,
+          "deltaShares": 424840,
+          "close": 1650,
+          "estimatedNTD": 700986000
+        },
+        {
+          "code": "9904",
+          "name": "寶成",
+          "kind": "add",
+          "beforeShares": 115838776,
+          "afterShares": 116300656,
+          "deltaShares": 461880,
+          "close": 24.3,
+          "estimatedNTD": 11223684
+        }
+      ]
+    },
+    {
+      "code": "006208",
+      "name": "富邦台50",
+      "category": "passive",
+      "status": "pending",
+      "source": {
+        "name": "臺灣證券交易所 ETF e添富",
+        "url": "https://www.twse.com.tw/zh/ETFortune/etfInfo/006208"
+      },
+      "reason": "尚未建立可核驗的基金持股股數來源",
+      "changes": []
+    },
+    {
+      "code": "00713",
+      "name": "元大台灣高息低波",
+      "category": "passive",
+      "status": "ready",
+      "source": {
+        "name": "元大投信每日持股",
+        "url": "https://www.yuantaetfs.com/product/detail/00713/ratio"
+      },
+      "asOf": "2026-12-30",
+      "previousDate": "2026-12-29",
+      "changes": [
+        {
+          "code": "1215",
+          "name": "卜蜂",
+          "kind": "reduce",
+          "beforeShares": 10751000,
+          "afterShares": 10608000,
+          "deltaShares": -143000,
+          "close": 108,
+          "estimatedNTD": -15444000
+        },
+        {
+          "code": "1216",
+          "name": "統一",
+          "kind": "reduce",
+          "beforeShares": 87550000,
+          "afterShares": 86001000,
+          "deltaShares": -1549000,
+          "close": 78,
+          "estimatedNTD": -120822000
+        },
+        {
+          "code": "1229",
+          "name": "聯華",
+          "kind": "add",
+          "beforeShares": 34503000,
+          "afterShares": 36047000,
+          "deltaShares": 1544000,
+          "close": 43.5,
+          "estimatedNTD": 67164000
+        },
+        {
+          "code": "1402",
+          "name": "遠東新",
+          "kind": "reduce",
+          "beforeShares": 10870000,
+          "afterShares": 5435000,
+          "deltaShares": -5435000,
+          "close": 26.15,
+          "estimatedNTD": -142125250
+        },
+        {
+          "code": "1477",
+          "name": "聚陽",
+          "kind": "add",
+          "beforeShares": 7527000,
+          "afterShares": 7549000,
+          "deltaShares": 22000,
+          "close": 282.5,
+          "estimatedNTD": 6215000
+        },
+        {
+          "code": "2006",
+          "name": "東和鋼鐵",
+          "kind": "add",
+          "beforeShares": 20664000,
+          "afterShares": 20846000,
+          "deltaShares": 182000,
+          "close": 91.3,
+          "estimatedNTD": 16616600
+        },
+        {
+          "code": "2015",
+          "name": "豐興",
+          "kind": "reduce",
+          "beforeShares": 1365000,
+          "afterShares": 682000,
+          "deltaShares": -683000,
+          "close": 60.4,
+          "estimatedNTD": -41253200
+        },
+        {
+          "code": "2027",
+          "name": "大成鋼",
+          "kind": "add",
+          "beforeShares": 32526000,
+          "afterShares": 34445000,
+          "deltaShares": 1919000,
+          "close": 47.45,
+          "estimatedNTD": 91056550
+        },
+        {
+          "code": "2303",
+          "name": "聯電",
+          "kind": "exit",
+          "beforeShares": 465000,
+          "afterShares": 0,
+          "deltaShares": -465000,
+          "close": 84,
+          "estimatedNTD": -39060000
+        },
+        {
+          "code": "2347",
+          "name": "聯強",
+          "kind": "add",
+          "beforeShares": 16637000,
+          "afterShares": 16795000,
+          "deltaShares": 158000,
+          "close": 75.1,
+          "estimatedNTD": 11865800
+        },
+        {
+          "code": "2357",
+          "name": "華碩",
+          "kind": "add",
+          "beforeShares": 1754000,
+          "afterShares": 1821000,
+          "deltaShares": 67000,
+          "close": 800,
+          "estimatedNTD": 53600000
+        },
+        {
+          "code": "2379",
+          "name": "瑞昱",
+          "kind": "reduce",
+          "beforeShares": 192000,
+          "afterShares": 96000,
+          "deltaShares": -96000,
+          "close": 917,
+          "estimatedNTD": -88032000
+        },
+        {
+          "code": "2385",
+          "name": "群光",
+          "kind": "add",
+          "beforeShares": 10874000,
+          "afterShares": 11856000,
+          "deltaShares": 982000,
+          "close": 103,
+          "estimatedNTD": 101146000
+        },
+        {
+          "code": "2458",
+          "name": "義隆",
+          "kind": "reduce",
+          "beforeShares": 441000,
+          "afterShares": 220000,
+          "deltaShares": -221000,
+          "close": 95.5,
+          "estimatedNTD": -21105500
+        },
+        {
+          "code": "2603",
+          "name": "長榮",
+          "kind": "add",
+          "beforeShares": 8424000,
+          "afterShares": 8717000,
+          "deltaShares": 293000,
+          "close": 269.5,
+          "estimatedNTD": 78963500
+        },
+        {
+          "code": "2606",
+          "name": "裕民",
+          "kind": "add",
+          "beforeShares": 19132000,
+          "afterShares": 19605000,
+          "deltaShares": 473000,
+          "close": 71,
+          "estimatedNTD": 33583000
+        },
+        {
+          "code": "2607",
+          "name": "榮運",
+          "kind": "add",
+          "beforeShares": 7986000,
+          "afterShares": 8489000,
+          "deltaShares": 503000,
+          "close": 58.4,
+          "estimatedNTD": 29375200
+        },
+        {
+          "code": "2609",
+          "name": "陽明",
+          "kind": "add",
+          "beforeShares": 24250000,
+          "afterShares": 25898000,
+          "deltaShares": 1648000,
+          "close": 62.5,
+          "estimatedNTD": 103000000
+        },
+        {
+          "code": "2610",
+          "name": "華航",
+          "kind": "add",
+          "beforeShares": 85019000,
+          "afterShares": 86059000,
+          "deltaShares": 1040000,
+          "close": 21.15,
+          "estimatedNTD": 21996000
+        },
+        {
+          "code": "2618",
+          "name": "長榮航",
+          "kind": "add",
+          "beforeShares": 32362000,
+          "afterShares": 33200000,
+          "deltaShares": 838000,
+          "close": 47.5,
+          "estimatedNTD": 39805000
+        },
+        {
+          "code": "2633",
+          "name": "台灣高鐵",
+          "kind": "reduce",
+          "beforeShares": 62253000,
+          "afterShares": 60263000,
+          "deltaShares": -1990000,
+          "close": 24.85,
+          "estimatedNTD": -49451500
+        },
+        {
+          "code": "2845",
+          "name": "遠東銀",
+          "kind": "reduce",
+          "beforeShares": 6492000,
+          "afterShares": 3246000,
+          "deltaShares": -3246000,
+          "close": 11.4,
+          "estimatedNTD": -37004400
+        },
+        {
+          "code": "2850",
+          "name": "新產",
+          "kind": "exit",
+          "beforeShares": 120000,
+          "afterShares": 0,
+          "deltaShares": -120000,
+          "close": 142,
+          "estimatedNTD": -17040000
+        },
+        {
+          "code": "2880",
+          "name": "華南金",
+          "kind": "reduce",
+          "beforeShares": 91828350,
+          "afterShares": 91240350,
+          "deltaShares": -588000,
+          "close": 36,
+          "estimatedNTD": -21168000
+        },
+        {
+          "code": "2882",
+          "name": "國泰金",
+          "kind": "exit",
+          "beforeShares": 349000,
+          "afterShares": 0,
+          "deltaShares": -349000,
+          "close": 94.7,
+          "estimatedNTD": -33050300
+        },
+        {
+          "code": "2887",
+          "name": "台新新光金",
+          "kind": "exit",
+          "beforeShares": 3124000,
+          "afterShares": 0,
+          "deltaShares": -3124000,
+          "close": 31.5,
+          "estimatedNTD": -98406000
+        },
+        {
+          "code": "2892",
+          "name": "第一金",
+          "kind": "reduce",
+          "beforeShares": 157927000,
+          "afterShares": 155922000,
+          "deltaShares": -2005000,
+          "close": 32.35,
+          "estimatedNTD": -64861750
+        },
+        {
+          "code": "2903",
+          "name": "遠百",
+          "kind": "reduce",
+          "beforeShares": 1985000,
+          "afterShares": 992000,
+          "deltaShares": -993000,
+          "close": 18.85,
+          "estimatedNTD": -18718050
+        },
+        {
+          "code": "2912",
+          "name": "統一超",
+          "kind": "reduce",
+          "beforeShares": 24892000,
+          "afterShares": 24611000,
+          "deltaShares": -281000,
+          "close": 203,
+          "estimatedNTD": -57043000
+        },
+        {
+          "code": "3005",
+          "name": "神基",
+          "kind": "add",
+          "beforeShares": 13710000,
+          "afterShares": 14043000,
+          "deltaShares": 333000,
+          "close": 126,
+          "estimatedNTD": 41958000
+        },
+        {
+          "code": "3036",
+          "name": "文曄",
+          "kind": "add",
+          "beforeShares": 4629000,
+          "afterShares": 4666000,
+          "deltaShares": 37000,
+          "close": 207,
+          "estimatedNTD": 7659000
+        },
+        {
+          "code": "3045",
+          "name": "台灣大",
+          "kind": "reduce",
+          "beforeShares": 60452000,
+          "afterShares": 59460000,
+          "deltaShares": -992000,
+          "close": 129,
+          "estimatedNTD": -127968000
+        },
+        {
+          "code": "3231",
+          "name": "緯創",
+          "kind": "add",
+          "beforeShares": 14646000,
+          "afterShares": 16115000,
+          "deltaShares": 1469000,
+          "close": 149.5,
+          "estimatedNTD": 219615500
+        },
+        {
+          "code": "4915",
+          "name": "致伸",
+          "kind": "reduce",
+          "beforeShares": 1534000,
+          "afterShares": 767000,
+          "deltaShares": -767000,
+          "close": 46.2,
+          "estimatedNTD": -35435400
+        },
+        {
+          "code": "5434",
+          "name": "崇越",
+          "kind": "reduce",
+          "beforeShares": 75000,
+          "afterShares": 37000,
+          "deltaShares": -38000,
+          "close": 411.5,
+          "estimatedNTD": -15637000
+        },
+        {
+          "code": "5876",
+          "name": "上海商銀",
+          "kind": "reduce",
+          "beforeShares": 61967440,
+          "afterShares": 61757440,
+          "deltaShares": -210000,
+          "close": 49.1,
+          "estimatedNTD": -10311000
+        },
+        {
+          "code": "6669",
+          "name": "緯穎",
+          "kind": "add",
+          "beforeShares": 1581000,
+          "afterShares": 1617000,
+          "deltaShares": 36000,
+          "close": 1650,
+          "estimatedNTD": 59400000
+        },
+        {
+          "code": "8926",
+          "name": "台汽電",
+          "kind": "exit",
+          "beforeShares": 407000,
+          "afterShares": 0,
+          "deltaShares": -407000,
+          "close": 56.5,
+          "estimatedNTD": -22995500
+        }
+      ]
+    },
+    {
+      "code": "00850",
+      "name": "元大臺灣ESG永續",
+      "category": "passive",
+      "status": "ready",
+      "source": {
+        "name": "元大投信每日持股",
+        "url": "https://www.yuantaetfs.com/product/detail/00850/ratio"
+      },
+      "asOf": "2026-12-30",
+      "previousDate": "2026-12-29",
+      "changes": []
+    },
+    {
+      "code": "00878",
+      "name": "國泰永續高股息",
+      "category": "passive",
+      "status": "pending",
+      "source": {
+        "name": "臺灣證券交易所 ETF e添富",
+        "url": "https://www.twse.com.tw/zh/ETFortune/etfInfo/00878"
+      },
+      "reason": "尚未建立可核驗的基金持股股數來源",
+      "changes": []
+    },
+    {
+      "code": "00881",
+      "name": "國泰台灣科技龍頭",
+      "category": "passive",
+      "status": "pending",
+      "source": {
+        "name": "臺灣證券交易所 ETF e添富",
+        "url": "https://www.twse.com.tw/zh/ETFortune/etfInfo/00881"
+      },
+      "reason": "尚未建立可核驗的基金持股股數來源",
+      "changes": []
+    },
+    {
+      "code": "00915",
+      "name": "凱基優選高股息30",
+      "category": "passive",
+      "status": "pending",
+      "source": {
+        "name": "臺灣證券交易所 ETF e添富",
+        "url": "https://www.twse.com.tw/zh/ETFortune/etfInfo/00915"
+      },
+      "reason": "尚未建立可核驗的基金持股股數來源",
+      "changes": []
+    },
+    {
+      "code": "00918",
+      "name": "大華優利高填息30",
+      "category": "passive",
+      "status": "pending",
+      "source": {
+        "name": "臺灣證券交易所 ETF e添富",
+        "url": "https://www.twse.com.tw/zh/ETFortune/etfInfo/00918"
+      },
+      "reason": "尚未建立可核驗的基金持股股數來源",
+      "changes": []
+    },
+    {
+      "code": "00919",
+      "name": "群益台灣精選高息",
+      "category": "passive",
+      "status": "pending",
+      "source": {
+        "name": "臺灣證券交易所 ETF e添富",
+        "url": "https://www.twse.com.tw/zh/ETFortune/etfInfo/00919"
+      },
+      "reason": "尚未建立可核驗的基金持股股數來源",
+      "changes": []
+    },
+    {
+      "code": "00929",
+      "name": "復華台灣科技優息",
+      "category": "passive",
+      "status": "pending",
+      "source": {
+        "name": "臺灣證券交易所 ETF e添富",
+        "url": "https://www.twse.com.tw/zh/ETFortune/etfInfo/00929"
+      },
+      "reason": "尚未建立可核驗的基金持股股數來源",
+      "changes": []
+    },
+    {
+      "code": "00940",
+      "name": "元大台灣價值高息",
+      "category": "passive",
+      "status": "pending",
+      "source": {
+        "name": "臺灣證券交易所 ETF e添富",
+        "url": "https://www.twse.com.tw/zh/ETFortune/etfInfo/00940"
+      },
+      "reason": "尚未建立可核驗的基金持股股數來源",
+      "changes": []
+    },
+    {
+      "code": "00400A",
+      "name": "主動國泰動能高息",
+      "category": "active",
+      "status": "pending",
+      "source": {
+        "name": "臺灣證券交易所｜ETF 名錄（非持股來源）",
+        "url": "https://www.twse.com.tw/zh/ETFortune/etfInfo/00400A"
+      },
+      "reason": "尚未建立可核驗的基金持股股數來源",
+      "changes": []
+    },
+    {
+      "code": "00401A",
+      "name": "主動摩根台灣鑫收",
+      "category": "active",
+      "status": "pending",
+      "source": {
+        "name": "臺灣證券交易所｜ETF 名錄（非持股來源）",
+        "url": "https://www.twse.com.tw/zh/ETFortune/etfInfo/00401A"
+      },
+      "reason": "尚未建立可核驗的基金持股股數來源",
+      "changes": []
+    },
+    {
+      "code": "00403A",
+      "name": "主動統一升級50",
+      "category": "active",
+      "status": "pending",
+      "source": {
+        "name": "臺灣證券交易所｜ETF 名錄（非持股來源）",
+        "url": "https://www.twse.com.tw/zh/ETFortune/etfInfo/00403A"
+      },
+      "reason": "尚未建立可核驗的基金持股股數來源",
+      "changes": []
+    },
+    {
+      "code": "00404A",
+      "name": "主動聯博動能50",
+      "category": "active",
+      "status": "pending",
+      "source": {
+        "name": "臺灣證券交易所｜ETF 名錄（非持股來源）",
+        "url": "https://www.twse.com.tw/zh/ETFortune/etfInfo/00404A"
+      },
+      "reason": "尚未建立可核驗的基金持股股數來源",
+      "changes": []
+    },
+    {
+      "code": "00405A",
+      "name": "主動富邦台灣龍耀",
+      "category": "active",
+      "status": "pending",
+      "source": {
+        "name": "臺灣證券交易所｜ETF 名錄（非持股來源）",
+        "url": "https://www.twse.com.tw/zh/ETFortune/etfInfo/00405A"
+      },
+      "reason": "尚未建立可核驗的基金持股股數來源",
+      "changes": []
+    },
+    {
+      "code": "00407A",
+      "name": "主動凱基台灣",
+      "category": "active",
+      "status": "pending",
+      "source": {
+        "name": "臺灣證券交易所｜ETF 名錄（非持股來源）",
+        "url": "https://www.twse.com.tw/zh/ETFortune/etfInfo/00407A"
+      },
+      "reason": "尚未建立可核驗的基金持股股數來源",
+      "changes": []
+    },
+    {
+      "code": "00408A",
+      "name": "主動第一金優股息",
+      "category": "active",
+      "status": "pending",
+      "source": {
+        "name": "臺灣證券交易所｜ETF 名錄（非持股來源）",
+        "url": "https://www.twse.com.tw/zh/ETFortune/etfInfo/00408A"
+      },
+      "reason": "尚未建立可核驗的基金持股股數來源",
+      "changes": []
+    },
+    {
+      "code": "00410A",
+      "name": "主動永豐科技趨勢",
+      "category": "active",
+      "status": "pending",
+      "source": {
+        "name": "臺灣證券交易所｜ETF 名錄（非持股來源）",
+        "url": "https://www.twse.com.tw/zh/ETFortune/etfInfo/00410A"
+      },
+      "reason": "尚未建立可核驗的基金持股股數來源",
+      "changes": []
+    },
+    {
+      "code": "00413A",
+      "name": "主動玉山關鍵科技",
+      "category": "active",
+      "status": "pending",
+      "source": {
+        "name": "臺灣證券交易所｜ETF 名錄（非持股來源）",
+        "url": "https://www.twse.com.tw/zh/ETFortune/etfInfo/00413A"
+      },
+      "reason": "尚未建立可核驗的基金持股股數來源",
+      "changes": []
+    },
+    {
+      "code": "00415A",
+      "name": "主動群益核心50",
+      "category": "active",
+      "status": "pending",
+      "source": {
+        "name": "臺灣證券交易所｜ETF 名錄（非持股來源）",
+        "url": "https://www.twse.com.tw/zh/ETFortune/etfInfo/00415A"
+      },
+      "reason": "尚未建立可核驗的基金持股股數來源",
+      "changes": []
+    },
+    {
+      "code": "00416A",
+      "name": "主動台新臺灣中小",
+      "category": "active",
+      "status": "pending",
+      "source": {
+        "name": "臺灣證券交易所｜ETF 名錄（非持股來源）",
+        "url": "https://www.twse.com.tw/zh/ETFortune/etfInfo/00416A"
+      },
+      "reason": "尚未建立可核驗的基金持股股數來源",
+      "changes": []
+    },
+    {
+      "code": "00418A",
+      "name": "主動復華台灣新星",
+      "category": "active",
+      "status": "pending",
+      "source": {
+        "name": "臺灣證券交易所｜ETF 名錄（非持股來源）",
+        "url": "https://www.twse.com.tw/zh/ETFortune/etfInfo/00418A"
+      },
+      "reason": "尚未建立可核驗的基金持股股數來源",
+      "changes": []
+    },
+    {
+      "code": "00419A",
+      "name": "主動施羅德AI台股",
+      "category": "active",
+      "status": "pending",
+      "source": {
+        "name": "臺灣證券交易所｜ETF 名錄（非持股來源）",
+        "url": "https://www.twse.com.tw/zh/ETFortune/etfInfo/00419A"
+      },
+      "reason": "尚未建立可核驗的基金持股股數來源",
+      "changes": []
+    },
+    {
+      "code": "00993A",
+      "name": "主動安聯台灣",
+      "category": "active",
+      "status": "pending",
+      "source": {
+        "name": "臺灣證券交易所｜ETF 名錄（非持股來源）",
+        "url": "https://www.twse.com.tw/zh/ETFortune/etfInfo/00993A"
+      },
+      "reason": "尚未建立可核驗的基金持股股數來源",
+      "changes": []
+    },
+    {
+      "code": "00994A",
+      "name": "主動第一金台股優",
+      "category": "active",
+      "status": "pending",
+      "source": {
+        "name": "臺灣證券交易所｜ETF 名錄（非持股來源）",
+        "url": "https://www.twse.com.tw/zh/ETFortune/etfInfo/00994A"
+      },
+      "reason": "尚未建立可核驗的基金持股股數來源",
+      "changes": []
+    },
+    {
+      "code": "00995A",
+      "name": "主動中信台灣卓越",
+      "category": "active",
+      "status": "pending",
+      "source": {
+        "name": "臺灣證券交易所｜ETF 名錄（非持股來源）",
+        "url": "https://www.twse.com.tw/zh/ETFortune/etfInfo/00995A"
+      },
+      "reason": "尚未建立可核驗的基金持股股數來源",
+      "changes": []
+    },
+    {
+      "code": "00996A",
+      "name": "主動兆豐台灣豐收",
+      "category": "active",
+      "status": "pending",
+      "source": {
+        "name": "臺灣證券交易所｜ETF 名錄（非持股來源）",
+        "url": "https://www.twse.com.tw/zh/ETFortune/etfInfo/00996A"
+      },
+      "reason": "尚未建立可核驗的基金持股股數來源",
+      "changes": []
+    },
+    {
+      "code": "00999A",
+      "name": "主動野村臺灣高息",
+      "category": "active",
+      "status": "pending",
+      "source": {
+        "name": "臺灣證券交易所｜ETF 名錄（非持股來源）",
+        "url": "https://www.twse.com.tw/zh/ETFortune/etfInfo/00999A"
+      },
+      "reason": "尚未建立可核驗的基金持股股數來源",
+      "changes": []
+    },
+    {
+      "code": "0051",
+      "name": "元大中型100",
+      "category": "passive",
+      "status": "pending",
+      "source": {
+        "name": "臺灣證券交易所｜ETF 名錄（非持股來源）",
+        "url": "https://www.twse.com.tw/zh/ETFortune/etfInfo/0051"
+      },
+      "reason": "尚未建立可核驗的基金持股股數來源",
+      "changes": []
+    },
+    {
+      "code": "0053",
+      "name": "元大科技市值(原:元大電子)",
+      "category": "passive",
+      "status": "pending",
+      "source": {
+        "name": "臺灣證券交易所｜ETF 名錄（非持股來源）",
+        "url": "https://www.twse.com.tw/zh/ETFortune/etfInfo/0053"
+      },
+      "reason": "尚未建立可核驗的基金持股股數來源",
+      "changes": []
+    },
+    {
+      "code": "0054",
+      "name": "元大台商50",
+      "category": "passive",
+      "status": "pending",
+      "source": {
+        "name": "臺灣證券交易所｜ETF 名錄（非持股來源）",
+        "url": "https://www.twse.com.tw/zh/ETFortune/etfInfo/0054"
+      },
+      "reason": "尚未建立可核驗的基金持股股數來源",
+      "changes": []
+    },
+    {
+      "code": "0055",
+      "name": "元大MSCI金融",
+      "category": "passive",
+      "status": "pending",
+      "source": {
+        "name": "臺灣證券交易所｜ETF 名錄（非持股來源）",
+        "url": "https://www.twse.com.tw/zh/ETFortune/etfInfo/0055"
+      },
+      "reason": "尚未建立可核驗的基金持股股數來源",
+      "changes": []
+    },
+    {
+      "code": "0057",
+      "name": "富邦摩台",
+      "category": "passive",
+      "status": "pending",
+      "source": {
+        "name": "臺灣證券交易所｜ETF 名錄（非持股來源）",
+        "url": "https://www.twse.com.tw/zh/ETFortune/etfInfo/0057"
+      },
+      "reason": "尚未建立可核驗的基金持股股數來源",
+      "changes": []
+    },
+    {
+      "code": "0058",
+      "name": "富邦發達",
+      "category": "passive",
+      "status": "pending",
+      "source": {
+        "name": "臺灣證券交易所｜ETF 名錄（非持股來源）",
+        "url": "https://www.twse.com.tw/zh/ETFortune/etfInfo/0058"
+      },
+      "reason": "尚未建立可核驗的基金持股股數來源",
+      "changes": []
+    },
+    {
+      "code": "0059",
+      "name": "富邦金融",
+      "category": "passive",
+      "status": "pending",
+      "source": {
+        "name": "臺灣證券交易所｜ETF 名錄（非持股來源）",
+        "url": "https://www.twse.com.tw/zh/ETFortune/etfInfo/0059"
+      },
+      "reason": "尚未建立可核驗的基金持股股數來源",
+      "changes": []
+    },
+    {
+      "code": "0060",
+      "name": "新台灣",
+      "category": "passive",
+      "status": "pending",
+      "source": {
+        "name": "臺灣證券交易所｜ETF 名錄（非持股來源）",
+        "url": "https://www.twse.com.tw/zh/ETFortune/etfInfo/0060"
+      },
+      "reason": "尚未建立可核驗的基金持股股數來源",
+      "changes": []
+    },
+    {
+      "code": "006201",
+      "name": "元大富櫃50",
+      "category": "passive",
+      "status": "pending",
+      "source": {
+        "name": "證券櫃檯買賣中心｜ETF 名錄（非持股來源）",
+        "url": "https://info.tpex.org.tw/ETF/zh/detail.html?query=006201"
+      },
+      "reason": "尚未建立可核驗的基金持股股數來源",
+      "changes": []
+    },
+    {
+      "code": "006203",
+      "name": "元大MSCI台灣",
+      "category": "passive",
+      "status": "pending",
+      "source": {
+        "name": "臺灣證券交易所｜ETF 名錄（非持股來源）",
+        "url": "https://www.twse.com.tw/zh/ETFortune/etfInfo/006203"
+      },
+      "reason": "尚未建立可核驗的基金持股股數來源",
+      "changes": []
+    },
+    {
+      "code": "006204",
+      "name": "永豐臺灣加權",
+      "category": "passive",
+      "status": "pending",
+      "source": {
+        "name": "臺灣證券交易所｜ETF 名錄（非持股來源）",
+        "url": "https://www.twse.com.tw/zh/ETFortune/etfInfo/006204"
+      },
+      "reason": "尚未建立可核驗的基金持股股數來源",
+      "changes": []
+    },
+    {
+      "code": "00690",
+      "name": "兆豐藍籌30",
+      "category": "passive",
+      "status": "pending",
+      "source": {
+        "name": "臺灣證券交易所｜ETF 名錄（非持股來源）",
+        "url": "https://www.twse.com.tw/zh/ETFortune/etfInfo/00690"
+      },
+      "reason": "尚未建立可核驗的基金持股股數來源",
+      "changes": []
+    },
+    {
+      "code": "00692",
+      "name": "富邦公司治理",
+      "category": "passive",
+      "status": "pending",
+      "source": {
+        "name": "臺灣證券交易所｜ETF 名錄（非持股來源）",
+        "url": "https://www.twse.com.tw/zh/ETFortune/etfInfo/00692"
+      },
+      "reason": "尚未建立可核驗的基金持股股數來源",
+      "changes": []
+    },
+    {
+      "code": "00701",
+      "name": "國泰股利精選30",
+      "category": "passive",
+      "status": "pending",
+      "source": {
+        "name": "臺灣證券交易所｜ETF 名錄（非持股來源）",
+        "url": "https://www.twse.com.tw/zh/ETFortune/etfInfo/00701"
+      },
+      "reason": "尚未建立可核驗的基金持股股數來源",
+      "changes": []
+    },
+    {
+      "code": "00728",
+      "name": "第一金工業30",
+      "category": "passive",
+      "status": "pending",
+      "source": {
+        "name": "臺灣證券交易所｜ETF 名錄（非持股來源）",
+        "url": "https://www.twse.com.tw/zh/ETFortune/etfInfo/00728"
+      },
+      "reason": "尚未建立可核驗的基金持股股數來源",
+      "changes": []
+    },
+    {
+      "code": "00730",
+      "name": "富邦臺灣優質高息",
+      "category": "passive",
+      "status": "pending",
+      "source": {
+        "name": "臺灣證券交易所｜ETF 名錄（非持股來源）",
+        "url": "https://www.twse.com.tw/zh/ETFortune/etfInfo/00730"
+      },
+      "reason": "尚未建立可核驗的基金持股股數來源",
+      "changes": []
+    },
+    {
+      "code": "00731",
+      "name": "復華富時高息低波",
+      "category": "passive",
+      "status": "pending",
+      "source": {
+        "name": "臺灣證券交易所｜ETF 名錄（非持股來源）",
+        "url": "https://www.twse.com.tw/zh/ETFortune/etfInfo/00731"
+      },
+      "reason": "尚未建立可核驗的基金持股股數來源",
+      "changes": []
+    },
+    {
+      "code": "00733",
+      "name": "臺灣中小A級動能50 ETF基金",
+      "category": "passive",
+      "status": "pending",
+      "source": {
+        "name": "臺灣證券交易所｜ETF 名錄（非持股來源）",
+        "url": "https://www.twse.com.tw/zh/ETFortune/etfInfo/00733"
+      },
+      "reason": "尚未建立可核驗的基金持股股數來源",
+      "changes": []
+    },
+    {
+      "code": "00742",
+      "name": "新光內需收益",
+      "category": "passive",
+      "status": "pending",
+      "source": {
+        "name": "臺灣證券交易所｜ETF 名錄（非持股來源）",
+        "url": "https://www.twse.com.tw/zh/ETFortune/etfInfo/00742"
+      },
+      "reason": "尚未建立可核驗的基金持股股數來源",
+      "changes": []
+    },
+    {
+      "code": "00888",
+      "name": "永豐台灣ESG",
+      "category": "passive",
+      "status": "pending",
+      "source": {
+        "name": "證券櫃檯買賣中心｜ETF 名錄（非持股來源）",
+        "url": "https://info.tpex.org.tw/ETF/zh/detail.html?query=00888"
+      },
+      "reason": "尚未建立可核驗的基金持股股數來源",
+      "changes": []
+    },
+    {
+      "code": "00891",
+      "name": "中信關鍵半導體",
+      "category": "passive",
+      "status": "pending",
+      "source": {
+        "name": "臺灣證券交易所｜ETF 名錄（非持股來源）",
+        "url": "https://www.twse.com.tw/zh/ETFortune/etfInfo/00891"
+      },
+      "reason": "尚未建立可核驗的基金持股股數來源",
+      "changes": []
+    },
+    {
+      "code": "00892",
+      "name": "富邦台灣半導體",
+      "category": "passive",
+      "status": "pending",
+      "source": {
+        "name": "臺灣證券交易所｜ETF 名錄（非持股來源）",
+        "url": "https://www.twse.com.tw/zh/ETFortune/etfInfo/00892"
+      },
+      "reason": "尚未建立可核驗的基金持股股數來源",
+      "changes": []
+    },
+    {
+      "code": "00894",
+      "name": "中信小資高價30",
+      "category": "passive",
+      "status": "pending",
+      "source": {
+        "name": "臺灣證券交易所｜ETF 名錄（非持股來源）",
+        "url": "https://www.twse.com.tw/zh/ETFortune/etfInfo/00894"
+      },
+      "reason": "尚未建立可核驗的基金持股股數來源",
+      "changes": []
+    },
+    {
+      "code": "00896",
+      "name": "中信綠能及電動車",
+      "category": "passive",
+      "status": "pending",
+      "source": {
+        "name": "臺灣證券交易所｜ETF 名錄（非持股來源）",
+        "url": "https://www.twse.com.tw/zh/ETFortune/etfInfo/00896"
+      },
+      "reason": "尚未建立可核驗的基金持股股數來源",
+      "changes": []
+    },
+    {
+      "code": "00900",
+      "name": "富邦特選高股息30",
+      "category": "passive",
+      "status": "pending",
+      "source": {
+        "name": "臺灣證券交易所｜ETF 名錄（非持股來源）",
+        "url": "https://www.twse.com.tw/zh/ETFortune/etfInfo/00900"
+      },
+      "reason": "尚未建立可核驗的基金持股股數來源",
+      "changes": []
+    },
+    {
+      "code": "00901",
+      "name": "永豐智能車供應鏈",
+      "category": "passive",
+      "status": "pending",
+      "source": {
+        "name": "臺灣證券交易所｜ETF 名錄（非持股來源）",
+        "url": "https://www.twse.com.tw/zh/ETFortune/etfInfo/00901"
+      },
+      "reason": "尚未建立可核驗的基金持股股數來源",
+      "changes": []
+    },
+    {
+      "code": "00904",
+      "name": "台新臺灣半導體30",
+      "category": "passive",
+      "status": "pending",
+      "source": {
+        "name": "臺灣證券交易所｜ETF 名錄（非持股來源）",
+        "url": "https://www.twse.com.tw/zh/ETFortune/etfInfo/00904"
+      },
+      "reason": "尚未建立可核驗的基金持股股數來源",
+      "changes": []
+    },
+    {
+      "code": "00905",
+      "name": "FT臺灣Smart",
+      "category": "passive",
+      "status": "pending",
+      "source": {
+        "name": "臺灣證券交易所｜ETF 名錄（非持股來源）",
+        "url": "https://www.twse.com.tw/zh/ETFortune/etfInfo/00905"
+      },
+      "reason": "尚未建立可核驗的基金持股股數來源",
+      "changes": []
+    },
+    {
+      "code": "00907",
+      "name": "永豐優息存股",
+      "category": "passive",
+      "status": "pending",
+      "source": {
+        "name": "臺灣證券交易所｜ETF 名錄（非持股來源）",
+        "url": "https://www.twse.com.tw/zh/ETFortune/etfInfo/00907"
+      },
+      "reason": "尚未建立可核驗的基金持股股數來源",
+      "changes": []
+    },
+    {
+      "code": "00912",
+      "name": "中信臺灣智慧50",
+      "category": "passive",
+      "status": "pending",
+      "source": {
+        "name": "臺灣證券交易所｜ETF 名錄（非持股來源）",
+        "url": "https://www.twse.com.tw/zh/ETFortune/etfInfo/00912"
+      },
+      "reason": "尚未建立可核驗的基金持股股數來源",
+      "changes": []
+    },
+    {
+      "code": "00913",
+      "name": "兆豐台灣晶圓製造ETF",
+      "category": "passive",
+      "status": "pending",
+      "source": {
+        "name": "臺灣證券交易所｜ETF 名錄（非持股來源）",
+        "url": "https://www.twse.com.tw/zh/ETFortune/etfInfo/00913"
+      },
+      "reason": "尚未建立可核驗的基金持股股數來源",
+      "changes": []
+    },
+    {
+      "code": "00921",
+      "name": "兆豐龍頭等權重",
+      "category": "passive",
+      "status": "pending",
+      "source": {
+        "name": "臺灣證券交易所｜ETF 名錄（非持股來源）",
+        "url": "https://www.twse.com.tw/zh/ETFortune/etfInfo/00921"
+      },
+      "reason": "尚未建立可核驗的基金持股股數來源",
+      "changes": []
+    },
+    {
+      "code": "00922",
+      "name": "國泰台灣領袖50 ETF基金",
+      "category": "passive",
+      "status": "pending",
+      "source": {
+        "name": "臺灣證券交易所｜ETF 名錄（非持股來源）",
+        "url": "https://www.twse.com.tw/zh/ETFortune/etfInfo/00922"
+      },
+      "reason": "尚未建立可核驗的基金持股股數來源",
+      "changes": []
+    },
+    {
+      "code": "00923",
+      "name": "群益台ESG低碳50",
+      "category": "passive",
+      "status": "pending",
+      "source": {
+        "name": "臺灣證券交易所｜ETF 名錄（非持股來源）",
+        "url": "https://www.twse.com.tw/zh/ETFortune/etfInfo/00923"
+      },
+      "reason": "尚未建立可核驗的基金持股股數來源",
+      "changes": []
+    },
+    {
+      "code": "00927",
+      "name": "群益半導體收益",
+      "category": "passive",
+      "status": "pending",
+      "source": {
+        "name": "臺灣證券交易所｜ETF 名錄（非持股來源）",
+        "url": "https://www.twse.com.tw/zh/ETFortune/etfInfo/00927"
+      },
+      "reason": "尚未建立可核驗的基金持股股數來源",
+      "changes": []
+    },
+    {
+      "code": "00928",
+      "name": "中信上櫃ESG30",
+      "category": "passive",
+      "status": "pending",
+      "source": {
+        "name": "證券櫃檯買賣中心｜ETF 名錄（非持股來源）",
+        "url": "https://info.tpex.org.tw/ETF/zh/detail.html?query=00928"
+      },
+      "reason": "尚未建立可核驗的基金持股股數來源",
+      "changes": []
+    },
+    {
+      "code": "00930",
+      "name": "永豐ESG低碳高息",
+      "category": "passive",
+      "status": "pending",
+      "source": {
+        "name": "臺灣證券交易所｜ETF 名錄（非持股來源）",
+        "url": "https://www.twse.com.tw/zh/ETFortune/etfInfo/00930"
+      },
+      "reason": "尚未建立可核驗的基金持股股數來源",
+      "changes": []
+    },
+    {
+      "code": "00932",
+      "name": "兆豐永續高息等權",
+      "category": "passive",
+      "status": "pending",
+      "source": {
+        "name": "臺灣證券交易所｜ETF 名錄（非持股來源）",
+        "url": "https://www.twse.com.tw/zh/ETFortune/etfInfo/00932"
+      },
+      "reason": "尚未建立可核驗的基金持股股數來源",
+      "changes": []
+    },
+    {
+      "code": "00934",
+      "name": "中信成長高股息",
+      "category": "passive",
+      "status": "pending",
+      "source": {
+        "name": "臺灣證券交易所｜ETF 名錄（非持股來源）",
+        "url": "https://www.twse.com.tw/zh/ETFortune/etfInfo/00934"
+      },
+      "reason": "尚未建立可核驗的基金持股股數來源",
+      "changes": []
+    },
+    {
+      "code": "00935",
+      "name": "野村臺灣新科技50",
+      "category": "passive",
+      "status": "pending",
+      "source": {
+        "name": "臺灣證券交易所｜ETF 名錄（非持股來源）",
+        "url": "https://www.twse.com.tw/zh/ETFortune/etfInfo/00935"
+      },
+      "reason": "尚未建立可核驗的基金持股股數來源",
+      "changes": []
+    },
+    {
+      "code": "00936",
+      "name": "台新永續高息中小型ETF",
+      "category": "passive",
+      "status": "pending",
+      "source": {
+        "name": "臺灣證券交易所｜ETF 名錄（非持股來源）",
+        "url": "https://www.twse.com.tw/zh/ETFortune/etfInfo/00936"
+      },
+      "reason": "尚未建立可核驗的基金持股股數來源",
+      "changes": []
+    },
+    {
+      "code": "00938",
+      "name": "凱基優選30",
+      "category": "passive",
+      "status": "pending",
+      "source": {
+        "name": "臺灣證券交易所｜ETF 名錄（非持股來源）",
+        "url": "https://www.twse.com.tw/zh/ETFortune/etfInfo/00938"
+      },
+      "reason": "尚未建立可核驗的基金持股股數來源",
+      "changes": []
+    },
+    {
+      "code": "00939",
+      "name": "統一台灣高息動能ETF基金",
+      "category": "passive",
+      "status": "pending",
+      "source": {
+        "name": "臺灣證券交易所｜ETF 名錄（非持股來源）",
+        "url": "https://www.twse.com.tw/zh/ETFortune/etfInfo/00939"
+      },
+      "reason": "尚未建立可核驗的基金持股股數來源",
+      "changes": []
+    },
+    {
+      "code": "00943",
+      "name": "兆豐電子高息等權",
+      "category": "passive",
+      "status": "pending",
+      "source": {
+        "name": "臺灣證券交易所｜ETF 名錄（非持股來源）",
+        "url": "https://www.twse.com.tw/zh/ETFortune/etfInfo/00943"
+      },
+      "reason": "尚未建立可核驗的基金持股股數來源",
+      "changes": []
+    },
+    {
+      "code": "00944",
+      "name": "野村趨勢動能高息",
+      "category": "passive",
+      "status": "pending",
+      "source": {
+        "name": "臺灣證券交易所｜ETF 名錄（非持股來源）",
+        "url": "https://www.twse.com.tw/zh/ETFortune/etfInfo/00944"
+      },
+      "reason": "尚未建立可核驗的基金持股股數來源",
+      "changes": []
+    },
+    {
+      "code": "00946",
+      "name": "群益科技高息成長",
+      "category": "passive",
+      "status": "pending",
+      "source": {
+        "name": "臺灣證券交易所｜ETF 名錄（非持股來源）",
+        "url": "https://www.twse.com.tw/zh/ETFortune/etfInfo/00946"
+      },
+      "reason": "尚未建立可核驗的基金持股股數來源",
+      "changes": []
+    },
+    {
+      "code": "00947",
+      "name": "台新臺灣IC設計動能ETF基金",
+      "category": "passive",
+      "status": "pending",
+      "source": {
+        "name": "臺灣證券交易所｜ETF 名錄（非持股來源）",
+        "url": "https://www.twse.com.tw/zh/ETFortune/etfInfo/00947"
+      },
+      "reason": "尚未建立可核驗的基金持股股數來源",
+      "changes": []
+    },
+    {
+      "code": "00952",
+      "name": "凱基台灣AI 50",
+      "category": "passive",
+      "status": "pending",
+      "source": {
+        "name": "臺灣證券交易所｜ETF 名錄（非持股來源）",
+        "url": "https://www.twse.com.tw/zh/ETFortune/etfInfo/00952"
+      },
+      "reason": "尚未建立可核驗的基金持股股數來源",
+      "changes": []
+    },
+    {
+      "code": "00961",
+      "name": "FT臺灣永續高息",
+      "category": "passive",
+      "status": "pending",
+      "source": {
+        "name": "臺灣證券交易所｜ETF 名錄（非持股來源）",
+        "url": "https://www.twse.com.tw/zh/ETFortune/etfInfo/00961"
+      },
+      "reason": "尚未建立可核驗的基金持股股數來源",
+      "changes": []
+    },
+    {
+      "code": "00962",
+      "name": "台新AI優息動能基金",
+      "category": "passive",
+      "status": "pending",
+      "source": {
+        "name": "臺灣證券交易所｜ETF 名錄（非持股來源）",
+        "url": "https://www.twse.com.tw/zh/ETFortune/etfInfo/00962"
+      },
+      "reason": "尚未建立可核驗的基金持股股數來源",
+      "changes": []
+    },
+    {
+      "code": "009802",
+      "name": "富邦旗艦50",
+      "category": "passive",
+      "status": "pending",
+      "source": {
+        "name": "臺灣證券交易所｜ETF 名錄（非持股來源）",
+        "url": "https://www.twse.com.tw/zh/ETFortune/etfInfo/009802"
+      },
+      "reason": "尚未建立可核驗的基金持股股數來源",
+      "changes": []
+    },
+    {
+      "code": "009803",
+      "name": "玉山市值動能50",
+      "category": "passive",
+      "status": "pending",
+      "source": {
+        "name": "臺灣證券交易所｜ETF 名錄（非持股來源）",
+        "url": "https://www.twse.com.tw/zh/ETFortune/etfInfo/009803"
+      },
+      "reason": "尚未建立可核驗的基金持股股數來源",
+      "changes": []
+    },
+    {
+      "code": "009804",
+      "name": "聯邦台灣精彩50ETF基金",
+      "category": "passive",
+      "status": "pending",
+      "source": {
+        "name": "臺灣證券交易所｜ETF 名錄（非持股來源）",
+        "url": "https://www.twse.com.tw/zh/ETFortune/etfInfo/009804"
+      },
+      "reason": "尚未建立可核驗的基金持股股數來源",
+      "changes": []
+    },
+    {
+      "code": "009808",
+      "name": "華南永昌優選50",
+      "category": "passive",
+      "status": "pending",
+      "source": {
+        "name": "臺灣證券交易所｜ETF 名錄（非持股來源）",
+        "url": "https://www.twse.com.tw/zh/ETFortune/etfInfo/009808"
+      },
+      "reason": "尚未建立可核驗的基金持股股數來源",
+      "changes": []
+    },
+    {
+      "code": "009809",
+      "name": "富邦淨零ESG50",
+      "category": "passive",
+      "status": "pending",
+      "source": {
+        "name": "臺灣證券交易所｜ETF 名錄（非持股來源）",
+        "url": "https://www.twse.com.tw/zh/ETFortune/etfInfo/009809"
+      },
+      "reason": "尚未建立可核驗的基金持股股數來源",
+      "changes": []
+    },
+    {
+      "code": "009816",
+      "name": "凱基台灣TOP50",
+      "category": "passive",
+      "status": "pending",
+      "source": {
+        "name": "臺灣證券交易所｜ETF 名錄（非持股來源）",
+        "url": "https://www.twse.com.tw/zh/ETFortune/etfInfo/009816"
+      },
+      "reason": "尚未建立可核驗的基金持股股數來源",
+      "changes": []
+    }
+  ]
+}
