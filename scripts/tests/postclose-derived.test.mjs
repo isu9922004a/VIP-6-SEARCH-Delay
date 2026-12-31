@@ -41,3 +41,20 @@ test('status Pages publishes a successful changed audit even after intentionally
  assert.match(lane,/^    if: \$\{\{ !cancelled\(\) && needs\.audit\.result == 'success' && needs\.audit\.outputs\.changed == 'true' \}\}$/m);
  assert.match(lane,/^    uses: \.\/\.github\/workflows\/deploy-data-pages\.yml$/m);
 });
+
+test('Chronos live verification uses a writable temporary file for all nested paths',()=>{
+ const workflow=readFileSync(new URL('../../.github/workflows/chronos-research.yml',import.meta.url),'utf8');
+ const lane=workflow.split('\n  verify-live:\n')[1];
+ assert.match(lane,/scratch=\$\(mktemp -d\)/);
+ assert.match(lane,/out="\$scratch\/body"/);
+ assert.match(lane,/cmp -s "\$file" "\$out"/);
+ assert.doesNotMatch(lane,/out="\/tmp\/chronos-live\//);
+});
+test('TimesFM push race reuses only the exact validated candidate, with bounded non-force retry',()=>{
+ const workflow=readFileSync(new URL('../../.github/workflows/timesfm-research.yml',import.meta.url),'utf8');
+ const lane=workflow.split('name: Publish only while exact official sources remain current')[1].split('\n  deploy:')[0];
+ assert.match(lane,/for attempt in 1 2 3; do[\s\S]*git fetch --depth=1 origin main[\s\S]*git reset --hard origin\/main/);
+ assert.match(lane,/cmp -s "data\/timesfm\/ledger\/\$date\.json" "\/tmp\/timesfm-release\/ledger\/\$date\.json" \|\| exit 1/);
+ assert.match(lane,/node timesfm\/verify-publication\.mjs \/tmp\/timesfm-release[\s\S]*node timesfm\/verify-publication\.mjs \/tmp\/timesfm-release --sources-only\n            if git push origin HEAD:main/);
+ assert.doesNotMatch(lane,/git push[^\n]*--force/);
+});

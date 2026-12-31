@@ -111,11 +111,12 @@ jobs:
           files=(data/chronos/manifest.json data/chronos/source.json "data/chronos/audit/$d.json")
           if test -n "$c"; then files+=("data/chronos/receipts/$c.json" "data/chronos/stocks/$c.json"); fi
           if test -f data/chronos/TAIEX.json; then files+=(data/chronos/TAIEX.json data/chronos/receipts/TAIEX.json); fi
-          mkdir -p /tmp/chronos-live
+          scratch=$(mktemp -d)
+          trap 'rm -rf "$scratch"' EXIT
+          out="$scratch/body"
           for attempt in 1 2 3 4 5 6; do
             ok=true
             for file in "${files[@]}"; do
-              out="/tmp/chronos-live/${file//\\//_}"
               if ! curl -fLsS --max-time 20 -o "$out" "${base}${file}?verify=${GITHUB_RUN_ID}-${attempt}" || ! cmp -s "$file" "$out"; then ok=false; break; fi
             done
             if "$ok"; then echo 'Live exact verified Chronos bytes'; exit 0; fi

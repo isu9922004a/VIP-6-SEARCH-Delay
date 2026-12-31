@@ -79,19 +79,34 @@ jobs:
           date=$(node -p "require('/tmp/timesfm-release/source.json').asOf")
           git config user.name 'github-actions[bot]'
           git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
-          # No original strategy, scoring, Kronos, or official-source assets are touched.
-          git fetch --depth=1 origin main
-          git reset --hard origin/main
-          test ! -e "data/timesfm/ledger/$date.json"
-          node timesfm/verify-publication.mjs /tmp/timesfm-release
-          mkdir -p data/timesfm
-          rm -rf data/timesfm/stocks data/timesfm/receipts
-          cp -r /tmp/timesfm-release/. data/timesfm/
-          git add data/timesfm
-          git commit -m "data: verified TimesFM research forecasts $date"
-          # If a concurrent official update wins, reject this run; retry will recompute.
-          git push origin HEAD:main
-          echo "published=true" >> "$GITHUB_OUTPUT"
+          # Keep the already verified candidate. Revalidate the exact sources and
+          # cutoff on each bounded non-force attempt; never overwrite a dated ledger.
+          for attempt in 1 2 3; do
+            git fetch --depth=1 origin main
+            git reset --hard origin/main
+            if test -e "data/timesfm/ledger/$date.json"; then
+              # A transport error can occur after a successful push. Only accept
+              # the identical sealed release, never replace a different ledger.
+              cmp -s "data/timesfm/ledger/$date.json" "/tmp/timesfm-release/ledger/$date.json" || exit 1
+              cmp -s data/timesfm/manifest.json /tmp/timesfm-release/manifest.json || exit 1
+              node timesfm/verify-publication.mjs data/timesfm
+              echo "published=true" >> "$GITHUB_OUTPUT"
+              exit 0
+            fi
+            node timesfm/verify-publication.mjs /tmp/timesfm-release
+            mkdir -p data/timesfm
+            rm -rf data/timesfm/stocks data/timesfm/receipts
+            cp -r /tmp/timesfm-release/. data/timesfm/
+            git add data/timesfm
+            git commit -m "data: verified TimesFM research forecasts $date"
+            node timesfm/verify-publication.mjs /tmp/timesfm-release --sources-only
+            if git push origin HEAD:main; then
+              echo "published=true" >> "$GITHUB_OUTPUT"
+              exit 0
+            fi
+            if test "$attempt" -lt 3; then sleep 5; fi
+          done
+          exit 1
   deploy:
     needs: inference
     if: needs.inference.outputs.published == 'true' && !inputs.defer-deploy
