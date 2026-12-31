@@ -139,7 +139,9 @@
         readText('data/index/TAIEX.json'),
       ]);
       const market = JSON.parse(marketText);
-      const expected = root.ShitouMainForceLife97.latestSession(JSON.parse(indexText).tradingCalendar, new Date());
+      const {scannerCalendar}=await import('./calendar-coverage.mjs');
+      const now=new Date();
+      const expected = root.ShitouMainForceLife97.latestSession(scannerCalendar(JSON.parse(indexText).tradingCalendar,now),now);
       if (!expected || market.tradeDateIso !== expected) throw Error('最近完成交易日行情尚未對齊');
       const release = JSON.parse(await readText('data/nextday-daytrade/latest.json'));
       const current = release.date + '/' + release.rules + '/' + release.contentSha256;

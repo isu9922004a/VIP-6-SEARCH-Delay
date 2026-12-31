@@ -1,3 +1,4 @@
+import {scannerCalendar} from '../calendar-coverage.mjs';
 import {mkdir,readFile,rename,writeFile} from 'node:fs/promises';
 import {createHash} from 'node:crypto';
 import {resolve} from 'node:path';
@@ -11,7 +12,8 @@ import {buildShortEligibility,improvesSameSessionShortScan,scanNextDayShort,read
 const readText=path=>readFile(path,'utf8'),read=async path=>JSON.parse(await readText(path));
 const digest=text=>createHash('sha256').update(text).digest('hex');
 const [market,index]=await Promise.all([read('data/market/latest.json'),read('data/index/TAIEX.json')]);
-const date=life.latestSession(index.tradingCalendar);
+const clock=new Date();
+const date=life.latestSession(scannerCalendar(index.tradingCalendar,clock),clock);
 const base='data/nextday-short';
 const verifyMarket=(s,d)=>verifyCurrentArchive(s,d,{readText});
 if(market.tradeDateIso!==date)throw Error('最新完成日與行情日期不符；保留舊封存');

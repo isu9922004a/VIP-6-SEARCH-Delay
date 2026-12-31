@@ -20,8 +20,10 @@ async function main(output) {
   assert.equal(liquidity.verified, true);
   assert.equal(liquidity.date, market.tradeDateIso);
   assert.equal(liquidity.snapshotContentSha256, market.contentSha256);
+  const {scannerCalendar}=await import('../calendar-coverage.mjs');
+  const now=new Date();
   const result = await scanner.scan({
-    market, manifest, calendar: index.tradingCalendar, liquidity,
+    market, manifest, calendar: scannerCalendar(index.tradingCalendar,now), liquidity, now,
     loadReport: async item => {
       const bytes = await fs.readFile(path.join(root, 'data/research', item.path));
       assert.equal(digest(bytes), item.sha256, item.code);

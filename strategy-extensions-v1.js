@@ -5,7 +5,9 @@ async function loadBundle({verifiedScan=false,signal,bind=true}={}){
  const read=async path=>{const r=await fetch(new URL(path,d.baseURI),{cache:'no-store',signal});if(!r.ok)throw Error('資料未取得 '+path);return r;};
  const [market,manifestText,index]=await Promise.all([read('data/market/latest.json').then(r=>r.json()),read('data/research/manifest.json').then(r=>r.text()),read('data/index/TAIEX.json').then(r=>r.json())]);
  const manifest=JSON.parse(manifestText);
- const date=root.ShitouMainForceLife97.latestSession(index.tradingCalendar,new Date());
+ const {scannerCalendar}=await import('./calendar-coverage.mjs');
+ const clock=new Date();
+ const date=root.ShitouMainForceLife97.latestSession(scannerCalendar(index.tradingCalendar,clock),clock);
  root.ShitouOfficialResearchHistory.inspectManifest(manifest,date);
  if(market.marketCoverageReady!==true||market.tradeDateIso!==date||manifest.snapshotContentSha256!==market.contentSha256||!Array.isArray(market.rows)||market.rows.length!==manifest.universe||new Set(market.rows.map(x=>x.code)).size!==market.rows.length||market.sourceMeta?.twseCompanies?.status!==200||market.sourceMeta?.tpexCompanies?.status!==200)throw Error('完成日、完整市場或官方來源尚未對齊');
  const rows=market.rows,map=new Map(rows.map(q=>[q.code,{...q,quoteDate:date,volumeUnit:'shares'}])),sectorMap=new Map(rows.map(q=>[q.code,{industryCode:q.industryCode,industryName:q.industryName,industry:q.industry}]));

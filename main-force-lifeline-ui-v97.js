@@ -106,7 +106,9 @@ async function run({force=false}={}){
   });
   return {...r,...E.summarize(records,{total:r.counts.total,completed:r.completed,date:r.date,snapshotId:r.snapshotId})};
  };
- const input={market,manifest,calendar:index.tradingCalendar,liquidity};
+ const {scannerCalendar}=await import(new URL('calendar-coverage.mjs',base).href);
+ const now=new Date();
+ const input={market,manifest,calendar:scannerCalendar(index.tradingCalendar,now),liquidity,now};
  const cached=await cacheFor(input);
  if(controller.signal.aborted)throw Error('掃描已停止');
  if(cached&&!force){

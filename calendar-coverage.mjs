@@ -25,3 +25,13 @@ export function verifiedExtensionCovers(calendar, today) {
   const first = dates.find(d => d >= next.start);
   return !!first && first === next.expectedFirst && dates.at(-1) >= today && dates.at(-1) <= next.end;
 }
+
+// Legacy scanners accept a pair of years and use their own close cutoffs.
+// Adapt only the view passed to that invocation, within the verified extension.
+// Do not rewrite the official file, dates or any strategy code.
+export function scannerCalendar(calendar, now=new Date()) {
+  if (!Number.isFinite(+now) || !calendar?.nextYearEvidence) return calendar;
+  const today = new Intl.DateTimeFormat('sv-SE',{timeZone:'Asia/Taipei'}).format(now);
+  if (!verifiedExtensionCovers(calendar,today)) return calendar;
+  return {...calendar, coverageYear:calendar.coverageYear+'-'+today.slice(0,4)};
+}
