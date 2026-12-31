@@ -38,7 +38,10 @@ test('actual 2330 official raw archive explicitly flags unknown historical corpo
  }
 });
 test('index is independently validated, point levels have dates and old ranges never count as current',()=>{
- const x=postcloseContext(index,{index:true,rangeResearch:Structure.confirmationResearch(index)});
+ // A current index can have a real box. Exercise an explicitly older research date.
+ const prior=index.dailySeries.at(-2).date;
+ const research=Structure.confirmationResearch(index);
+ const x=postcloseContext(index,{index:true,rangeResearch:{...research,date:prior}});
  assert.equal(x.state,'RESEARCH_ONLY');assert.equal(x.date,index.closeDate);
  assert.equal(x.range,null);assert.match(x.lines.join(' '),/點/);
  assert.equal(postcloseContext({...index,market:'TPEX_INDEX'},{index:true}).state,'DATA_INSUFFICIENT');

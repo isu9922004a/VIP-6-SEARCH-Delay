@@ -62,3 +62,13 @@ test('public manifest receipt mismatches actual bytes after concurrent rewrite',
  const s=await loadDataStatus(read,now);
  assert.equal(s.features.find(x=>x.id==='opening').state,'PUBLISHED_UNPROVEN');
 });
+
+test('AI screen checks rank sidecar historyManifestSha256 against exact official manifest bytes',async()=>{
+ const {read,set,files,hash,hist}=fixture();
+ set('ai',{schema:'SHITOU_AI_SCREEN_V942',date:day,snapshotHash:hash,universe:1});
+ const proof={schema:'AI_SCREEN_RANK_SOURCE_V1',date:day,snapshotHash:hash,historyManifestSha256:hist,screenSha256:sha(files[dataStatusPaths.ai])};
+ for(const [receipt,expected] of [[proof,'CURRENT'],[{...proof,historyManifestSha256:'a'.repeat(64)},'PENDING']]){
+  set('aiSource',receipt);
+  assert.equal((await loadDataStatus(read,now)).features.find(x=>x.id==='ai').state,expected);
+ }
+});

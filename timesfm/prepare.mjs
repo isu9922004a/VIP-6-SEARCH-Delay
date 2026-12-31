@@ -26,7 +26,7 @@ export function validateCalendar(c,snapshotHash,asOf){
  }}
  return targetDates;
 }
-export async function prepare(root='.',fallback,limit=0){
+export async function prepare(root='.',fallback,limit=0,pairedHistory=null){
  const read=(p)=>readFileSync(resolve(root,p),'utf8');
  const readArchive=(p)=>{
  const path=resolve(root,p);
@@ -35,7 +35,7 @@ export async function prepare(root='.',fallback,limit=0){
  const market=JSON.parse(read('data/market/latest.json')),asOf=market.tradeDateIso,snapshotHash=market.contentSha256;
  const manifestText=read('data/research/manifest.json'),manifest=JSON.parse(manifestText),historyManifestHash=sha(manifestText);
  check(dateOk(asOf)&&hex(snapshotHash)&&market.marketCoverageReady===true&&manifest.verified===true&&manifest.date===asOf&&manifest.snapshotContentSha256===snapshotHash&&Array.isArray(market.rows),'OFFICIAL_MARKET_PENDING');
- const longText=read('data/long-history/latest.json'),long=JSON.parse(longText);
+ const longText=pairedHistory??read('data/long-history/latest.json'),long=JSON.parse(longText);
  check(long.schema==='LONG_HISTORY_V1'&&long.date===asOf&&long.snapshotHash===snapshotHash&&long.historyManifestHash===historyManifestHash&&internalDigest(long),'LONG_HISTORY_PENDING');
  const gate=JSON.parse(read('data/strategy-liquidity/latest.json'));
  check(gate.schema==='STRATEGY_LIQUIDITY_V957'&&gate.date===asOf&&gate.snapshotHash===snapshotHash&&gate.historyManifestHash===historyManifestHash&&internalDigest(gate),'LIQUIDITY_PROOF_PENDING');

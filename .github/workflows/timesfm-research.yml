@@ -97,6 +97,9 @@ jobs:
             mkdir -p data/timesfm
             rm -rf data/timesfm/stocks data/timesfm/receipts
             cp -r /tmp/timesfm-release/. data/timesfm/
+            # Preserve the exact input of this verified, immutable release even if
+            # additional official sessions arrive during a later coverage retry.
+            cp data/long-history/latest.json data/timesfm/long-history.json
             git add data/timesfm
             git commit -m "data: verified TimesFM research forecasts $date"
             node timesfm/verify-publication.mjs /tmp/timesfm-release --sources-only

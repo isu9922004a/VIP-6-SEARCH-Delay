@@ -1,7 +1,7 @@
 import {readFileSync,writeFileSync,mkdirSync,readdirSync,existsSync} from 'node:fs';
 import {createHash} from 'node:crypto';
 import {resolve,dirname} from 'node:path';
-import {verifySources} from '../timesfm/verify-publication.mjs';
+import {verifyPairedSources} from '../timesfm/verify-publication.mjs';
 const sha=x=>createHash('sha256').update(x).digest('hex'),hex=x=>/^[a-f0-9]{64}$/.test(x??''),eq=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
 const LOCK={model:'NeoQuasar/Kronos-small',revision:'901c26c1332695a2a8f243eb2f37243a37bea320',tokenizerRevision:'0e0117387f39004a9016484a186a908917e22426',codeCommit:'67b630e67f6a18c9e9be918d9b4337c960db1e9a'};
 const WEIGHT='b082dfcbd8e8c142a725c8bbb99781802f38fec81210e13479effb32b3c3e020',TOKEN='59d85f6af76a2c3b8240ea06cb21db4213b4eeca053f246b23e29cf832fc6bee';
@@ -24,9 +24,9 @@ export function validatePair(dir,c){
  return {payload:p,payloadRaw,receiptRaw,sha256:r.sha256};
 }
 export function currentCandidates(input,root='.'){
- // Read the exact still-current TimesFM receipt/body bytes; verifySources rejects
+ // Read the exact still-current TimesFM receipt/body bytes; verifyPairedSources rejects
  // a different official market/history/calendar snapshot or elapsed target cutoff.
- verifySources(input.source,root);
+ verifyPairedSources(input.source,root);
  const candidates=input.candidates;
  for(const c of candidates){
    const r=json(resolve(root,'data/timesfm/receipts',c.symbol+'.json')),raw=readFileSync(resolve(root,r.path)),f=JSON.parse(raw);

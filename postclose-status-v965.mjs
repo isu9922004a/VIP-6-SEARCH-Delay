@@ -1,4 +1,5 @@
 import {verifiedExtensionCovers} from './calendar-coverage.mjs';
+import {historyInputMatches} from './forecast-history-proof.mjs';
 // Display-only status. Never uses Actions run colour as proof, never changes a strategy.
 import {CHANGE_NAMES} from "./daily-changes-v1.mjs";
 import {marketWind} from "./market-context-v1.mjs";
@@ -114,7 +115,7 @@ export async function loadDataStatus(readText,now=new Date()){
  await row('kronosFuture',kf?.schema==='shitou-kronos-future-catalog-v1'&&marketOK&&ks?.state==='READY'&&ks?.stage==='VERIFIED_LIVE'&&ks?.modelDate===expected&&ks?.identity===kf.identity,
   {forecast:true,target:kf?.targetDates?.[0],amount:entries(kf?.instruments)});
  const t=docs.timesfm,ts=docs.timesfmSource;
- const tfOK=t?.schema==='shitou-timesfm-manifest-v1'&&alignedHist(t)&&ts?.schema==='shitou-timesfm-source-v1'&&ts.asOf===expected&&alignedHist(ts)&&hex(ts.longHistorySha256)&&raw.long&&ts.longHistorySha256===await sha(raw.long)&&raw.index&&ts.indexArchiveSha256===await sha(raw.index)&&t.researchOnly===true&&t.tradeAllowed===false;
+ const tfOK=t?.schema==='shitou-timesfm-manifest-v1'&&alignedHist(t)&&ts?.schema==='shitou-timesfm-source-v1'&&ts.asOf===expected&&alignedHist(ts)&&hex(ts.longHistorySha256)&&raw.long&&await historyInputMatches(ts,raw.long,()=>readText('data/timesfm/long-history.json'),sha)&&raw.index&&ts.indexArchiveSha256===await sha(raw.index)&&t.researchOnly===true&&t.tradeAllowed===false;
  await row('timesfm',tfOK,{forecast:true,target:ts?.targetDates?.[0],amount:t?.readyCount});
  const a=docs.aligned,c=docs.chronos;
  await row('aligned',a?.schema==='shitou-timesfm-kronos-aligned-manifest-v1'&&tfOK&&a.source?.asOf===expected&&alignedHist(a.source)&&a.researchOnly===true&&a.tradeAllowed===false&&await sealed(a),{forecast:true,target:a?.source?.targetDates?.[0]??ts?.targetDates?.[0],partial:a?.sealed!==true,amount:a?.readyCount});
@@ -124,7 +125,7 @@ export async function loadDataStatus(readText,now=new Date()){
  const cf=docs.course;
  await row('course',cf?.schema==='COURSE_DAILY_FILTERS_V1'&&marketRef(cf)&&cf.historyManifestHash===histHash&&await sealed(cf),{partial:cf?.dataPending>0,amount:cf?.evaluated});
  const ai=docs.ai,ars=docs.aiSource;
- await row('ai',ai?.schema==='SHITOU_AI_SCREEN_V942'&&alignedMarket(ai)&&ars?.schema==='AI_SCREEN_RANK_SOURCE_V1'&&ars.date===expected&&alignedHist(ars)&&raw.ai&&ars.screenSha256===await sha(raw.ai),{amount:ai?.universe});
+ await row('ai',ai?.schema==='SHITOU_AI_SCREEN_V942'&&alignedMarket(ai)&&ars?.schema==='AI_SCREEN_RANK_SOURCE_V1'&&ars.date===expected&&alignedHist({...ars,historyManifestHash:ars.historyManifestSha256})&&raw.ai&&ars.screenSha256===await sha(raw.ai),{amount:ai?.universe});
  for(const [id,schema] of [['q10','N_HOOK_MA10_V1'],['q11','BOLLINGER_SQUEEZE_V1'],['q12','HIGH_FLAG_RELAY_V1']]){
    const q=docs[id];await row(id,q?.schema===schema&&marketRef(q),{partial:q?.complete!==true,amount:q?.evaluated});
  }

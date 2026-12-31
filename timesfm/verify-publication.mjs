@@ -1,6 +1,7 @@
 import {readFileSync,readdirSync,existsSync} from 'node:fs';
 import {createHash} from 'node:crypto';
 import {resolve} from 'node:path';
+import {historyOnlyExpanded} from '../forecast-history-proof.mjs';
 import {validateCalendar} from './prepare.mjs';
 import {assertForecastDeadline,forecastGeneratedInTime} from '../forecast-deadline.mjs';
 const sha=x=>createHash('sha256').update(x).digest('hex'),hex=x=>/^[a-f0-9]{64}$/.test(x??'');
@@ -9,12 +10,36 @@ const check=(x,m)=>{if(!x)throw Error(m)};
 const read=p=>readFileSync(p,'utf8');
 const lock=JSON.parse(read(new URL('./model-lock.json',import.meta.url)));
 export function verifySources(source,root='.',now=new Date()){
+ return verifyOfficialSources(source,root,now,false);
+}
+// Only a paired model can replay the exact published TimesFM input. A new
+// TimesFM publication must still match the latest official files byte for byte.
+export function verifyPairedSources(source,root='.',now=new Date()){
+ return verifyOfficialSources(source,root,now,true);
+}
+function verifyOfficialSources(source,root,now,paired){
  const r=p=>read(resolve(root,p));
  const m=JSON.parse(r('data/market/latest.json')),manifest=r('data/research/manifest.json'),calendar=r('data/kronos/calendar.json');
- check(m.tradeDateIso===source.asOf&&m.contentSha256===source.snapshotHash&&sha(manifest)===source.historyManifestHash&&sha(calendar)===source.calendarSha256&&sha(r('data/long-history/latest.json'))===source.longHistorySha256&&sha(r('data/index/TAIEX.json'))===source.indexArchiveSha256,'Official source changed; refusing stale publication');
+ const latest=r('data/long-history/latest.json');
+ let input=latest;
+ if(paired&&sha(latest)!==source.longHistorySha256){
+  check(/^\d{4}-\d{2}-\d{2}$/.test(source.asOf),'Invalid session');
+  const ledger=JSON.parse(r('data/timesfm/ledger/'+source.asOf+'.json'));
+  check(ledger.schema==='shitou-timesfm-ledger-v1'&&eq(ledger.source,source)&&
+    forecastGeneratedInTime(source.asOf,source.targetDates[0],ledger.generatedAt),'Missing dated input proof');
+  input=r('data/timesfm/long-history.json');
+  const old=JSON.parse(input),current=JSON.parse(latest);
+  for(const {contentSha256,...p} of [old,current]){
+   check(p.schema==='LONG_HISTORY_V1'&&p.date===source.asOf&&p.snapshotHash===source.snapshotHash&&
+     p.historyManifestHash===source.historyManifestHash&&sha(JSON.stringify(p))===contentSha256,'Long history receipt mismatch');
+  }
+  check(historyOnlyExpanded(old,current),'Historical evidence changed; refusing paired publication');
+ }
+ check(m.tradeDateIso===source.asOf&&m.contentSha256===source.snapshotHash&&sha(manifest)===source.historyManifestHash&&sha(calendar)===source.calendarSha256&&sha(input)===source.longHistorySha256&&sha(r('data/index/TAIEX.json'))===source.indexArchiveSha256,'Official source changed; refusing stale publication');
  check(eq(validateCalendar(JSON.parse(calendar),source.snapshotHash,source.asOf),source.targetDates),'Calendar changed');
  // The first target session must not have begun; never back-date a new forecast.
  assertForecastDeadline(source.targetDates[0],now);
+ return input;
 }
 export function verifyPublication(dir,root='.',checkSources=true){
  const r=p=>read(resolve(dir,p)),source=JSON.parse(r('source.json')),m=JSON.parse(r('manifest.json'));

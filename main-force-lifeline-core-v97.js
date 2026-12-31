@@ -5,12 +5,32 @@ const ID='MAIN_FORCE_LIFELINE_COST_V1';
 const POLICY=Object.freeze({id:ID,minTradeValue:30000000,priorityDistance:3,maxDistance:6,minVolumeRatio:.8,maxVolumeRatio:2.5,rsiWarning:80,rsiExtreme:85,maxAtrPct:6,gapWarning:3,gradeAScore:75,performanceValidated:false,automaticTrade:false});
 const INDUSTRIES=Object.freeze({'24':'半導體業','25':'電腦及週邊設備業','26':'光電業','27':'通信網路業','28':'電子零組件業','29':'電子通路業','30':'資訊服務業','31':'其他電子業','36':'數位雲端'});
 const finite=v=>typeof v==='number'&&Number.isFinite(v),fmt=v=>finite(v)?v.toFixed(2):'資料不足';
+// This file also runs as a standalone classic browser script. Keep its
+// calendar check in sync with calendar-coverage.mjs (covered by the same tests).
+const digest = value => typeof value === 'string' && /^[a-f0-9]{64}$/.test(value);
+const day = value => typeof value === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(value) &&
+  Number.isFinite(Date.parse(value)) && new Date(value).toISOString().slice(0,10) === value;
+
+function verifiedExtensionCovers(calendar, today) {
+  if (calendar?.verified !== true || !day(today)) return false;
+  const next = calendar.nextYearEvidence, year = today.slice(0,4);
+  if (next?.year !== year || String(calendar.coverageYear) !== String(Number(year)-1) ||
+      next.start !== year+'-01-01' || !day(next.end) || next.end.slice(0,4) !== year ||
+      today > next.end || !Array.isArray(calendar.dates) ||
+      next.twse?.source !== 'https://openapi.twse.com.tw/v1/holidaySchedule/holidaySchedule' ||
+      !/^https:\/\/dsp\.tpex\.org\.tw\/storage\/eb_data\//.test(next.tpex?.source ?? '') ||
+      !digest(next.twse.sourceSha256) || !digest(next.tpex.sourceSha256)) return false;
+  const dates = calendar.dates;
+  if (dates.some((d,i) => !day(d) || (i && d <= dates[i-1]))) return false;
+  const first = dates.find(d => d >= next.start);
+  return !!first && first === next.expectedFirst && dates.at(-1) >= today && dates.at(-1) <= next.end;
+}
 function latestSession(calendar,now=new Date()){
  const p=new Intl.DateTimeFormat('sv-SE',{timeZone:'Asia/Taipei',year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',hourCycle:'h23'}).format(now),today=p.slice(0,10),minute=Number(p.slice(11,13))*60+Number(p.slice(14,16));
  const year=today.slice(0,4),years=String(calendar?.coverageYear||'').split('-');
  const originalSource='https://www.twse.com.tw/rwd/zh/holidaySchedule/holidaySchedule?date=20260101&response=json + https://www.twse.com.tw/rwd/zh/holidaySchedule/holidaySchedule?date=20270101&response=json';
  const sourceVerified=calendar?.source==='https://openapi.twse.com.tw/v1/holidaySchedule/holidaySchedule'||calendar?.source===originalSource&&/^[a-f0-9]{64}$/.test(calendar.sourceSha256||'')&&calendar.historicalSource==='https://www.twse.com.tw/exchangeReport/FMTQIK';
- if(calendar?.verified!==true||!years.includes(year)||!sourceVerified||!Array.isArray(calendar.dates)||calendar.dates.some((d,i)=>!/^\d{4}-\d{2}-\d{2}$/.test(d)||i&&d<=calendar.dates[i-1]))throw Error('最新完成交易日曆尚未核驗');
+ if(calendar?.verified!==true||(!years.includes(year)&&!verifiedExtensionCovers(calendar,today))||!sourceVerified||!Array.isArray(calendar.dates)||calendar.dates.some((d,i)=>!/^\d{4}-\d{2}-\d{2}$/.test(d)||i&&d<=calendar.dates[i-1]))throw Error('最新完成交易日曆尚未核驗');
  // A dated official archive must also exist. Never turn provisional intraday data into a close.
  const date=calendar.dates.filter(d=>d<today||d===today&&minute>=1055).at(-1);if(!date)throw Error('交易日曆沒有可確認的完成日');return date;
 }

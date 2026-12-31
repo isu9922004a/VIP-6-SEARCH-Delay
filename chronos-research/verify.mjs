@@ -1,7 +1,7 @@
 import {readFileSync,writeFileSync,mkdirSync,readdirSync} from 'node:fs';
 import {createHash} from 'node:crypto';
 import {resolve} from 'node:path';
-import {verifyPublication as verifyTimesFM,verifySources} from '../timesfm/verify-publication.mjs';
+import {verifyPublication as verifyTimesFM,verifyPairedSources} from '../timesfm/verify-publication.mjs';
 import {validatePair} from '../kronos-aligned/verify.mjs';
 const sha=x=>createHash('sha256').update(x).digest('hex'),hex=x=>/^[a-f0-9]{64}$/.test(x??''),eq=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
 const L=JSON.parse(readFileSync(new URL('./model-lock.json',import.meta.url),'utf8'));
@@ -12,7 +12,7 @@ const rel=c=>c==='TAIEX'?'TAIEX.json':'stocks/'+c+'.json';
 export function verifyChronos(dir,root='.',checkSources=true){
  const r=p=>readFileSync(resolve(dir,p)),official=p=>readFileSync(resolve(root,p));
  const source=JSON.parse(r('source.json')),m=JSON.parse(r('manifest.json')),ledger=JSON.parse(r('ledger/'+source.asOf+'.json'));
- if(checkSources)verifySources(source,root);
+ if(checkSources)verifyPairedSources(source,root);
  const tf=verifyTimesFM(resolve(root,'data/timesfm'),root,false),tmRaw=official('data/timesfm/manifest.json'),tm=JSON.parse(tmRaw);
  check(eq(source,JSON.parse(official('data/timesfm/source.json')))&&source.asOf===tf.asOf,'Official TimesFM source mismatch');
  check(m.schema==='shitou-chronos-manifest-v1'&&m.asOf===source.asOf&&m.snapshotHash===source.snapshotHash&&m.historyManifestHash===source.historyManifestHash&&m.researchOnly===true&&m.performanceValidated===false&&m.tradeAllowed===false,'Manifest invalid');

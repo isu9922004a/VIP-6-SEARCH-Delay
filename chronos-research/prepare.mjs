@@ -2,14 +2,14 @@ import {readFileSync,writeFileSync} from 'node:fs';
 import {createHash} from 'node:crypto';
 import {resolve} from 'node:path';
 import {prepare} from '../timesfm/prepare.mjs';
-import {verifyPublication,verifySources} from '../timesfm/verify-publication.mjs';
+import {verifyPublication,verifyPairedSources} from '../timesfm/verify-publication.mjs';
 import {validatePair} from '../kronos-aligned/verify.mjs';
 const sha=x=>createHash('sha256').update(x).digest('hex'),eq=(a,b)=>JSON.stringify(a)===JSON.stringify(b),json=p=>JSON.parse(readFileSync(p,'utf8'));
 const check=(ok,m)=>{if(!ok)throw Error(m)};
 export async function prepareChronos(root='.',fallback){
  const tf=resolve(root,'data/timesfm'),r=verifyPublication(tf,root,false),source=json(resolve(tf,'source.json'));
- verifySources(source,root);
- const p=await prepare(root,fallback);
+ const pairedHistory=verifyPairedSources(source,root);
+ const p=await prepare(root,fallback,0,pairedHistory);
  check(eq(p.source,source)&&r.asOf===source.asOf,'SOURCE_CHANGED');
  const m=json(resolve(tf,'manifest.json'));let k=null,kHash=null;
  try{

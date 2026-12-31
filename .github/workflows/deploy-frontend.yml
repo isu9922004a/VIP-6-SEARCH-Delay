@@ -11,6 +11,8 @@ on:
       - 'data-status-v965*'
       - 'postclose-status-v965*'
       - 'calendar-coverage.mjs'
+      - 'forecast-history-proof.mjs'
+      - 'main-force-lifeline-core-v97.js'
       - 'forecast-deadline.mjs'
       - 'scripts/build-frontend-v924.cjs'
       - 'market-outlook.html'
@@ -151,7 +153,7 @@ jobs:
         run: |
           node --test scripts/tests/daily-changes-v1.test.mjs
           node --test scripts/tests/strategy-breakout-review-v958.test.mjs scripts/tests/course-filters-v960.test.mjs scripts/tests/research-market-fallback-v828.test.cjs
-          node --test scripts/tests/calendar-coverage.test.mjs scripts/tests/postmarket-breadth-refresh.test.mjs
+          node --test postclose-status-v965.test.mjs scripts/tests/forecast-history-proof.test.mjs scripts/tests/calendar-coverage.test.mjs scripts/tests/postmarket-breadth-refresh.test.mjs
           node --test telegram-bot/entry-lists.test.mjs scripts/tests/telegram-lights.test.mjs
           node --test timesfm-research-v1.test.mjs chronos-research-v1.test.mjs opening-research/opening.test.mjs
           node scripts/validate-v930.cjs
@@ -198,7 +200,7 @@ jobs:
           site='https://isu9922004a.github.io/VIP-6-SEARCH-Delay'
           release="$(node -p "require('./version-v50.js').displayCode")"
           files=(risk-outlook.html risk-desk-v938-model.mjs risk-desk-v938.mjs risk-desk-v938.css risk-desk-entry-v938.mjs risk-nav-v938.mjs risk-nav-v938.css volume-card-v938.mjs volume-card-v938.css market-risk-snapshot-v934.mjs postclose-dashboard-v933.mjs postclose-dashboard-v933.css strategy-extensions-v1.js nextday-daytrade-ui-v1.js nextday-daytrade-result-v1.mjs nextday-daytrade-archive-v1.mjs strong-stock-ui-v47.js research-official-history-v1.js data/nextday-daytrade/latest.json version-v50.js release-compact-v1.js mario-theme-v930.js elliott-wave-report-v1.js strategy-low-base-breakout-v929.js life-line-visual-v913.js market-life-visual-v913.js)
-          files+=(calendar-coverage.mjs postclose-status-v965.mjs scan-report-rsi-v5328.js ux-enhance-v1.js strategy-breakout-review-v958.mjs strategy-liquidity-v957.mjs strategy-liquidity-browser-v957.js sara-ranking-v949.mjs)
+          files+=(calendar-coverage.mjs main-force-lifeline-core-v97.js forecast-history-proof.mjs postclose-status-v965.mjs scan-report-rsi-v5328.js ux-enhance-v1.js strategy-breakout-review-v958.mjs strategy-liquidity-v957.mjs strategy-liquidity-browser-v957.js sara-ranking-v949.mjs)
           files+=(fundamental-card-v953.mjs data/fundamental-check/latest.json)
           files+=(market-context.html market-context-v1.css market-context-ui-v1.mjs market-context-v1.mjs)
           files+=(daily-changes.html daily-changes-v1.css daily-changes-ui-v1.mjs daily-changes-v1.mjs)
