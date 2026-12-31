@@ -1,35 +1,23 @@
 {
   "schema": "STRATEGY_CONSENSUS_V1",
-  "asOf": "2026-12-30",
-  "marketSha256": "13c29242bcec77745592ca6129fe23989f5d48393bbd74e012562827303664aa",
+  "asOf": "2026-12-31",
+  "marketSha256": "8cc12fc7f5eb61fa5405241bf736b81f00734f6fb14c15aa3b0733b79c45c521",
   "activeStrategies": [
     {
-      "name": "1｜主升段",
-      "count": 0
-    },
-    {
-      "name": "2｜隔日當沖",
-      "count": 0
-    },
-    {
-      "name": "3｜強勢飆股",
-      "count": 7
-    },
-    {
       "name": "4｜主力生命線",
-      "count": 5
+      "count": 0
     },
     {
       "name": "5｜帶量突破月線",
-      "count": 4
+      "count": 0
     },
     {
       "name": "6｜強化 MACD+",
-      "count": 8
+      "count": 0
     },
     {
       "name": "10｜10天均線N字勾",
-      "count": 4
+      "count": 0
     },
     {
       "name": "11｜布林壓縮",

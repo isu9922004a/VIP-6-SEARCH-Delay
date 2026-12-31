@@ -2,12 +2,11 @@
   "schema": "STRATEGY_PERF_5D_V1",
   "shortHorizonV959": {
     "schema": "POSTCLOSE_PERF_RISK_V959",
-    "asOf": "2026-12-30",
-    "marketSha256": "13c29242bcec77745592ca6129fe23989f5d48393bbd74e012562827303664aa",
-    "start": "2026-11-18",
-    "end": "2026-12-30",
+    "asOf": "2026-12-31",
+    "marketSha256": "8cc12fc7f5eb61fa5405241bf736b81f00734f6fb14c15aa3b0733b79c45c521",
+    "start": "2026-11-19",
+    "end": "2026-12-31",
     "quoteSnapshotHashes": {
-      "2026-11-18": "82c49593c166ffb68c1986ae9106b3fef143ddb6086b07a08e83084340c8f650",
       "2026-11-19": "8ded7c7d805dde84e5fc6d17cf484fc19ab03b91224b887a4491230b6793d496",
       "2026-11-20": "c540097c336408d4fdf17b60fbe4559af97e3ef5118fb0370c28608b1701aba1",
       "2026-11-23": "2e069ffdf045e7ebc16314dfacd4c58f6f8e9792bc628795a697319781ed9660",
@@ -36,7 +35,8 @@
       "2026-12-24": "9329b2a21fc77ef6f4265d76e5c108d318359c466b40017c2c11d47470eb9bde",
       "2026-12-28": "5b4a3fab39bb182a342329b740664d0446e739f0762f40e0fa2598054ed78490",
       "2026-12-29": "d13655fef251cc0da6aea605de57e1b437815010bc43dfbd8306204065300033",
-      "2026-12-30": "13c29242bcec77745592ca6129fe23989f5d48393bbd74e012562827303664aa"
+      "2026-12-30": "13c29242bcec77745592ca6129fe23989f5d48393bbd74e012562827303664aa",
+      "2026-12-31": "8cc12fc7f5eb61fa5405241bf736b81f00734f6fb14c15aa3b0733b79c45c521"
     },
     "entryBasis": "NEXT_OPEN",
     "exitBasis": "HORIZON_CLOSE",
@@ -205,47 +205,47 @@
         "horizons": {
           "t1": {
             "baseline": {
-              "samples": 87,
-              "netPositiveRate": 48.28,
-              "avgNetPct": 0.48,
-              "avgMaePct": -3.97,
-              "breakoutSamples": 50,
-              "failedBreakoutRate": 20
+              "samples": 93,
+              "netPositiveRate": 49.46,
+              "avgNetPct": 0.54,
+              "avgMaePct": -3.93,
+              "breakoutSamples": 55,
+              "failedBreakoutRate": 18.18
             },
             "avoidRisk": {
-              "samples": 61,
-              "netPositiveRate": 45.9,
-              "avgNetPct": 0.43,
-              "avgMaePct": -3.78,
-              "breakoutSamples": 40,
-              "failedBreakoutRate": 17.5
+              "samples": 66,
+              "netPositiveRate": 46.97,
+              "avgNetPct": 0.49,
+              "avgMaePct": -3.75,
+              "breakoutSamples": 44,
+              "failedBreakoutRate": 15.91
             },
-            "skipped": 26,
-            "breakoutSamples": 50,
-            "missing": 18,
-            "immature": 7
+            "skipped": 27,
+            "breakoutSamples": 55,
+            "missing": 19,
+            "immature": 0
           },
           "t3": {
             "baseline": {
-              "samples": 73,
-              "netPositiveRate": 49.32,
-              "avgNetPct": 1.79,
-              "avgMaePct": -7.07,
-              "breakoutSamples": 43,
-              "failedBreakoutRate": 37.21
+              "samples": 78,
+              "netPositiveRate": 52.56,
+              "avgNetPct": 2.19,
+              "avgMaePct": -6.83,
+              "breakoutSamples": 47,
+              "failedBreakoutRate": 34.04
             },
             "avoidRisk": {
-              "samples": 48,
-              "netPositiveRate": 47.92,
-              "avgNetPct": 1.14,
-              "avgMaePct": -6.93,
-              "breakoutSamples": 34,
-              "failedBreakoutRate": 35.29
+              "samples": 53,
+              "netPositiveRate": 52.83,
+              "avgNetPct": 1.79,
+              "avgMaePct": -6.59,
+              "breakoutSamples": 38,
+              "failedBreakoutRate": 31.58
             },
             "skipped": 25,
-            "breakoutSamples": 43,
+            "breakoutSamples": 47,
             "missing": 19,
-            "immature": 20
+            "immature": 15
           },
           "t5": {
             "baseline": {
@@ -280,25 +280,25 @@
         "horizons": {
           "t1": {
             "baseline": {
-              "samples": 14,
-              "netPositiveRate": 21.43,
-              "avgNetPct": -1.89,
-              "avgMaePct": -2.13,
+              "samples": 16,
+              "netPositiveRate": 31.25,
+              "avgNetPct": -1.59,
+              "avgMaePct": -1.97,
               "breakoutSamples": 0,
               "failedBreakoutRate": null
             },
             "avoidRisk": {
-              "samples": 12,
-              "netPositiveRate": 25,
-              "avgNetPct": -1.77,
-              "avgMaePct": -2.05,
+              "samples": 14,
+              "netPositiveRate": 35.71,
+              "avgNetPct": -1.44,
+              "avgMaePct": -1.89,
               "breakoutSamples": 0,
               "failedBreakoutRate": null
             },
             "skipped": 2,
             "breakoutSamples": 0,
-            "missing": 9,
-            "immature": 3
+            "missing": 10,
+            "immature": 0
           },
           "t3": {
             "baseline": {
@@ -355,47 +355,47 @@
         "horizons": {
           "t1": {
             "baseline": {
-              "samples": 32,
-              "netPositiveRate": 37.5,
-              "avgNetPct": -0.71,
-              "avgMaePct": -2.8,
-              "breakoutSamples": 15,
-              "failedBreakoutRate": 20
+              "samples": 36,
+              "netPositiveRate": 38.89,
+              "avgNetPct": -0.57,
+              "avgMaePct": -2.67,
+              "breakoutSamples": 16,
+              "failedBreakoutRate": 18.75
             },
             "avoidRisk": {
-              "samples": 24,
+              "samples": 27,
               "netPositiveRate": 33.33,
-              "avgNetPct": -0.8,
-              "avgMaePct": -2.6,
-              "breakoutSamples": 11,
-              "failedBreakoutRate": 9.09
+              "avgNetPct": -0.74,
+              "avgMaePct": -2.53,
+              "breakoutSamples": 12,
+              "failedBreakoutRate": 8.33
             },
-            "skipped": 8,
-            "breakoutSamples": 15,
+            "skipped": 9,
+            "breakoutSamples": 16,
             "missing": 4,
-            "immature": 4
+            "immature": 0
           },
           "t3": {
             "baseline": {
-              "samples": 28,
-              "netPositiveRate": 42.86,
-              "avgNetPct": -2.01,
-              "avgMaePct": -5.48,
+              "samples": 29,
+              "netPositiveRate": 44.83,
+              "avgNetPct": -1.79,
+              "avgMaePct": -5.33,
               "breakoutSamples": 14,
               "failedBreakoutRate": 42.86
             },
             "avoidRisk": {
-              "samples": 20,
-              "netPositiveRate": 35,
-              "avgNetPct": -3.05,
-              "avgMaePct": -5.63,
+              "samples": 21,
+              "netPositiveRate": 38.1,
+              "avgNetPct": -2.69,
+              "avgMaePct": -5.4,
               "breakoutSamples": 10,
               "failedBreakoutRate": 40
             },
             "skipped": 8,
             "breakoutSamples": 14,
             "missing": 4,
-            "immature": 8
+            "immature": 7
           },
           "t5": {
             "baseline": {
@@ -430,47 +430,47 @@
         "horizons": {
           "t1": {
             "baseline": {
-              "samples": 53,
-              "netPositiveRate": 37.74,
-              "avgNetPct": -1.63,
-              "avgMaePct": -3.69,
-              "breakoutSamples": 9,
-              "failedBreakoutRate": 44.44
+              "samples": 60,
+              "netPositiveRate": 36.67,
+              "avgNetPct": -1.45,
+              "avgMaePct": -3.43,
+              "breakoutSamples": 11,
+              "failedBreakoutRate": 45.45
             },
             "avoidRisk": {
-              "samples": 27,
-              "netPositiveRate": 18.52,
-              "avgNetPct": -3.3,
-              "avgMaePct": -4.55,
-              "breakoutSamples": 7,
-              "failedBreakoutRate": 57.14
+              "samples": 32,
+              "netPositiveRate": 18.75,
+              "avgNetPct": -2.89,
+              "avgMaePct": -4.08,
+              "breakoutSamples": 9,
+              "failedBreakoutRate": 55.56
             },
-            "skipped": 26,
-            "breakoutSamples": 9,
-            "missing": 8,
-            "immature": 8
+            "skipped": 28,
+            "breakoutSamples": 11,
+            "missing": 9,
+            "immature": 0
           },
           "t3": {
             "baseline": {
-              "samples": 43,
-              "netPositiveRate": 20.93,
-              "avgNetPct": -6.42,
-              "avgMaePct": -9.53,
+              "samples": 45,
+              "netPositiveRate": 22.22,
+              "avgNetPct": -6.27,
+              "avgMaePct": -9.27,
               "breakoutSamples": 8,
               "failedBreakoutRate": 75
             },
             "avoidRisk": {
-              "samples": 21,
-              "netPositiveRate": 19.05,
-              "avgNetPct": -8.16,
-              "avgMaePct": -11.13,
+              "samples": 22,
+              "netPositiveRate": 22.73,
+              "avgNetPct": -7.74,
+              "avgMaePct": -10.62,
               "breakoutSamples": 7,
               "failedBreakoutRate": 85.71
             },
-            "skipped": 22,
+            "skipped": 23,
             "breakoutSamples": 8,
             "missing": 8,
-            "immature": 18
+            "immature": 16
           },
           "t5": {
             "baseline": {
@@ -499,10 +499,10 @@
     ],
     "scope": "歷史封存前8名（第1至6套），部分榜單另計。其餘策略沒有同口徑封存，不產生假樣本。",
     "note": "假設成交，非實際績效。以訊號日前5日高點辨識收盤突破；隔日高開3%以上、低開跌破突破價或盤中越前高但收盤未站上，列入不追價對照。只採同市同代號連續官方快照，價格基準不連續或未成熟的樣本不計。",
-    "contentSha256": "9f29010e5821a0f4a8077d9190a36227481eb6984425fc9f7687cd968a8afd5c"
+    "contentSha256": "303b44f638f9966b3770bdada5c16b1a4af2b80553a8c3ca0a9816e0086781f7"
   },
-  "asOf": "2026-12-30",
-  "marketSha256": "13c29242bcec77745592ca6129fe23989f5d48393bbd74e012562827303664aa",
+  "asOf": "2026-12-31",
+  "marketSha256": "8cc12fc7f5eb61fa5405241bf736b81f00734f6fb14c15aa3b0733b79c45c521",
   "entryBasis": "NEXT_OPEN",
   "window": "隔天開盤價買進（跳過買不到的漲停開盤），統計 1 週／2 週／1 個月成績",
   "strategies": [
@@ -510,36 +510,36 @@
       "id": "squeeze11",
       "name": "11｜布林壓縮蓄勢",
       "source": "replay",
-      "samples": 40,
-      "hit5PctRate": 7.5,
-      "winRate": 47.5,
-      "avgMaxGainPct": 3.25,
-      "avgCloseReturnPct": -0.49,
-      "avgMaePct": -3.04,
+      "samples": 41,
+      "hit5PctRate": 7.32,
+      "winRate": 51.22,
+      "avgMaxGainPct": 2.93,
+      "avgCloseReturnPct": -0.3,
+      "avgMaePct": -3.03,
       "horizons": {
         "t5": {
-          "samples": 40,
-          "hit5PctRate": 7.5,
-          "winRate": 47.5,
-          "avgMaxGainPct": 3.25,
-          "avgCloseReturnPct": -0.49,
-          "avgMaePct": -3.04
+          "samples": 41,
+          "hit5PctRate": 7.32,
+          "winRate": 51.22,
+          "avgMaxGainPct": 2.93,
+          "avgCloseReturnPct": -0.3,
+          "avgMaePct": -3.03
         },
         "t10": {
-          "samples": 29,
-          "hit5PctRate": 27.59,
-          "winRate": 51.72,
-          "avgMaxGainPct": 4.06,
-          "avgCloseReturnPct": -1.09,
-          "avgMaePct": -4.85
+          "samples": 31,
+          "hit5PctRate": 22.58,
+          "winRate": 51.61,
+          "avgMaxGainPct": 3.5,
+          "avgCloseReturnPct": -0.25,
+          "avgMaePct": -3.92
         },
         "t20": {
           "samples": 4,
           "hit5PctRate": 25,
-          "winRate": 0,
-          "avgMaxGainPct": 4.97,
-          "avgCloseReturnPct": -11.73,
-          "avgMaePct": -15.78
+          "winRate": 25,
+          "avgMaxGainPct": 1.8,
+          "avgCloseReturnPct": -6.18,
+          "avgMaePct": -9.36
         }
       }
     },
@@ -547,36 +547,36 @@
       "id": "flag12",
       "name": "12｜高檔縮量旗形",
       "source": "replay",
-      "samples": 310,
-      "hit5PctRate": 40.32,
-      "winRate": 44.52,
-      "avgMaxGainPct": 5.88,
-      "avgCloseReturnPct": -0.56,
-      "avgMaePct": -6.32,
+      "samples": 323,
+      "hit5PctRate": 38.7,
+      "winRate": 46.13,
+      "avgMaxGainPct": 5.83,
+      "avgCloseReturnPct": -0.17,
+      "avgMaePct": -6.24,
       "horizons": {
         "t5": {
-          "samples": 310,
-          "hit5PctRate": 40.32,
-          "winRate": 44.52,
-          "avgMaxGainPct": 5.88,
-          "avgCloseReturnPct": -0.56,
-          "avgMaePct": -6.32
+          "samples": 323,
+          "hit5PctRate": 38.7,
+          "winRate": 46.13,
+          "avgMaxGainPct": 5.83,
+          "avgCloseReturnPct": -0.17,
+          "avgMaePct": -6.24
         },
         "t10": {
-          "samples": 236,
-          "hit5PctRate": 53.39,
-          "winRate": 51.69,
-          "avgMaxGainPct": 8.72,
-          "avgCloseReturnPct": 0.69,
-          "avgMaePct": -8.41
+          "samples": 228,
+          "hit5PctRate": 53.51,
+          "winRate": 53.51,
+          "avgMaxGainPct": 8.96,
+          "avgCloseReturnPct": 1.27,
+          "avgMaePct": -7.88
         },
         "t20": {
-          "samples": 122,
-          "hit5PctRate": 54.92,
-          "winRate": 44.26,
-          "avgMaxGainPct": 10.65,
-          "avgCloseReturnPct": -0.3,
-          "avgMaePct": -11.25
+          "samples": 114,
+          "hit5PctRate": 55.26,
+          "winRate": 46.49,
+          "avgMaxGainPct": 10.88,
+          "avgCloseReturnPct": -0.19,
+          "avgMaePct": -10.92
         }
       }
     },
@@ -674,20 +674,20 @@
           "avgMaePct": -7.77
         },
         "t10": {
-          "samples": 52,
-          "hit5PctRate": 86.54,
+          "samples": 60,
+          "hit5PctRate": 85,
           "winRate": 75,
-          "avgMaxGainPct": 33.31,
-          "avgCloseReturnPct": 20.34,
-          "avgMaePct": -9.05
+          "avgMaxGainPct": 32.97,
+          "avgCloseReturnPct": 20.42,
+          "avgMaePct": -9.41
         },
         "t20": {
-          "samples": 0,
-          "hit5PctRate": null,
-          "winRate": null,
-          "avgMaxGainPct": null,
-          "avgCloseReturnPct": null,
-          "avgMaePct": null
+          "samples": 6,
+          "hit5PctRate": 83.33,
+          "winRate": 50,
+          "avgMaxGainPct": 61.44,
+          "avgCloseReturnPct": 46.82,
+          "avgMaePct": -15.47
         }
       }
     },
@@ -711,20 +711,20 @@
           "avgMaePct": -6.13
         },
         "t10": {
-          "samples": 19,
-          "hit5PctRate": 57.89,
-          "winRate": 57.89,
-          "avgMaxGainPct": 16.2,
-          "avgCloseReturnPct": 9.95,
-          "avgMaePct": -8.18
+          "samples": 20,
+          "hit5PctRate": 55,
+          "winRate": 55,
+          "avgMaxGainPct": 15.41,
+          "avgCloseReturnPct": 9.43,
+          "avgMaePct": -8.04
         },
         "t20": {
-          "samples": 0,
-          "hit5PctRate": null,
-          "winRate": null,
-          "avgMaxGainPct": null,
-          "avgCloseReturnPct": null,
-          "avgMaePct": null
+          "samples": 2,
+          "hit5PctRate": 50,
+          "winRate": 50,
+          "avgMaxGainPct": 4.71,
+          "avgCloseReturnPct": 3.3,
+          "avgMaePct": -11.5
         }
       }
     },
@@ -748,20 +748,20 @@
           "avgMaePct": -7.07
         },
         "t10": {
-          "samples": 16,
-          "hit5PctRate": 50,
-          "winRate": 18.75,
-          "avgMaxGainPct": 8.03,
-          "avgCloseReturnPct": -5.48,
-          "avgMaePct": -14.54
+          "samples": 24,
+          "hit5PctRate": 66.67,
+          "winRate": 37.5,
+          "avgMaxGainPct": 10.94,
+          "avgCloseReturnPct": -1.25,
+          "avgMaePct": -10.86
         },
         "t20": {
-          "samples": 0,
-          "hit5PctRate": null,
-          "winRate": null,
-          "avgMaxGainPct": null,
-          "avgCloseReturnPct": null,
-          "avgMaePct": null
+          "samples": 3,
+          "hit5PctRate": 66.67,
+          "winRate": 66.67,
+          "avgMaxGainPct": 9.13,
+          "avgCloseReturnPct": -0.6,
+          "avgMaePct": -14.12
         }
       }
     },
@@ -785,20 +785,20 @@
           "avgMaePct": -10.85
         },
         "t10": {
-          "samples": 26,
-          "hit5PctRate": 42.31,
-          "winRate": 11.54,
-          "avgMaxGainPct": 6.87,
-          "avgCloseReturnPct": -8.35,
-          "avgMaePct": -21.54
+          "samples": 32,
+          "hit5PctRate": 53.13,
+          "winRate": 21.88,
+          "avgMaxGainPct": 7.85,
+          "avgCloseReturnPct": -5.75,
+          "avgMaePct": -18.36
         },
         "t20": {
-          "samples": 0,
-          "hit5PctRate": null,
-          "winRate": null,
-          "avgMaxGainPct": null,
-          "avgCloseReturnPct": null,
-          "avgMaePct": null
+          "samples": 7,
+          "hit5PctRate": 71.43,
+          "winRate": 14.29,
+          "avgMaxGainPct": 10.61,
+          "avgCloseReturnPct": -7.89,
+          "avgMaePct": -23.81
         }
       }
     }
