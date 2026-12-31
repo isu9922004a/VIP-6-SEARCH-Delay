@@ -9,7 +9,7 @@
     },
     {
       "name": "5｜帶量突破月線",
-      "count": 0
+      "count": 4
     },
     {
       "name": "6｜強化 MACD+",
@@ -17,7 +17,7 @@
     },
     {
       "name": "10｜10天均線N字勾",
-      "count": 0
+      "count": 5
     },
     {
       "name": "11｜布林壓縮",
@@ -29,7 +29,74 @@
     }
   ],
   "redFlagCheckReady": true,
-  "totalMatches": 0,
-  "candidates": [],
+  "totalMatches": 3,
+  "candidates": [
+    {
+      "code": "2371",
+      "name": "大同",
+      "market": "TWSE",
+      "industry": "電機機械",
+      "close": 26,
+      "pct": 1.36,
+      "hitCount": 2,
+      "strategies": [
+        "10｜10天均線N字勾",
+        "12｜高檔旗形"
+      ],
+      "stopLoss": 24.69,
+      "tag": "NORMAL",
+      "label": "上方還有漲幅空間",
+      "high60": 31.5,
+      "rr": 4.2,
+      "lowRrWarning": false,
+      "redFlag": false,
+      "safetyLabel": "✅ 目前無官方異常警示",
+      "plainSummary": "同時被 2 種選股方法看中（10｜10天均線N字勾、12｜高檔旗形）"
+    },
+    {
+      "code": "3019",
+      "name": "亞光",
+      "market": "TWSE",
+      "industry": "光電業",
+      "close": 127.5,
+      "pct": 1.59,
+      "hitCount": 2,
+      "strategies": [
+        "10｜10天均線N字勾",
+        "12｜高檔旗形"
+      ],
+      "stopLoss": 118.18,
+      "tag": "NORMAL",
+      "label": "上方還有漲幅空間",
+      "high60": 143.5,
+      "rr": 1.72,
+      "lowRrWarning": false,
+      "redFlag": false,
+      "safetyLabel": "✅ 目前無官方異常警示",
+      "plainSummary": "同時被 2 種選股方法看中（10｜10天均線N字勾、12｜高檔旗形）"
+    },
+    {
+      "code": "3706",
+      "name": "神達",
+      "market": "TWSE",
+      "industry": "電腦及週邊設備業",
+      "close": 71,
+      "pct": 1,
+      "hitCount": 2,
+      "strategies": [
+        "10｜10天均線N字勾",
+        "12｜高檔旗形"
+      ],
+      "stopLoss": 66.24,
+      "tag": "NORMAL",
+      "label": "上方還有漲幅空間",
+      "high60": 85,
+      "rr": 2.94,
+      "lowRrWarning": false,
+      "redFlag": false,
+      "safetyLabel": "✅ 目前無官方異常警示",
+      "plainSummary": "同時被 2 種選股方法看中（10｜10天均線N字勾、12｜高檔旗形）"
+    }
+  ],
   "note": "這裡列出今天「同時被 2 種以上選股方法挑中」的股票，並自動幫你檢查有沒有官方注意／處置紅燈。"
 }
