@@ -10,7 +10,8 @@ function missingEvidence({market, index, history}, expected) {
 }
 
 module.exports = {missingEvidence};
-if (require.main === module) {
+if (require.main === module) run();
+async function run() {
   try {
     const fs = require('node:fs');
     const read = path => JSON.parse(fs.readFileSync(path, 'utf8'));
@@ -18,7 +19,9 @@ if (require.main === module) {
     const index = read('data/index/TAIEX.json');
     const history = read('data/research/manifest.json');
     const {latestSession} = require('../main-force-lifeline-core-v97.js');
-    const expected = latestSession(index.tradingCalendar);
+    const {scannerCalendar} = await import('../calendar-coverage.mjs');
+    const now = new Date();
+    const expected = latestSession(scannerCalendar(index.tradingCalendar,now),now);
     const missing = missingEvidence({market, index, history}, expected);
     if (missing) {
       console.log('Waiting for ' + missing + ' for ' + expected + '; previous archive preserved.');
