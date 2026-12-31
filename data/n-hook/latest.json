@@ -1,58 +1,69 @@
 {
   "schema": "N_HOOK_MA10_V1",
-  "asOf": "2026-12-30",
-  "marketSha256": "13c29242bcec77745592ca6129fe23989f5d48393bbd74e012562827303664aa",
-  "universe": 1943,
-  "evaluated": 1659,
+  "asOf": "2026-12-31",
+  "marketSha256": "8cc12fc7f5eb61fa5405241bf736b81f00734f6fb14c15aa3b0733b79c45c521",
+  "universe": 1951,
+  "evaluated": 1656,
   "complete": false,
   "unavailableReasons": {
-    "DAILY_ARCHIVE_NOT_READY": 282,
+    "DAILY_ARCHIVE_NOT_READY": 293,
     "INSUFFICIENT_DAILY_BARS": 2
   },
   "candidates": [
     {
-      "code": "2332",
-      "name": "友訊",
+      "code": "1319",
+      "name": "東陽",
       "market": "TWSE",
-      "close": 20,
-      "ma10": 19.369999999999997,
-      "priorLow": 19,
-      "priorMa10": 19.115,
-      "priorHigh": 19.7,
-      "peakHigh": 20.85
+      "close": 79.7,
+      "ma10": 75.53,
+      "priorLow": 75.1,
+      "priorMa10": 74.63000000000001,
+      "priorHigh": 75.8,
+      "peakHigh": 81
     },
     {
-      "code": "2618",
-      "name": "長榮航",
+      "code": "2371",
+      "name": "大同",
       "market": "TWSE",
-      "close": 47.5,
-      "ma10": 46.010000000000005,
-      "priorLow": 45.65,
-      "priorMa10": 45.595,
-      "priorHigh": 46.15,
-      "peakHigh": 48.95
+      "close": 26,
+      "ma10": 25.434999999999995,
+      "priorLow": 25.45,
+      "priorMa10": 25.229999999999997,
+      "priorHigh": 25.95,
+      "peakHigh": 26.25
     },
     {
-      "code": "4906",
-      "name": "正文",
+      "code": "3019",
+      "name": "亞光",
       "market": "TWSE",
-      "close": 37.5,
-      "ma10": 35.334999999999994,
-      "priorLow": 34.85,
-      "priorMa10": 34.61,
-      "priorHigh": 36.15,
-      "peakHigh": 39.7
+      "close": 127.5,
+      "ma10": 124.1,
+      "priorLow": 123.5,
+      "priorMa10": 122.65,
+      "priorHigh": 126.5,
+      "peakHigh": 131
     },
     {
-      "code": "6214",
-      "name": "精誠",
+      "code": "3227",
+      "name": "原相",
+      "market": "TPEX",
+      "close": 207.5,
+      "ma10": 202.45,
+      "priorLow": 200,
+      "priorMa10": 200.55,
+      "priorHigh": 205,
+      "peakHigh": 213
+    },
+    {
+      "code": "3706",
+      "name": "神達",
       "market": "TWSE",
-      "close": 237,
-      "ma10": 212.85,
-      "priorLow": 209.5,
-      "priorMa10": 207.45,
-      "priorHigh": 220,
-      "peakHigh": 245.5
+      "close": 71,
+      "ma10": 69.96,
+      "priorLow": 68.6,
+      "priorMa10": 68.94,
+      "priorHigh": 70.3,
+      "peakHigh": 75.1
     }
   ],
   "note": "僅供盤後研究，非買賣建議；此濾網不是沙拉官方公式，未經績效回測。"
