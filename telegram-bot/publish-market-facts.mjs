@@ -1,3 +1,4 @@
+import {calendarCovers} from '../calendar-coverage.mjs';
 import {acceptsTurnoverRevision} from './turnover-revision.mjs';
 import {readFile,mkdir,writeFile,appendFile,rename} from 'node:fs/promises';
 import {createHash} from 'node:crypto';
@@ -11,7 +12,7 @@ const date=requested || expectedSession(index,now);
 const earliest=Date.parse(date+'T15:00:00+08:00');
 const calendar=index.tradingCalendar;
 if (!/^\d{4}-\d{2}-\d{2}$/.test(date) || !Number.isFinite(earliest) ||
-    calendar?.verified!==true || String(calendar.coverageYear)!==date.slice(0,4) ||
+    !calendarCovers(calendar,date) ||
     !calendar.dates?.includes(date) || +now<earliest) {
  throw Error('Not a completed verified exchange session: '+date);
 }

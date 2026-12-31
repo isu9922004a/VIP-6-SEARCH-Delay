@@ -1,3 +1,4 @@
+import {calendarCovers} from './calendar-coverage.mjs';
 import {partitionReview,RISK_POLICY} from './strategy-breakout-review-v958.mjs';
 // V9.57 conservative additional admission rule, independent of pattern score.
 // The caller must first verify the official snapshot and historical archive
@@ -179,7 +180,7 @@ export function latestQuantSession(index, now=new Date()) {
   const today=parts.year+'-'+parts.month+'-'+parts.day, minute=Number(parts.hour)*60+Number(parts.minute);
   const c=index?.tradingCalendar, ds=c?.dates;
   if(index?.symbol!=='TAIEX'||index.completed!==true||c?.verified!==true||
-     String(c.coverageYear)!==parts.year||!Array.isArray(ds)||!ds.length||
+     !calendarCovers(c,today)||!Array.isArray(ds)||!ds.length||
      ds.some((d,i)=>!iso(d)||(i&&d<=ds[i-1]))||ds.at(-1)<today)return null;
   const date=ds.filter(d=>d<today||(d===today&&minute>=900)).at(-1);
   return index.closeDate===date?date:null;

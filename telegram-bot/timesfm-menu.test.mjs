@@ -3,7 +3,9 @@ import assert from 'node:assert/strict';
 import {parse,response,keyboardFor,commands,callbackCommand,help} from './core.mjs';
 import {formatForecast} from './timesfm-menu.mjs';
 import {readFile} from 'node:fs/promises';
-const now=new Date('2026-12-27T12:00:00Z');
+// The integration test reads rolling official files. Match their session, not a fixed weekend.
+const {closeDate}=JSON.parse(await readFile(new URL('../data/index/TAIEX.json',import.meta.url),'utf8'));
+const now=new Date(closeDate+'T22:00:00+08:00');
 test('optional route, command and single dedicated button',async()=>{
  assert.deepEqual(parse('/forecast'),{type:'forecast',code:'TAIEX'});
  assert.deepEqual(parse('/forecast@some_bot ２３８５'),{type:'forecast',code:'2385'});

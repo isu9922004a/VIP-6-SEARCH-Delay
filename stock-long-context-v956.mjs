@@ -1,3 +1,4 @@
+import {verifiedExtensionCovers} from './calendar-coverage.mjs';
 // V9.56 display-only daily research. No new screening gates or intraday inference.
 import {verifiedPriceWindow} from './postclose-context-v955.mjs';
 import {roundStockPrice} from './nextday-daytrade-v1.mjs';
@@ -11,7 +12,7 @@ export function currentCompletedDate(index,now=new Date()){
     !Array.isArray(cal.dates)||cal.dates.some((d,i)=>!day.test(d)||i&&d<=cal.dates[i-1])||!Number.isFinite(+now))return null;
  const parts=Object.fromEntries(new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Taipei',year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',hourCycle:'h23'}).formatToParts(now).map(x=>[x.type,x.value]));
  const today=parts.year+'-'+parts.month+'-'+parts.day;
- if(!String(cal.coverageYear).split('-').includes(parts.year))return null;
+ if(!String(cal.coverageYear).split('-').includes(parts.year)&&!verifiedExtensionCovers(cal,today))return null;
  const expected=cal.dates.filter(d=>d<today||d===today&&Number(parts.hour)*60+Number(parts.minute)>=900).at(-1);
  return expected&&index.closeDate===expected?expected:null;
 }

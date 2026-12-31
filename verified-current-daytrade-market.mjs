@@ -1,3 +1,4 @@
+import {verifiedExtensionCovers} from './calendar-coverage.mjs';
 import * as legacy from './strategy-low-base-lifecycle-v929.js';
 const verifyArchive=(...args)=>(legacy.default||globalThis.ShitouLowBaseLifecycleV929).verifyArchive(...args);
 const day=x=>typeof x==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(x);
@@ -47,7 +48,7 @@ function completedAt(calendar,timestamp){
  const dated='https://www.twse.com.tw/rwd/zh/holidaySchedule/holidaySchedule?date=20260101&response=json + https://www.twse.com.tw/rwd/zh/holidaySchedule/holidaySchedule?date=20270101&response=json';
  const trusted=source==='https://openapi.twse.com.tw/v1/holidaySchedule/holidaySchedule'||
   (source===dated&&/^[a-f0-9]{64}$/.test(calendar.sourceSha256||'')&&calendar.historicalSource===historical);
- if(calendar?.verified!==true||!trusted||!String(calendar.coverageYear).split('-').includes(p.year)||
+ if(calendar?.verified!==true||!trusted||(!String(calendar.coverageYear).split('-').includes(p.year)&&!verifiedExtensionCovers(calendar,today))||
     !Array.isArray(calendar.dates)||calendar.dates.some((d,i)=>!day(d)||i>0&&d<=calendar.dates[i-1]))return null;
  return calendar.dates.filter(d=>d<today||d===today&&minute>=15*60).sort().at(-1);
 }

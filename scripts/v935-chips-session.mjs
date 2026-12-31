@@ -1,3 +1,4 @@
+import {calendarCovers} from '../calendar-coverage.mjs';
 // Select a completed Taiwan session independently of the time GitHub starts a job.
 const sha = /^[a-f0-9]{64}$/;
 const iso = /^\d{4}-\d{2}-\d{2}$/;
@@ -65,7 +66,7 @@ export function selectChipsPublicationSession(opts) {
   const minute=Number(parts.hour)*60+Number(parts.minute);
   const official=index.tradingCalendar;
   const real=d=>typeof d==='string'&&iso.test(d)&&Number.isFinite(Date.parse(d))&&new Date(d).toISOString().slice(0,10)===d;
-  if (String(official.coverageYear)!==parts.year || !official.dates.every(real)) return regular;
+  if (!calendarCovers(official,today) || !official.dates.every(real)) return regular;
   const date=official.dates.filter(d=>d<today||(d===today&&minute>=15*60)).sort().at(-1);
   if (!date||calendar.sourceSnapshotDate!==date||!Array.isArray(market?.rows)||!market.rows.length||
       market.rows.length!==market.counts?.totalRows||

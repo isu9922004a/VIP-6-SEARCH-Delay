@@ -1,3 +1,4 @@
+import {calendarCovers} from './calendar-coverage.mjs';
 // Post-close research watchlists derived from verified official daily snapshots.
 // No change to any formal rankings, no inferred intraday or short-sale eligibility.
 export const COURSE_SCHEMA='COURSE_DAILY_FILTERS_V1';
@@ -55,7 +56,7 @@ export async function verifyCourseFilters({board,market,calendar,index,liquidity
  !p.sourceHashes||p.sourceDates.some((d,i)=>!iso(d)||(i&&d<=p.sourceDates[i-1]))||Object.keys(p.sourceHashes).length!==COURSE_WINDOW||p.sourceDates.some(d=>!hex(p.sourceHashes[d]))||p.sourceHashes[p.asOf]!==p.marketSha256)return null;
  const parts=Object.fromEntries(new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Taipei',year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',hourCycle:'h23'}).formatToParts(now).map(x=>[x.type,x.value]));
  const today=parts.year+'-'+parts.month+'-'+parts.day, minute=+parts.hour*60+ +parts.minute,ds=index.tradingCalendar.dates;
- if(String(index.tradingCalendar.coverageYear)!==parts.year||!Array.isArray(ds)||ds.at(-1)<today||ds.some((d,i)=>!iso(d)||(i&&d<=ds[i-1]))||ds.filter(d=>d<today||d===today&&minute>=900).at(-1)!==p.asOf)return null;
+ if(!calendarCovers(index.tradingCalendar,today)||!Array.isArray(ds)||ds.at(-1)<today||ds.some((d,i)=>!iso(d)||(i&&d<=ds[i-1]))||ds.filter(d=>d<today||d===today&&minute>=900).at(-1)!==p.asOf)return null;
  const {generatedAt,note,exclusionStatus,contentSha256:mh,...core}=market;if(await sha(core)!==mh)return null;
  const quotes=new Map(market.rows.map(q=>[q.code,q])),seen=new Set();if(quotes.size!==p.universe||market.counts?.totalRows!==p.universe)return null;
  const ex=market.exclusionStatus,exReady=ex?.ready===true&&ex.date===p.asOf&&[ex.twseCodes,ex.tpexCodes,ex.specialCodes].every(Array.isArray);

@@ -1,3 +1,4 @@
+import {verifiedExtensionCovers} from './calendar-coverage.mjs';
 // Display-only status. Never uses Actions run colour as proof, never changes a strategy.
 import {CHANGE_NAMES} from "./daily-changes-v1.mjs";
 import {marketWind} from "./market-context-v1.mjs";
@@ -14,8 +15,7 @@ export function expectedStatusDate(index,now=new Date()){
  if(index?.symbol!=='TAIEX'||cal?.verified!==true||!Number.isFinite(+now)||!Array.isArray(cal.dates)||!cal.dates.length||cal.dates.some((d,i)=>!iso(d)||i&&d<=cal.dates[i-1]))return null;
  const p=Object.fromEntries(tp.formatToParts(now).map(x=>[x.type,x.value]));
  const today=p.year+'-'+p.month+'-'+p.day;
- const next=cal.nextYearEvidence;
- const crossYear=next?.year===p.year&&iso(next.start)&&iso(next.end)&&today>=next.start&&today<=next.end&&hex(next.twse?.sourceSha256)&&hex(next.tpex?.sourceSha256)&&next.twse?.source==='https://openapi.twse.com.tw/v1/holidaySchedule/holidaySchedule'&&/^https:\/\/dsp\.tpex\.org\.tw\//.test(next.tpex?.source??'');
+ const crossYear=verifiedExtensionCovers(cal,today);
  if((!String(cal.coverageYear).split('-').includes(p.year)&&!crossYear)||cal.dates.at(-1)<today)return null;
  // Even if the index close itself is stale, the verified calendar determines what is due.
  return cal.dates.filter(d=>d<today||d===today&&Number(p.hour)*60+Number(p.minute)>=900).at(-1)??null;
