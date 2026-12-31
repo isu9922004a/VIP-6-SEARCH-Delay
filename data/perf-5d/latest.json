@@ -48,9 +48,9 @@
     "results": [
       {
         "strategy": 1,
-        "archivedDays": 17,
-        "partialDays": 14,
-        "missingRankDays": 13,
+        "archivedDays": 18,
+        "partialDays": 15,
+        "missingRankDays": 12,
         "signals": 0,
         "horizons": {
           "t1": {
@@ -123,9 +123,9 @@
       },
       {
         "strategy": 2,
-        "archivedDays": 17,
+        "archivedDays": 18,
         "partialDays": 0,
-        "missingRankDays": 13,
+        "missingRankDays": 12,
         "signals": 0,
         "horizons": {
           "t1": {
@@ -198,10 +198,10 @@
       },
       {
         "strategy": 3,
-        "archivedDays": 17,
-        "partialDays": 17,
-        "missingRankDays": 13,
-        "signals": 112,
+        "archivedDays": 18,
+        "partialDays": 18,
+        "missingRankDays": 12,
+        "signals": 120,
         "horizons": {
           "t1": {
             "baseline": {
@@ -223,7 +223,7 @@
             "skipped": 27,
             "breakoutSamples": 55,
             "missing": 19,
-            "immature": 0
+            "immature": 8
           },
           "t3": {
             "baseline": {
@@ -245,7 +245,7 @@
             "skipped": 25,
             "breakoutSamples": 47,
             "missing": 19,
-            "immature": 15
+            "immature": 23
           },
           "t5": {
             "baseline": {
@@ -267,15 +267,15 @@
             "skipped": 24,
             "breakoutSamples": 42,
             "missing": 19,
-            "immature": 26
+            "immature": 34
           }
         }
       },
       {
         "strategy": 4,
-        "archivedDays": 17,
-        "partialDays": 17,
-        "missingRankDays": 13,
+        "archivedDays": 18,
+        "partialDays": 18,
+        "missingRankDays": 12,
         "signals": 26,
         "horizons": {
           "t1": {
@@ -348,10 +348,10 @@
       },
       {
         "strategy": 5,
-        "archivedDays": 17,
-        "partialDays": 17,
-        "missingRankDays": 13,
-        "signals": 40,
+        "archivedDays": 18,
+        "partialDays": 18,
+        "missingRankDays": 12,
+        "signals": 43,
         "horizons": {
           "t1": {
             "baseline": {
@@ -373,7 +373,7 @@
             "skipped": 9,
             "breakoutSamples": 16,
             "missing": 4,
-            "immature": 0
+            "immature": 3
           },
           "t3": {
             "baseline": {
@@ -395,7 +395,7 @@
             "skipped": 8,
             "breakoutSamples": 14,
             "missing": 4,
-            "immature": 7
+            "immature": 10
           },
           "t5": {
             "baseline": {
@@ -417,16 +417,16 @@
             "skipped": 8,
             "breakoutSamples": 13,
             "missing": 3,
-            "immature": 10
+            "immature": 13
           }
         }
       },
       {
         "strategy": 6,
-        "archivedDays": 17,
+        "archivedDays": 18,
         "partialDays": 0,
-        "missingRankDays": 13,
-        "signals": 69,
+        "missingRankDays": 12,
+        "signals": 72,
         "horizons": {
           "t1": {
             "baseline": {
@@ -448,7 +448,7 @@
             "skipped": 28,
             "breakoutSamples": 11,
             "missing": 9,
-            "immature": 0
+            "immature": 3
           },
           "t3": {
             "baseline": {
@@ -470,7 +470,7 @@
             "skipped": 23,
             "breakoutSamples": 8,
             "missing": 8,
-            "immature": 16
+            "immature": 19
           },
           "t5": {
             "baseline": {
@@ -492,14 +492,14 @@
             "skipped": 22,
             "breakoutSamples": 8,
             "missing": 8,
-            "immature": 18
+            "immature": 21
           }
         }
       }
     ],
     "scope": "歷史封存前8名（第1至6套），部分榜單另計。其餘策略沒有同口徑封存，不產生假樣本。",
     "note": "假設成交，非實際績效。以訊號日前5日高點辨識收盤突破；隔日高開3%以上、低開跌破突破價或盤中越前高但收盤未站上，列入不追價對照。只採同市同代號連續官方快照，價格基準不連續或未成熟的樣本不計。",
-    "contentSha256": "303b44f638f9966b3770bdada5c16b1a4af2b80553a8c3ca0a9816e0086781f7"
+    "contentSha256": "0b9554870045426fc8f0ae3ca2301acedaf29b11a69cc1d561e3e04fecea16f4"
   },
   "asOf": "2026-12-31",
   "marketSha256": "8cc12fc7f5eb61fa5405241bf736b81f00734f6fb14c15aa3b0733b79c45c521",
