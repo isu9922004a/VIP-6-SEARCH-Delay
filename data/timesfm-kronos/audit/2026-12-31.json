@@ -1,0 +1,107 @@
+{
+  "schema": "shitou-timesfm-kronos-audit-v1",
+  "asOf": "2026-12-31",
+  "verifiedAt": "2026-12-31T18:06:08.829Z",
+  "universe": {
+    "stocks": 1951,
+    "index": 1,
+    "total": 1952
+  },
+  "originalKronos20Day": {
+    "manifestSha256": "c779150295328d07396cb34c7f9d3dd8ffc9a2dd3bbfb3823ffd9506d4b32ab1",
+    "verifiedAt": "2026-12-31T18:06:02.065Z",
+    "asOf": "2026-12-31",
+    "sourceCount": 1952,
+    "kronosCatalogReady": 1656,
+    "kronosCatalogUnavailable": 296,
+    "originalKronos": {
+      "LEGACY_READY_BUT_ACTION_WINDOW_NOT_FULLY_COVERED": 1424,
+      "LEGACY_READY_ACTION_WINDOW_VERIFIED": 231,
+      "LEGACY_READY_OFFICIAL_INDEX_WINDOW": 1
+    },
+    "originalUnavailable": {
+      "HISTORY_PENDING": 293,
+      "MODEL_OUTPUT_PENDING": 3
+    },
+    "timesfmUnavailable": {
+      "LIQUIDITY_NOT_VERIFIED_PASS": 1560,
+      "EX_RIGHTS": 13,
+      "QUOTE": 103,
+      "REPORT": 1
+    },
+    "timesfmReady": 275,
+    "existingPair": 47,
+    "auditedReady": 1656,
+    "auditRejected": 0,
+    "currentAsOf": true
+  },
+  "originalKronosOneDay": {
+    "manifestSha256": "1dc9812597abde1105a3568bd9c3301a84771ab0c950ce3f4a72791b2c522048",
+    "verifiedAt": "2026-12-31T18:06:08.690Z",
+    "asOf": "2026-12-31",
+    "targetDate": "2027-01-04",
+    "stockCatalog": 1658,
+    "index": 1,
+    "offCatalogStocks": 293,
+    "report": {
+      "MODEL_SAMPLE_RECEIPT_CHECKED": 1659
+    },
+    "actionWindow": {
+      "ACTION_WINDOW_NOT_FULLY_COVERED": 1425,
+      "ACTION_WINDOW_VERIFIED": 233,
+      "OFFICIAL_INDEX_WINDOW": 1
+    },
+    "auditedReady": 1659,
+    "auditRejected": 0,
+    "unavailable": 293,
+    "currentAsOf": true
+  },
+  "timesfm": {
+    "manifestSha256": "8d58f50fe45acfc87edaa505ac056a950a018c9703b42b791be99214d6c8a872",
+    "asOf": "2026-12-31",
+    "ready": 275,
+    "unavailable": 1677,
+    "unavailableReasons": {
+      "LIQUIDITY_NOT_VERIFIED_PASS": 1560,
+      "EX_RIGHTS": 13,
+      "QUOTE": 103,
+      "REPORT": 1
+    },
+    "originalExactPairs": 47
+  },
+  "aligned": {
+    "manifestSha256": "21cf9d4a8410bfbfcabb5224a3133c0433031094b780727afdede5cdf5f6b618",
+    "candidateCount": 227,
+    "addedPairs": 224,
+    "pendingCount": 0,
+    "unavailable": {
+      "2033": "模型收盤路徑含非正值，不列模擬占比；不刪除路徑或補造價格",
+      "2466": "模型收盤路徑含非正值，不列模擬占比；不刪除路徑或補造價格",
+      "6834": "KRONOS_REQUIRES_63_SESSIONS",
+      "7765": "模型收盤路徑含非正值，不列模擬占比；不刪除路徑或補造價格"
+    },
+    "terminalUnavailable": {
+      "2033": {
+        "state": "MODEL_OUTPUT_INVALID",
+        "timesfmSha256": "28f597e9e99b059e29119569416d7daeec4966e93abae74f391d27e368fd11f0",
+        "reason": "模型收盤路徑含非正值，不列模擬占比；不刪除路徑或補造價格"
+      },
+      "2466": {
+        "state": "MODEL_OUTPUT_INVALID",
+        "timesfmSha256": "9b95b129fecd12f85afaa0c3904a8c72f6fd74cd1bfb0e38c64500da5e08c31e",
+        "reason": "模型收盤路徑含非正值，不列模擬占比；不刪除路徑或補造價格"
+      },
+      "7765": {
+        "state": "MODEL_OUTPUT_INVALID",
+        "timesfmSha256": "5c7dde83b3cadc06d0ab540430e28718731efcb868aa8c9583ba08cfea5220f9",
+        "reason": "模型收盤路徑含非正值，不列模擬占比；不刪除路徑或補造價格"
+      }
+    },
+    "sealed": true,
+    "totalExactPairs": 271
+  },
+  "researchOnly": true,
+  "performanceValidated": false,
+  "tradeAllowed": false,
+  "note": "模型已完成不代表勝率已驗證。舊模型可執行但未能核對整個可比視窗時，不與TimesFM並列；資料不足、原流動性不符及非合法模型輸出不得冒充更新故障或交易訊號。"
+}
