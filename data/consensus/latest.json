@@ -17,7 +17,7 @@
     },
     {
       "name": "4｜主力生命線",
-      "count": 0
+      "count": 8
     },
     {
       "name": "5｜帶量突破月線",
@@ -41,7 +41,7 @@
     }
   ],
   "redFlagCheckReady": true,
-  "totalMatches": 3,
+  "totalMatches": 4,
   "candidates": [
     {
       "code": "2371",
@@ -64,6 +64,28 @@
       "redFlag": false,
       "safetyLabel": "✅ 目前無官方異常警示",
       "plainSummary": "同時被 2 種選股方法看中（10｜10天均線N字勾、12｜高檔旗形）"
+    },
+    {
+      "code": "2412",
+      "name": "中華電",
+      "market": "TWSE",
+      "industry": "通信網路業",
+      "close": 174.5,
+      "pct": -0.29,
+      "hitCount": 2,
+      "strategies": [
+        "4｜主力生命線",
+        "12｜高檔旗形"
+      ],
+      "stopLoss": 169.68,
+      "tag": "BLUE_SKY",
+      "label": "創 3 個月新高，上方套牢少",
+      "high60": 175,
+      "rr": 2,
+      "lowRrWarning": false,
+      "redFlag": false,
+      "safetyLabel": "✅ 目前無官方異常警示",
+      "plainSummary": "同時被 2 種選股方法看中（4｜主力生命線、12｜高檔旗形）"
     },
     {
       "code": "3019",
