@@ -45,11 +45,13 @@ test('backtest is a separate strict route with inline navigation and a stock-spe
  assert.deepEqual(parse('/backtest'),{type:'backtest',page:1});
  assert.deepEqual(parse('/backtest@StoneBot Ｂ 2'),{type:'backtest',strategy:'b',page:2});
  assert.deepEqual(parse('策略回測 ２３８５'),{type:'backtest',code:'2385',page:1});
+ assert.deepEqual(parse('三面策略回測（多）'),{type:'backtest',page:1});
  assert.deepEqual(parse('/perf'),{type:'perf'});
  assert.equal(parse('/changes').type,'changes');
  assert.equal(commands.filter(c=>c.command==='backtest').length,1);
  assert.ok(help.includes(backtestHelp));
  assert.equal(keyboardFor(parse('/start')).inline_keyboard.flat().filter(b=>b.callback_data==='/backtest').length,1);
+ assert.ok(keyboardFor(parse('/start')).inline_keyboard.flat().some(b=>b.text==='📊 三面策略回測（多）'));
  const stock={type:'stock',briefCode:'2385'},kb=keyboardFor(stock);
  assert.ok(kb.inline_keyboard.flat().some(b=>b.callback_data==='/backtest 2385'));
  assert.equal(backtestKeyboard(stock,kb),kb);

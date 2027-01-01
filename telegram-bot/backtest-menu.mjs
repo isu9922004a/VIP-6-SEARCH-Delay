@@ -6,13 +6,13 @@ const web='https://isu9922004a.github.io/VIP-6-SEARCH-Delay/tri-backtest.html';
 const btn=(text,callback_data)=>({text,callback_data});
 const ids=STRATEGIES.map(s=>s.id);
 const validCode=value=>typeof value==='string'&&/^\d{4}$/.test(value);
-export const backtestButton=btn('📊 三面策略回測','/backtest');
-export const backtestCommand={command:'backtest',description:'三面策略回測與個股紀錄'};
+export const backtestButton=btn('📊 三面策略回測（多）','/backtest');
+export const backtestCommand={command:'backtest',description:'三面策略回測（多）與個股紀錄'};
 export const backtestHelp='/backtest 比較三套策略，/backtest a 查 A 策略明細，/backtest 2385 查個股的基本面、籌碼與技術紀錄。';
 
 export function parseBacktest(text){
  const s=String(text??'').trim().normalize('NFKC');
- const m=s.match(/^(?:\/backtest(?:@[a-z0-9_]+)?|三面策略回測|策略回測)(?: +([abc]|\d{4})(?: +([1-9]\d{0,3}))?)?$/i);
+ const m=s.match(/^(?:\/backtest(?:@[a-z0-9_]+)?|三面策略回測(?:\(多\))?|策略回測(?:\(多\))?)(?: +([abc]|\d{4})(?: +([1-9]\d{0,3}))?)?$/i);
  if(!m)return /^\/backtest(?:@[a-z0-9_]+)?(?:\s|$)/i.test(s)?{type:'backtest_help'}:null;
  const cmd={type:'backtest',page:m[2]?Number(m[2]):1};
  if(m[1])cmd[validCode(m[1])?'code':'strategy']=m[1].toLowerCase();
@@ -48,7 +48,7 @@ export function backtestKeyboard(cmd,keyboard){
  if(validCode(cmd.backtestExample))rows.push([btn('🔎 看範例 '+cmd.backtestExample+' 的三面紀錄','/backtest '+cmd.backtestExample)]);
  if(validCode(cmd.code))rows.push([btn('📌 '+cmd.code+' 個股報告','/stock '+cmd.code)]);
  rows.push(STRATEGIES.map(s=>btn(strategyName(s),'/backtest '+s.id)));
- rows.push([btn('📊 回測總覽','/backtest'),btn('🏠 主選單','/start')]);
+ rows.push([btn('📊 回測總覽（多）','/backtest'),btn('🏠 主選單','/start')]);
  return {inline_keyboard:rows};
 }
 
@@ -69,7 +69,7 @@ function trade(r){
 
 function overview(view,cmd){
  const leader=view.strategies.find(s=>s.id===view.leaderId);
- const lines=['📊 三面策略回測｜'+view.start+' 至 '+view.date,
+ const lines=['📊 三面策略回測（多）｜'+view.start+' 至 '+view.date,
   COMMON_RULE,'','各策略已結算的淨勝率與平均淨報酬'];
  for(const s of view.strategies)lines.push(strategyName(s)+'｜'+result(s.stats));
  lines.push('','依選股日期分成兩段。前段至少 10 筆、3 天且平均淨報酬為正才比較勝率。',view.splitDate+' 起留作後段檢驗。');
@@ -167,5 +167,5 @@ export async function backtestReply(cmd,{readText,now=new Date()}={}){
  }catch{}
  delete cmd.backtestNav;
  delete cmd.backtestExample;
- return ['📊 三面策略回測','交易日期或資料尚未核對完成，暫不列勝率與排名。',url(cmd)].join('\n');
+ return ['📊 三面策略回測（多）','交易日期或資料尚未核對完成，暫不列勝率與排名。',url(cmd)].join('\n');
 }
