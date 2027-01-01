@@ -78,6 +78,16 @@ jobs:
             rm -f "$V964_REFERENCE_CACHE"/TWSE-EX-*-"$date".json "$V964_REFERENCE_CACHE"/TPEX-EX-*-"$date".json
           fi
           node scripts/build-long-history.mjs
+          # The optional early-rise study uses the same verified raw cache.
+          # Missing proof must not delay or change the existing long-history board.
+          export BREAKOUT_REFERENCE_BUILT=false
+          if node scripts/build-breakout-reference.mjs; then
+            git add data/breakout-reference/latest.json
+            export BREAKOUT_REFERENCE_BUILT=true
+          else
+            echo 'BREAKOUT_REFERENCE_PENDING (official long-history remains independent)'
+            git restore --worktree -- data/breakout-reference/latest.json
+          fi
           # Reference cache is excluded from source and website. Retain only
           # exact source dates needed by this rolling history/ledger.
           node --input-type=module - <<'NODE'
@@ -97,6 +107,11 @@ jobs:
           const {contentSha256,...p}=JSON.parse(fs.readFileSync('data/long-history/latest.json'));const m=JSON.parse(fs.readFileSync('data/market/latest.json'));
           const sha=b=>createHash('sha256').update(b).digest('hex');
           if(p.date!==m.tradeDateIso||p.snapshotHash!==m.contentSha256||p.historyManifestHash!==sha(fs.readFileSync('data/research/manifest.json'))||sha(JSON.stringify(p))!==contentSha256)throw Error('Market changed during optional history verification');
+          // Do not publish a reference for a different long-history revision.
+          if(process.env.BREAKOUT_REFERENCE_BUILT==='true'){
+            const {contentSha256:h,...r}=JSON.parse(fs.readFileSync('data/breakout-reference/latest.json'));
+            if(r.date!==p.date||r.sourceHash!==contentSha256||h!==sha(JSON.stringify(r)))throw Error('Breakout reference changed during verification');
+          }
           const {makeLongHistoryShards}=await import('./scripts/build-long-history.mjs');
           for(const [name,x] of makeLongHistoryShards({...p,contentSha256})){
             const actual=fs.readFileSync('data/long-history/shards/'+name,'utf8');

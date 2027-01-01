@@ -76,6 +76,7 @@ code{background:var(--elevated);padding:.1rem .35rem;border-radius:.3rem;font-si
 
 <section id="panel-consensus" role="tabpanel">
   <div id="consensus-sources" class="chips" aria-label="各方法今日挑中檔數"></div>
+  <section id="squeeze-launch-consensus" aria-label="蓄勢轉發動研究"></section>
   <ol id="list-consensus" class="cards"></ol>
   <details>
     <summary>新手必看：什麼是「多套同時看中」與「官方紅燈」？</summary>
@@ -85,10 +86,11 @@ code{background:var(--elevated);padding:.1rem .35rem;border-radius:.3rem;font-si
 </section>
 
 <section id="panel-squeeze" role="tabpanel" hidden>
+  <section id="squeeze-launch-squeeze" aria-label="蓄勢轉發動研究"></section>
   <ol id="list-squeeze" class="cards"></ol>
   <details>
     <summary>11｜橫盤蓄勢（多-起漲）怎麼看？（白話版）</summary>
-    <p>簡單說就是找<strong>「股價安靜橫盤很久、成交量變小、但還站穩月線且離前高不遠」</strong>的股票，這類股票常常是起漲前正在暖身，比漲一大段再追安全。</p>
+    <p>簡單說就是找<strong>「股價安靜橫盤很久、成交量變小、但還站穩月線且離前高不遠」</strong>的股票，這是起漲前觀察池：股價還沒確認突破，不是買點。要等成交量跟上、收盤真正突破前高，才重新確認。</p>
     <p>Telegram 可輸入 <code>/bb</code> 或 <code>/s11</code> 查詢同一份名單。</p>
   </details>
 </section>
@@ -116,6 +118,9 @@ code{background:var(--elevated);padding:.1rem .35rem;border-radius:.3rem;font-si
   <h2>短線歷史風險檢查（多）｜隔天、第3天、第5天</h2>
   <p id="short-perf-note" class="plain">核對短線資料…</p>
   <div id="short-perf-body" class="table-wrap"></div>
+  <h2>起漲策略 A/B 回測（實際扣交易成本）</h2>
+  <p id="breakout-ab-note" class="plain">同日研究資料尚待核對。</p>
+  <div id="breakout-ab-body" class="table-wrap"></div>
   <h2>原有中期成績單（未扣交易成本的歷史回放）</h2>
   <div class="pills" role="group" aria-label="持有天數切換">
     <button class="pill" type="button" data-horizon="t5" aria-pressed="true">1 週後（T+5）</button>
@@ -150,6 +155,8 @@ code{background:var(--elevated);padding:.1rem .35rem;border-radius:.3rem;font-si
 <script type="module">
 import {loadVerifiedLiquidity,verifyQuantBoard,partitionQuantWatchlist,verifyShortPerformance} from "./strategy-liquidity-v957.mjs?v=V9.65-RISK1";
 import {COURSE_SCHEMA,COURSE_DEFS,verifyCourseFilters,labelNumber} from "./course-filters-v960.mjs?v=V9.65-COURSE1";
+import {verifyBreakoutAB,verifyBreakoutReference,AB_HORIZONS,AB_STRATEGIES,AB_VARIANTS} from './breakout-research-display.mjs';
+import {verifySqueezeLaunchBoard} from './squeeze-launch-v1.mjs';
 const statusEl = document.getElementById('status');
 const fmt = (n, d = 2) => Number.isFinite(n) ? Number(n).toLocaleString('zh-TW', {maximumFractionDigits: d}) : '—';
 const signed = n => Number.isFinite(n) ? `${n > 0 ? '+' : ''}${fmt(n)}%` : '—';
@@ -263,6 +270,36 @@ async function fetchJson(path) {
   return (cache[path] = await res.json());
 }
 
+function renderBreakoutAB(study){
+ const holder=document.getElementById('breakout-ab-body'),note=document.getElementById('breakout-ab-note');
+ holder.replaceChildren();
+ if(!study){note.textContent='同日已核對的起漲 A/B 回測尚未備妥，暫不列勝率。';return;}
+ note.textContent='隔日開盤模擬進場，扣買賣手續費各0.1425%、賣出證交稅0.3%。不保證成交；少於20筆不作正式濾網依據。';
+ const rate=n=>Number.isFinite(n)?fmt(n)+'%':'—';
+ for(const number of [5,8,11]){
+   const groups=study.groups.filter(g=>g.strategy===number);if(!groups.length)continue;
+   const details=document.createElement('details'),summary=document.createElement('summary');
+   summary.textContent=AB_STRATEGIES[number]+'｜原版與強化版 '+groups.length+' 組';details.append(summary);
+   const table=document.createElement('table'),thead=document.createElement('thead'),tr=document.createElement('tr'),body=document.createElement('tbody');
+   for(const h of ['規則','持有期','樣本','扣成本勝率','平均淨報酬','中位數淨報酬','平均最大跌幅','曾漲5%','跌回前高比例']){const th=document.createElement('th');th.textContent=h;tr.append(th);}
+   thead.append(tr);table.append(thead,body);
+   for(const g of groups)for(const k of AB_HORIZONS){const m=g.horizons[k],r=document.createElement('tr');
+     const variant=AB_VARIANTS[g.variant]??g.variant;
+     for(const v of [variant,k.toUpperCase(),m.samples+' 筆'+(m.samples<20?'｜樣本不足':''),rate(m.netPositiveRate),signed(m.avgNetPct),signed(m.medianNetPct),signed(m.avgMaePct),rate(m.hit5PctRate),rate(m.failedBreakoutRate)+'（可比較 '+m.breakoutSamples+' 筆）']){const td=document.createElement('td');td.textContent=v;r.append(td);}body.append(r);
+   }details.append(table);holder.append(details);
+ }
+}
+function renderSqueezeLaunch(tab,launch){
+ const host=document.getElementById('squeeze-launch-'+tab);if(!host)return;host.replaceChildren();
+ const heading=document.createElement('h2');heading.textContent='🚀 蓄勢轉發動｜研究觀察';host.append(heading);
+ const note=document.createElement('p');note.className='plain';
+ note.textContent=launch?'已核對 '+launch.evaluated+' 檔｜待核對 '+launch.pending+' 檔。收盤突破確認不等於買點，原風控不變。':'同日觀察池或價格基準尚待核對，暫不列發動名單。';host.append(note);
+ if(!launch)return;
+ for(const r of launch.candidates){const card=document.createElement('article');card.className='card';const title=document.createElement('h3');title.textContent='🚀 '+r.code+' '+r.name+'｜蓄勢剛發動（研究觀察）';
+   const copy=document.createElement('p');copy.className='plain';copy.textContent='曾在 '+r.observationDate+' 蓄勢，今日收盤 '+fmt(r.close)+' 元突破前高 '+fmt(r.prior5High)+' 元，成交量是前5日平均的 '+fmt(r.volumeRatio)+' 倍。隔日開高達約 '+fmt(r.noChasePrice)+' 元先不追；收盤跌回 '+fmt(r.defensePrice)+' 元，這次突破理由失效。原結構停損仍須保留。';
+   card.append(title,copy);host.append(card);}
+ if(!launch.candidates.length&&launch.pending===0){const p=document.createElement('p');p.textContent='本次沒有符合確認條件的股票。';host.append(p);}
+}
 function renderShortPerf(short){
   const holder=document.getElementById('short-perf-body'),note=document.getElementById('short-perf-note');
   holder.replaceChildren();
@@ -289,7 +326,7 @@ function renderPerfRows(data) {
     const tr = document.createElement('tr');
     const cls = n => !Number.isFinite(n) ? '' : n > 0 ? 'up' : n < 0 ? 'dn' : '';
     const cells = [
-      [labelNumber(Number(String(s.name).split('｜')[0].trim()),s.name) + (s.source === 'replay' ? '（簡化規則回放）' : s.source === 'archive' ? '（歷史榜單）' : '（來源待核對）'), ''],
+      [labelNumber(Number(String(s.name).split('｜')[0].trim()),s.name) + (s.source === 'replay' ? '（歷史規則回放）' : s.source === 'archive' ? '（歷史榜單）' : '（來源待核對）')+(s.id==='tangled8'&&!(h.samples>=30)?'｜樣本累積中，暫不排勝率名次':''), ''],
       [h.samples > 0 ? `${h.samples} 筆` : '累積中', ''],
       [Number.isFinite(h.winRate) ? `${fmt(h.winRate)}%` : '—', ''],
       [Number.isFinite(h.hit5PctRate) ? `${fmt(h.hit5PctRate)}%` : '—', ''],
@@ -318,7 +355,8 @@ async function renderTab(tab) {
   ['consensus','squeeze','flag','s13','s14','filters','perf'].forEach(t=>document.getElementById('panel-'+t).hidden=t!==tab);
   const list=document.getElementById(tab==='perf'?'perf-body':'list-'+tab);
   list.replaceChildren();
-  if(tab==='perf'){delete cache['./data/perf-5d/latest.json'];renderShortPerf(null);}
+  if(tab==='perf'){delete cache['./data/perf-5d/latest.json'];renderShortPerf(null);renderBreakoutAB(null);}
+  if(tab==='consensus'||tab==='squeeze')renderSqueezeLaunch(tab,null);
   if(tab==='consensus')document.getElementById('consensus-sources').replaceChildren();
   statusEl.textContent='核對最近完成交易日與資料指紋…';
   try {
@@ -331,7 +369,8 @@ async function renderTab(tab) {
     if(tab==='perf'){
       if(d.entryBasis!=='NEXT_OPEN'||!Array.isArray(d.strategies))throw Error('PERF');
       const short=await verifyShortPerformance(d.shortHorizonV959,date,market.contentSha256);
-      if(gen!==generation)return;cache[path]=d;renderShortPerf(short);renderPerfRows(d);return;
+      let study=null;try{if(d.breakoutAbV1)study=await verifyBreakoutAB(d.breakoutAbV1,JSON.parse(await read('./data/breakout-reference/latest.json')),date,market.contentSha256);}catch{}
+      if(gen!==generation)return;cache[path]=d;renderShortPerf(short);renderBreakoutAB(study);renderPerfRows(d);return;
     }
     const artifact=await loadVerifiedLiquidity({date,market,readText:read});
     if(courseTabs.includes(tab)){
@@ -369,7 +408,16 @@ async function renderTab(tab) {
     }
     const view=partitionQuantWatchlist(d,market,artifact,{consensus:tab==='consensus'});
     if(!view)throw Error('RISK_RECEIPT');
+    let launch=null;
+    if((tab==='consensus'||tab==='squeeze')&&d.squeezeLaunch){
+      try{
+        const ref=JSON.parse(await read('./data/breakout-reference/latest.json'));
+        const referenceSha256=await verifyBreakoutReference(ref,date);
+        launch=verifySqueezeLaunchBoard({board:d.squeezeLaunch,market,liquidity:artifact,referenceSha256,sessions:calendar.dates});
+      }catch{}
+    }
     if(gen!==generation)return;
+    if(tab==='consensus'||tab==='squeeze')renderSqueezeLaunch(tab,launch);
     statusEl.textContent=date+' 盤後觀察｜'+(tab==='consensus'?'比對 '+d.activeStrategies.length+' 套（部分策略）':'檢查 '+d.evaluated+'/'+d.universe+' 檔（'+(d.complete?'全數':'部分市場')+'）')+'｜原榜 '+view.total+' 檔，核對公布 '+view.published+' 檔｜未觸發風險 '+view.clear.length+'，等待 '+view.waiting.length+'，待核 '+view.pending.length+'，流動性排除 '+view.illiquid.length;
     if(tab==='consensus')document.getElementById('consensus-sources').replaceChildren(...d.activeStrategies.map(s=>makeBadge(labelNumber(Number(s.name.split('｜')[0].trim()),s.name)+'：'+s.count+' 檔（原榜）')));
     const render=tab==='consensus'?renderConsensusCard:r=>renderCard(r,tab);

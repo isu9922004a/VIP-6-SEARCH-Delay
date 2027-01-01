@@ -26,6 +26,10 @@ jobs:
         run: python3 scripts/tests/kronos-v86-runtime.py
       - name: Run all offline regression tests
         run: node scripts/run-all-tests.cjs
+      - name: Verify Telegram query and research integration
+        run: |
+          node --test telegram-bot/*.test.mjs
+          npm run test:research
   universe:
     runs-on: ubuntu-latest
     timeout-minutes: 12

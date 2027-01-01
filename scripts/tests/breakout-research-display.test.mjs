@@ -1,0 +1,21 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {createHash} from 'node:crypto';
+import {verifyBreakoutAB,breakoutABBotLines} from '../../breakout-research-display.mjs';
+const sha=x=>createHash('sha256').update(JSON.stringify(x)).digest('hex');
+const seal=x=>({...x,contentSha256:sha(x)});
+const date='2026-12-31',marketHash='a'.repeat(64);
+const reference=seal({schema:'BREAKOUT_REFERENCE_V1',date,sourceHash:'b'.repeat(64),dates:[date],receipts:[]});
+const h={samples:1,netPositiveRate:100,avgNetPct:2,medianNetPct:2,avgMaePct:-1,hit5PctRate:0,breakoutSamples:1,failedBreakoutRate:0,missing:0,immature:0};
+const body={schema:'BREAKOUT_AB_RESEARCH_V1',asOf:date,marketSha256:marketHash,researchOnly:true,entryBasis:'NEXT_OPEN',referenceSha256:reference.contentSha256,sourceHash:reference.sourceHash,cost:{feeEachSide:.001425,sellTax:.003},groups:[{strategy:8,variant:'baseline',signalCount:1,horizons:Object.fromEntries(['t1','t3','t5','t10','t20'].map(k=>[k,h]))}]};
+test('A/B reads only same-day sealed official reference, and flags small samples',async()=>{
+ const study=seal(body);assert.deepEqual(await verifyBreakoutAB(study,reference,date,marketHash),study);
+ assert.match(breakoutABBotLines(study).join('\n'),/樣本不足/);
+ assert.equal(await verifyBreakoutAB(study,reference,'2027-01-04',marketHash),null);
+ assert.equal(await verifyBreakoutAB(study,reference,date,'f'.repeat(64)),null);
+ assert.equal(await verifyBreakoutAB({...study,contentSha256:'f'.repeat(64)},reference,date,marketHash),null);
+ assert.equal(await verifyBreakoutAB(study,{...reference,sourceHash:'c'.repeat(64)},date,marketHash),null);
+ assert.equal(await verifyBreakoutAB(seal({...body,researchOnly:false}),reference,date,marketHash),null);
+ const wrong={...body.groups[0],horizons:{...body.groups[0].horizons,t5:{...h,netPositiveRate:120}}};
+ assert.equal(await verifyBreakoutAB(seal({...body,groups:[wrong]}),reference,date,marketHash),null);
+});

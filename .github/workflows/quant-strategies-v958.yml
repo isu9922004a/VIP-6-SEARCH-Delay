@@ -7,11 +7,11 @@ on:
         default: false
   workflow_dispatch:
   workflow_run:
-    workflows: ['Update TWSE TPEx market snapshot']
+    workflows: ['Update TWSE TPEx market snapshot','Verify long-horizon stock context','Verify breakout warm-up references']
     branches: [main]
     types: [completed]
   schedule:
-    - cron: '25 10,12,14 * * 1-5'
+    - cron: '25 10,12,14,22 * * 1-5'
 permissions:
   contents: read
 concurrency:
@@ -27,7 +27,7 @@ jobs:
     permissions:
       contents: write
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 18
     steps:
       - uses: actions/checkout@v4
         with:

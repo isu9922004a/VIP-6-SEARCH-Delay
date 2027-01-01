@@ -1,5 +1,15 @@
 {
   "schema": "STRATEGY_CONSENSUS_V1",
+  "squeezeLaunch": {
+    "schema": "SQUEEZE_LAUNCH_RESEARCH_V1",
+    "asOf": "2026-12-31",
+    "marketSha256": "8cc12fc7f5eb61fa5405241bf736b81f00734f6fb14c15aa3b0733b79c45c521",
+    "referenceSha256": "f4d67c133e9d861b446080ee3b2c2403a10a60343e8a93897408417bd0e6aab8",
+    "researchOnly": true,
+    "candidates": [],
+    "pending": 167,
+    "evaluated": 1784
+  },
   "asOf": "2026-12-31",
   "marketSha256": "8cc12fc7f5eb61fa5405241bf736b81f00734f6fb14c15aa3b0733b79c45c521",
   "activeStrategies": [

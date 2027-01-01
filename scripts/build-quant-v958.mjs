@@ -1,8 +1,10 @@
 import {readFile, writeFile, mkdir, rename, readdir} from 'node:fs/promises';
 import {dirname, resolve} from 'node:path';
 import {pathToFileURL} from 'node:url';
-import {buildShortPerformance} from './build-short-performance-v959.mjs';
-import {evaluateStrategyLiquidity} from '../strategy-liquidity-v957.mjs';
+import {createHash} from 'node:crypto';
+import {buildShortPerformance,COST} from './build-short-performance-v959.mjs';
+import {evaluateSqueezeLaunch,verifySqueezeLaunchBoard,SQUEEZE_LAUNCH_SCHEMA} from '../squeeze-launch-v1.mjs';
+import {evaluateStrategyLiquidity,verifyLiquidityArtifact} from '../strategy-liquidity-v957.mjs';
 
 export const SQUEEZE_SCHEMA = 'BOLLINGER_SQUEEZE_V1';
 export const FLAG_SCHEMA = 'HIGH_FLAG_RELAY_V1';
@@ -221,6 +223,139 @@ function summarizeHorizons(barsEntries) {
   };
 }
 
+
+// #8 is a separate officially verified historical replay. Do not fabricate
+// comparable samples from current per-stock series or change old rankings.
+const TANGLED_HORIZONS = [1, 3, 5, 10, 20];
+const TANGLED_NULL_METRICS = [
+  'hit5PctRate', 'winRate', 'avgMaxGainPct', 'avgCloseReturnPct', 'avgMaePct',
+  'netPositiveRate', 'avgNetPct', 'medianNetPct', 'failedBreakoutRate'
+];
+const TANGLED_SAMPLE_NOTE = '樣本累積中，暫不排勝率名次';
+function tangledHorizon(raw) {
+  if (!raw || !Number.isSafeInteger(raw.samples) || raw.samples < 0 ||
+      !Number.isSafeInteger(raw.breakoutSamples) || raw.breakoutSamples < 0 ||
+      TANGLED_NULL_METRICS.some(k => {
+        if (k === 'failedBreakoutRate') return raw.breakoutSamples === 0 ? raw[k] !== null : !Number.isFinite(raw[k]);
+        if (raw.samples === 0) return raw[k] !== null;
+        return !Number.isFinite(raw[k]);
+      })) return null;
+  return {
+    ...raw,
+    rankEligible: raw.samples >= 30,
+    sampleNote: raw.samples < 30 ? TANGLED_SAMPLE_NOTE : null
+  };
+}
+function pendingTangledHorizon() {
+  return {
+    samples: 0, ...Object.fromEntries(TANGLED_NULL_METRICS.map(k => [k, null])),
+    breakoutSamples: 0, rankEligible: false, sampleNote: TANGLED_SAMPLE_NOTE
+  };
+}
+const tangledNote = '歷史官方價量回放（非正式封存排名與實際成交）；隔日開盤進場。舊欄位勝率與均報為未扣成本，另列扣成本勝率及均報；缺少足夠已核對樣本不排勝率名次。';
+function validateBreakoutReport(report, market) {
+  if (report?.schema !== 'BREAKOUT_AB_RESEARCH_V1' ||
+      !market?.tradeDateIso || !market?.contentSha256 ||
+      report.asOf !== market.tradeDateIso || report.marketSha256 !== market.contentSha256 ||
+      report.cost?.feeEachSide !== COST.feeEachSide || report.cost?.sellTax !== COST.sellTax ||
+      !Array.isArray(report.groups)) return false;
+  const {contentSha256, ...body} = report;
+  return contentSha256 === createHash('sha256').update(JSON.stringify(body)).digest('hex');
+}
+export async function loadBreakoutAB({root = process.cwd(), market, build, onVerifiedEvidence} = {}) {
+  try {
+    // Dynamic import keeps the main board available even if replay data or
+    // its optional build dependencies are absent in a partial deployment.
+    const runAB = build || (await import('./backtest-breakout-winrate.mjs')).buildBreakoutBacktest;
+    const report = await runAB({root,onVerifiedEvidence});
+    if (!validateBreakoutReport(report, market)) throw Error('BREAKOUT_REPLAY_SOURCE_UNVERIFIED');
+    return report;
+  } catch (error) {
+    console.warn('起漲 A/B 歷史回放待核驗：'+error.message);
+    return null;
+  }
+}
+export async function buildTangledPerformance({root = process.cwd(), market, report, build} = {}) {
+  const head = {id: 'tangled8', name: '8｜均線糾結突破', source: 'replay', cost: COST};
+  try {
+    const evidence = report === undefined ? await loadBreakoutAB({root,market,build}) : report;
+    if (!validateBreakoutReport(evidence, market)) throw Error('TANGLED_REPLAY_SOURCE_UNVERIFIED');
+    const all = evidence.groups.filter(g => g.strategy === 8);
+    if (all.filter(g => g.variant === 'baseline').length !== 1) throw Error('TANGLED_BASELINE_MISSING');
+    const comparisons = all.map(g => {
+      const horizons = Object.fromEntries(TANGLED_HORIZONS.map(h => ['t'+h, tangledHorizon(g.horizons?.['t'+h])]));
+      return Object.values(horizons).every(Boolean) ? {variant: g.variant, horizons} : null;
+    }).filter(Boolean);
+    const baseline = comparisons.find(g => g.variant === 'baseline');
+    if (!baseline) throw Error('TANGLED_BASELINE_INCOMPLETE');
+    const {t5,t10,t20} = baseline.horizons;
+    return {
+      ...head, ...t5, horizons: {t5,t10,t20}, netComparison: comparisons,
+      verificationStatus: 'VERIFIED', note: tangledNote
+    };
+  } catch (error) {
+    console.warn('8｜均線糾結突破歷史回放待核驗：'+error.message);
+    const t5 = pendingTangledHorizon(), t10 = pendingTangledHorizon(), t20 = pendingTangledHorizon();
+    return {
+      ...head, ...t5, horizons: {t5,t10,t20}, netComparison: [],
+      verificationStatus: 'DATA', note: '歷史回放資料尚未核對，不提供績效數字；'+TANGLED_SAMPLE_NOTE+'。'
+    };
+  }
+}
+
+
+// The original #11 observation candidates remain unchanged. This separate
+// research marker needs the same verified replay corpus, today’s original
+// liquidity/review receipt, and independently checked current quote and
+// official exclusion date. Missing evidence means DATA, never zero hits.
+export async function buildSqueezeLaunchBoard({root = process.cwd(),market,manifest,evidence,report} = {}) {
+  if (!validateBreakoutReport(report,market) || !evidence ||
+      evidence.referenceSha256 !== report.referenceSha256 ||
+      evidence.market?.contentSha256 !== market.contentSha256) return null;
+  const date=market.tradeDateIso, ex=market.exclusionStatus;
+  if(ex?.ready!==true || ex.date!==date ||
+      !['twseCodes','tpexCodes','specialCodes'].every(k=>Array.isArray(ex[k])&&ex[k].every(c=>/^\d{4}$/.test(c)))) return null;
+  const redFlagSet=buildRedFlagSet(market);
+  const dates=evidence.dates, sessions=manifest?.researchSessions;
+  if (!Array.isArray(sessions)||sessions.at(-1)!==date||!Array.isArray(dates)||
+      dates.length<85||JSON.stringify(sessions.slice(-85))!==JSON.stringify(dates.slice(-85))) return null;
+  const manifestBytes=await readFile(resolve(root,'data/research/manifest.json'));
+  const historyManifestHash=createHash('sha256').update(manifestBytes).digest('hex');
+  const liquidity=await verifyLiquidityArtifact(await readJsonSafe(resolve(root,'data/strategy-liquidity/latest.json')),
+      {market,date,historyManifestHash});
+  if(!liquidity) return null;
+  const candidates=[];
+  let pending=0,evaluated=0;
+  for(const q of market.rows){
+    // Verified failure of admission alone is enough to rule out a marker.
+    const g=liquidity.records[q.code];
+    if(g?.swing?.status==='FAIL' || redFlagSet.codes.has(q.code)){evaluated++;continue;}
+    const exchangeMaps=evidence.maps?.[q.market];
+    if(!Array.isArray(exchangeMaps)||exchangeMaps.length!==dates.length){pending++;continue;}
+    const bars=exchangeMaps.slice(-85).map(m=>m.get(q.code));
+    const today=bars.at(-1);
+    if(!today || today.verified!==true || q.quoteDate!==date.replaceAll('-','') ||
+        q.volumeUnit!=='shares'||!['open','high','low','close','volume'].every(k=>q[k]===today[k])) {
+      pending++;continue;
+    }
+    if(manifest.stocks?.[q.code]?.sha256!==g?.historySha256){pending++;continue;}
+    const result=evaluateSqueezeLaunch({
+      date,code:q.code,bars,sessions:dates.slice(-85),
+      liquidity:g?.swing,review:g?.breakoutReviewV958,officialRiskClear:true,
+      isContiguous:(prev,next)=>prev?.verified===true&&next?.verified===true&&next.sameBasis===true
+    });
+    if(result.status==='DATA'){pending++;continue;}
+    evaluated++;
+    if(result.status==='CONFIRMED') candidates.push({...result,name:q.name,market:q.market});
+  }
+  candidates.sort((a,b)=>b.volumeRatio-a.volumeRatio||a.code.localeCompare(b.code));
+  return verifySqueezeLaunchBoard({
+    board:{schema:SQUEEZE_LAUNCH_SCHEMA,asOf:date,marketSha256:market.contentSha256,
+      referenceSha256:evidence.referenceSha256,researchOnly:true,candidates,pending,evaluated},
+    market,liquidity,referenceSha256:evidence.referenceSha256,sessions
+  });
+}
+
 async function writeAtomic(file, obj) {
   await mkdir(dirname(file), {recursive: true});
   await writeFile(file + '.tmp', JSON.stringify(obj, null, 2) + '\n');
@@ -310,11 +445,18 @@ async function run() {
     }
   }));
 
+  let replayEvidence = null;
+  const breakoutAbV1 = await loadBreakoutAB({root,market,onVerifiedEvidence: evidence=>{replayEvidence=evidence;}});
+  let squeezeLaunch = null;
+  try { squeezeLaunch = await buildSqueezeLaunchBoard({root,market,manifest,evidence:replayEvidence,report:breakoutAbV1}); }
+  catch(error) { console.warn('11｜蓄勢剛發動待核驗：'+error.message); }
+
   squeezeHits.sort((a, b) => a.bbPercentile - b.bbPercentile || a.volRatio5v20 - b.volRatio5v20 || a.code.localeCompare(b.code));
   flagHits.sort((a, b) => b.rs20Pct - a.rs20Pct || a.medVolRatio - b.medVolRatio || a.code.localeCompare(b.code));
 
   const squeezeBoard = {
     schema: SQUEEZE_SCHEMA,
+    squeezeLaunch,
     asOf: date,
     marketSha256: market.contentSha256,
     universe: rows.length,
@@ -401,6 +543,7 @@ async function run() {
 
   const consensusBoard = {
     schema: CONSENSUS_SCHEMA,
+    squeezeLaunch,
     asOf: date,
     marketSha256: market.contentSha256,
     activeStrategies,
@@ -439,8 +582,10 @@ async function run() {
   let shortHorizonV959 = null;
   try { shortHorizonV959 = await buildShortPerformance({root,market,calendar}); }
   catch (error) { console.warn('短線績效待核驗：'+error.message); }
+  const tangled8 = await buildTangledPerformance({root,market,report:breakoutAbV1});
   const perfBoard = {
     schema: PERF_SCHEMA,
+    breakoutAbV1,
     shortHorizonV959,
     asOf: date,
     marketSha256: market.contentSha256,
@@ -454,7 +599,8 @@ async function run() {
       {id: 'strong3', name: '3｜強勢飆股', source: 'archive', ...summarizeHorizons(rankEntries[3])},
       {id: 'mainforce4', name: '4｜主力生命線', source: 'archive', ...summarizeHorizons(rankEntries[4])},
       {id: 'lowbase5', name: '5｜帶量突破月線', source: 'archive', ...summarizeHorizons(rankEntries[5])},
-      {id: 'macd6', name: '6｜強化 MACD+', source: 'archive', ...summarizeHorizons(rankEntries[6])}
+      {id: 'macd6', name: '6｜強化 MACD+', source: 'archive', ...summarizeHorizons(rankEntries[6])},
+      tangled8
     ],
     note: '用「隔天開盤價」當買價，比收盤價更接近真實買得到的情況；未扣手續費與證交稅，僅供參考。'
   };

@@ -1,4 +1,6 @@
 import {COURSE_SCHEMA,verifyCourseFilters,courseText,labelNumber} from '../course-filters-v960.mjs';
+import {verifyBreakoutAB,verifyBreakoutReference,breakoutABBotLines} from '../breakout-research-display.mjs';
+import {verifySqueezeLaunchBoard} from '../squeeze-launch-v1.mjs';
 // Shared by the source Worker and the production dashboard bundle.
 const site = 'https://isu9922004a.github.io/VIP-6-SEARCH-Delay/';
 export const menuRevision = 'quant-6-entry-lists-timesfm-chronos-v965-daily-changes-v1-tri-v1';
@@ -57,6 +59,7 @@ function performance(d) {
         ? percent(result.winRate)+'（'+result.samples+'）' : '累積中';
     });
     lines.push(labelNumber(Number(String(item.name).split('｜')[0].trim()),item.name)+(item.source==='replay'?'（簡化規則）':item.source==='archive'?'（歷史榜單）':'（來源待核對）')+'\n'+windows.join(' ／ '));
+    if(item.id==='tangled8'&&['t5','t10','t20'].some(k=>!(item.horizons?.[k]?.samples>=30)))lines.push('第8套：未達30筆的期間樣本累積中，暫不排勝率名次。');
     const first = item.horizons?.t5;
     if (first?.samples > 0) lines.push('5 日平均未扣成本報酬 '+percent(first.avgCloseReturnPct)+'｜曾觸及 ≥5% '+percent(first.hit5PctRate));
   }
@@ -73,9 +76,17 @@ function shortPerformance(d){
   }lines.push('以上依序為原歷史榜單／不追價對照，缺少封存的策略不估算。詳細期間最大跌幅與待核驗筆數請看網頁。');
   return lines;
 }
+function squeezeLaunchLines(board){
+  if(!board)return ['蓄勢轉發動：同日歷史價格基準或風控尚待核對。'];
+  const lines=['🚀 蓄勢轉發動｜研究觀察（不是買點）','已核對 '+board.evaluated+' 檔｜待核對 '+board.pending+' 檔｜收盤確認 '+board.candidates.length+' 檔'];
+  for(const r of board.candidates.slice(0,5))lines.push(r.code+' '+r.name+'｜蓄勢剛發動（收盤突破確認）','前次蓄勢 '+r.observationDate+'，今日收 '+fmt(r.close)+' 元突破 '+fmt(r.prior5High)+' 元，成交量 '+fmt(r.volumeRatio)+' 倍。','隔日開高達約 '+fmt(r.noChasePrice)+' 元先不追；收盤跌回 '+fmt(r.defensePrice)+' 元，突破理由失效。原結構防守仍適用。');
+  if(board.candidates.length>5)lines.push('其餘請看網頁。');
+  return lines;
+}
 function candidates(d, tab, view) {
   const consensus=tab==='consensus', lines=[];
   if(consensus) lines.push('比對 '+d.activeStrategies.length+' 套策略（部分策略，共振不等於高勝率）');
+  if(tab==='squeeze')lines.push('這是起漲前觀察池，尚未確認突破，不是買點。');
   else lines.push('已檢查 '+d.evaluated+'/'+d.universe+' 檔'+(d.complete===true&&d.evaluated===d.universe?'':'｜部分市場'));
   if(!view.officialWarningReady)lines.push('官方異常警示尚未核驗');
   lines.push('原榜 '+view.total+' 檔｜核對公布 '+view.published+' 檔',
@@ -128,11 +139,12 @@ export async function menuReply(cmd, fetcher, now, {read,expectedSession,quantRi
         d.asOf !== date || d.marketSha256 !== calendar.sourceSnapshotHash) throw Error('SESSION_MISMATCH');
     const {data:market}=await read('data/market/latest.json',fetcher);
     if(!quantRisk||!await quantRisk.verifyQuantBoard({board:d,schema,index,calendar,market,now}))throw Error('MARKET_UNVERIFIED');
-    if(tab==='perf'){const short=await quantRisk.verifyShortPerformance(d.shortHorizonV959,date,market.contentSha256);return [title+'｜'+date,...shortPerformance(short),'原有中期歷史回放',...performance(d),link].join('\n');}
+    if(tab==='perf'){const short=await quantRisk.verifyShortPerformance(d.shortHorizonV959,date,market.contentSha256);let study=null;try{if(d.breakoutAbV1){const {data:ref}=await read('data/breakout-reference/latest.json',fetcher);study=await verifyBreakoutAB(d.breakoutAbV1,ref,date,market.contentSha256);}}catch{}return [title+'｜'+date,...shortPerformance(short),...breakoutABBotLines(study),'原有中期歷史回放',...performance(d),link].join('\n');}
     const artifact=await quantRisk.load({date,market,read,fetcher});
     const view=quantRisk.partitionQuantWatchlist(d,market,artifact,{consensus:tab==='consensus'});
     if(!view)throw Error('RISK_UNVERIFIED');
-    return [title+'｜'+date,...candidates(d,tab,view),link].join('\n');
+    let launchLines=[];if(tab==='squeeze'||tab==='consensus'){let launch=null;try{if(d.squeezeLaunch){const {data:ref}=await read('data/breakout-reference/latest.json',fetcher);const referenceSha256=await verifyBreakoutReference(ref,date);launch=verifySqueezeLaunchBoard({board:d.squeezeLaunch,market,liquidity:artifact,referenceSha256,sessions:calendar.dates});}}catch{}launchLines=squeezeLaunchLines(launch);}
+    return [title+'｜'+date,...launchLines,...candidates(d,tab,view),link].join('\n');
   } catch {
     return title+'｜同日資料尚未核驗，請稍後再查。\n'+link;
   }
