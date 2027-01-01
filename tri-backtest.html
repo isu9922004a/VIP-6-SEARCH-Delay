@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="zh-Hant-TW">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#fff7f5">
+  <title>三面策略回測｜石頭少爺</title>
+  <link rel="stylesheet" href="./tri-backtest.css">
+</head>
+<body>
+  <header>
+    <nav aria-label="主要導覽">
+      <a class="brand" href="./">
+        <svg aria-hidden="true" viewBox="0 0 32 32" width="30" height="30"><rect width="32" height="32" rx="10" fill="#aa355b"/><path d="m6 21 7-8 5 4 8-9m-7 0h7v7" stroke="white" stroke-width="2.5" fill="none" stroke-linejoin="round" stroke-linecap="round"/><circle cx="24" cy="23" r="3" fill="#ffe7ac"/></svg>
+        石頭少爺
+      </a>
+      <div class="actions"><a href="./data-status-v965.html">資料狀態</a><a href="./">回首頁</a></div>
+    </nav>
+  </header>
+  <main>
+    <div class="title"><h1>三面策略回測</h1><span>台股・歷史模擬</span></div>
+    <p class="intro">看本業、法人和股價一起符合條件時，隔天開盤買、收盤賣，扣掉成本還賺不賺。</p>
+    <div class="status"><span role="status" id="status">正在核對回測日期與資料…</span><button id="refresh" type="button" disabled>重新核對</button></div>
+    <noscript>請開啟 JavaScript，才能核對資料並查看回測結果。</noscript>
+    <section id="report" hidden>
+      <div class="layout">
+        <div class="analysis">
+          <section class="card" aria-labelledby="compare-title">
+            <div class="line"><h2 id="compare-title">三種策略比一比</h2><span class="hint">點選切換</span></div>
+            <div class="compare head" aria-hidden="true"><span>策略</span><span>全期勝率</span><span>前段勝率</span><span>後段勝率</span></div>
+            <div id="options"></div>
+            <p id="finding"></p>
+            <p class="hint">勝率已扣成本。先用前段挑策略，再看後段表現。樣本有限，無法保證未來勝率。</p>
+          </section>
+          <section class="card metrics" aria-labelledby="selected-title">
+            <div class="line"><h2 id="selected-title"></h2><button type="button" id="method">回測怎麼算？</button></div>
+            <p id="rule"></p>
+            <div id="periods" aria-label="統計期間" role="group">
+              <button type="button" data-period="test">後段驗證</button>
+              <button type="button" data-period="train">前段篩選</button>
+              <button type="button" data-period="stats">全部紀錄</button>
+            </div>
+            <div id="stats" aria-live="polite"></div>
+          </section>
+        </div>
+        <section class="card ledger" aria-labelledby="ledger-title">
+          <div class="line"><h2 id="ledger-title">逐日紀錄</h2><button type="button" id="download">匯出全期 CSV</button></div>
+          <div class="search">
+            <svg width="18" height="18" aria-hidden="true" viewBox="0 0 24 24"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/></svg>
+            <input id="search" type="search" placeholder="找股票代號或名稱" aria-label="篩選目前策略與期間的個股" maxlength="30" autocomplete="off">
+            <button id="clear" type="button" hidden>清除</button>
+          </div>
+          <div id="filters" role="group" aria-label="篩選當期紀錄"></div>
+          <p id="context" role="status" class="hint"></p>
+          <div id="days"></div>
+          <button id="more" type="button" hidden>顯示更多日期</button>
+        </section>
+      </div>
+      <details id="missing" hidden><summary></summary><ul></ul></details>
+      <footer>各策略可能重複選到同一檔。同一天的多筆結果也可能一起受大盤影響。回測只供研究，不是實際成交紀錄或進場訊號。</footer>
+    </section>
+  </main>
+  <dialog id="detail" aria-labelledby="detail-title">
+    <div class="line"><h2 id="detail-title"></h2><form method="dialog"><button type="submit" aria-label="關閉明細">✕</button></form></div>
+    <div id="detail-content"></div>
+  </dialog>
+  <script type="module" src="./tri-backtest-ui.mjs"></script>
+</body>
+</html>

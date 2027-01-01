@@ -62,6 +62,7 @@ try{
   // Preserve the intended order even if an externally created panel appears late.
   const host=query('.up-nav-links',nav);for(const entry of entries)if(entry.link)host.append(entry.link);
   for(const [tab,label] of [['s13','13｜回檔再轉強（多）'],['s14','14｜爆量三日未創高（空）']]){if(!host.querySelector('[data-course-filters='+tab+']')){const a=doc.createElement('a');a.dataset.courseFilters=tab;a.textContent=label;a.href='./quant-strategies.html?tab='+tab;host.append(a);}}
+  if(!host.querySelector('[data-tri-backtest]')){const a=doc.createElement('a');a.dataset.triBacktest='true';a.textContent='📊 三面策略回測';a.href='./tri-backtest.html';host.append(a);}
   if(!host.querySelector('[data-daily-changes]')){const a=doc.createElement('a');a.dataset.dailyChanges='true';a.textContent='📋 每日變化';a.href='./daily-changes.html';host.append(a);}
   if(!host.querySelector('[data-market-context]')){const a=doc.createElement('a');a.dataset.marketContext='true';a.textContent='🔎 盤後四項觀察';a.href='./market-context.html';host.append(a);}
   highlight();

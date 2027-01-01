@@ -1,0 +1,83 @@
+name: Settle three-factor Taiwan stock research
+on:
+  workflow_dispatch:
+  workflow_run:
+    workflows: [Coordinate verified postclose derived releases, Verify and publish official chips board]
+    types: [completed]
+    branches: [main]
+  schedule:
+    # Catch-up after late official data. Times are UTC.
+    - cron: '35 15 * * 1-5'
+    - cron: '55 22 * * 0-4'
+permissions:
+  contents: read
+concurrency:
+  group: tri-backtest-daily
+  cancel-in-progress: false
+jobs:
+  update:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    permissions:
+      contents: write
+    outputs:
+      publish: ${{ steps.refresh.outputs.publish }}
+    steps:
+      - uses: actions/checkout@v4
+        with: {ref: main}
+      - uses: actions/setup-node@v4
+        with: {node-version: '24'}
+      - run: node --test scripts/tests/tri-backtest*.test.mjs telegram-bot/backtest-menu.test.mjs
+      - name: Preserve existing signals and settle only completed sessions
+        id: refresh
+        shell: bash
+        run: |
+          set -euo pipefail
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          for attempt in 1 2 3; do
+            if (( attempt > 1 )); then
+              git fetch --depth=1 origin main
+              git reset --hard FETCH_HEAD
+              git clean -fd -- data/tri-backtest/
+            fi
+            node scripts/build-tri-backtest.mjs
+            git add -- data/tri-backtest
+            if git diff --cached --quiet; then
+              # Retry a failed publication without changing a frozen observation.
+              if curl -fsS --max-time 20 "https://isu9922004a.github.io/VIP-6-SEARCH-Delay/data/tri-backtest/latest.json?run=$GITHUB_RUN_ID" -o /tmp/published-tri.json && cmp -s /tmp/published-tri.json data/tri-backtest/latest.json; then
+                echo 'Verified identical research is already on Pages.' >> "$GITHUB_STEP_SUMMARY"
+                exit 0
+              fi
+              break
+            fi
+            git commit -m "Archive three-factor research and settled outcomes"
+            if git push origin HEAD:main; then break; fi
+            if (( attempt == 3 )); then exit 1; fi
+            sleep 5
+          done
+          echo 'publish=true' >> "$GITHUB_OUTPUT"
+          node -e "const x=require('./data/tri-backtest/latest.json');console.log(x.date,x.missing.find(d=>d.date===x.date)?.reason||'已核對本次名單',x.strategies.map(s=>s.name+' 已結算 '+s.stats.n+' 筆').join(' / '))" >> "$GITHUB_STEP_SUMMARY"
+  pages:
+    needs: update
+    if: needs.update.outputs.publish == 'true'
+    permissions:
+      contents: read
+      pages: write
+      id-token: write
+    uses: ./.github/workflows/deploy-data-pages.yml
+    with: {artifact-name: tri-backtest}
+  verify:
+    needs: pages
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with: {ref: main}
+      - run: |
+          for attempt in {1..10}; do
+            if curl -fsS --max-time 12 "https://isu9922004a.github.io/VIP-6-SEARCH-Delay/data/tri-backtest/latest.json?run=$GITHUB_RUN_ID-$attempt" -o /tmp/tri.json && cmp -s /tmp/tri.json data/tri-backtest/latest.json; then exit 0; fi
+            sleep 10
+          done
+          exit 1
