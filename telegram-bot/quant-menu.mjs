@@ -86,8 +86,8 @@ function squeezeLaunchLines(board){
 function candidates(d, tab, view) {
   const consensus=tab==='consensus', lines=[];
   if(consensus) lines.push('比對 '+d.activeStrategies.length+' 套策略（部分策略，共振不等於高勝率）');
-  if(tab==='squeeze')lines.push('這是起漲前觀察池，尚未確認突破，不是買點。');
   else lines.push('已檢查 '+d.evaluated+'/'+d.universe+' 檔'+(d.complete===true&&d.evaluated===d.universe?'':'｜部分市場'));
+  if(tab==='squeeze')lines.push('這是起漲前觀察池，尚未確認突破，不是買點。');
   if(!view.officialWarningReady)lines.push('官方異常警示尚未核驗');
   lines.push('原榜 '+view.total+' 檔｜核對公布 '+view.published+' 檔',
     '盤後觀察 '+view.clear.length+'｜等待確認 '+view.waiting.length+'｜資料待核 '+view.pending.length+'｜流動性排除 '+view.illiquid.length);
