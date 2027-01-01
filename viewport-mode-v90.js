@@ -175,16 +175,16 @@
         <button type="button" data-msheet-filter="daytrade"><strong>⚡ 隔日當沖（多）</strong><small>另可切換隔日當沖（空）</small></button>
         <button type="button" data-msheet-filter="strong"><strong>🔥 強勢飆股（多）</strong><small>強勢飆股篩選</small></button>
         <button type="button" data-msheet-filter="mainforce"><strong>📐 主力生命線成本（多）</strong><small>盤後新生 K0 與生命線研究</small></button>
-        <button type="button" data-msheet-filter="lowbase"><strong>🌟 帶量突破20日均線（多）</strong><small>量比＞2、成交額＞5億元、突破月線</small></button>
+        <button type="button" data-msheet-filter="lowbase"><strong>🌟 帶量突破20日均線（多-起漲）</strong><small>量比＞2、成交額＞5億元、突破月線</small></button>
         <button type="button" data-msheet-filter="macdplus"><strong>📊 MACD+（多）</strong><small>強化 MACD+黃金交叉</small></button>
         <button type="button" data-msheet-filter="custom-breakout-ma"><strong>突破月季線（多）</strong></button>
-        <button type="button" data-msheet-filter="custom-tangled-ma"><strong>糾結突破（多）</strong></button>
+        <button type="button" data-msheet-filter="custom-tangled-ma"><strong>糾結突破（多-起漲）</strong></button>
         <button type="button" data-msheet-filter="custom-sara" style="grid-column:1/-1"><strong>沙拉型態（多）</strong></button>
         <a class="mobile-sheet-link" href="./quant-strategies.html?tab=consensus" style="grid-column:1/-1"><strong>🤝 多套同時看中（多）</strong><small>自動幫你對照所有方法與官方紅燈警示</small></a>
         <a class="mobile-sheet-link" href="./daily-changes.html" style="grid-column:1/-1"><strong>📋 每日變化</strong><small>進出榜、法人轉向與官方事件</small></a>
         <a class="mobile-sheet-link" href="./market-context.html" style="grid-column:1/-1"><strong>🔎 盤後四項觀察</strong><small>防假突破、千張大戶、大盤與產業熱度</small></a>
         <a class="mobile-sheet-link" href="./n-hook-ma10.html"><strong>📈 10｜10 天均線 N 字勾（多）</strong><small>拉回守住 10MA 轉強</small></a>
-        <a class="mobile-sheet-link" href="./quant-strategies.html?tab=squeeze"><strong>🔬 11｜橫盤蓄勢（多）</strong><small>起漲前安靜暖身股</small></a>
+        <a class="mobile-sheet-link" href="./quant-strategies.html?tab=squeeze"><strong>🔬 11｜橫盤蓄勢（多-起漲）</strong><small>起漲前安靜暖身股</small></a>
         <a class="mobile-sheet-link" href="./quant-strategies.html?tab=flag"><strong>🚩 12｜強勢休息（多）</strong><small>漲多休息沒跌破 5 日線</small></a>
         <a class="mobile-sheet-link" href="./quant-strategies.html?tab=s13"><strong>13｜回檔再轉強（多）</strong><small>拉回守月線後重新轉強</small></a>
         <a class="mobile-sheet-link" href="./quant-strategies.html?tab=s14"><strong>14｜爆量三日未創高（空）</strong><small>偏空風險提醒，非放空指令</small></a>

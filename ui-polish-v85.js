@@ -13,9 +13,9 @@ try{
   {label:'🔥 強勢飆股（多）',selector:'#strongStockShortcut',tab:'filters',filter:'strong'},
   {label:'📊 MACD+（多）',selector:'#macdPlusShortcut',tab:'filters',filter:'macdplus'},
   {label:'📐 主力生命線成本（多）',selector:'#mainForceLifelinePanel',tab:'filters',filter:'mainforce'},
-  {label:'🌟 低位階帶量突破（多）',selector:'#lowBasePanel',tab:'filters',filter:'lowbase'},
+  {label:'🌟 低位階帶量突破（多-起漲）',selector:'#lowBasePanel',tab:'filters',filter:'lowbase'},
   {label:'突破月季線（多）',selector:'#custom-screener',tab:'filters',filter:'custom-breakout-ma'},
-  {label:'糾結突破（多）',selector:'#custom-screener',tab:'filters',filter:'custom-tangled-ma'},
+  {label:'糾結突破（多-起漲）',selector:'#custom-screener',tab:'filters',filter:'custom-tangled-ma'},
   {label:'沙拉型態（多）',selector:'#custom-screener',tab:'filters',filter:'custom-sara'}
  ];
  const noteStates=new WeakMap(),exportStates=new WeakMap(),versionNodes=new WeakSet(),observedRoots=new WeakSet();

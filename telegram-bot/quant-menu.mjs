@@ -5,7 +5,7 @@ export const menuRevision = 'quant-6-entry-lists-timesfm-chronos-v965-daily-chan
 export const stockPrompt = '請直接輸入股票代號或完整名稱，例如 2330、台積電。也可輸入 /stock 2330。';
 export const quantButtons = [
   [['🤝 多策略共振','/consensus'],['🏆 歷史績效','/perf']],
-  [['11 橫盤蓄勢（多）','/bb'],['12 強勢休息（多）','/flag']]
+  [['11 橫盤蓄勢（多-起漲）','/bb'],['12 強勢休息（多）','/flag']]
 ].map(row => row.map(([text, callback_data]) => ({text, callback_data})));
 export const navButtons = [
   {text:'🏠 主選單',callback_data:'/start'},
@@ -38,7 +38,7 @@ export function menuCommand(text) {
 const reports = {
   consensus:['consensus','STRATEGY_CONSENSUS_V1','共振選股'],
   perf:['perf-5d','STRATEGY_PERF_5D_V1','歷史績效'],
-  squeeze:['bollinger-squeeze','BOLLINGER_SQUEEZE_V1','11｜橫盤蓄勢（多）'],
+  squeeze:['bollinger-squeeze','BOLLINGER_SQUEEZE_V1','11｜橫盤蓄勢（多-起漲）'],
   flag:['high-flag','HIGH_FLAG_RELAY_V1','12｜強勢休息（多）']
 };
 function tabFor(cmd) {

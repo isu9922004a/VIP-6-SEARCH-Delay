@@ -1,6 +1,6 @@
 // Read-only daily changes. No strategy, score, ranking or entry rule is changed.
 import {latestRiskSession} from './market-risk-snapshot-v934.mjs';
-import {STRATEGY_NAMES,COURSE_DEFS} from './course-filters-v960.mjs';
+import {STRATEGY_NAMES,COURSE_DEFS,labelNumber} from './course-filters-v960.mjs';
 
 export const DAILY_CHANGES_SCHEMA='DAILY_CHANGE_RESEARCH_V1';
 export const DAILY_SNAPSHOT_SCHEMA='DAILY_CHANGE_BASELINE_V1';
@@ -151,7 +151,7 @@ export function dailyChangesText(view,{code:stock,limit=4,tab='overview',page=1}
  limit=Math.max(1,Math.min(6,Math.trunc(limit)||4));const c=code(stock)?stock:null;
  const lines=['每日變化｜'+view.previousDate+' → '+view.date+' 盤後',c?'個股 '+c+'｜只顯示這檔的已核對項目':'獨立觀察；不是買賣訊號，不更改原策略。'];
  const strategy=(s,detail)=>{
-  lines.push(s.id+'｜'+s.name+'：'+stateText[s.status]+(s.status==='COMPARABLE'?'（新 '+s.added.length+'／移 '+s.removed.length+'／留 '+s.unchanged.length+'）':s.status==='FIRST_SEEN'||s.status==='INCOMPARABLE'?'（今日基準 '+s.baseline.length+' 檔）':''));
+  lines.push(s.id+'｜'+labelNumber(s.id,s.name)+'：'+stateText[s.status]+(s.status==='COMPARABLE'?'（新 '+s.added.length+'／移 '+s.removed.length+'／留 '+s.unchanged.length+'）':s.status==='FIRST_SEEN'||s.status==='INCOMPARABLE'?'（今日基準 '+s.baseline.length+' 檔）':''));
   if(!detail)return;
   lines.push(s.reason);
   for(const [label,rows] of [['新入榜',s.added],['移出榜',s.removed],['仍在榜',s.unchanged],['新出現在母體，非新入榜',s.firstSeen],['已不在交易母體，非移出策略',s.leftUniverse],['今日基準，非新入榜',s.baseline],['部分已核對，非完整榜單',s.observed]]){

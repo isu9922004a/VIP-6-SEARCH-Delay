@@ -1,3 +1,4 @@
+import {labelNumber} from './course-filters-v960.mjs';
 import {loadDailyChanges,changePlanText,CHIPS_LABELS} from './daily-changes-v1.mjs';
 const stateText={COMPARABLE:'兩日完整，可以比較',FIRST_SEEN:'首份完整基準（非新入榜）',PENDING:'部分或資料待核對',INCOMPARABLE:'規則或口徑不同，不能比較'};
 const groups=[['added','今日新入榜','up'],['removed','今日移出榜','down'],['unchanged','仍在榜',''],['firstSeen','首次出現在股票母體（不是新入榜）','wait'],['leftUniverse','不在今日母體（不是移出策略）','wait'],['baseline','今日完整基準（不列新增）','wait'],['observed','部分已核對的原榜觀察（不是完整榜）','wait']];
@@ -33,7 +34,7 @@ export async function mountDailyChanges(doc,{readText=async p=>{
   host.replaceChildren();buttons.forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.changeTab===tab)));
   if(tab==='strategy'){
    for(const s of view.strategies){
-    const c=card(s.id+'｜'+s.name,s.status);add(c,'p',stateText[s.status],s.status==='COMPARABLE'?'':'wait');
+    const c=card(s.id+'｜'+labelNumber(s.id,s.name),s.status);add(c,'p',stateText[s.status],s.status==='COMPARABLE'?'':'wait');
     add(c,'p',s.reason,'reason');
     if(s.status==='COMPARABLE'){add(c,'p','新進榜 '+s.added.length+'｜移出 '+s.removed.length+'｜仍在榜 '+s.unchanged.length+'（全市場）');}
     else if(s.status==='FIRST_SEEN'||s.status==='INCOMPARABLE')add(c,'p','今日完整基準 '+s.currentCount+' 檔，不能說是新入榜。','sub');

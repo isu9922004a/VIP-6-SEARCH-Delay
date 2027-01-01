@@ -27,6 +27,9 @@ test('manual query shortcuts, stock prompt and navigation are recognized callbac
   for(const text of ['/s11','/bb@bot','/strategy 11','橫盤蓄勢']) assert.deepEqual(parse(text),{type:'strategy',number:11});
   for(const text of ['/s12','/flag','/strategy@bot 12','高檔旗形']) assert.deepEqual(parse(text),{type:'strategy',number:12});
   assert.equal(parse('/lowbase').number,5);
+ const main=keyboardFor(parse('/start')).inline_keyboard.flat();
+ assert.ok(main.some(b=>b.callback_data==='/s5'&&b.text.includes('（多-起漲）')));
+ assert.ok(main.some(b=>b.callback_data==='/bb'&&b.text.includes('（多-起漲）')));
   assert.equal(parse('/stock 台積電').name,'台積電');
   assert.match(await response(parse('/stock')),/2330/);
   for(const cmd of ['/perf','/s11','/stock 2330','/daily']){
@@ -39,6 +42,7 @@ test('manual query shortcuts, stock prompt and navigation are recognized callbac
 test('quant replies bind to the exact session, enforce counts and disclose partial markets',async()=>{
   const data={schema:'BOLLINGER_SQUEEZE_V1',universe:2,evaluated:1,complete:false,totalQualified:0,candidates:[]};
   assert.match(await run('/bb',data),/1\/2 檔｜部分市場/);
+  assert.match(await run('/bb',data),/橫盤蓄勢（多-起漲）/);
   for(const patch of [{asOf:'2026-12-23'},{marketSha256:'b'.repeat(64)},{totalQualified:1},{evaluated:0}])
     assert.match(await run('/bb',{...data,...patch}),/尚未核驗/);
   assert.match(await run('/flag',{...data,schema:'HIGH_FLAG_RELAY_V1'}),/12｜強勢休息/);

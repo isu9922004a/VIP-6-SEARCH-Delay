@@ -17,7 +17,8 @@ const hex=x=>typeof x==='string'&&/^[0-9a-f]{64}$/.test(x);
 const iso=x=>typeof x==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(x);
 const valid=q=>q&&q.volumeUnit==='shares'&&count(q.volume)&&q.volume>0&&['open','high','low','close'].every(k=>positive(q[k]))&&q.high>=Math.max(q.open,q.close)&&q.low<=Math.min(q.open,q.close)&&Number.isFinite(q.change);
 const ma=(b,i,n)=>avg(b.slice(i-n+1,i+1).map(x=>x.close));
-export const labelNumber=(n,fallback='')=>STRATEGY_NAMES[n]||fallback;
+// Display-only: keep canonical names stable for archived receipts.
+export const labelNumber=(n,fallback='')=>[5,8,11].includes(Number(n))?(STRATEGY_NAMES[n]||fallback).replace('（多）','（多-起漲）'):(STRATEGY_NAMES[n]||fallback);
 export function evaluateCourseDaily(b,gate,{excluded=false,exReady=false}={}){
  if(!Array.isArray(b)||b.length!==COURSE_WINDOW||!b.every(valid)||b.slice(1).some((q,i)=>q.market!==b[i].market||q.code!==b[i].code||Math.abs(q.close-q.change-b[i].close)>.011))return null;
  const i=b.length-1,z=b[i],p=b[i-1],m20=ma(b,i,20),m5=ma(b,i,5),m10=ma(b,i,10),gap=(z.close/m20-1)*100,v5=avg(b.slice(i-5,i).map(q=>q.volume));

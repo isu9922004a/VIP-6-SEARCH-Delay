@@ -18,7 +18,9 @@ const stallSeries=series([...Array(21).fill(100),110,108,105,101],{21:2.5e6});
 const ready={excluded:false,exReady:true};
 test('long/short research filters are independent, direction-labeled and never an order',()=>{
  assert.equal(Object.keys(STRATEGY_NAMES).length,13);
- assert.ok(Array.from({length:12},(_,i)=>labelNumber(i+1)).every(n=>n.endsWith('（多）')));
+ assert.ok(Array.from({length:12},(_,i)=>STRATEGY_NAMES[i+1]).every(n=>n.endsWith('（多）')));
+ for(let i=1;i<=12;i++)assert.equal(labelNumber(i),[5,8,11].includes(i)?STRATEGY_NAMES[i].replace('（多）','（多-起漲）'):STRATEGY_NAMES[i]);
+ assert.equal(labelNumber('short'),STRATEGY_NAMES.short);
  assert.match(STRATEGY_NAMES.short,/（空）$/);
  const long=evaluateCourseDaily(longSeries,gate,ready);assert.equal(long.length,1);assert.equal(long[0].state,'OBSERVE');
  assert.equal(long[0].id,'PULLBACK_LONG');assert.equal(long[0].level,longSeries.at(-2).high);
