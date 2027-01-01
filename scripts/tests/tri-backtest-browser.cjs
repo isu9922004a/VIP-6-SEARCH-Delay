@@ -42,6 +42,7 @@ const artifact='data/tri-backtest/latest.json';
         assert.ok(await fits());
         for(const s of data.strategies){
           const row=page.locator('[data-strategy="'+s.id+'"]');
+          assert.ok((await row.innerText()).includes(s.name+'（多）')); 
           if(s.stats.n)assert.ok((await row.innerText()).includes(s.stats.winPct.toFixed(1)+'%'));
         }
         if(process.argv[2]){

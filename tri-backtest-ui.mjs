@@ -1,6 +1,7 @@
 import {loadTriBacktest, summarizeTrades, COMMON_RULE, COST_NOTE, METHOD_NOTE} from './tri-backtest.mjs';
 
 const $ = id => document.getElementById(id);
+const strategyLabel = strategy => strategy.name+'（多）';
 const node = (tag, text, cls) => {
   const e = document.createElement(tag);
   if (text !== undefined) e.textContent = text;
@@ -26,8 +27,8 @@ function renderComparison() {
     b.type = 'button';
     b.dataset.strategy = s.id;
     b.setAttribute('aria-pressed',String(s===selected));
-    const labels=[s.name];
-    b.append(node('span',s.name));
+    const labels=[strategyLabel(s)];
+    b.append(node('span',strategyLabel(s)));
     for (const [label,stats] of [['全期',s.stats],['前段',s.train],['後段',s.test]]) {
       labels.push(label+'勝率 '+rate(stats.winPct)+'，共 '+stats.n+' 筆');
       const cell=node('span',rate(stats.winPct));
@@ -45,14 +46,14 @@ function renderComparison() {
   });
   $('options').replaceChildren(...buttons);
   $('finding').textContent = leader
-    ? leader.name+'在前段暫時領先。'+(leader.test.n
+    ? strategyLabel(leader)+'在前段暫時領先。'+(leader.test.n
       ? '後段 '+leader.test.n+' 筆，扣成本後 '+leader.test.wins+' 筆獲利，平均 '+pct(leader.test.meanPct)+'。'
       : '後段還沒有足夠的結算紀錄。')
     : '沒有策略同時通過前段的筆數、天數與正報酬門檻，暫無領先策略。';
 }
 
 function renderStats() {
-  $('selected-title').textContent = selected.name;
+  $('selected-title').textContent = strategyLabel(selected);
   $('rule').textContent = selected.rule;
   for(const b of $('periods').children) b.setAttribute('aria-pressed',String(b.dataset.period===period));
   const stats = selected[period];
@@ -86,7 +87,7 @@ function showMethod() {
   openPanel('回測怎麼算？',
     node('p',METHOD_NOTE),
     node('h3','共同條件'),node('p',COMMON_RULE),
-    ...report.strategies.map(s=>node('p',s.name+'｜'+s.rule)),
+    ...report.strategies.map(s=>node('p',strategyLabel(s)+'｜'+s.rule)),
     node('h3','怎麼選出暫時領先？'),
     node('p','將有資料的選股日按時間分成前後兩段，分界隨新增日期移動。前段至少 10 筆、跨 3 個訊號日，且扣成本後平均報酬為正，才比較獲利筆數占比。'),
     node('p',report.splitDate ? report.splitDate+' 起是後段，用來觀察先前選出的策略。' : '還沒有後段資料。'),
@@ -100,7 +101,7 @@ function showMethod() {
 
 function showTrade(row) {
   const content=[
-    node('p',selected.name+'｜'+row.date+' 選股','date'),
+    node('p',strategyLabel(selected)+'｜'+row.date+' 選股','date'),
     node('p',row.market==='TWSE'?'上市':'上櫃','hint'),
     node('p',selected.rule)
   ];
@@ -181,7 +182,7 @@ function renderLedger() {
     dates.get(row.date).push(row);
   }
   const days=[...dates.keys()].sort().reverse();
-  $('context').textContent = selected.name+'・'+periodNames[period]+(q?'。搜尋只篩選下方紀錄。':'。點股票看三面資料與模擬買賣價。');
+  $('context').textContent = strategyLabel(selected)+'・'+periodNames[period]+(q?'。搜尋只篩選下方紀錄。':'。點股票看三面資料與模擬買賣價。');
   $('days').replaceChildren(...days.slice(0,shown).map(date=>dailyRecord(date,dates.get(date))));
   if(!days.length) $('days').append(node('p',q?'找不到符合的個股，可換策略或期間再查。':'這個分類暫無紀錄。','hint'));
   $('more').hidden=shown>=days.length;
@@ -208,11 +209,11 @@ function download() {
     low:'選股日最低',ma5:'五日均價',ma20:'二十日均價',prevMa20:'前一日二十日均價',priorHigh:'前高',volumeRatio:'五日量比'
   };
   const sheet=[['策略','狀態',...Object.values(fields),'模擬成本'],...selected.rows.map(row=>[
-    selected.name,stateNames[row.state],...Object.keys(fields).map(k=>row[k]),COST_NOTE])];
+    strategyLabel(selected),stateNames[row.state],...Object.keys(fields).map(k=>row[k]),COST_NOTE])];
   const csv=sheet.map(line=>line.map(csvCell).join(',')).join('\r\n');
   const link=node('a');
   link.href=URL.createObjectURL(new Blob(['\uFEFF',csv],{type:'text/csv;charset=utf-8'}));
-  link.download='三面回測-'+selected.name+'-全期-'+report.date+'.csv';
+  link.download='三面回測-'+strategyLabel(selected)+'-全期-'+report.date+'.csv';
   link.click();
   setTimeout(()=>URL.revokeObjectURL(link.href),1000);
 }

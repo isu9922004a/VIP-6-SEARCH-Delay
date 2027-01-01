@@ -72,7 +72,10 @@ test('overview compares net wins only, separates the later period and does not i
  const output=await response(cmd,()=>assert.fail('must prefer fresh reader'),now,async url=>Response.json(JSON.parse(await readText(new URL(url).pathname.split('/VIP-6-SEARCH-Delay/')[1]))));
  assert.equal(reads.length,3);
  assert.ok(keyboardFor(cmd).inline_keyboard.flat().some(b=>b.callback_data==='/backtest 1234'));
- assert.match(output,/前段暫領先｜A 順勢站穩/);
+ assert.match(output,/前段暫領先｜A 順勢站穩（多）/);
+ assert.match(output,/B 量縮回測（多）/);
+ assert.match(output,/C 帶量突破（多）/);
+ assert.ok(keyboardFor(cmd).inline_keyboard.flat().some(b=>b.text==='B 量縮回測（多）'));
  assert.match(output,/後段 0 勝／4 筆（0.0%）/);
  assert.match(output,/12 勝／16 筆（75.0%）/);
  assert.match(output,/手續費.*滑價/);
@@ -103,7 +106,7 @@ test('stock pages include all three pillars, deduplicate overlapping days and us
  const cmd=parse('/backtest 2385'),f=fixture();
  const text=await backtestReply(cmd,{...f,now});
  assert.match(text,/共 5 個訊號日/);
- assert.match(text,/A 順勢站穩、B 量縮回測/);
+ assert.match(text,/A 順勢站穩（多）、B 量縮回測（多）/);
  assert.match(text,/營收年增 \+9.80%.*2026-11/);
  assert.match(text,/營益率 10.30%.*-2.41 個百分點/);
  assert.match(text,/法人當日 \+110 張，近 5 日 \+260 張/);

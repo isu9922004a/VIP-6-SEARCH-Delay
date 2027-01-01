@@ -58,7 +58,7 @@ const pct=n=>Number.isFinite(n)?signed(n,n!==0&&Math.abs(n)<0.005?3:2)+'%':'—'
 const rate=n=>Number.isFinite(n)?num(n,1)+'%':'—';
 const lots=n=>Number.isFinite(n)?(n>0?'+':'')+n.toLocaleString('zh-TW',{maximumFractionDigits:3}):'—';
 const line=value=>String(value??'').replace(/[\r\n\t]+/g,' ').trim();
-const strategyName=s=>s.id.toUpperCase()+' '+line(s.name);
+const strategyName=s=>s.id.toUpperCase()+' '+line(s.name)+'（多）';
 const result=s=>s.n>0?s.wins+' 勝／'+s.n+' 筆（'+rate(s.winPct)+'）｜平均 '+pct(s.meanPct):'尚無已結算樣本';
 const status=s=>[s.skipped?'未進場 '+s.skipped+' 筆':'',s.pending?'未結算 '+s.pending+' 筆':''].filter(Boolean).join('、');
 const period=r=>r.date+' → '+(r.nextDate||'下一交易日');
