@@ -1,0 +1,48 @@
+name: Verify breakout warm-up references
+on:
+  workflow_dispatch:
+  # The 30-day overlap permits retries if the new cache has not yet been saved.
+  schedule:
+    - cron: '40 21 * * 1-5'
+permissions:
+  contents: read
+concurrency:
+  group: breakout-reference
+  cancel-in-progress: false
+jobs:
+  verify:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+        with: {ref: main}
+      - uses: actions/setup-node@v4
+        with: {node-version: '24'}
+      - id: history
+        run: echo "date=$(node -p "require('./data/long-history/latest.json').date")" >> "$GITHUB_OUTPUT"
+      - uses: actions/cache/restore@v4
+        with:
+          path: /tmp/v964-reference
+          key: official-long-history-v964-ref-${{ steps.history.outputs.date }}-
+          restore-keys: |
+            official-long-history-v964-ref-${{ steps.history.outputs.date }}-
+            official-long-history-v964-ref-
+          fail-on-cache-miss: true
+      - name: Verify raw exchange receipts against exact dated OHLCV files
+        run: |
+          set -euo pipefail
+          node scripts/build-breakout-reference.mjs
+          git add data/breakout-reference/latest.json
+          if git diff --cached --quiet; then exit 0; fi
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git commit -m "Verify per-date price continuity for breakout warm-up"
+          for attempt in 1 2 3; do
+            if git push origin HEAD:main; then exit 0; fi
+            git pull --rebase origin main
+            node -e "const a=require('./data/long-history/latest.json'),b=require('./data/breakout-reference/latest.json');if(a.contentSha256!==b.sourceHash)process.exit(1)"
+          done
+          exit 1
