@@ -34,7 +34,7 @@ const stage=build(fs.readFileSync(path.join(root,'index.html'),'utf8'),{deferFut
      ShitouResearchIntegration.captureStockQuery(raw);ShitouResearchIntegration.mountStock(raw);
      document.getElementById('result').style.display='block';ShitouWorkspaceV831.renderSummary();
     },{code,date:manifest.date,market:raw.market});
-    const card=page.locator('[data-rebound-v966]').first();await card.waitFor({timeout:30000});
+    const card=page.locator('#stockBreakout951 [data-rebound-v966]');await card.waitFor({timeout:30000});
     assert.match(await card.innerText(),/真假反彈判讀｜盤後日K/);assert.match(await card.innerText(),/原計畫/);
     const state=await card.getAttribute('data-rebound-v966');
     const read=p=>fs.readFileSync(path.join(root,p),'utf8'),proof={date:manifest.date,code,market:raw.market,sha256:manifest.stocks[code].sha256};

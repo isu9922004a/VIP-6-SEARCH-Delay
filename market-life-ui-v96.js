@@ -133,3 +133,8 @@ function install(){
 }
 if(doc.readyState==='loading')doc.addEventListener('DOMContentLoaded',install,{once:true});else install();
 })(globalThis);
+
+// Read-only V9.66 sidecar; preserve all original life-report handlers and script order.
+if(document.getElementById('market-observations')&&globalThis.ShitouReleaseV50?.displayCode==='V9.66'){
+ import(new URL('./market-rebound-entry-v966.mjs?v=V9.66-REBOUND2',document.baseURI).href).catch(error=>console.warn('真假反彈判讀暫未載入',error?.message));
+}
