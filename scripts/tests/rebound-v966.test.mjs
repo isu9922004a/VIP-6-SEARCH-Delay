@@ -49,3 +49,15 @@ test('current sealed stock report, comparable window and index: no new verdict o
  assert.deepEqual(verdict(m),verdict({...m,rebound:r}));
  const idx=JSON.parse(read('data/index/TAIEX.json'));assert.notEqual(indexRebound(idx,idx.closeDate).state,'PENDING');
 });
+
+test('read-only market sidecar checks date and calendar before classifying',async()=>{
+ const {verifiedMarketRebound}=await import('../../market-rebound-v966.mjs');
+ const freshness=(await import('../../research-v83/market-freshness.js')).default;
+ const index=JSON.parse(readFileSync(new URL('../../data/index/TAIEX.json',import.meta.url),'utf8'));
+ const now=new Date(index.closeDate+'T11:00:00Z');
+ assert.deepEqual(verifiedMarketRebound(index,{now,freshness}),indexRebound(index,index.closeDate));
+ const stale=structuredClone(index);
+ stale.tradingCalendar.dates=[...stale.tradingCalendar.dates.filter(d=>d<=index.closeDate),'2099-01-02'];
+ assert.equal(verifiedMarketRebound(stale,{now:new Date('2099-01-02T11:00:00Z'),freshness}).state,'PENDING');
+ assert.equal(verifiedMarketRebound({...index,tradingCalendar:{verified:false}},{now,freshness}).state,'PENDING');
+});

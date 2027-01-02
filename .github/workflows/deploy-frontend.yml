@@ -80,6 +80,8 @@ on:
       - 'stock-education-v961.mjs'
       - 'stock-direction-v963.mjs'
       - 'rebound-v966.mjs'
+      - 'market-rebound-v966.mjs'
+      - 'market-rebound-entry-v966.mjs'
       - 'scripts/tests/rebound-v966.test.mjs'
       - 'scripts/tests/rebound-v966-browser.cjs'
       - 'stock-long-history-v964.mjs'
@@ -218,7 +220,7 @@ jobs:
           files+=(market-context.html market-context-v1.css market-context-ui-v1.mjs market-context-v1.mjs)
           files+=(tri-backtest.html tri-backtest-ui.mjs tri-backtest.css tri-backtest.mjs data/tri-backtest/latest.json)
           files+=(daily-changes.html daily-changes-v1.css daily-changes-ui-v1.mjs daily-changes-v1.mjs)
-          files+=(rebound-v966.mjs research-v83/market.js stock-lifeline-signal-v1.mjs stock-direction-v963.mjs stock-long-history-v964.mjs stock-entry-hint-v964.mjs postclose-context-v955.mjs stock-education-v961.mjs swing-pullback-progress-v1.mjs stock-daytrade-pricecards-ui.mjs postclose-pricecard-v1.mjs stock-pattern-progress-ui.mjs pattern-confirmation-progress-v1.mjs stock-entry-levels.mjs stock-breakout-v951.mjs stock-breakout-ui-v951.mjs stock-pattern-v951.mjs sara-ui-v949.mjs)
+          files+=(rebound-v966.mjs market-rebound-v966.mjs market-rebound-entry-v966.mjs research-v83/market.js stock-lifeline-signal-v1.mjs stock-direction-v963.mjs stock-long-history-v964.mjs stock-entry-hint-v964.mjs postclose-context-v955.mjs stock-education-v961.mjs swing-pullback-progress-v1.mjs stock-daytrade-pricecards-ui.mjs postclose-pricecard-v1.mjs stock-pattern-progress-ui.mjs pattern-confirmation-progress-v1.mjs stock-entry-levels.mjs stock-breakout-v951.mjs stock-breakout-ui-v951.mjs stock-pattern-v951.mjs sara-ui-v949.mjs)
           files+=(timesfm-research-v1.mjs chronos-research-v1.mjs kronos-future-report-v1.js opening-forecast-v1.mjs)
           files+=(atr-risk.mjs entry-guard.mjs entry-board.mjs entry-check.html entry-check.css entry-check.mjs price-window.mjs)
           files+=(stock-workspace-v939.mjs stock-workspace-v939.css stock-chart-v939.mjs stock-chart-v939.css stock-tools-v939.mjs stock-tools-v939.css stock-position-v939.mjs stock-position-v939.css stock-signals-v939.mjs)

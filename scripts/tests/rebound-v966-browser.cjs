@@ -19,7 +19,7 @@ const stage=build(fs.readFileSync(path.join(root,'index.html'),'utf8'),{deferFut
     return route.fulfill({contentType:types[path.extname(f)]||'application/octet-stream',body:fs.readFileSync(f)});
    });
    await page.goto(base+'/market-outlook.html',{waitUntil:'domcontentloaded'});
-   const market=page.locator('#market-observations [data-rebound-v966]');
+   const market=page.locator('#market-rebound-v966[data-rebound-v966]');
    await market.waitFor({timeout:30000});assert.match(await market.innerText(),/真假反彈判讀｜盤後日K/);
    assert.equal(await market.getAttribute('data-rebound-v966'),(await import('../../rebound-v966.mjs')).indexRebound(index,index.closeDate).state);
    assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),'market overflow');
