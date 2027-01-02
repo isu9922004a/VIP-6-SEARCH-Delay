@@ -49,6 +49,14 @@ export function beginnerEntryHint({raw,guard,levels=[],light,eligibleEvidence=fa
  const prior=guard.priorHigh,open=openingCautionPrice(close);
  const next=guard.breakout?'等股價拉回 '+price(prior)+'附近，收盤守穩才重新觀察。':
   '等收盤高於 '+price(prior)+'，成交量也要跟上；盤中碰到不算。';
- return {state,lines:[current+'。','等什麼：'+next+'開盤若達 '+price(open)+'以上（開高3%警戒價），先等拉回。',
+ // Keep the original price references and statuses paired, without creating a new range or trigger.
+ const planLines=original.filter(x=>['BREAKOUT','RETEST'].includes(x?.id)&&['WAIT_CLOSE','CLOSE_CONDITIONS_MET','NO_ENTRY'].includes(x.actionState)&&positive(x.triggerPrice)&&positive(x.stopPrice)&&x.triggerPrice>x.stopPrice)
+  .map(x=>{
+   const name=x.id==='RETEST'?'拉回再轉強':'突破';
+   const available=state==='CHECK'||state==='WAIT'&&light?.state==='NEAR'&&!guard.redFlag&&!guard.failedDefense&&!noEntry;
+   const actionable=available&&['WAIT_CLOSE','CLOSE_CONDITIONS_MET'].includes(x.actionState);
+   return name+'原計畫｜'+(actionable?'等收盤確認價：':'僅觀察價：')+price(x.triggerPrice)+'；原防守參考：'+price(x.stopPrice)+'，收盤跌破就取消這個計畫。'+(actionable?'':' 這不是買點。');
+  });
+ return {state,lines:[current+'。','等什麼：'+next,'開盤若達 '+price(open)+'以上（開高3%警戒價），先等拉回。',...planLines,...(!planLines.length?['原防守價：目前沒有已核對且成對的計畫，先不自行猜價。']:[]),
  '什麼情況不買：前高沒守住、放量漲上去卻又跌回來，或原風險條件沒過，就不買。原計畫失守就取消，碰價不等於買點。']};
 }

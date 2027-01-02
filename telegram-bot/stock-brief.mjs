@@ -199,7 +199,21 @@ export async function stockBrief({cmd,body='',raw={},proof={},report,trident={},
    valid(atr.stop2x)&&'2×ATR 波段參考 '+money(atr.stop2x)+' 元',
    valid(atr.stop3x)&&'3×ATR 寬鬆波動參考（非移動線） '+money(atr.stop3x)+' 元'
   ].filter(Boolean).join('｜')+'（僅作波動參照，不取代原結構防守）':'';
-  return [title,headline,'短線前高 '+key+'。下方波段價位另按原策略計算。',warning,gap,
+  // Display the original verified plan, never create an entry price or change the verdict.
+  const pairs=shares&&swing?.pass&&ready?model.levels?.filter(x=>['BREAKOUT','RETEST'].includes(x?.id)&&['WAIT_CLOSE','CLOSE_CONDITIONS_MET','NO_ENTRY'].includes(x.actionState)&&valid(x.triggerPrice)&&valid(x.stopPrice)&&x.triggerPrice>x.stopPrice)??[]:[];
+  const card=['📌 買進時機確認卡｜盤後參考',
+   light==='🟢 條件符合'?'現在：原收盤條件符合，下個交易日還要重新確認。':'現在：先不要買（'+reason+'）。',
+   !ready||restricted?'等什麼：先等成交量、交易限制及風控核對，價位不能當買點。':
+    breakout?'等什麼：已收盤突破前高 '+key+'；等拉回附近、收盤守穩再觀察。':
+    '等什麼：等收盤高於 '+key+'，成交量也要跟上，盤中碰到不算。',
+   '不追高：'+gap,
+   ...(pairs.length?pairs.map(x=>{
+    const name=x.id==='RETEST'?'拉回再轉強':'突破';
+    const actionable=light==='🟢 條件符合'||light==='🟡 等待確認';
+    return name+'原計畫｜'+(actionable&&['WAIT_CLOSE','CLOSE_CONDITIONS_MET'].includes(x.actionState)?'等收盤確認價：':'僅觀察價：')+money(x.triggerPrice)+' 元；原防守參考：'+money(x.stopPrice)+' 元，收盤跌破就取消這個計畫。';
+   }):['原防守價：目前沒有已核對且成對的計畫，先不自行猜價。']),
+   '原風險條件沒過就不買；碰到價位不是買點。'].join('\n');
+  return [title,headline,card,'短線前高 '+key+'。下方波段價位另按原策略計算。',warning,
    shares&&swing?.pass?plan||'波段計畫待核對。':'成交量或流動性未通過核對，暫不列進場價。',volatility,
    '👉 試算買幾股：/size '+code+' '+close+' <停損價> <願賠金額>'].filter(Boolean).join('\n\n');
  }

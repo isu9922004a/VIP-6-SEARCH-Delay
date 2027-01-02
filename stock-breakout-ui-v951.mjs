@@ -176,7 +176,7 @@ export function mountBreakout(host,app,{progressHost,onProgress,onPriceWindow,on
   }else host.append(el('p',status.detail));
   const hintHost=el('section','');hintHost.className='research-inline';
   hintHost.setAttribute('aria-label','新手進場提示');hintHost.setAttribute('aria-live','polite');
-  const hintHeading=el('h3','新手進場提示');
+  const hintHeading=el('h3','新手進場提示｜買進時機確認卡');
   hintHost.append(hintHeading,el('p','正在核對今日條件與隔日觀察價…'));host.append(hintHost);
   if(daytrade)host.append(daytrade);
   host.append(entryPanel(el,status.entryLevels??stockEntryLevels(null),status.swingPullback??describeSwingPullbackProgress()));
