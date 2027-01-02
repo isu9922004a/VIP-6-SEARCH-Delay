@@ -1,4 +1,4 @@
-import {mountBreakout} from './stock-breakout-ui-v951.mjs?v=LIFELINE-SIGNAL1';
+import {mountBreakout} from './stock-breakout-ui-v951.mjs?v=V9.66-REBOUND1';
 import {mountStockChart,setStockChartProgress,setStockChartPriceWindow,setStockChartLifeLineSignal} from './stock-chart-v939.mjs?v=LIFELINE-SIGNAL1';
 import {mountStockTools} from './stock-tools-v939.mjs';
 import {mountStockPosition} from './stock-position-v939.mjs';

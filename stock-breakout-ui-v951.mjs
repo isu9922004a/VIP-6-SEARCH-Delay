@@ -2,14 +2,16 @@ import {latestRiskSession} from './market-risk-snapshot-v934.mjs';
 import {verifiedPriceRelease,stockConclusion,pendingConclusion} from './price-window.mjs';
 import {loadEntryLight,beginnerEntryHint} from './stock-entry-hint-v964.mjs';
 import {lifeLineSignal} from './stock-lifeline-signal-v1.mjs';
-import {loadLongHistory,longHistoryLines,longHistoryCompact} from './stock-long-history-v964.mjs';
+import {loadLongHistory,longHistoryLines,longHistoryCompact,verifiedLongHistoryRecord} from './stock-long-history-v964.mjs';
 import {buildDirectionCheck,loadDirectionFlow} from './stock-direction-v963.mjs';
+import {createStockRebound,reboundLine} from './rebound-v966.mjs';
 import {stockBreakout,verifiedPattern,verifiedStage,averageRisk,downside} from './stock-breakout-v951.mjs';
 import {describe} from './pattern-guide-v948.mjs';
 
 import {stockEntryLevels,stockEntryNotice} from './stock-entry-levels.mjs';
 import {describeSwingPullbackProgress} from './swing-pullback-progress-v1.mjs?v=V9.53-B2PROG1';
 
+const stockRebound=createStockRebound(verifiedLongHistoryRecord);
 function price(value){
  if(!Number.isFinite(value)||value<=0)return '暫無';
  return value.toLocaleString('zh-TW',{minimumFractionDigits:Number.isInteger(value)?0:2,maximumFractionDigits:2})+' 元';
@@ -120,6 +122,7 @@ export async function stockOutlook(app,code,date,close,market){
   view.lifeLineSignalPromise=lightPromise.then(light=>lifeLineSignal({raw,proof,release,life,light}));
   view.entryHintPromise=lightPromise.then(light=>beginnerEntryHint({raw,guard:entryItem?.entryGuard,levels:stockEntryLevels(stage),light,eligibleEvidence:view.state==='RESEARCH_ONLY'&&view.canSimulate}));
   view.longHistoryPromise=loadLongHistory(readText,{raw,proof,snapshotHash:cal.sourceSnapshotHash,historyManifestHash:release?.historyManifestHash});
+  view.reboundPromise=view.longHistoryPromise.then(longHistory=>stockRebound({raw,proof,release,longHistory,snapshotHash:cal.sourceSnapshotHash,view}));
   view.directionPromise=Promise.all([loadDirectionFlow(readText,{raw,proof,snapshotHash:cal.sourceSnapshotHash}),view.longHistoryPromise])
    .then(([flow,longHistory])=>buildDirectionCheck({raw,proof,release,flow,longHistory,snapshotHash:cal.sourceSnapshotHash}));
   // Share only this stock's verified 26 sessions. Never fetch a second release
@@ -147,6 +150,10 @@ export function mountBreakout(host,app,{progressHost,onProgress,onPriceWindow,on
    host.append(summary);
   }
   host.append(title);
+  const reboundHost=el('section','');reboundHost.className='research-inline';
+  reboundHost.setAttribute('aria-label','真假反彈判讀');reboundHost.setAttribute('aria-live','polite');
+  const reboundHeading=el('h3','真假反彈判讀｜盤後日K');
+  reboundHost.append(reboundHeading,el('p','正在核對可比較的歷史均價…'));host.append(reboundHost);
   const directionHost=el('section','');
   directionHost.className='stock-direction-v963 research-inline';
   directionHost.setAttribute('aria-label','多空三項確認');
@@ -182,6 +189,12 @@ export function mountBreakout(host,app,{progressHost,onProgress,onPriceWindow,on
   Promise.resolve(status.loadConclusion?.()).catch(()=>null).then(value=>{
    if(current!==active)return;
    const education=value??pendingConclusion();
+   Promise.resolve(education.reboundPromise).catch(()=>null).then(result=>{
+    if(current!==active)return;
+    reboundHost.dataset.reboundV966=result?.state??'PENDING';
+    const details=el('details','');details.append(el('summary','看下一個關卡與均價'),...(result?.details??[]).map(line=>el('p',line)));
+    reboundHost.replaceChildren(reboundHeading,el('p',reboundLine(result)),...(result?.details?.length?[details]:[]),el('p','只看盤後走勢，非買賣訊號；進場、追高警戒及停損仍依下方原計畫。'));
+   });
    Promise.resolve(education.directionPromise).catch(()=>null).then(result=>{
    if(current!==active)return;
    const direction=result??buildDirectionCheck();

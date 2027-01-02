@@ -2,6 +2,7 @@
 // The transport escapes the completed plain text exactly once, before sending as HTML.
 import {industryLabel} from './industry-label.mjs';
 import {flowLines} from './stock-brief-flow.mjs';
+import {reboundLine} from '../rebound-v966.mjs';
 
 export const disclaimer='※ 盤後研究參考，非即時買賣訊號；部分指標為未還原股價試算。';
 const valid=n=>Number.isFinite(n)&&n>0;
@@ -176,11 +177,12 @@ export function formatSummary(input={}){
  const lifeLine=life&&markerColor[life.state]&&life.date===day&&life.code===code&&life.close===m.close&&
   (full||life.state==='PENDING')&&typeof life.label==='string'&&typeof life.reason==='string'?
   '• 生命線｜'+markerColor[life.state]+' '+life.label+'：'+life.reason:'';
+ const rebound=m.rebound&&m.rebound.date===day&&(m.rebound.state==='PENDING'||full&&m.rebound.close===m.close)?'• 真假反彈｜'+reboundLine(m.rebound):'';
  const sections=[[head,quote.length?'💰 '+quote.join('｜'):'',[v.light,score,v.reason].filter(Boolean).join('｜')].filter(Boolean)];
  if(full){
-  sections.push(['🔎 現況重點',...(direction||['• 趨勢：'+trend(m)+'。']),...(typeof m.longContext==='string'&&m.longContext?['• 長期觀察｜'+m.longContext]:[]),...(lifeLine?[lifeLine]:[]),'• 風險：'+risk(m)+'。','• 策略：'+s.text+'。'],
+  sections.push(['🔎 現況重點',...(rebound?[rebound]:[]),...(direction||['• 趨勢：'+trend(m)+'。']),...(typeof m.longContext==='string'&&m.longContext?['• 長期觀察｜'+m.longContext]:[]),...(lifeLine?[lifeLine]:[]),'• 風險：'+risk(m)+'。','• 策略：'+s.text+'。'],
    ['📋 下一個交易日',...nextSession(m,v,s)]);
- }else sections.push([m.note||'目前資料不足，先不列進場與防守價。',...(direction?['🔎 現況重點',...direction]:[]),...(lifeLine?[lifeLine]:[])]);
+ }else sections.push([m.note||'目前資料不足，先不列進場與防守價。',...(direction?['🔎 現況重點',...(rebound?[rebound]:[]),...direction]:[]),...(lifeLine?[lifeLine]:[])]);
  const flow=flowLines(m.chips,m.fundamental);
  sections.push(direction?['📊 本業',flow[1]]:['📊 籌碼與本業',...flow]);
  const exit=[];

@@ -147,5 +147,5 @@ export function statusLine(f){
  return stateText(f.state)+'｜'+f.label+date+(f.amount===null?'':'｜'+f.amount.toLocaleString('zh-TW')+' 檔')+time+(f.lastSuccessDate&&f.lastSuccessDate!==f.date?'｜上次成功 '+f.lastSuccessDate:'')+'\n  '+f.reason;
 }
 export function statusLines(s){
- return ['📅 資料狀態｜石頭少爺 V9.65','應更新至：'+(s.expected??'官方交易日曆待核對'),'本次查核：'+timeText(s.checkedAt),'以下日期為正式網站資料；生成時間≠正式發布時間。',...s.features.map(statusLine),'原14套策略｜每日變動封存（不是今日候選排名）',...s.strategies.map(x=>x.id+'｜'+x.label+'：'+x.state)];
+ return ['📅 資料狀態｜石頭少爺 V9.66','應更新至：'+(s.expected??'官方交易日曆待核對'),'本次查核：'+timeText(s.checkedAt),'以下日期為正式網站資料；生成時間≠正式發布時間。',...s.features.map(statusLine),'原14套策略｜每日變動封存（不是今日候選排名）',...s.strategies.map(x=>x.id+'｜'+x.label+'：'+x.state)];
 }

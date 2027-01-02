@@ -2,7 +2,8 @@
 import {verifiedPriceRelease,pendingConclusion} from '../price-window.mjs';
 import {verifiedWindowAtr} from '../atr-risk.mjs';
 import {buildDirectionCheck,loadDirectionFlow} from '../stock-direction-v963.mjs';
-import {loadLongHistory,longHistoryLines,longHistoryCompact} from '../stock-long-history-v964.mjs';
+import {createStockRebound,reboundLine} from '../rebound-v966.mjs';
+import {loadLongHistory,longHistoryLines,longHistoryCompact,verifiedLongHistoryRecord} from '../stock-long-history-v964.mjs';
 import {breakoutWatch} from '../breakout-watch-v949.mjs';
 import {checkedLifePriceView,lifeLineSignal,loadLifeLineSignal} from '../stock-lifeline-signal-v1.mjs';
 import {formatSummary,verdict,gapThreshold,disclaimer} from './stock-summary.mjs';
@@ -10,6 +11,7 @@ import {advancedFlow} from './stock-brief-flow.mjs';
 export {gapThreshold};
 import {stockLifeModel} from './stock-lifeline-v934.mjs';
 
+const stockRebound=createStockRebound(verifiedLongHistoryRecord);
 const site='https://isu9922004a.github.io/VIP-6-SEARCH-Delay/';
 const tabs={tech:'📊 進階技術/N字/SNR',chips:'🏦 法人完整明細',plan:'🎯 進場與停損',risk:'🔍 假突破檢查'};
 const detail=/^\/detail (\d{4}) (tech|chips|plan|risk)$/;
@@ -159,12 +161,13 @@ export async function stockBrief({cmd,body='',raw={},proof={},report,trident={},
   !cmd.tab?loadDirectionFlow(readText,{raw,proof,snapshotHash}):null
  ]):[null,null];
  const direction=wantsDirection?buildDirectionCheck({raw,proof,release,snapshotHash,flow,longHistory}):null;
+ const rebound=wantsDirection?stockRebound({raw,proof,release,longHistory,snapshotHash,view}):null;
  const title=valid(report?.close)?head+'\n收盤 '+money(report.close)+' 元'+
   (Number.isFinite(report.pct)?'（'+(report.pct>0?'+':'')+report.pct.toFixed(2)+'%）':''):[head,body.match(/^• 收盤.+$/m)?.[0]].filter(Boolean).join('\n');
  if(view.state!=='RESEARCH_ONLY'){
   const note=Number.isInteger(proof.bars)&&proof.bars<63?'連續日線只有 '+proof.bars+' 天，完整趨勢需要 63 天。':
    release?.records?.[code]?.state==='EX_RIGHTS'?'近 26 日有除權息，先不跨日比較價格。':'缺少完整可比的日線，先不列進場或防守價。';
-  if(!cmd.tab)return formatSummary({...base,note,direction,lifeSignal,close:report?.close??(body.includes('• 收盤')?raw.close:null)});
+  if(!cmd.tab)return formatSummary({...base,note,direction,lifeSignal,rebound,close:report?.close??(body.includes('• 收盤')?raw.close:null)});
   const b=raw.canonicalBars?.at(-1);
   const prices=cmd.tab==='tech'&&b?.date===day&&[b.open,b.high,b.low,b.close].every(valid)?
    '當日開盤 '+money(b.open)+' 元｜最高 '+money(b.high)+' 元｜最低 '+money(b.low)+' 元':'';
@@ -172,7 +175,7 @@ export async function stockBrief({cmd,body='',raw={},proof={},report,trident={},
  }
  const {previous,rejected,close,atr,ma5,ma20,priorHigh:high}=model;
  const last=raw.canonicalBars.at(-1);
- if(!cmd.tab)return formatSummary({...model,direction,longContext:longHistoryCompact(longHistory),lifeSignal});
+ if(!cmd.tab)return formatSummary({...model,direction,longContext:longHistoryCompact(longHistory),lifeSignal,rebound});
 
  // Progressive disclosure uses the same evidence as the summary.
  const {light,reason}=verdict(model);
@@ -205,7 +208,7 @@ export async function stockBrief({cmd,body='',raw={},proof={},report,trident={},
   const grade=body.match(/^🏆 .+$/m)?.[0];
   const quality=body.match(/^(?:▸ )?SNR [\d.]+／TNR [\d.]+/m)?.[0];
   const metrics=(extra.market||'').split('\n').filter(x=>!x.includes('走勢階段')&&!x.includes('60 天均價（MA60）')&&(!x.includes('量比')||shares));
-  return [title,headline,grade,direction?.lines?.[0],direction?.lines?.[1],...longHistoryLines(longHistory),conditionDiagnostic({breakout,rejected,swing,restrictions,restricted,guardOK,g,review}),test,volume,
+  return [title,headline,grade,'真假反彈｜'+reboundLine(rebound),...(rebound?.details??[]),direction?.lines?.[0],direction?.lines?.[1],...longHistoryLines(longHistory),conditionDiagnostic({breakout,rejected,swing,restrictions,restricted,guardOK,g,review}),test,volume,
    atr&&'ATR(14) 日均波動：'+money(atr.atr14)+' 元（'+atr.atrPct.toFixed(1)+'%・'+atr.label+'），只量波動，不猜漲跌。',
    shares?levelsText:'成交股數待核對，暫不列量價支撐。',metrics.join('\n'),quality,
    '近26日 RSI 以26個已核對交易日起算；若舊指標採較長未還原日線，數值可能略有差異，除權息仍可能影響比較。'].filter(Boolean).join('\n\n');

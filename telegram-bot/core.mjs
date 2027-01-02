@@ -1,4 +1,5 @@
 import {calendarCovers} from '../calendar-coverage.mjs';
+import {indexRebound,reboundLine} from '../rebound-v966.mjs';
 import {loadDataStatus,statusLines} from '../postclose-status-v965.mjs';
 import {parseObserve,observeButton,observeCommand,observeHelp,observeCallback,observeKeyboard,observeReply} from './market-context-menu.mjs';
 import {parseBacktest,backtestButton,backtestCommand,backtestHelp,backtestCallback,backtestKeyboard,backtestReply} from './backtest-menu.mjs';
@@ -128,7 +129,7 @@ async function marketFutureText(index,date,now,fetcher){
  const last=result.bands.at(-1);
  return `Kronos 20交易日（${last.date}）：模擬收盤中位 ${fmt(last.median)}｜中間八成 ${fmt(last.p10)}～${fmt(last.p90)}｜${result.sampleCount} 條路徑`;
 }
-export async function getMarket(fetcher=runtimeFetch,now=new Date(),{includeDailyContext=false}={}){
+export async function getMarket(fetcher=runtimeFetch,now=new Date(),{includeDailyContext=false,includeRebound=includeDailyContext}={}){
  const {data:index}=await read('data/index/TAIEX.json',fetcher);
  const date=expectedSession(index,now);
  if(index.symbol!=='TAIEX'||index.market!=='TWSE_INDEX'||index.priceAdjustment?.basis!=='OFFICIAL_INDEX_LEVEL'||index.priceAdjustment?.verified!==true)fail('INDEX_IDENTITY_INVALID');
@@ -136,6 +137,10 @@ export async function getMarket(fetcher=runtimeFetch,now=new Date(),{includeDail
  const r=summarize(index,date,'TAIEX');
  const forecast=await read('data/kronos/TAIEX.json',fetcher).then(({data})=>data).catch(()=>null);
  const lines=[facts('臺灣加權指數',r),forecastText(index,forecast,date)];
+ if(includeRebound){
+  const rebound=indexRebound(index,date);
+  lines.push('真假反彈｜'+reboundLine(rebound),...(rebound.details.length?[rebound.details[0]]:[]));
+ }
  if(includeDailyContext){
   const calendar=await read('data/market/research-calendar.json',fetcher).then(({data})=>data).catch(()=>null);
   const hash=calendar?.verified===true&&calendar.sourceSnapshotDate===date&&calendar.dates?.at(-1)===date&&/^[a-f0-9]{64}$/.test(calendar.sourceSnapshotHash)?calendar.sourceSnapshotHash:null;
@@ -484,7 +489,7 @@ export async function response(cmd,fetcher=runtimeFetch,now=new Date(),retryFetc
   if(entry!==null)return entry;
   const reply=await menuReply(cmd,retryFetch||fetcher,now,menuReaders);
   if(reply!==null)return reply;
-  const market=await getMarket(reportFetch,now,{includeDailyContext:cmd.type==='daily'});
+  const market=await getMarket(reportFetch,now,{includeDailyContext:cmd.type==='daily',includeRebound:cmd.type==='market'||cmd.type==='daily'});
   if(cmd.type==='strategy'&&cmd.number===9)return saraQuery(market.date,retryFetch||fetcher);
   if(cmd.type==='market')return market.text;
   if(daily){

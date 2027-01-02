@@ -15,7 +15,7 @@ const out=process.argv[2];
  if(manifest.date!=='2026-12-24'||release.date!==manifest.date){console.log('LIFELINE_SIGNAL_BROWSER: 12/24 release rotated; real-release test not applicable');return;}
  const stage=build(fs.readFileSync(path.join(root,'index.html'),'utf8'),{deferFuture:true});
  const generated=new Map(stage.files.map(x=>['/'+x.name,x.content]));
- assert.match(stage.html,/strategy-extensions-v1.js\?v=V9.65-COURSE1-ATR1-LIFE1/);
+ assert.match(stage.html,/strategy-extensions-v1.js\?v=V9.66-COURSE1-ATR1-LIFE1/);
  const browser=await chromium.launch({executablePath:process.env.CHROME_BIN||'/usr/bin/google-chrome',headless:true,args:['--no-sandbox']});
  try{
  for(const [code,state] of [['2385','WAIT'],['1416','SHORT']]){
